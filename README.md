@@ -33,7 +33,7 @@ Planting and watering guidance is intentionally general. Dates and routines shou
 
 The project uses Kotlin, Jetpack Compose, Android Gradle Plugin 9.5.0, Gradle 9.6.0, Compose BOM 2025.01.00, Activity Compose 1.10.1, and JDK 21 in CI. Run the repository's **Build Android APK** workflow from the Actions tab to run unit tests and build debug and release APKs.
 
-The latest verified workflow is [Build Android APK #23](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47512874326). It passed unit tests, APK assembly, output verification and artifact upload. The release APK is unsigned until DachaMate's dedicated release keystore is configured. An unsigned release APK must not be submitted to RuStore.
+The latest verified workflow is [Build Android APK #28](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47514125407). It passed unit tests, debug/release APK assembly, output verification and artifact upload. The release APK is unsigned until DachaMate's dedicated release keystore is configured. An unsigned release APK must not be submitted to RuStore.
 
 ## Signing
 
