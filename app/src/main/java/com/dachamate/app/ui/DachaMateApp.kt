@@ -1,6 +1,7 @@
 package com.dachamate.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,12 +28,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.widthIn
 import com.dachamate.app.R
 import com.dachamate.app.data.GardenPlant
 import com.dachamate.app.data.GardenStore
@@ -70,9 +73,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         Scaffold(
             containerColor = Cream,
             topBar = {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-                    Text("DachaMate", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
-                    Text(stringResource(R.string.tagline), color = Muted, style = MaterialTheme.typography.bodySmall)
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+                        Text("DachaMate", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
+                        Text(stringResource(R.string.tagline), color = Muted, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             },
             bottomBar = {
@@ -88,10 +93,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 }
             },
         ) { padding ->
-            Column(
-                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+            Box(
+                Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.TopCenter,
             ) {
+                Column(
+                    Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
                 when (selectedTab) {
                     0 -> {
                         Text(stringResource(R.string.greeting), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
@@ -163,6 +172,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             }
                         }
                         Text(stringResource(R.string.version_label), color = Muted)
+                    }
                     }
                 }
             }
