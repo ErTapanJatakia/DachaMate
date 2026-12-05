@@ -1,0 +1,267 @@
+package com.dachamate.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.dachamate.app.R
+import com.dachamate.app.data.GardenPlant
+import com.dachamate.app.data.GardenStore
+import com.dachamate.app.data.WateringSchedule
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val Forest = Color(0xFF1E513B)
+private val Cream = Color(0xFFF7F5EC)
+private val Muted = Color(0xFF68766D)
+
+@Composable
+fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
+    val context = LocalContext.current
+    var plants by remember { mutableStateOf(GardenStore.load(context)) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    fun updatePlants(updated: List<GardenPlant>) {
+        plants = updated
+        GardenStore.save(context, updated)
+    }
+
+    val labels = listOf(
+        stringResource(R.string.nav_home),
+        stringResource(R.string.nav_garden),
+        stringResource(R.string.nav_calendar),
+        stringResource(R.string.nav_settings),
+    )
+
+    MaterialTheme(colorScheme = lightColorScheme(primary = Forest, background = Cream, surface = Color.White)) {
+        Scaffold(
+            containerColor = Cream,
+            topBar = {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+                    Text("DachaMate", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
+                    Text(stringResource(R.string.tagline), color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            bottomBar = {
+                NavigationBar {
+                    labels.forEachIndexed { index, label ->
+                        NavigationBarItem(
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            icon = { Text(listOf("⌂", "❀", "◷", "⚙")[index]) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            },
+        ) { padding ->
+            Column(
+                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                when (selectedTab) {
+                    0 -> {
+                        Text(stringResource(R.string.greeting), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
+                        Text(stringResource(R.string.overview_subtitle), color = Muted)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MetricCard(Modifier.weight(1f), stringResource(R.string.stat_plants), plants.size.toString())
+                            MetricCard(Modifier.weight(1f), stringResource(R.string.stat_due), plants.count { it.nextWateringEpochDay <= LocalDate.now().toEpochDay() }.toString())
+                            MetricCard(Modifier.weight(1f), stringResource(R.string.stat_beds), plants.map { it.bed.trim() }.filter { it.isNotBlank() }.distinct().size.toString())
+                        }
+                        Text(stringResource(R.string.upcoming_title), fontWeight = FontWeight.Bold, color = Forest)
+                        plants.sortedBy { it.nextWateringEpochDay }.take(4).forEach { plant ->
+                            PlantRow(
+                                plant = plant,
+                                onWater = { updatePlants(markWatered(plants, plant.id)) },
+                                onRemove = null,
+                            )
+                        }
+                        if (plants.isEmpty()) EmptyState()
+                        Button(onClick = { showAddDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.add_plant))
+                        }
+                    }
+                    1 -> {
+                        Text(stringResource(R.string.garden_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
+                        Text(stringResource(R.string.garden_subtitle), color = Muted)
+                        if (plants.isEmpty()) EmptyState()
+                        plants.forEach { plant ->
+                            PlantRow(
+                                plant = plant,
+                                onWater = { updatePlants(markWatered(plants, plant.id)) },
+                                onRemove = { updatePlants(plants.filterNot { it.id == plant.id }) },
+                            )
+                        }
+                        Button(onClick = { showAddDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.add_plant))
+                        }
+                    }
+                    2 -> {
+                        Text(stringResource(R.string.watering_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
+                        Text(stringResource(R.string.watering_subtitle), color = Muted)
+                        val ordered = plants.sortedBy { it.nextWateringEpochDay }
+                        if (ordered.isEmpty()) Text(stringResource(R.string.nothing_due), color = Muted)
+                        ordered.forEach { plant ->
+                            PlantRow(plant, onWater = { updatePlants(markWatered(plants, plant.id)) }, onRemove = null)
+                        }
+                    }
+                    else -> {
+                        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
+                        Text(stringResource(R.string.language_title), fontWeight = FontWeight.SemiBold)
+                        Button(onClick = { onLanguageSelected("ru-RU") }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.language_ru))
+                        }
+                        Button(onClick = { onLanguageSelected("en-IN") }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.language_en))
+                        }
+                        Text(stringResource(R.string.about_title), fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.about_body), color = Muted)
+                        Text(stringResource(R.string.data_local), color = Forest)
+                        Text(stringResource(R.string.version_label), color = Muted)
+                    }
+                }
+            }
+        }
+
+        if (showAddDialog) {
+            AddPlantDialog(
+                onDismiss = { showAddDialog = false },
+                onSave = { name, variety, bed, interval ->
+                    updatePlants(
+                        plants + GardenPlant(
+                            name = name,
+                            variety = variety,
+                            bed = bed,
+                            wateringIntervalDays = interval,
+                            nextWateringEpochDay = LocalDate.now().toEpochDay(),
+                        ),
+                    )
+                    showAddDialog = false
+                    selectedTab = 1
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MetricCard(modifier: Modifier, label: String, value: String) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Forest)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = Muted)
+        }
+    }
+}
+
+@Composable
+private fun PlantRow(plant: GardenPlant, onWater: () -> Unit, onRemove: (() -> Unit)?) {
+    val days = plant.nextWateringEpochDay - LocalDate.now().toEpochDay()
+    val status = when {
+        days < 0 -> stringResource(R.string.overdue, -days)
+        days == 0L -> stringResource(R.string.today)
+        days == 1L -> stringResource(R.string.tomorrow)
+        else -> stringResource(R.string.in_days, days.toInt())
+    }
+    val date = runCatching {
+        LocalDate.ofEpochDay(plant.nextWateringEpochDay).format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
+    }.getOrDefault("")
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(plant.name, fontWeight = FontWeight.Bold, color = Forest)
+            val detail = listOf(plant.variety, plant.bed).filter { it.isNotBlank() }.joinToString(" · ")
+            if (detail.isNotBlank()) Text(detail, color = Muted)
+            Text("$status  •  $date  •  ${stringResource(R.string.interval_label, plant.wateringIntervalDays)}", color = Muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onWater) { Text(stringResource(R.string.mark_watered)) }
+                if (onRemove != null) {
+                    TextButton(onClick = onRemove) { Text(stringResource(R.string.remove)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState() {
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.empty_plants_title), fontWeight = FontWeight.Bold, color = Forest)
+            Text(stringResource(R.string.empty_plants_body), color = Muted)
+        }
+    }
+}
+
+@Composable
+private fun AddPlantDialog(onDismiss: () -> Unit, onSave: (String, String, String, Int) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var variety by rememberSaveable { mutableStateOf("") }
+    var bed by rememberSaveable { mutableStateOf("") }
+    var interval by rememberSaveable { mutableStateOf("7") }
+    var showValidation by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_add_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it; showValidation = false }, label = { Text(stringResource(R.string.field_name)) }, singleLine = true)
+                OutlinedTextField(variety, { variety = it }, label = { Text(stringResource(R.string.field_variety)) }, singleLine = true)
+                OutlinedTextField(bed, { bed = it }, label = { Text(stringResource(R.string.field_bed)) }, singleLine = true)
+                OutlinedTextField(interval, { interval = it.filter(Char::isDigit).take(2) }, label = { Text(stringResource(R.string.field_interval)) }, singleLine = true)
+                if (showValidation) Text(stringResource(R.string.validation_name), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                if (name.isBlank()) showValidation = true
+                else onSave(name.trim(), variety.trim(), bed.trim(), interval.toIntOrNull()?.coerceIn(1, 60) ?: 7)
+            }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private fun markWatered(plants: List<GardenPlant>, id: String): List<GardenPlant> {
+    val today = LocalDate.now().toEpochDay()
+    return plants.map { plant ->
+        if (plant.id == id) {
+            plant.copy(
+                nextWateringEpochDay = WateringSchedule.nextWateringEpochDay(today, plant.wateringIntervalDays),
+                timesWatered = plant.timesWatered + 1,
+            )
+        } else plant
+    }
+}
