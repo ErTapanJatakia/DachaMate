@@ -6,16 +6,18 @@
 - Default branch: `main`
 - Application ID: `com.dachamate.app`
 - Release version: `1.0.0`
-- Latest verified source revision: `21cb412380543dbbad17059054d199780e5b6667`
+- Latest verified source revision: `42018ca439adfd382ae60fc6d40a9ebde231dc9c`
 
 ## Verified in GitHub Actions
 
-- Latest workflow: [Build Android APK #20](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47512080837) — successful.
-- Completed steps include JDK 21 and Android SDK setup, Gradle 9.6.0 setup, `:app:testDebugUnitTest`, debug APK assembly, release APK assembly, APK output verification, artifact upload and temporary signing-key cleanup.
+- Latest workflow: [Build Android APK #23](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47512874326) — successful.
+- CI #22 also passed after navigation icon and locale-aware date improvements; CI #23 passed after secondary-text contrast was improved.
+- The workflow completed JDK 21 and Android SDK setup, Gradle 9.6.0 setup, `:app:testDebugUnitTest`, debug APK assembly, release APK assembly, APK output verification, artifact upload and temporary signing-key cleanup.
 - Automated unit coverage includes 13 test methods across watering-schedule boundaries, plant normalization, language rules and recovery snapshot validation.
 - Recovery validation tests reject empty snapshots and snapshots containing unnamed records; valid complete snapshots are accepted and normalized.
 - The Settings recovery action validates a complete, non-empty snapshot before replacing current garden records. The recovery snapshot is retained after restoration.
-- Artifact: `DachaMate-Android-20`; archive digest: `sha256:28a01238971f4bbb372d4ce2ebc82fac3b853fbe8b10677d438ad57b0f709062`.
+- Accessibility hardening now includes localized visible labels for navigation destinations, decorative icons excluded from duplicate screen-reader announcements, locale-aware date formatting and a secondary text color selected for AA contrast against the app's light surfaces. Compose Material 3 components supply standard interactive sizing; actual visual scaling and assistive-technology behavior remain part of final device acceptance.
+- Artifact: `DachaMate-Android-23`; archive digest: `sha256:d7844a40bbfc9e14fbe620d7b6bca4adfa2aa7e7d53c7fbe94c6471829202853`.
 - Debug and unsigned release APKs were generated and uploaded. The release APK is not yet suitable for RuStore submission.
 
 ## Source and privacy review
@@ -28,13 +30,22 @@
 - The main content and top app header use a centered maximum content width of 760 dp, avoiding excessively stretched cards and text on wider tablet displays while retaining full-width phone layouts. Visual behavior still needs physical device acceptance.
 - No signing keystore or signing passwords are committed to the repository.
 
+## Toolchain baseline
+
+- Android Gradle Plugin: 9.5.0
+- Gradle: 9.6.0
+- JDK in CI: 21
+- Compile/target SDK: 36
+- Compose BOM: 2025.01.00
+- Activity Compose: 1.10.1
+
 ## Non-blocking CI maintenance notes
 
 - GitHub Actions emitted upstream Node.js 20 deprecation warnings for several actions in earlier runs. These did not fail the workflow; review action versions during release hardening rather than destabilizing the currently verified build chain.
 
 ## Remaining release gates
 
-1. Complete engineering review of accessibility, touch targets, text scaling, contrast and date presentation.
+1. Complete final accessibility review with TalkBack, enlarged font/display scaling and phone/tablet visual acceptance.
 2. Provision a dedicated release keystore securely through GitHub Actions secrets; never send key material in chat or commit it.
 3. Build a signed release APK and verify its signing certificate/fingerprint.
 4. Complete the one consolidated physical phone/tablet acceptance pass.
