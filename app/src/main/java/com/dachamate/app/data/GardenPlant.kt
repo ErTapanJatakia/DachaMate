@@ -69,7 +69,7 @@ object GardenStore {
 
     /**
      * Restores only a complete, non-empty recovery snapshot. The recovery copy is retained
-     * after restoration so the user still has a fallback until a later healthy backup exists.
+     * after restoration and is cleared by the next normal garden save, preventing stale restores.
      */
     fun restoreRecoveryCopy(context: Context): List<GardenPlant>? {
         val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -95,11 +95,22 @@ object GardenStore {
             }
         }.getOrNull() ?: return null
 
-        save(context, recovered)
+        // Persist the restored records without clearing the recovery snapshot. The next
+        // ordinary save will retire that snapshot once the user has resumed editing.
+        persistPlants(preferences, recovered)
         return recovered
     }
 
     fun save(context: Context, plants: List<GardenPlant>) {
+        val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        persistPlants(preferences, plants)
+        preferences.edit().remove(RECOVERY_KEY).apply()
+    }
+
+    private fun persistPlants(
+        preferences: android.content.SharedPreferences,
+        plants: List<GardenPlant>,
+    ) {
         val json = JSONArray()
         plants.forEach { plant ->
             val normalized = plant.normalized()
@@ -114,10 +125,7 @@ object GardenStore {
                     .put("timesWatered", normalized.timesWatered),
             )
         }
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(PLANTS_KEY, json.toString())
-            .apply()
+        preferences.edit().putString(PLANTS_KEY, json.toString()).apply()
     }
 }
 

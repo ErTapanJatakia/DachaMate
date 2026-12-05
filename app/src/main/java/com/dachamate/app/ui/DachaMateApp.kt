@@ -226,7 +226,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     Button(onClick = {
                         val recovered = GardenStore.restoreRecoveryCopy(context)
                         if (recovered != null) {
-                            updatePlants(recovered)
+                            // restoreRecoveryCopy already persists the records while retaining
+                            // the recovery point; the next ordinary edit will retire that copy.
+                            plants = recovered
                             showRecoveryDialog = false
                         } else {
                             recoveryFailed = true

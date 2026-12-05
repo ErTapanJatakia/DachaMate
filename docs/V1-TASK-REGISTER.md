@@ -18,7 +18,7 @@
 | DM-08 | Mark-watered action and watering history counter | Implemented |
 | DM-09 | Russian default localisation | Implemented |
 | DM-10 | English (India) localisation and language persistence | Implemented; language whitelist and fallback covered by unit tests |
-| DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and retained recovery copy; verified through CI #23 |
+| DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and recovery-copy lifecycle hardened; verified through latest CI |
 | DM-12 | Unit-test coverage and regression checks | 13 test methods across watering, plant normalization, language rules and recovery snapshot validation; CI #26 passed |
 | DM-13 | CI, debug APK and release APK generation | Verified; CI #26 passed tests, debug/release assembly, APK verification and artifact upload; release APK remains unsigned |
 | DM-14 | Dedicated release keystore, signed APK and certificate verification | Pending secure key provisioning |
@@ -27,6 +27,7 @@
 
 ## Latest verified build milestone
 
+- [Build Android APK #27](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47513820981) — successful documentation synchronisation build.
 - [Build Android APK #26](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47513508492) — successful.
 - Source revision: `020baddbc26b28826f946c16b4bc3c176acbfba8`.
 - The workflow completed JDK 21 and Android SDK setup, Gradle 9.6.0 setup, `:app:testDebugUnitTest`, debug and release APK assembly, APK output verification, artifact upload and temporary-key cleanup.

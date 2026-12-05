@@ -6,16 +6,16 @@
 - Default branch: `main`
 - Application ID: `com.dachamate.app`
 - Release version: `1.0.0`
-- Latest verified source revision: `020baddbc26b28826f946c16b4bc3c176acbfba8`
+- Latest verified source revision: `6b335402cf2d87d65b0f36ed92af6dc0abae24a6`
 
 ## Verified in GitHub Actions
 
-- Latest verified application build: [Build Android APK #26](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47513508492) — successful.
-- CI #24, #25 and #26 passed. CI #26 verifies the plant-removal confirmation change.
+- Latest verified workflow: [Build Android APK #27](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47513820981) — successful documentation synchronisation; latest application source build remains CI #26.
+- CI #24, #25, #26 and #27 passed. CI #26 verifies the plant-removal confirmation change; CI #27 verifies the release-documentation synchronisation.
 - The workflow completed JDK 21 and Android SDK setup, Gradle 9.6.0 setup, `:app:testDebugUnitTest`, debug APK assembly, release APK assembly, APK output verification, artifact upload and temporary signing-key cleanup.
 - Automated unit coverage includes 13 test methods across watering-schedule boundaries, plant normalization, language rules and recovery snapshot validation.
 - Recovery validation tests reject empty snapshots and snapshots containing unnamed records; valid complete snapshots are accepted and normalized.
-- The Settings recovery action validates a complete, non-empty snapshot before replacing current garden records. The recovery snapshot is retained after restoration.
+- The Settings recovery action validates a complete, non-empty snapshot before replacing current garden records. The recovery snapshot remains available immediately after restoration, then is cleared on the next ordinary garden save so an obsolete snapshot cannot overwrite later edits.
 - Accessibility hardening includes localized visible labels for navigation destinations, decorative icons excluded from duplicate screen-reader announcements, locale-aware date formatting and a secondary text color selected for AA contrast against the app's light surfaces. Compose Material 3 components supply standard interactive sizing; actual visual scaling and assistive-technology behavior remain part of final device acceptance.
 - Artifact: `DachaMate-Android-26` (26.1 MB archive); digest: `sha256:5d059f9c9c99b04afe52e3c3c6f8b65dda69c6222df96861d80e62142a060dc0`.
 - Debug and unsigned release APKs were generated and uploaded. The release APK is not yet suitable for RuStore submission.
@@ -55,7 +55,7 @@
 
 ## Remaining release gates
 
-1. Complete final accessibility review with TalkBack, enlarged font/display scaling and phone/tablet visual acceptance.
+1. Harden and verify recovery snapshot lifecycle (retained after restore; cleared after the next ordinary save), then complete final accessibility review with TalkBack, enlarged font/display scaling and phone/tablet visual acceptance.
 2. Provision a dedicated release keystore securely through GitHub Actions secrets; never send key material in chat or commit it.
 3. Build a signed release APK and verify its signing certificate/fingerprint.
 4. Complete the one consolidated physical phone/tablet acceptance pass.
