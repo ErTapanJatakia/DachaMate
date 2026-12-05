@@ -33,15 +33,15 @@ Planting and watering guidance is intentionally general. Dates and routines shou
 
 The project uses Kotlin, Jetpack Compose, Android Gradle Plugin 9.5.0, Gradle 9.6.0, Compose BOM 2025.01.00, Activity Compose 1.10.1, and JDK 21 in CI. Run the repository's **Build Android APK** workflow from the Actions tab to run unit tests and build debug and release APKs.
 
-The latest verified workflow is [Build Android APK #29](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47514485370). It passed unit tests, debug/release APK assembly, output verification and artifact upload. Artifact `DachaMate-Android-29` digest: `sha256:0571b7b69479e1e8e6706bad518cc9c481ce623dd5d735283125e1d76de1b41e`. The release APK is unsigned until DachaMate's dedicated release keystore is configured. An unsigned release APK must not be submitted to RuStore.
+The latest verified workflow is [Build Android APK #31](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47519333143). It passed unit tests, debug/release APK assembly, signed APK certificate verification, output verification and artifact upload. The workflow verified that the release APK certificate matches the configured DachaMate keystore. Artifact `DachaMate-Android-31` digest: `sha256:0f2f65670cd9bf538b8a7b1a55a0df4b27026d3f1b27632698c443a52614d6e7`.
 
 ## Release candidate
 
-The application source candidate is frozen at `58c28aa034cf7eaf77d0ed3570100d1fb436dd0b`. Subsequent commits are release documentation/metadata only unless a verified release blocker requires a source correction. User-confirmed physical acceptance is recorded as complete.
+The application source candidate is frozen at `58c28aa034cf7eaf77d0ed3570100d1fb436dd0b`. Subsequent commits are release documentation/metadata or CI verification only unless a verified release blocker requires a source correction. User-confirmed physical acceptance is recorded as complete.
 
 ## Signing
 
-DachaMate has its own signing identity, independent of every other application in the portfolio. Its private keystore must never be committed to Git. Follow [docs/SIGNING.md](docs/SIGNING.md) to generate the release key, export the public certificate, configure repository secrets, and create a signed release APK.
+DachaMate has its own dedicated signing identity, independent of every other application in the portfolio. Its private keystore must never be committed to Git. See [docs/SIGNING.md](docs/SIGNING.md) for the actual key identity, GitHub Actions secret names and signed-build verification process. CI #31 verified the release APK signature and certificate match.
 
 ## Local data
 

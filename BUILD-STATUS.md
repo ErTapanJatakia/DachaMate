@@ -9,17 +9,15 @@
 - Frozen application source revision: `58c28aa034cf7eaf77d0ed3570100d1fb436dd0b`
 - Physical acceptance: user-confirmed complete.
 
-## Verified in GitHub Actions
+## Latest verified GitHub Actions build
 
-- Latest workflow: [Build Android APK #29](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47514485370) — successful.
-- CI #29 passed all stages, including `:app:testDebugUnitTest`, debug APK assembly, release APK assembly, APK output verification, artifact upload and temporary signing-key cleanup.
-- CI #29 is a documentation-only build based on the frozen application source revision `58c28aa034cf7eaf77d0ed3570100d1fb436dd0b`.
+- [Build Android APK #31](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47519333143) — successful signed release build.
+- CI #31 passed all stages, including `:app:testDebugUnitTest`, debug APK assembly, release APK assembly, signed certificate verification, APK output verification, artifact upload and temporary signing-key cleanup.
+- The workflow reported: **Release APK signature verified and matches configured keystore certificate.**
+- CI #31 confirmed the configured signing secrets were available and usable; no private signing material was committed to the repository.
+- CI #31 is based on the frozen application source revision `58c28aa034cf7eaf77d0ed3570100d1fb436dd0b`; the intervening work is CI/release verification and documentation.
 - Automated unit coverage includes 13 test methods across watering-schedule boundaries, plant normalization, language rules and recovery snapshot validation.
-- Recovery validation tests reject empty snapshots and snapshots containing unnamed records; valid complete snapshots are accepted and normalized.
-- The Settings recovery action validates a complete, non-empty snapshot before replacing current garden records. The recovery snapshot remains available immediately after restoration, then is cleared on the next ordinary garden save so an obsolete snapshot cannot overwrite later edits.
-- Accessibility hardening includes localized visible labels for navigation destinations, decorative icons excluded from duplicate screen-reader announcements, locale-aware date formatting and a secondary text color selected for AA contrast against the app's light surfaces.
-- Artifact: `DachaMate-Android-29` (26,110,988 bytes); digest: `sha256:0571b7b69479e1e8e6706bad518cc9c481ce623dd5d735283125e1d76de1b41e`.
-- Debug and unsigned release APKs were generated and uploaded. The release APK is not yet suitable for RuStore submission.
+- Artifact: `DachaMate-Android-31` (26,117,182 bytes); digest: `sha256:0f2f65670cd9bf538b8a7b1a55a0df4b27026d3f1b27632698c443a52614d6e7`.
 
 ## Source and privacy review
 
@@ -31,6 +29,14 @@
 - Language selection is restricted to `ru-RU` and `en-IN`.
 - The main content and top app header use a centered maximum content width of 760 dp for wider tablet displays while retaining full-width phone layouts.
 - No signing keystore or signing passwords are committed to the repository.
+
+## Signing identity and handling
+
+- Dedicated offline keystore: `DachaMate-Android-App.jks`; alias: `DachaMate-Android-App`.
+- Key: RSA 3072; signature algorithm: SHA256withRSA; validity: 10,000 days.
+- Certificate identity and GitHub Actions secret names are documented in [docs/SIGNING.md](docs/SIGNING.md).
+- The CI workflow verifies the release APK signature and compares the APK certificate SHA-256 digest with the certificate exported from the configured keystore.
+- CI #31 passed that comparison. The keystore and passwords remain outside Git.
 
 ## Toolchain baseline
 
@@ -51,11 +57,9 @@
 
 ## Remaining release gates
 
-1. Provision the dedicated DachaMate release keystore securely; never send key material in chat or commit it.
-2. Configure the four GitHub Actions signing secrets and generate a signed release APK.
-3. Verify APK signature, package/version and certificate SHA-256 fingerprint; securely back up the keystore.
-4. Prepare the compliant store icon and at least three genuine phone screenshots; confirm developer contact and Console declarations.
-5. Complete GitVerse mirroring.
-6. Submit the signed release candidate for RuStore moderation.
+1. Prepare the compliant 512 × 512 px store icon and at least three genuine phone screenshots.
+2. Confirm developer contact, category, age rating and required declarations in RuStore Console.
+3. Complete GitVerse mirroring and verify the mirror.
+4. Perform final release-package/version/metadata review, then submit the signed APK and store assets for RuStore moderation.
 
-The current unsigned release APK must not be submitted to RuStore.
+The signed artifact from CI #31 passed automated signature and certificate-match verification. Do not regenerate or replace the dedicated signing identity.
