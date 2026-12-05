@@ -68,15 +68,16 @@ object GardenStore {
     fun save(context: Context, plants: List<GardenPlant>) {
         val json = JSONArray()
         plants.forEach { plant ->
+            val normalized = plant.normalized()
             json.put(
                 JSONObject()
-                    .put("id", plant.id)
-                    .put("name", plant.name)
-                    .put("variety", plant.variety)
-                    .put("bed", plant.bed)
-                    .put("interval", plant.normalized().wateringIntervalDays)
-                    .put("nextWatering", plant.nextWateringEpochDay)
-                    .put("timesWatered", plant.normalized().timesWatered),
+                    .put("id", normalized.id)
+                    .put("name", normalized.name)
+                    .put("variety", normalized.variety)
+                    .put("bed", normalized.bed)
+                    .put("interval", normalized.wateringIntervalDays)
+                    .put("nextWatering", normalized.nextWateringEpochDay)
+                    .put("timesWatered", normalized.timesWatered),
             )
         }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
