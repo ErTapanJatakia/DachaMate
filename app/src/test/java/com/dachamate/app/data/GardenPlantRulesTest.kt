@@ -1,6 +1,7 @@
 package com.dachamate.app.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,5 +43,37 @@ class LanguageRulesTest {
         assertEquals("ru-RU", LanguageRules.normalize("fr-FR"))
         assertEquals("ru-RU", LanguageRules.normalize("en-US"))
         assertEquals("ru-RU", LanguageRules.normalize(""))
+    }
+}
+
+class RecoverySnapshotRulesTest {
+    @Test
+    fun rejectsEmptyRecoverySnapshot() {
+        assertNull(RecoverySnapshotRules.validate(emptyList()))
+    }
+
+    @Test
+    fun rejectsSnapshotContainingUnnamedPlantAsAWhole() {
+        val snapshot = listOf(
+            GardenPlant(id = "valid", name = "Tomato"),
+            GardenPlant(id = "invalid", name = "  "),
+        )
+        assertNull(RecoverySnapshotRules.validate(snapshot))
+    }
+
+    @Test
+    fun acceptsAndNormalizesCompleteRecoverySnapshot() {
+        val snapshot = listOf(
+            GardenPlant(id = "", name = "Tomato", wateringIntervalDays = 90, timesWatered = -1),
+            GardenPlant(id = "plant-2", name = "Potato", wateringIntervalDays = 4, timesWatered = 2),
+        )
+
+        val recovered = RecoverySnapshotRules.validate(snapshot)
+
+        assertEquals(2, recovered?.size)
+        assertTrue(recovered!![0].id.isNotBlank())
+        assertEquals(60, recovered[0].wateringIntervalDays)
+        assertEquals(0, recovered[0].timesWatered)
+        assertEquals("Potato", recovered[1].name)
     }
 }
