@@ -52,7 +52,7 @@ import java.util.Locale
 
 private val Forest = Color(0xFF1E513B)
 private val Cream = Color(0xFFF7F5EC)
-private val Muted = Color(0xFF68766D)
+private val Muted = Color(0xFF626F66)
 
 @Composable
 fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
