@@ -2,38 +2,40 @@
 
 **Application ID:** `com.dachamate.app`  
 **Release target:** RuStore moderation submission  
+**Version:** `1.0.0`  
 **Supported locales:** Russian (`ru-RU`, default) and English (India) (`en-IN`)  
 **Product model:** Offline-first; garden records are stored locally.
 
 | ID | Deliverable | State |
 |---|---|---|
 | DM-01 | Repository bootstrap and Android project scaffold | Complete |
-| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; CI runs #6–#10 pass |
+| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; CI #6–#16 successful |
 | DM-03 | Permanent application ID and version 1.0.0 | Implemented |
 | DM-04 | Garden overview dashboard and summary metrics | Implemented |
-| DM-05 | Plant records, varieties and bed labels | Implemented; add and remove supported |
-| DM-06 | Local plant-record persistence and malformed-data recovery copy | Implemented; recovery copy is preserved, but no user-facing restore screen yet |
-| DM-07 | Watering intervals and due-state calculations | Implemented; interval and date-boundary unit tests pass |
+| DM-05 | Plant records, varieties and bed labels | Implemented; add/remove supported |
+| DM-06 | Local plant-record persistence and malformed-data recovery copy | Implemented; original raw JSON is preserved before invalid data is filtered |
+| DM-07 | Watering intervals and due-state calculations | Implemented; boundary and overdue/today/future calculations covered by unit tests |
 | DM-08 | Mark-watered action and watering history counter | Implemented |
 | DM-09 | Russian default localisation | Implemented |
-| DM-10 | English (India) localisation and language persistence | Implemented; both resource sets have matching identifiers |
-| DM-11 | Unit-test coverage and regression checks | Four watering-schedule test methods currently included; broader data/language tests remain |
-| DM-12 | CI, debug APK and release APK generation | Verified by CI runs #6–#10; release output is currently unsigned |
-| DM-13 | Dedicated release keystore, signed APK and certificate verification | Pending secure key provisioning |
-| DM-14 | Manifest/permission review, consolidated device acceptance, store assets, GitVerse mirror and RuStore moderation submission | Permission baseline reviewed; remaining release tasks pending |
+| DM-10 | English (India) localisation and language persistence | Implemented; language whitelist and fallback covered by unit tests |
+| DM-11 | In-app recovery restore flow | Implemented; confirmation, validation failure handling and retained recovery snapshot; build verified in CI #16; recovery-specific automated tests remain |
+| DM-12 | Unit-test coverage and regression checks | 10 test methods across watering, plant normalization and language rules; recovery decoder still needs isolated test coverage |
+| DM-13 | CI, debug APK and release APK generation | Verified; latest CI #16 passed all configured tasks and artifact upload; release APK is unsigned |
+| DM-14 | Dedicated release keystore, signed APK and certificate verification | Pending secure key provisioning |
+| DM-15 | Manifest/permission review and consolidated phone/tablet acceptance | Manifest permission baseline reviewed; one consolidated device pass pending |
+| DM-16 | Store assets, listing metadata, GitVerse mirror and RuStore moderation submission | Pending release candidate and signed APK |
 
 ## Latest verified build milestone
 
-- [Build Android APK #10](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47510144120) — successful.
-- Source revision: `660d5cfcdf583a22a17b9b67ddbf88b0edfe6323`.
-- The build ran `:app:testDebugUnitTest`, `:app:assembleDebug` and `:app:assembleRelease`; APK output verification and artifact upload succeeded.
-- Artifact: `DachaMate-Android-10`; SHA-256 archive digest: `e17c216ce5724b7bea6fc3aa077c76c0536cb591d9bba7e3e0f2836c615b63c9`.
+- [Build Android APK #16](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47511205241) — successful.
+- Source revision: `15b5fc0a94385e5151c916a20e10977e8e16d7cf`.
+- The workflow completed JDK/SDK setup, Gradle setup, `:app:testDebugUnitTest`, debug and release APK assembly, APK output verification, artifact upload and temporary-key cleanup.
+- Artifact: `DachaMate-Android-16`; archive digest: `sha256:c089b24669577bb0bea75c74f10894b637f1273b71f618879d714664b18fa4a1`.
 - The release APK remains unsigned because the four release-signing secrets are not configured.
-- The prior data-recovery change was also built successfully in [run #9](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47510132773).
 
 ## Release controls
 
-- Do not commit keystores, private keys, passwords or Base64-encoded signing material.
-- Keep the successful Android build toolchain stable unless a verified defect requires a change.
-- Complete one consolidated phone/tablet acceptance pass after engineering hardening.
-- Submit to RuStore moderation only after signed APK and store-package checks pass.
+- Never commit keystores, private keys, passwords or Base64-encoded signing material.
+- Keep the verified Android build toolchain stable unless a reproducible defect requires a change.
+- Complete engineering hardening before the single consolidated phone/tablet acceptance pass.
+- RuStore moderation submission is gated on signed APK verification, final store assets/metadata and release checks.
