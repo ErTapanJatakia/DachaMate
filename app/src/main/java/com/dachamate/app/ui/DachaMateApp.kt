@@ -51,6 +51,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var plants by remember { mutableStateOf(GardenStore.load(context)) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var showRecoveryDialog by remember { mutableStateOf(false) }
+    var recoveryFailed by remember { mutableStateOf(false) }
 
     fun updatePlants(updated: List<GardenPlant>) {
         plants = updated
@@ -148,10 +150,55 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         Text(stringResource(R.string.about_title), fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.about_body), color = Muted)
                         Text(stringResource(R.string.data_local), color = Forest)
+                        if (GardenStore.hasRecoveryCopy(context)) {
+                            Text(stringResource(R.string.recovery_available), color = Muted)
+                            Button(
+                                onClick = {
+                                    recoveryFailed = false
+                                    showRecoveryDialog = true
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.recovery_restore))
+                            }
+                        }
                         Text(stringResource(R.string.version_label), color = Muted)
                     }
                 }
             }
+        }
+
+        if (showRecoveryDialog) {
+            AlertDialog(
+                onDismissRequest = { showRecoveryDialog = false },
+                title = { Text(stringResource(R.string.recovery_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.recovery_body))
+                        if (recoveryFailed) {
+                            Text(stringResource(R.string.recovery_failed), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        val recovered = GardenStore.restoreRecoveryCopy(context)
+                        if (recovered != null) {
+                            updatePlants(recovered)
+                            showRecoveryDialog = false
+                        } else {
+                            recoveryFailed = true
+                        }
+                    }) {
+                        Text(stringResource(R.string.recovery_restore))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showRecoveryDialog = false }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
+            )
         }
 
         if (showAddDialog) {

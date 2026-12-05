@@ -46,6 +46,11 @@
     <string name="about_title">About</string>
     <string name="about_body">DachaMate is a simple offline garden journal for plants, beds and watering reminders.</string>
     <string name="data_local">Your data stays on this device.</string>
+    <string name="recovery_available">A garden backup was preserved after damaged records were detected.</string>
+    <string name="recovery_title">Restore garden data?</string>
+    <string name="recovery_body">The preserved garden snapshot will replace the current garden records. The backup will remain on this device.</string>
+    <string name="recovery_restore">Restore garden</string>
+    <string name="recovery_failed">The backup could not be restored. The original recovery copy has been kept.</string>
     <string name="version_label">Version 1.0.0</string>
     <string name="default_bed">Unassigned</string>
 </resources>

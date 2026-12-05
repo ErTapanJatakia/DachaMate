@@ -46,6 +46,11 @@
     <string name="about_title">О приложении</string>
     <string name="about_body">DachaMate помогает вести простой офлайн-журнал сада: растения, грядки и напоминания о поливе.</string>
     <string name="data_local">Данные хранятся на этом устройстве.</string>
+    <string name="recovery_available">Сохранена резервная копия данных сада после обнаружения повреждённых записей.</string>
+    <string name="recovery_title">Восстановить данные сада?</string>
+    <string name="recovery_body">Будет восстановлена сохранённая копия записей сада. Текущие записи будут заменены. Резервная копия останется на устройстве.</string>
+    <string name="recovery_restore">Восстановить сад</string>
+    <string name="recovery_failed">Не удалось восстановить копию. Исходная резервная копия сохранена.</string>
     <string name="version_label">Версия 1.0.0</string>
     <string name="default_bed">Без грядки</string>
 </resources>

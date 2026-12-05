@@ -64,6 +64,40 @@ object GardenStore {
             preferences.edit().putString(RECOVERY_KEY, raw).apply()
         }
     }
+    fun hasRecoveryCopy(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).contains(RECOVERY_KEY)
+
+    /**
+     * Restores only a complete, non-empty recovery snapshot. The recovery copy is retained
+     * after restoration so the user still has a fallback until a later healthy backup exists.
+     */
+    fun restoreRecoveryCopy(context: Context): List<GardenPlant>? {
+        val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = preferences.getString(RECOVERY_KEY, null) ?: return null
+        val recovered = runCatching {
+            val json = JSONArray(raw)
+            require(json.length() > 0) { "Recovery snapshot is empty" }
+            buildList {
+                for (index in 0 until json.length()) {
+                    val item = json.getJSONObject(index)
+                    val plant = GardenPlant(
+                        id = item.optString("id"),
+                        name = item.optString("name"),
+                        variety = item.optString("variety"),
+                        bed = item.optString("bed"),
+                        wateringIntervalDays = item.optInt("interval", 7),
+                        nextWateringEpochDay = item.optLong("nextWatering", LocalDate.now().toEpochDay()),
+                        timesWatered = item.optInt("timesWatered", 0),
+                    ).normalized()
+                    require(plant.name.isNotBlank()) { "Recovery snapshot contains an unnamed plant" }
+                    add(plant)
+                }
+            }
+        }.getOrNull() ?: return null
+
+        save(context, recovered)
+        return recovered
+    }
 
     fun save(context: Context, plants: List<GardenPlant>) {
         val json = JSONArray()
