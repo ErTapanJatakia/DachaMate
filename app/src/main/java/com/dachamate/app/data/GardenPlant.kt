@@ -40,7 +40,7 @@ object GardenStore {
                             wateringIntervalDays = item.optInt("interval", 7).coerceIn(1, 60),
                             nextWateringEpochDay = item.optLong("nextWatering", LocalDate.now().toEpochDay()),
                             timesWatered = item.optInt("timesWatered", 0).coerceAtLeast(0),
-                        ),
+                        ).normalized(),
                     )
                 }
             }
@@ -74,9 +74,9 @@ object GardenStore {
                     .put("name", plant.name)
                     .put("variety", plant.variety)
                     .put("bed", plant.bed)
-                    .put("interval", plant.wateringIntervalDays.coerceIn(1, 60))
+                    .put("interval", plant.normalized().wateringIntervalDays)
                     .put("nextWatering", plant.nextWateringEpochDay)
-                    .put("timesWatered", plant.timesWatered.coerceAtLeast(0)),
+                    .put("timesWatered", plant.normalized().timesWatered),
             )
         }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -84,6 +84,17 @@ object GardenStore {
             .putString(PLANTS_KEY, json.toString())
             .apply()
     }
+}
+
+internal fun GardenPlant.normalized(): GardenPlant = copy(
+    id = id.ifBlank { UUID.randomUUID().toString() },
+    wateringIntervalDays = wateringIntervalDays.coerceIn(1, 60),
+    timesWatered = timesWatered.coerceAtLeast(0),
+)
+
+object LanguageRules {
+    fun normalize(languageTag: String): String =
+        if (languageTag == "en-IN") "en-IN" else "ru-RU"
 }
 
 object LanguageStore {
@@ -95,10 +106,7 @@ object LanguageStore {
             .getString(LANGUAGE_KEY, "ru-RU") ?: "ru-RU"
 
     fun setLanguageTag(context: Context, languageTag: String) {
-        val supportedTag = when (languageTag) {
-            "en-IN" -> "en-IN"
-            else -> "ru-RU"
-        }
+        val supportedTag = LanguageRules.normalize(languageTag)
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(LANGUAGE_KEY, supportedTag)
