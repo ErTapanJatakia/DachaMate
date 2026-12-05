@@ -23,6 +23,9 @@
     <string name="watered">Watered</string>
     <string name="mark_watered">Mark as watered</string>
     <string name="remove">Remove</string>
+    <string name="remove_confirm_title">Remove plant?</string>
+    <string name="remove_confirm_body">%1$s will be removed from your garden records. This action cannot be undone.</string>
+    <string name="remove_confirm_action">Remove plant</string>
     <string name="overdue">Overdue by %1$d day(s)</string>
     <string name="today">Water today</string>
     <string name="tomorrow">Water tomorrow</string>

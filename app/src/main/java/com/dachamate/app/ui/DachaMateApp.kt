@@ -62,6 +62,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showAddDialog by remember { mutableStateOf(false) }
     var showRecoveryDialog by remember { mutableStateOf(false) }
     var recoveryFailed by remember { mutableStateOf(false) }
+    var plantPendingRemoval by remember { mutableStateOf<GardenPlant?>(null) }
 
     fun updatePlants(updated: List<GardenPlant>) {
         plants = updated
@@ -138,7 +139,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             PlantRow(
                                 plant = plant,
                                 onWater = { updatePlants(markWatered(plants, plant.id)) },
-                                onRemove = { updatePlants(plants.filterNot { it.id == plant.id }) },
+                                onRemove = { plantPendingRemoval = plant },
                             )
                         }
                         Button(onClick = { showAddDialog = true }, modifier = Modifier.fillMaxWidth()) {
@@ -183,6 +184,30 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     }
                 }
             }
+        }
+
+        if (plantPendingRemoval != null) {
+            val pendingPlant = plantPendingRemoval!!
+            AlertDialog(
+                onDismissRequest = { plantPendingRemoval = null },
+                title = { Text(stringResource(R.string.remove_confirm_title)) },
+                text = { Text(stringResource(R.string.remove_confirm_body, pendingPlant.name)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            updatePlants(plants.filterNot { it.id == pendingPlant.id })
+                            plantPendingRemoval = null
+                        },
+                    ) {
+                        Text(stringResource(R.string.remove_confirm_action), color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { plantPendingRemoval = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
+            )
         }
 
         if (showRecoveryDialog) {

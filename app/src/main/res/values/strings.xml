@@ -23,6 +23,9 @@
     <string name="watered">Полито</string>
     <string name="mark_watered">Отметить полив</string>
     <string name="remove">Удалить</string>
+    <string name="remove_confirm_title">Удалить растение?</string>
+    <string name="remove_confirm_body">Растение «%1$s» будет удалено из записей сада. Это действие нельзя отменить.</string>
+    <string name="remove_confirm_action">Удалить растение</string>
     <string name="overdue">Просрочено на %1$d дн.</string>
     <string name="today">Полить сегодня</string>
     <string name="tomorrow">Полить завтра</string>

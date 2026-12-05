@@ -22,6 +22,8 @@
 
 ## Source and privacy review
 
+- Plant deletion from the Garden screen now requires an explicit confirmation; the dialog identifies the plant and explains that deletion cannot be undone. Russian and English (India) strings are supplied. This source change is pending CI verification.
+
 - Russian and English (India) string resources are present.
 - The manifest does not request internet access and Android automatic backup is disabled.
 - Garden JSON corruption or invalid blank-name records trigger preservation of the original raw JSON under a separate recovery preference key before the normal load result is returned.
