@@ -9,10 +9,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalFlorist
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -62,6 +68,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         GardenStore.save(context, updated)
     }
 
+    val navigationIcons = listOf(Icons.Filled.Home, Icons.Filled.LocalFlorist, Icons.Filled.WaterDrop, Icons.Filled.Settings)
     val labels = listOf(
         stringResource(R.string.nav_home),
         stringResource(R.string.nav_garden),
@@ -86,7 +93,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         NavigationBarItem(
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
-                            icon = { Text(listOf("⌂", "❀", "◷", "⚙")[index]) },
+                            icon = { Icon(imageVector = navigationIcons[index], contentDescription = null) },
                             label = { Text(label) },
                         )
                     }
@@ -244,6 +251,7 @@ private fun MetricCard(modifier: Modifier, label: String, value: String) {
 
 @Composable
 private fun PlantRow(plant: GardenPlant, onWater: () -> Unit, onRemove: (() -> Unit)?) {
+    val appLocale = LocalContext.current.resources.configuration.locales[0]
     val days = plant.nextWateringEpochDay - LocalDate.now().toEpochDay()
     val status = when {
         days < 0 -> stringResource(R.string.overdue, -days)
@@ -252,7 +260,7 @@ private fun PlantRow(plant: GardenPlant, onWater: () -> Unit, onRemove: (() -> U
         else -> stringResource(R.string.in_days, days.toInt())
     }
     val date = runCatching {
-        LocalDate.ofEpochDay(plant.nextWateringEpochDay).format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
+        LocalDate.ofEpochDay(plant.nextWateringEpochDay).format(DateTimeFormatter.ofPattern("d MMM", appLocale))
     }.getOrDefault("")
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
