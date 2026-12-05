@@ -6,23 +6,23 @@
 - Default branch: `main`
 - Application ID: `com.dachamate.app`
 - Release version: `1.0.0`
-- Latest verified source revision: `42018ca439adfd382ae60fc6d40a9ebde231dc9c`
+- Latest verified source revision: `020baddbc26b28826f946c16b4bc3c176acbfba8`
 
 ## Verified in GitHub Actions
 
-- Latest verified application build: [Build Android APK #23](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47512874326) — successful.
-- CI #22 passed after navigation icon and locale-aware date improvements; CI #23 passed after secondary-text contrast was improved.
+- Latest verified application build: [Build Android APK #26](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47513508492) — successful.
+- CI #24, #25 and #26 passed. CI #26 verifies the plant-removal confirmation change.
 - The workflow completed JDK 21 and Android SDK setup, Gradle 9.6.0 setup, `:app:testDebugUnitTest`, debug APK assembly, release APK assembly, APK output verification, artifact upload and temporary signing-key cleanup.
 - Automated unit coverage includes 13 test methods across watering-schedule boundaries, plant normalization, language rules and recovery snapshot validation.
 - Recovery validation tests reject empty snapshots and snapshots containing unnamed records; valid complete snapshots are accepted and normalized.
 - The Settings recovery action validates a complete, non-empty snapshot before replacing current garden records. The recovery snapshot is retained after restoration.
 - Accessibility hardening includes localized visible labels for navigation destinations, decorative icons excluded from duplicate screen-reader announcements, locale-aware date formatting and a secondary text color selected for AA contrast against the app's light surfaces. Compose Material 3 components supply standard interactive sizing; actual visual scaling and assistive-technology behavior remain part of final device acceptance.
-- Artifact: `DachaMate-Android-23`; archive digest: `sha256:d7844a40bbfc9e14fbe620d7b6bca4adfa2aa7e7d53c7fbe94c6471829202853`.
+- Artifact: `DachaMate-Android-26` (26.1 MB archive); digest: `sha256:5d059f9c9c99b04afe52e3c3c6f8b65dda69c6222df96861d80e62142a060dc0`.
 - Debug and unsigned release APKs were generated and uploaded. The release APK is not yet suitable for RuStore submission.
 
 ## Source and privacy review
 
-- Plant deletion from the Garden screen now requires an explicit confirmation; the dialog identifies the plant and explains that deletion cannot be undone. Russian and English (India) strings are supplied. This source change is pending CI verification.
+- Plant deletion from the Garden screen requires explicit confirmation; the dialog identifies the plant and explains that deletion cannot be undone. Russian and English (India) strings are supplied and CI #26 passed.
 
 - Russian and English (India) string resources are present.
 - The manifest does not request internet access and Android automatic backup is disabled.
@@ -55,12 +55,11 @@
 
 ## Remaining release gates
 
-1. Verify CI #24 for the documentation and listing-draft commit.
-2. Complete final accessibility review with TalkBack, enlarged font/display scaling and phone/tablet visual acceptance.
-3. Provision a dedicated release keystore securely through GitHub Actions secrets; never send key material in chat or commit it.
-4. Build a signed release APK and verify its signing certificate/fingerprint.
-5. Complete the one consolidated physical phone/tablet acceptance pass.
-6. Prepare the compliant store icon and at least three genuine phone screenshots; confirm developer contact and Console declarations.
-7. Complete GitVerse mirroring and submit the signed release candidate for RuStore moderation.
+1. Complete final accessibility review with TalkBack, enlarged font/display scaling and phone/tablet visual acceptance.
+2. Provision a dedicated release keystore securely through GitHub Actions secrets; never send key material in chat or commit it.
+3. Build a signed release APK and verify its signing certificate/fingerprint.
+4. Complete the one consolidated physical phone/tablet acceptance pass.
+5. Prepare the compliant store icon and at least three genuine phone screenshots; confirm developer contact and Console declarations.
+6. Complete GitVerse mirroring and submit the signed release candidate for RuStore moderation.
 
 Do not treat the current unsigned release APK as suitable for RuStore submission.
