@@ -20,18 +20,20 @@ data class GardenPlant(
 object GardenStore {
     private const val PREFS_NAME = "dachamate_garden"
     private const val PLANTS_KEY = "plants_json"
+    private const val RECOVERY_KEY = "plants_json_recovery"
 
     fun load(context: Context): List<GardenPlant> {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(PLANTS_KEY, null) ?: return emptyList()
+        val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = preferences.getString(PLANTS_KEY, null) ?: return emptyList()
+
         return runCatching {
             val json = JSONArray(raw)
-            buildList {
+            val decoded = buildList {
                 for (index in 0 until json.length()) {
                     val item = json.getJSONObject(index)
                     add(
                         GardenPlant(
-                            id = item.optString("id", UUID.randomUUID().toString()),
+                            id = item.optString("id").ifBlank { UUID.randomUUID().toString() },
                             name = item.optString("name"),
                             variety = item.optString("variety"),
                             bed = item.optString("bed"),
@@ -41,8 +43,26 @@ object GardenStore {
                         ),
                     )
                 }
-            }.filter { it.name.isNotBlank() }
-        }.getOrDefault(emptyList())
+            }
+            val validPlants = decoded.filter { it.name.isNotBlank() }
+            if (validPlants.size != json.length()) {
+                preserveRecoveryCopy(preferences, raw)
+            }
+            validPlants
+        }.getOrElse {
+            // Never silently discard the only copy of a garden when stored JSON is damaged.
+            preserveRecoveryCopy(preferences, raw)
+            emptyList()
+        }
+    }
+
+    private fun preserveRecoveryCopy(
+        preferences: android.content.SharedPreferences,
+        raw: String,
+    ) {
+        if (!preferences.contains(RECOVERY_KEY)) {
+            preferences.edit().putString(RECOVERY_KEY, raw).apply()
+        }
     }
 
     fun save(context: Context, plants: List<GardenPlant>) {
@@ -54,9 +74,9 @@ object GardenStore {
                     .put("name", plant.name)
                     .put("variety", plant.variety)
                     .put("bed", plant.bed)
-                    .put("interval", plant.wateringIntervalDays)
+                    .put("interval", plant.wateringIntervalDays.coerceIn(1, 60))
                     .put("nextWatering", plant.nextWateringEpochDay)
-                    .put("timesWatered", plant.timesWatered),
+                    .put("timesWatered", plant.timesWatered.coerceAtLeast(0)),
             )
         }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -75,9 +95,13 @@ object LanguageStore {
             .getString(LANGUAGE_KEY, "ru-RU") ?: "ru-RU"
 
     fun setLanguageTag(context: Context, languageTag: String) {
+        val supportedTag = when (languageTag) {
+            "en-IN" -> "en-IN"
+            else -> "ru-RU"
+        }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(LANGUAGE_KEY, languageTag)
+            .putString(LANGUAGE_KEY, supportedTag)
             .apply()
     }
 }
