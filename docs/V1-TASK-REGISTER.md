@@ -23,7 +23,7 @@
 | DM-13 | CI, debug APK and release APK generation | Verified; CI #23 passed tests, debug/release assembly, APK verification and artifact upload; release APK remains unsigned |
 | DM-14 | Dedicated release keystore, signed APK and certificate verification | Pending secure key provisioning |
 | DM-15 | Manifest/permission review, accessibility and consolidated phone/tablet acceptance | No network permission; backup disabled; labelled navigation, locale-aware dates and secondary-text contrast updates build-verified; final device pass pending |
-| DM-16 | Store assets, listing metadata, GitVerse mirror and RuStore moderation submission | Pending signed release candidate |
+| DM-16 | Store assets, listing metadata, GitVerse mirror and RuStore moderation submission | Russian and English listing copy drafted in `docs/store/RUSTORE-LISTING-DRAFT.md`; icon/screenshots, contact confirmation, GitVerse mirror and submission pending |
 
 ## Latest verified build milestone
 
@@ -40,4 +40,5 @@
 - Never commit keystores, private keys, passwords or Base64-encoded signing material.
 - Keep the verified Android build toolchain stable unless a reproducible defect requires a change.
 - Complete engineering hardening before the single consolidated phone/tablet acceptance pass.
+- RuStore requires a signed APK, at least three phone screenshots, a 512 × 512 px icon and at least one developer contact method for the app listing. See the store listing draft for the preparation checklist.
 - RuStore moderation submission is gated on signed APK verification, final store assets/metadata and release checks.
