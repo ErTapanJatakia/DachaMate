@@ -18,6 +18,9 @@ data class GardenPlant(
     val gardenId: String = "garden-default",
     val lifecycleStage: String = "SEEDLING",
     val plantedEpochDay: Long = LocalDate.now().toEpochDay(),
+    val zoneId: String = "",
+    val positionX: Int = 1,
+    val positionY: Int = 1,
 )
 
 object GardenStore {
@@ -46,6 +49,12 @@ object GardenStore {
                             gardenId = item.optString("gardenId", "garden-default").ifBlank { "garden-default" },
                             lifecycleStage = item.optString("lifecycleStage", "SEEDLING"),
                             plantedEpochDay = item.optLong("plantedEpochDay", LocalDate.now().toEpochDay()),
+                        zoneId = item.optString("zoneId"),
+                        positionX = item.optInt("positionX", 1),
+                        positionY = item.optInt("positionY", 1),
+                            zoneId = item.optString("zoneId"),
+                            positionX = item.optInt("positionX", 1),
+                            positionY = item.optInt("positionY", 1),
                         ).normalized(),
                     )
                 }
@@ -134,7 +143,10 @@ object GardenStore {
                     .put("timesWatered", normalized.timesWatered)
                     .put("gardenId", normalized.gardenId)
                     .put("lifecycleStage", normalized.lifecycleStage)
-                    .put("plantedEpochDay", normalized.plantedEpochDay),
+                    .put("plantedEpochDay", normalized.plantedEpochDay)
+                    .put("zoneId", normalized.zoneId)
+                    .put("positionX", normalized.positionX)
+                    .put("positionY", normalized.positionY),
             )
         }
         preferences.edit().putString(PLANTS_KEY, json.toString()).apply()
@@ -148,6 +160,9 @@ internal fun GardenPlant.normalized(): GardenPlant = copy(
     gardenId = gardenId.ifBlank { "garden-default" },
     lifecycleStage = GardenPlantLifecycle.normalize(lifecycleStage),
     plantedEpochDay = plantedEpochDay.coerceAtLeast(0L),
+    zoneId = zoneId.trim(),
+    positionX = positionX.coerceIn(1, 6),
+    positionY = positionY.coerceIn(1, 6),
 )
 
 object LanguageRules {
