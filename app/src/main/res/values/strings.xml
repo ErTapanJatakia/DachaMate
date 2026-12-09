@@ -334,7 +334,7 @@
     <string name="greenhouse_systems">Вентиляция: %1$s · Отопление: %2$s</string>
     <string name="greenhouse_no_readings">Записей микроклимата пока нет.</string>
     <string name="greenhouse_recent_readings">Последние измерения</string>
-    <string name="greenhouse_reading_line">%1$s · %.1f °C · %3$d%% влажности</string>
+    <string name="greenhouse_reading_line">%1$s · %2$.1f °C · %3$d%% влажности</string>
     <string name="greenhouse_frost_warning">Риск заморозка: температура 0 °C или ниже.</string>
     <string name="greenhouse_humidity_warning">Высокая влажность: проверьте вентиляцию.</string>
     <string name="greenhouse_add_reading">Добавить измерение</string>
