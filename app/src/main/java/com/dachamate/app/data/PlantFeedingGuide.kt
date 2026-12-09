@@ -1,0 +1,30 @@
+package com.dachamate.app.data
+
+data class PlantFeedingGuide(
+    val plantId: String,
+    val feedingRu: String,
+    val feedingEn: String,
+    val timingRu: String,
+    val timingEn: String,
+    val cautionRu: String,
+    val cautionEn: String,
+)
+
+object PlantFeedingKnowledgeBase {
+    private val guides = listOf(
+        PlantFeedingGuide("tomato", "Перед посадкой внесите зрелый компост; в период роста используйте сбалансированное питание с учётом состояния листьев.", "Incorporate mature compost before planting; use balanced feeding during growth based on plant condition.", "Подкормку планируйте после укоренения и при начале плодоношения.", "Consider feeding after establishment and as fruiting begins.", "Избыток азота стимулирует листву в ущерб плодоношению. Следуйте инструкции выбранного продукта.", "Excess nitrogen can favour foliage over fruit. Follow the selected product label."),
+        PlantFeedingGuide("cucumber", "Используйте компост перед посадкой и умеренное сбалансированное питание в период активного роста.", "Use compost before planting and moderate balanced feeding during active growth.", "Подкармливайте после укоренения и при продолжительном плодоношении.", "Feed after establishment and during extended fruiting.", "Не допускайте накопления солей и переувлажнения почвы.", "Avoid salt build-up and waterlogged soil."),
+        PlantFeedingGuide("carrot", "Подготовьте рыхлую почву с умеренным содержанием органики; обычно дополнительное питание требуется редко.", "Prepare loose soil with moderate organic matter; additional feeding is often limited.", "Внесите компост заранее, до посева.", "Incorporate compost before sowing.", "Свежий навоз и избыток азота могут ухудшать форму корнеплодов.", "Fresh manure and excess nitrogen can reduce root quality."),
+        PlantFeedingGuide("potato", "Перед посадкой улучшите почву зрелым компостом; выбирайте сбалансированное питание для клубнеобразующих культур.", "Improve soil with mature compost before planting; choose balanced feeding suitable for tuber crops.", "Основное питание — при подготовке грядки; дальнейшие подкормки только по необходимости.", "Main feeding is during bed preparation; later feeding only if needed.", "Избыток азота может задерживать созревание клубней.", "Excess nitrogen can delay tuber maturity."),
+        PlantFeedingGuide("lettuce", "Используйте зрелый компост и умеренное азотное питание для поддержания роста листьев.", "Use mature compost and moderate nitrogen support for leaf growth.", "Подготовьте почву до посева; при длительном сборе оцените необходимость лёгкой подкормки.", "Prepare soil before sowing; for long harvests assess whether a light feed is needed.", "Избыток питания может привести к рыхлому росту; соблюдайте дозировку.", "Excess feeding can produce weak growth; follow label rates."),
+        PlantFeedingGuide("radish", "Предпочитает умеренно плодородную почву; зрелого компоста обычно достаточно.", "Prefers moderately fertile soil; mature compost is often sufficient.", "Внесите органику при подготовке почвы, не перекармливайте.", "Add organic matter during soil preparation; avoid overfeeding.", "Избыток азота стимулирует ботву в ущерб корнеплоду.", "Excess nitrogen favours tops over roots."),
+        PlantFeedingGuide("beetroot", "Подготовьте почву компостом; при необходимости используйте сбалансированное питание.", "Prepare soil with compost; use balanced feeding if needed.", "Основное питание — перед посевом; корректируйте только по результатам наблюдений или анализа почвы.", "Main feeding is before sowing; adjust only from observations or soil testing.", "Не допускайте чрезмерного азота и дисбаланса микроэлементов.", "Avoid excess nitrogen and nutrient imbalance."),
+        PlantFeedingGuide("strawberry", "Используйте зрелый компост и питание для плодовых культур с учётом возраста посадок.", "Use mature compost and fruit-crop feeding appropriate to bed age.", "Поддерживайте питание после сбора урожая и при подготовке новых посадок.", "Support plants after harvest and when preparing new beds.", "Не допускайте попадания концентрированного удобрения на листья и сердечки.", "Keep concentrated fertilizer away from leaves and crowns."),
+        PlantFeedingGuide("basil", "Перед посадкой добавьте немного зрелого компоста; обычно достаточно умеренного питания.", "Add a modest amount of mature compost before planting; moderate feeding is usually enough.", "Подкармливайте только при заметном замедлении роста.", "Feed only if growth visibly slows.", "Избыточное питание может ухудшить аромат листьев.", "Excess feeding may reduce leaf aroma."),
+        PlantFeedingGuide("dill", "Предпочитает умеренно плодородную почву; компост перед посевом обычно достаточен.", "Prefers moderately fertile soil; compost before sowing is often enough.", "Внесите органику при подготовке грядки.", "Add organic matter during bed preparation.", "Избегайте чрезмерного азота и густых посадок.", "Avoid excessive nitrogen and overcrowding."),
+        PlantFeedingGuide("onion", "Подготовьте плодородную, дренированную почву с компостом; питание должно быть сбалансированным.", "Prepare fertile, well-drained soil with compost; keep feeding balanced.", "Основное питание — до посадки и в начале активного роста.", "Main feeding is before planting and early in active growth.", "Сократите азотное питание по мере формирования и созревания луковиц.", "Reduce nitrogen feeding as bulbs form and mature."),
+        PlantFeedingGuide("cabbage", "Используйте компост и сбалансированное питание для листовых культур.", "Use compost and balanced feeding suitable for leafy crops.", "Планируйте подкормку после укоренения и в период активного формирования кочана.", "Consider feeding after establishment and during head formation.", "Потребности зависят от сорта и почвы; не превышайте дозировку на этикетке.", "Needs vary by variety and soil; do not exceed label rates."),
+    )
+
+    fun find(plantId: String): PlantFeedingGuide? = guides.firstOrNull { it.plantId == plantId }
+}
