@@ -150,4 +150,22 @@
     <string name="notification_channel_name">Watering reminders</string>
     <string name="notification_watering_title">Time to check your plant</string>
     <string name="notification_watering_text">Check whether watering is needed: %1$s.</string>
+
+    <string name="guide_feeding">Feeding</string>
+    <string name="guide_feeding_timing">When to feed</string>
+    <string name="guide_feeding_caution">Caution</string>
+    <string name="soil_short">Soil</string>
+    <string name="soil_title">Soil profiles</string>
+    <string name="soil_subtitle">Save soil test results and notes for each garden zone.</string>
+    <string name="soil_add_test">Add soil test</string>
+    <string name="soil_empty">No soil test records yet.</string>
+    <string name="soil_general_zone">General garden area</string>
+    <string name="soil_zone_name">Zone name</string>
+    <string name="soil_ph_input">pH (0 to 14)</string>
+    <string name="soil_ph_value">pH: %.1f</string>
+    <string name="soil_texture_input">Soil type and texture</string>
+    <string name="soil_texture_value">Soil: %1$s</string>
+    <string name="soil_organic_input">Organic matter / compost</string>
+    <string name="soil_organic_value">Organic matter: %1$s</string>
+    <string name="soil_notes">Notes and amendments applied</string>
 </resources>
