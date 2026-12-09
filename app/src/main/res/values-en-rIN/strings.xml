@@ -320,4 +320,27 @@
     <string name="dacha_water_capacity_hint">Maximum capacity: %.1f L</string>
     <string name="search_category_water">Water source</string>
     <string name="dacha_water_updated">Last updated: %1$s</string>
+    <string name="greenhouse_short">Greenhouse</string>
+    <string name="greenhouse_title">Greenhouse management</string>
+    <string name="greenhouse_subtitle">Structures, covering, ventilation, heating and climate journal.</string>
+    <string name="greenhouse_add">Add greenhouse</string>
+    <string name="greenhouse_empty">No greenhouses have been added yet.</string>
+    <string name="greenhouse_name">Greenhouse name</string>
+    <string name="greenhouse_link_zone">Link to a greenhouse zone (optional)</string>
+    <string name="greenhouse_covering">Covering: GLASS, POLYCARBONATE, FILM, MESH or OTHER</string>
+    <string name="greenhouse_area">Area (m²)</string>
+    <string name="greenhouse_ventilation">Ventilation: MANUAL, AUTOMATIC or NONE</string>
+    <string name="greenhouse_heating">Heating: NONE, ELECTRIC, GAS, SOLAR, WOOD or OTHER</string>
+    <string name="greenhouse_systems">Ventilation: %1$s · Heating: %2$s</string>
+    <string name="greenhouse_no_readings">No climate readings recorded yet.</string>
+    <string name="greenhouse_recent_readings">Recent readings</string>
+    <string name="greenhouse_reading_line">%1$s · %2$.1f °C · %3$d%% humidity</string>
+    <string name="greenhouse_frost_warning">Frost risk: temperature is at or below 0 °C.</string>
+    <string name="greenhouse_humidity_warning">High humidity: check ventilation.</string>
+    <string name="greenhouse_add_reading">Add climate reading</string>
+    <string name="greenhouse_add_reading_title">Climate reading: %1$s</string>
+    <string name="greenhouse_temperature">Temperature (°C)</string>
+    <string name="greenhouse_humidity">Humidity (%)</string>
+    <string name="search_category_greenhouse">Greenhouse</string>
+    <string name="search_category_climate">Climate reading</string>
 </resources>
