@@ -19,7 +19,7 @@
 | DM-09 | Russian default localisation | Implemented |
 | DM-10 | English (India) localisation and language persistence | Implemented; language whitelist and fallback covered by unit tests |
 | DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and lifecycle hardened |
-| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, dated expected-harvest calendar, care journal, plant library, seed bank, zones, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–5, recurring care reminders, universal search, water supply, greenhouse, irrigation, resource analytics, crop economics, cold alerts and seasonal/bed-level comparisons; PR #36 CI #113 passed |
+| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, dated expected-harvest calendar, care journal, plant library, seed bank, zones, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–5, recurring care reminders, universal search, water supply, greenhouse, irrigation, resource analytics, crop economics, cold alerts, seasonal/bed-level comparisons, notification-category rules and widget summary scoping; PR #36 CI #113 passed; new PR #38 validation pending |
 | DM-13 | CI, debug APK and release APK generation | PR #30 CI #88, PR #31 CI #91, PR #32 CI #97 and PR #36 CI #113 passed tests, debug/release assembly, signing verification and artifact upload |
 | DM-14 | Dedicated release keystore, signed APK and certificate verification | PR #30 CI #88, main CI #89, PR #31 CI #91, main CI #92, PR #32 CI #97 and PR #36 CI #113 verified signed release builds |
 | DM-15 | Manifest/permission review, accessibility and consolidated phone/tablet acceptance | User-confirmed physical acceptance complete; no network permission; Android backup disabled; labelled navigation, locale-aware dates, secondary-text contrast and destructive-action confirmation build-verified |
@@ -39,11 +39,12 @@
 | DM-26 | Crop-specific cost per harvest unit | Complete — calculate per-crop cost only when currency and harvest unit are consistent; PR #32 CI #97 and main CI #98 passed. |
 | DM-27 | Zone-level harvest analytics | Complete — harvest by zone, crop and unit; legacy records without zone remain unassigned; PR #32 CI #97 and main CI #98 passed. |
 | DM-28 | Plant lifecycle and harvest planning | Complete — dated lifecycle/harvest journal, optional expected harvest dates, offline calendar and 30-day agenda, bed-level seasonal comparisons and export; PR #36 CI #113 passed. |
+| DM-29 | Home-screen garden widget and notification controls | Implemented in PR branch; pending CI validation — resizable offline widget, selected-garden watering/care summary, refresh hooks, six independently configurable notification categories, persisted defaults and alarm cancellation/rescheduling. |
 
 ## Active V1 feature expansion
 
 - The application source is actively evolving under the user's instruction to expand DachaMate before RuStore publication.
-- PR #35 integrated monthly harvest and bed-level yield analytics; PR #36 is merged with dated lifecycle-stage history, optional expected harvest dates on the offline calendar, bed-level seasonal comparisons and export coverage. All additions remain within V1 and the existing backup schema.
+- PR #35 integrated monthly harvest and bed-level yield analytics; PR #36 is merged with dated lifecycle-stage history, optional expected harvest dates on the offline calendar, bed-level seasonal comparisons and export coverage. PR #38 adds the offline home-screen widget and notification-category controls; CI validation is pending. All additions remain within V1 and the existing backup schema.
 - All new functionality remains part of V1. Do not label upcoming work V2 or change the release identity.
 - Keep application version `1.0.0` and package ID `com.dachamate.app` unless the user explicitly authorizes a change.
 - Preserve existing plant/garden data with backward-compatible defaults and validated local migrations.
@@ -57,6 +58,7 @@
 - [Build Android APK #105](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48277044179) — successful signed main-branch build after PR #35.
 - [PR #36 validation #113](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48279123220) — successful tests, debug/release APK assembly, release-certificate verification and artifact upload; PR #36 merged.
 - [Build Android APK #114](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48279548453) — successful post-merge signed main build after PR #36, including APK assembly, certificate verification and artifact upload.
+- [Build Android APK #118](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48280161883) — successful signed main build after PR #37; the new PR #38 feature branch has not yet been validated.
 
 ## Release controls
 
