@@ -14,11 +14,12 @@
 ## Latest verified GitHub Actions builds
 
 - [PR #40 validation — Build Android APK #126](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48288693564) — successful unit tests, debug/release APK assembly, release-certificate verification, APK output verification and artifact upload.
-- [Main — Build Android APK #127](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48289146808) — post-merge validation on commit `e0dbaa5d5264f9f7c97fcf141d014aca40cd1b92`; currently in progress.
-- PR artifact: `DachaMate-Android-126`, 27,179,111 bytes.
-- GitHub artifact archive digest: `sha256:7e8e19d0dcafa415b6cc03f47e556ff0ec1b3220eaf3665f26a49a8d3b32920f`.
-- Artifact expiry: 2026-12-16.
-- CI #126 passed all steps, including release-certificate matching, artifact upload and temporary signing-key cleanup.
+- [Main — Build Android APK #127](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48289146808) — successful post-merge validation on commit `e0dbaa5d5264f9f7c97fcf141d014aca40cd1b92`, including tests, debug/release assembly, release-certificate verification and artifact upload.
+- PR artifact: `DachaMate-Android-126`, 27,179,111 bytes; digest `sha256:7e8e19d0dcafa415b6cc03f47e556ff0ec1b3220eaf3665f26a49a8d3b32920f`.
+- Main artifact: `DachaMate-Android-127`, 27,179,113 bytes.
+- Main artifact archive digest: `sha256:d97ab041626012cc9c6de07513ea5896da094f46a1d84f8a2f26e04cfd374011`.
+- Both artifacts expire 2026-12-16.
+- CI #126 and #127 passed all steps, including release-certificate matching, artifact upload and temporary signing-key cleanup.
 
 ## V1 feature additions
 
