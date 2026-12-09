@@ -81,6 +81,12 @@ object IrrigationRules {
         return durationMinutes.coerceIn(1, 600) * flowRateLitresPerMinute.coerceAtMost(10_000.0)
     }
 
+    fun applyRunToWaterSource(source: WaterSupplyRecord, run: IrrigationRun): WaterSupplyRecord? {
+        val validRun = normalizeRun(run) ?: return null
+        val remaining = (source.currentLitres - validRun.estimatedLitres).coerceAtLeast(0.0)
+        return WaterSupplyRules.updateLevel(source, remaining, validRun.recordedEpochDay)
+    }
+
     fun totalWaterUsed(runs: List<IrrigationRun>): Double =
         runs.mapNotNull(::normalizeRun).sumOf { it.estimatedLitres }
 
