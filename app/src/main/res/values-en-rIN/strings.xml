@@ -198,6 +198,10 @@
     <string name="dacha_add_property">Add property item</string>
     <string name="dacha_add_asset">Add household item</string>
     <string name="dacha_add_reading">Add meter reading</string>
+    <string name="dacha_utility_consumption_title">Consumption since previous readings</string>
+    <string name="dacha_utility_latest_period">Latest period: %1$.2f over %2$d days</string>
+    <string name="dacha_utility_need_two_readings">Add another dated reading to calculate consumption.</string>
+    <string name="dacha_utility_resets">Meter decrease/reset intervals excluded: %1$d</string>
     <string name="dacha_add_visit">Record a visit</string>
     <string name="dacha_empty">No records yet.</string>
     <string name="dacha_name">Name</string>

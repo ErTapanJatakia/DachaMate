@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #40. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #40; the utility-meter consumption analytics batch is under review in its own pull request. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -50,8 +50,8 @@ Status reflects code merged to `main` through PR #40. Stock consumption valuatio
 | DM-138 | Budget planner | Set seasonal and annual gardening budgets. | Implemented — annual per-garden budget and year-to-date spend. |
 | DM-139 | Purchase inventory | Track seeds, fertilizers and gardening supplies. | Partially implemented — purchase/opening-balance/consumption/adjustment ledger; explicit stock consumption reduces available quantity, records date/crop/notes and preserves signed adjustment history; recent movements are shown in the finance screen and included in export. No purchase-order workflow or automatic reorder. PR #40 CI #126 passed. |
 | DM-140 | Cost versus yield | Calculate approximate production costs and returns. | Partially implemented — retains cash-expense-based crop cost per harvest unit and adds separate crop-attributed inventory-consumption valuation at purchase unit cost, grouped by currency; consumption valuation is not added again to cash expenses. No revenue/profit calculation or shared-cost allocation. PR #40 CI #126 passed. |
-| DM-141 | Water consumption tracker | Record estimated irrigation water consumption. | Partially implemented — manual water-meter readings; no irrigation-specific usage model. |
-| DM-142 | Resource usage analytics | Analyse seed, fertilizer and other resource consumption. | Partially implemented — includes auditable stock movement history and crop-attributed consumed-stock valuation, alongside monthly irrigation-water totals, seed sowing/germination and fertilizer spend by currency. PR #40 CI #126 passed. |
+| DM-141 | Water consumption tracker | Record and analyse utility-meter consumption between dated readings. | In review — implementation on PR #42 calculates cumulative and latest-period consumption by meter type/unit, excludes decreasing/reset intervals and flags excluded resets; raw readings remain exportable and included in existing backup. CI validation pending. |
+| DM-142 | Resource usage analytics | Analyse seed, fertilizer, utility and other resource consumption. | Partially implemented — includes auditable stock movement history and crop-attributed consumed-stock valuation, monthly irrigation-water totals, seed sowing/germination, fertilizer spend by currency and dated utility-meter consumption analytics. |
 | DM-143 | Dacha property register | Maintain records of dacha property and structures. | Implemented |
 | DM-144 | Household maintenance | Schedule household and property maintenance activities. | Partially implemented — household tasks and seasonal property checklists. |
 | DM-145 | Seasonal property checklist | Prepare and close the dacha for different seasons. | Partially implemented — seasonal checklists include property opening/closing tasks. |
