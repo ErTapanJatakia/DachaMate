@@ -55,6 +55,14 @@ object PlantingCalendarRules {
         "parsley" to BasePlantingWindow("DIRECT_SOW", 4, 5, 4, 5),
         "beans" to BasePlantingWindow("DIRECT_SOW", 5, 6, 5, 6, true),
         "corn" to BasePlantingWindow("DIRECT_SOW", 5, 6, 5, 6, true),
+        "turnip" to BasePlantingWindow("DIRECT_SOW", 4, 5, 4, 5),
+        "parsnip" to BasePlantingWindow("DIRECT_SOW", 4, 5, 4, 5),
+        "celery" to BasePlantingWindow("INDOOR_START", 2, 3, 5, 6, true),
+        "leek" to BasePlantingWindow("INDOOR_START", 2, 3, 4, 5),
+        "broccoli" to BasePlantingWindow("INDOOR_START", 3, 4, 5, 6),
+        "cauliflower" to BasePlantingWindow("INDOOR_START", 3, 4, 5, 6),
+        "raspberry" to BasePlantingWindow("TRANSPLANT", 3, 4, 4, 5),
+        "blackcurrant" to BasePlantingWindow("TRANSPLANT", 3, 4, 4, 5),
     )
 
     fun windowFor(cropId: String, region: PlantingRegion): PlantingWindow? {
@@ -94,6 +102,7 @@ object PlantingCalendarRules {
         val method = when (window.method) {
             "INDOOR_START" -> if (languageTag == "en-IN") "Start indoors" else "Посев на рассаду"
             "PLANT_SETS" -> if (languageTag == "en-IN") "Plant sets/cloves" else "Посадка севка/зубков"
+            "TRANSPLANT" -> if (languageTag == "en-IN") "Transplant dormant stock" else "Высадка саженцев в покое"
             else -> if (languageTag == "en-IN") "Direct sow" else "Посев в грунт"
         }
         return if (languageTag == "en-IN") {
