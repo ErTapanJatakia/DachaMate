@@ -411,4 +411,10 @@
 
     <string name="analytics_harvest_zone">Зона: %1$s</string>
     <string name="analytics_crop_economics_empty">Укажите культуру в расходах или закупках, чтобы рассчитать затраты на единицу урожая.</string>
+
+    <string name="harvest_calendar_title">Календарь урожая по месяцам</string>
+    <string name="harvest_calendar_empty">Пока нет записей для календаря урожая.</string>
+    <string name="analytics_yield_by_bed">Урожай по грядкам</string>
+    <string name="analytics_bed_yield_line">%1$s · %2$s: %3$s %4$s</string>
+    <string name="analytics_harvest_bed">Грядка: %1$s</string>
 </resources>
