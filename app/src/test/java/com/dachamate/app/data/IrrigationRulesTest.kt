@@ -39,6 +39,25 @@ class IrrigationRulesTest {
     }
 
     @Test
+    fun irrigationRunDeductsEstimatedUseFromLinkedWaterSourceWithoutNegativeReserve() {
+        val source = WaterSupplyRecord(
+            gardenId = "north",
+            name = "Rain tank",
+            capacityLitres = 500.0,
+            currentLitres = 15.0,
+        )
+        val run = IrrigationRun(
+            gardenId = "north",
+            systemId = "s1",
+            durationMinutes = 20,
+            estimatedLitres = 30.0,
+        )
+        val updated = IrrigationRules.applyRunToWaterSource(source, run)
+        assertEquals(0.0, updated?.currentLitres ?: -1.0, 0.0)
+        assertTrue(WaterSupplyRules.isLow(updated!!))
+    }
+
+    @Test
     fun aggregatesWaterUsageAndSortsRunsByDate() {
         val runs = listOf(
             IrrigationRun(gardenId = "north", systemId = "s1", recordedEpochDay = 10, durationMinutes = 10, estimatedLitres = 12.0),
