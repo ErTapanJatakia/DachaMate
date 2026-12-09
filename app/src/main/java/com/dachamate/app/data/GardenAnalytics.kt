@@ -20,6 +20,17 @@ data class CropCostYieldSummary(
     val costPerUnit: Double,
 )
 
+data class CropOperationalCostSummary(
+    val crop: String,
+    val directExpenseCost: Double,
+    val stockConsumedCost: Double,
+    val totalCost: Double,
+    val totalHarvest: Double,
+    val harvestUnit: String,
+    val currency: String,
+    val costPerUnit: Double,
+)
+
 data class ZoneYieldSummary(
     val zoneName: String,
     val crop: String,
@@ -123,6 +134,57 @@ object GardenAnalyticsRules {
             if (totalCost <= 0.0 || totalHarvest <= 0.0) return@mapNotNull null
             CropCostYieldSummary(
                 crop = yields.first().plantName,
+                totalCost = totalCost,
+                totalHarvest = totalHarvest,
+                harvestUnit = units.single(),
+                currency = currencies.single(),
+                costPerUnit = totalCost / totalHarvest,
+            )
+        }
+    }
+
+    /**
+     * Combines explicitly crop-attributed direct expenses with the value of stock
+     * actually consumed by that crop. When a purchase is represented in the movement
+     * ledger, its linked acquisition expense is excluded to prevent double counting.
+     * Results are withheld when currencies or harvest units are incompatible.
+     */
+    fun cropOperationalCostPerHarvestUnit(
+        expenses: List<GardenExpense>,
+        movements: List<GardenStockMovement>,
+        harvest: List<HarvestRecord>,
+    ): List<CropOperationalCostSummary> {
+        val cropExpenses = expenses.map(GardenExpenseRules::normalize)
+            .filter { it.amount > 0.0 && it.cropName.isNotBlank() }
+            .groupBy { it.cropName.trim().lowercase() }
+        val cropMovements = movements.mapNotNull(GardenStockMovementRules::normalize)
+            .filter { it.movementType == "CONSUMPTION" && it.quantityChange < 0.0 && it.cropName.isNotBlank() && it.unitCost > 0.0 }
+            .groupBy { it.cropName.trim().lowercase() }
+        val cropHarvest = harvest.map(HarvestRecordRules::normalize)
+            .filter { it.quantity > 0.0 }
+            .groupBy { it.plantName.trim().lowercase() }
+
+        return (cropExpenses.keys + cropMovements.keys).intersect(cropHarvest.keys).sorted().mapNotNull { key ->
+            val yields = cropHarvest[key].orEmpty()
+            val units = yields.map { it.unit }.distinct()
+            if (units.size != 1) return@mapNotNull null
+
+            val consumed = cropMovements[key].orEmpty()
+            val consumedPurchaseIds = consumed.map { it.purchaseId }.filter { it.isNotBlank() }.toSet()
+            val direct = cropExpenses[key].orEmpty().filter { it.purchaseId.isBlank() || it.purchaseId !in consumedPurchaseIds }
+            val currencies = (direct.map { it.currency } + consumed.map { it.currency }).distinct()
+            if (currencies.size != 1) return@mapNotNull null
+
+            val directCost = direct.sumOf { it.amount }
+            val stockCost = consumed.sumOf { -it.quantityChange * it.unitCost }
+            val totalCost = directCost + stockCost
+            val totalHarvest = yields.sumOf { it.quantity }
+            if (totalCost <= 0.0 || totalHarvest <= 0.0) return@mapNotNull null
+
+            CropOperationalCostSummary(
+                crop = yields.first().plantName,
+                directExpenseCost = directCost,
+                stockConsumedCost = stockCost,
                 totalCost = totalCost,
                 totalHarvest = totalHarvest,
                 harvestUnit = units.single(),
