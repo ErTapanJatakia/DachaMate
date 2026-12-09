@@ -185,4 +185,30 @@
     <string name="harvest_notes">Заметки</string>
     <string name="harvest_update_remaining">Обновить остаток</string>
     <string name="harvest_remaining_input">Остаток (%1$s), максимум %2$.2f</string>
+
+    <string name="dacha_short">Дача</string>
+    <string name="dacha_property">Участок</string>
+    <string name="dacha_inventory">Инвентарь</string>
+    <string name="dacha_utilities">Счётчики</string>
+    <string name="dacha_visits">Визиты</string>
+    <string name="dacha_property_subtitle">Реестр построек, объектов и состояния участка.</string>
+    <string name="dacha_inventory_subtitle">Домашние вещи, оборудование и места хранения.</string>
+    <string name="dacha_utilities_subtitle">История показаний электричества, воды и других счётчиков.</string>
+    <string name="dacha_visits_subtitle">Дневник посещений и выполненных работ.</string>
+    <string name="dacha_add_property">Добавить объект</string>
+    <string name="dacha_add_asset">Добавить вещь</string>
+    <string name="dacha_add_reading">Добавить показание</string>
+    <string name="dacha_add_visit">Записать визит</string>
+    <string name="dacha_empty">Записей пока нет.</string>
+    <string name="dacha_name">Название</string>
+    <string name="dacha_type">Тип объекта</string>
+    <string name="dacha_location">Расположение</string>
+    <string name="dacha_condition">Состояние</string>
+    <string name="dacha_notes">Заметки</string>
+    <string name="dacha_category">Категория</string>
+    <string name="dacha_room">Комната или место хранения</string>
+    <string name="dacha_meter_type">Тип счётчика (ELECTRICITY/WATER/GAS)</string>
+    <string name="dacha_reading_value">Показание</string>
+    <string name="dacha_meter_unit">Единица измерения</string>
+    <string name="dacha_activities">Выполненные работы и занятия</string>
 </resources>

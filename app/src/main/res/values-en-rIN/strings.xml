@@ -185,4 +185,30 @@
     <string name="harvest_notes">Notes</string>
     <string name="harvest_update_remaining">Update remaining stock</string>
     <string name="harvest_remaining_input">Remaining (%1$s), maximum %2$.2f</string>
+
+    <string name="dacha_short">Dacha</string>
+    <string name="dacha_property">Property</string>
+    <string name="dacha_inventory">Inventory</string>
+    <string name="dacha_utilities">Utilities</string>
+    <string name="dacha_visits">Visits</string>
+    <string name="dacha_property_subtitle">Register buildings, structures and property condition.</string>
+    <string name="dacha_inventory_subtitle">Household items, equipment and storage locations.</string>
+    <string name="dacha_utilities_subtitle">History of electricity, water and other meter readings.</string>
+    <string name="dacha_visits_subtitle">Journal of visits and completed activities.</string>
+    <string name="dacha_add_property">Add property item</string>
+    <string name="dacha_add_asset">Add household item</string>
+    <string name="dacha_add_reading">Add meter reading</string>
+    <string name="dacha_add_visit">Record a visit</string>
+    <string name="dacha_empty">No records yet.</string>
+    <string name="dacha_name">Name</string>
+    <string name="dacha_type">Property type</string>
+    <string name="dacha_location">Location</string>
+    <string name="dacha_condition">Condition</string>
+    <string name="dacha_notes">Notes</string>
+    <string name="dacha_category">Category</string>
+    <string name="dacha_room">Room or storage location</string>
+    <string name="dacha_meter_type">Meter type (ELECTRICITY/WATER/GAS)</string>
+    <string name="dacha_reading_value">Reading</string>
+    <string name="dacha_meter_unit">Unit</string>
+    <string name="dacha_activities">Activities completed</string>
 </resources>

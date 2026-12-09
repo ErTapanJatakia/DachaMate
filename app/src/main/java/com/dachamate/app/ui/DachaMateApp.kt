@@ -61,6 +61,15 @@ import com.dachamate.app.data.GardenPlant
 import com.dachamate.app.data.HarvestRecord
 import com.dachamate.app.data.HarvestRecordRules
 import com.dachamate.app.data.HarvestRecordStore
+import com.dachamate.app.data.DachaPropertyRecord
+import com.dachamate.app.data.DachaPropertyStore
+import com.dachamate.app.data.HouseholdAsset
+import com.dachamate.app.data.HouseholdAssetStore
+import com.dachamate.app.data.UtilityReading
+import com.dachamate.app.data.UtilityReadingStore
+import com.dachamate.app.data.DachaVisit
+import com.dachamate.app.data.DachaVisitStore
+import com.dachamate.app.data.DachaRecordRules
 import com.dachamate.app.data.GardenReminderScheduler
 import com.dachamate.app.data.PlantPhotoStore
 import com.dachamate.app.data.GardenCareEvent
@@ -117,6 +126,15 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
     var soilProfiles by remember { mutableStateOf(SoilProfileStore.load(context)) }
     var harvestRecords by remember { mutableStateOf(HarvestRecordStore.load(context)) }
+    var propertyRecords by remember { mutableStateOf(DachaPropertyStore.load(context)) }
+    var householdAssets by remember { mutableStateOf(HouseholdAssetStore.load(context)) }
+    var utilityReadings by remember { mutableStateOf(UtilityReadingStore.load(context)) }
+    var dachaVisits by remember { mutableStateOf(DachaVisitStore.load(context)) }
+    var dachaMode by rememberSaveable { mutableStateOf("PROPERTY") }
+    var showPropertyDialog by remember { mutableStateOf(false) }
+    var showAssetDialog by remember { mutableStateOf(false) }
+    var showUtilityDialog by remember { mutableStateOf(false) }
+    var showVisitDialog by remember { mutableStateOf(false) }
     var showHarvestDialog by remember { mutableStateOf(false) }
     var harvestPendingUpdate by remember { mutableStateOf<HarvestRecord?>(null) }
     var showSoilProfileDialog by remember { mutableStateOf(false) }
@@ -390,6 +408,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             TextButton(onClick = { libraryMode = "HARVEST" }) {
                                 Text(stringResource(R.string.harvest_short), color = if (libraryMode == "HARVEST") Forest else Muted)
                             }
+                            TextButton(onClick = { libraryMode = "DACHA" }) {
+                                Text(stringResource(R.string.dacha_short), color = if (libraryMode == "DACHA") Forest else Muted)
+                            }
                         }
                         when (libraryMode) {
                             "GUIDE" -> {
@@ -478,7 +499,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 if (gardenSoilProfiles.isEmpty()) Text(stringResource(R.string.soil_empty), color = Muted)
                                 gardenSoilProfiles.forEach { profile -> SoilProfileCard(profile) }
                             }
-                            else -> {
+                            "HARVEST" -> {
                                 Text(stringResource(R.string.harvest_title), color = Muted)
                                 Text(stringResource(R.string.harvest_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 Button(onClick = { showHarvestDialog = true }, modifier = Modifier.fillMaxWidth()) {
@@ -495,6 +516,58 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 if (gardenHarvests.isEmpty()) Text(stringResource(R.string.harvest_empty), color = Muted)
                                 gardenHarvests.forEach { record ->
                                     HarvestRecordCard(record, onUpdate = { harvestPendingUpdate = record })
+                                }
+                            }
+                            else -> {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    listOf("PROPERTY", "ASSETS", "UTILITIES", "VISITS").forEach { mode ->
+                                        TextButton(onClick = { dachaMode = mode }) {
+                                            Text(
+                                                stringResource(
+                                                    when (mode) {
+                                                        "PROPERTY" -> R.string.dacha_property
+                                                        "ASSETS" -> R.string.dacha_inventory
+                                                        "UTILITIES" -> R.string.dacha_utilities
+                                                        else -> R.string.dacha_visits
+                                                    },
+                                                ),
+                                                color = if (dachaMode == mode) Forest else Muted,
+                                            )
+                                        }
+                                    }
+                                }
+                                when (dachaMode) {
+                                    "PROPERTY" -> {
+                                        Text(stringResource(R.string.dacha_property_subtitle), color = Muted)
+                                        Button(onClick = { showPropertyDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_property)) }
+                                        val records = propertyRecords.filter { it.gardenId == selectedGardenId }
+                                        if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
+                                        records.forEach { record -> DachaPropertyCard(record) }
+                                    }
+                                    "ASSETS" -> {
+                                        Text(stringResource(R.string.dacha_inventory_subtitle), color = Muted)
+                                        Button(onClick = { showAssetDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_asset)) }
+                                        val records = householdAssets.filter { it.gardenId == selectedGardenId }
+                                        if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
+                                        records.forEach { asset -> HouseholdAssetCard(asset) }
+                                    }
+                                    "UTILITIES" -> {
+                                        Text(stringResource(R.string.dacha_utilities_subtitle), color = Muted)
+                                        Button(onClick = { showUtilityDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_reading)) }
+                                        val records = utilityReadings.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.recordedEpochDay }
+                                        if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
+                                        records.forEach { reading -> UtilityReadingCard(reading) }
+                                    }
+                                    else -> {
+                                        Text(stringResource(R.string.dacha_visits_subtitle), color = Muted)
+                                        Button(onClick = { showVisitDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_visit)) }
+                                        val records = dachaVisits.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.visitEpochDay }
+                                        if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
+                                        records.forEach { visit -> DachaVisitCard(visit) }
+                                    }
                                 }
                             }
                         }
@@ -644,6 +717,46 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     )
                     showAddDialog = false
                     selectedTab = 1
+                },
+            )
+        }
+        if (showPropertyDialog) {
+            DachaPropertyDialog(
+                onDismiss = { showPropertyDialog = false },
+                onSave = { name, type, location, condition, notes ->
+                    propertyRecords = propertyRecords + DachaRecordRules.property(DachaPropertyRecord(gardenId = selectedGardenId, name = name, type = type, location = location, condition = condition, notes = notes))
+                    DachaPropertyStore.save(context, propertyRecords)
+                    showPropertyDialog = false
+                },
+            )
+        }
+        if (showAssetDialog) {
+            HouseholdAssetDialog(
+                onDismiss = { showAssetDialog = false },
+                onSave = { name, category, room, condition, notes ->
+                    householdAssets = householdAssets + DachaRecordRules.asset(HouseholdAsset(gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes))
+                    HouseholdAssetStore.save(context, householdAssets)
+                    showAssetDialog = false
+                },
+            )
+        }
+        if (showUtilityDialog) {
+            UtilityReadingDialog(
+                onDismiss = { showUtilityDialog = false },
+                onSave = { type, reading, unit, notes ->
+                    utilityReadings = utilityReadings + DachaRecordRules.utility(UtilityReading(gardenId = selectedGardenId, meterType = type, reading = reading, unit = unit, notes = notes))
+                    UtilityReadingStore.save(context, utilityReadings)
+                    showUtilityDialog = false
+                },
+            )
+        }
+        if (showVisitDialog) {
+            DachaVisitDialog(
+                onDismiss = { showVisitDialog = false },
+                onSave = { activities, notes ->
+                    dachaVisits = dachaVisits + DachaRecordRules.visit(DachaVisit(gardenId = selectedGardenId, activities = activities, notes = notes))
+                    DachaVisitStore.save(context, dachaVisits)
+                    showVisitDialog = false
                 },
             )
         }
@@ -1544,6 +1657,167 @@ private fun UpdateHarvestRemainingDialog(record: HarvestRecord, onDismiss: () ->
                 Text(stringResource(R.string.save))
             }
         },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+
+@Composable
+private fun DachaPropertyCard(record: DachaPropertyRecord) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(record.name, fontWeight = FontWeight.Bold, color = Forest)
+            Text("${record.type} · ${record.condition}", color = Muted)
+            if (record.location.isNotBlank()) Text(record.location, color = Muted)
+            if (record.notes.isNotBlank()) Text(record.notes, color = Muted)
+        }
+    }
+}
+
+@Composable
+private fun HouseholdAssetCard(asset: HouseholdAsset) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(asset.name, fontWeight = FontWeight.Bold, color = Forest)
+            Text(listOf(asset.category, asset.room, asset.condition).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
+            if (asset.notes.isNotBlank()) Text(asset.notes, color = Muted)
+        }
+    }
+}
+
+@Composable
+private fun UtilityReadingCard(reading: UtilityReading) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val date = runCatching { LocalDate.ofEpochDay(reading.recordedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(reading.meterType, fontWeight = FontWeight.Bold, color = Forest)
+            Text("${reading.reading} ${reading.unit}", color = Forest)
+            if (reading.notes.isNotBlank()) Text(reading.notes, color = Muted)
+            Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun DachaVisitCard(visit: DachaVisit) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val date = runCatching { LocalDate.ofEpochDay(visit.visitEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(date, fontWeight = FontWeight.Bold, color = Forest)
+            if (visit.activities.isNotBlank()) Text(visit.activities, color = Forest)
+            if (visit.notes.isNotBlank()) Text(visit.notes, color = Muted)
+        }
+    }
+}
+
+@Composable
+private fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf("BUILDING") }
+    var location by rememberSaveable { mutableStateOf("") }
+    var condition by rememberSaveable { mutableStateOf("GOOD") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    SimpleRecordDialog(
+        title = stringResource(R.string.dacha_add_property),
+        fields = listOf(
+            RecordField(name, { name = it }, stringResource(R.string.dacha_name)),
+            RecordField(type, { type = it }, stringResource(R.string.dacha_type)),
+            RecordField(location, { location = it }, stringResource(R.string.dacha_location)),
+            RecordField(condition, { condition = it }, stringResource(R.string.dacha_condition)),
+            RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
+        ),
+        onDismiss = onDismiss,
+        onSave = { onSave(name, type, location, condition, notes) },
+        enabled = name.isNotBlank(),
+    )
+}
+
+@Composable
+private fun HouseholdAssetDialog(onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("") }
+    var room by rememberSaveable { mutableStateOf("") }
+    var condition by rememberSaveable { mutableStateOf("GOOD") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    SimpleRecordDialog(
+        title = stringResource(R.string.dacha_add_asset),
+        fields = listOf(
+            RecordField(name, { name = it }, stringResource(R.string.dacha_name)),
+            RecordField(category, { category = it }, stringResource(R.string.dacha_category)),
+            RecordField(room, { room = it }, stringResource(R.string.dacha_room)),
+            RecordField(condition, { condition = it }, stringResource(R.string.dacha_condition)),
+            RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
+        ),
+        onDismiss = onDismiss,
+        onSave = { onSave(name, category, room, condition, notes) },
+        enabled = name.isNotBlank(),
+    )
+}
+
+@Composable
+private fun UtilityReadingDialog(onDismiss: () -> Unit, onSave: (String, Double, String, String) -> Unit) {
+    var type by rememberSaveable { mutableStateOf("ELECTRICITY") }
+    var reading by rememberSaveable { mutableStateOf("") }
+    var unit by rememberSaveable { mutableStateOf("kWh") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    SimpleRecordDialog(
+        title = stringResource(R.string.dacha_add_reading),
+        fields = listOf(
+            RecordField(type, { type = it }, stringResource(R.string.dacha_meter_type)),
+            RecordField(reading, { reading = it.filter { ch -> ch.isDigit() || ch == '.' } }, stringResource(R.string.dacha_reading_value)),
+            RecordField(unit, { unit = it }, stringResource(R.string.dacha_meter_unit)),
+            RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
+        ),
+        onDismiss = onDismiss,
+        onSave = { reading.toDoubleOrNull()?.let { onSave(type, it, unit, notes) } },
+        enabled = (reading.toDoubleOrNull() ?: -1.0) >= 0.0,
+    )
+}
+
+@Composable
+private fun DachaVisitDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
+    var activities by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    SimpleRecordDialog(
+        title = stringResource(R.string.dacha_add_visit),
+        fields = listOf(
+            RecordField(activities, { activities = it }, stringResource(R.string.dacha_activities)),
+            RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
+        ),
+        onDismiss = onDismiss,
+        onSave = { onSave(activities, notes) },
+        enabled = activities.isNotBlank() || notes.isNotBlank(),
+    )
+}
+
+private data class RecordField(val value: String, val onChange: (String) -> Unit, val label: String)
+
+@Composable
+private fun SimpleRecordDialog(
+    title: String,
+    fields: List<RecordField>,
+    onDismiss: () -> Unit,
+    onSave: () -> Unit,
+    enabled: Boolean,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                fields.forEach { field ->
+                    OutlinedTextField(
+                        value = field.value,
+                        onValueChange = field.onChange,
+                        label = { Text(field.label) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        confirmButton = { Button(onClick = onSave, enabled = enabled) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
