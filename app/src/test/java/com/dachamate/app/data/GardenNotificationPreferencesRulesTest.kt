@@ -27,7 +27,7 @@ class GardenNotificationPreferencesRulesTest {
         assertTrue(updated.pruning)
         assertTrue(updated.harvestChecks)
         assertTrue(updated.customCare)
-        assertEquals(original, GardenNotificationPreferencesRules.update(updated, "UNKNOWN", true))
+        assertEquals(updated, GardenNotificationPreferencesRules.update(updated, "UNKNOWN", true))
     }
 
     @Test
