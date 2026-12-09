@@ -127,4 +127,21 @@
     <string name="calendar_overdue">Просроченный полив</string>
 
     <string name="plant_add_photo">Добавить фото</string>
+
+    <string name="library_short">Растения</string>
+    <string name="seed_bank_short">Семена</string>
+    <string name="protection_short">Защита</string>
+    <string name="seasonal_short">Сезон</string>
+    <string name="protection_title">Вредители и болезни растений</string>
+    <string name="protection_pest">Вредитель</string>
+    <string name="protection_disease">Заболевание</string>
+    <string name="protection_signs">Признаки</string>
+    <string name="protection_prevention">Профилактика</string>
+    <string name="protection_response">Что делать</string>
+    <string name="seasonal_title">Сезонный список работ</string>
+    <string name="season_spring">Весна</string>
+    <string name="season_summer">Лето</string>
+    <string name="season_autumn">Осень</string>
+    <string name="season_winter">Зима</string>
+    <string name="seasonal_progress">Выполнено: %1$d из %2$d</string>
 </resources>
