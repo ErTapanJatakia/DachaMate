@@ -92,7 +92,7 @@ object GardenPurchaseStore {
                         purchasedEpochDay = item.optLong("purchasedEpochDay", LocalDate.now().toEpochDay()),
                         expiryEpochDay = item.optLong("expiryEpochDay", -1L).takeIf { it >= 0L },
                         notes = item.optString("notes"),
-                    ).let(::normalize)
+                    ).let(GardenPurchaseRules::normalize)
                     if (purchase.name.isNotBlank() && purchase.quantity > 0.0) add(purchase)
                 }
             }
@@ -100,7 +100,7 @@ object GardenPurchaseStore {
     }
 
     fun save(context: Context, records: List<GardenPurchase>): List<GardenPurchase> {
-        val normalized = records.map(::normalize).filter { it.name.isNotBlank() && it.quantity > 0.0 }
+        val normalized = records.map(GardenPurchaseRules::normalize).filter { it.name.isNotBlank() && it.quantity > 0.0 }
         val json = JSONArray()
         normalized.forEach { item ->
             json.put(
