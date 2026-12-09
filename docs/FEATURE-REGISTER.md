@@ -15,7 +15,7 @@ Status reflects code merged to `main` through PR #43. Plant-protection journalin
 | DM-103 | Visual garden planner | Arrange beds and plants on a visual 6×6 zone grid. | Partially implemented — grid planner exists; no drag-and-drop or drawn structures. |
 | DM-104 | Plant positioning | Record plant position within a garden zone. | Implemented |
 | DM-105 | Plant companions | Identify plants that grow well together. | Partially implemented — companion guidance is included for 12 crops. |
-| DM-106 | Crop rotation planner | Track planting history and warn about repeated crop families. | Partially implemented — manual zone/year history and three-year family warnings for known crops. |
+| DM-106 | Crop rotation planner | Track planting history and warn about repeated crop families. | Expanded — automatic botanical-family recognition now covers all 30 bundled crop guides plus common aliases; zone/year history and three-year family warnings remain. |
 | DM-107 | Plant lifecycle tracking | Track sowing date, expected harvest date, current stage and dated lifecycle-stage history. | Partially implemented — planting date, manual stage changes and dated stage/harvest journal; no automated phenology prediction. |
 | DM-108 | Plant photographs | Maintain photographic histories of plants. | Implemented — app-private offline photo storage and plant-card display. |
 | DM-109 | Plant encyclopedia | Provide a searchable database of garden plants. | Partially implemented — 22 curated crops with localized growing, companion, soil, light and watering guidance. |
