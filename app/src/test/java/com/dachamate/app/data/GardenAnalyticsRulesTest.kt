@@ -253,11 +253,13 @@ class GardenAnalyticsRulesTest {
     @Test
     fun cropOperationalEconomicsRejectsMixedCurrenciesAndIncompatibleHarvestUnits() {
         val harvest = listOf(HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg"))
-        val mixedCurrencies = listOf(
+        val directExpenses = listOf(
             GardenExpense(gardenId = "g", description = "Direct", amount = 10.0, currency = "INR", cropName = "Tomato"),
+        )
+        val mixedCurrencyMovements = listOf(
             GardenStockMovement(gardenId = "g", purchaseId = "p", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -1.0, unit = "kg", cropName = "Tomato", unitCost = 2.0, currency = "USD"),
         )
-        assertTrue(GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(emptyList(), mixedCurrencies, harvest).isEmpty())
+        assertTrue(GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(directExpenses, mixedCurrencyMovements, harvest).isEmpty())
         val mixedUnits = harvest + HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 4.0, unit = "pcs")
         assertTrue(
             GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(
