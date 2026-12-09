@@ -684,7 +684,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 val monthlyHarvest = GardenAnalyticsRules.harvestByMonth(gardenHarvests)
                                 if (monthlyHarvest.isEmpty()) Text(stringResource(R.string.harvest_calendar_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 else monthlyHarvest.groupBy { it.yearMonth }.forEach { (month, entries) ->
-                                    Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.getDefault())), fontWeight = FontWeight.SemiBold, color = Forest)
+                                    Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy", context.resources.configuration.locales[0])), fontWeight = FontWeight.SemiBold, color = Forest)
                                     entries.forEach { entry -> Text("${entry.crop}: ${"%.2f".format(entry.quantity)} ${entry.unit}", color = Muted) }
                                 }
                                 if (gardenHarvests.isEmpty()) Text(stringResource(R.string.harvest_empty), color = Muted)
