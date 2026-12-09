@@ -1,0 +1,174 @@
+package com.dachamate.app.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.util.UUID
+
+data class DachaPropertyRecord(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val name: String,
+    val type: String = "BUILDING",
+    val location: String = "",
+    val condition: String = "GOOD",
+    val notes: String = "",
+)
+
+data class HouseholdAsset(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val name: String,
+    val category: String = "",
+    val room: String = "",
+    val condition: String = "GOOD",
+    val notes: String = "",
+)
+
+data class UtilityReading(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val meterType: String,
+    val reading: Double,
+    val unit: String,
+    val recordedEpochDay: Long = LocalDate.now().toEpochDay(),
+    val notes: String = "",
+)
+
+data class DachaVisit(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val visitEpochDay: Long = LocalDate.now().toEpochDay(),
+    val activities: String = "",
+    val notes: String = "",
+)
+
+object DachaRecordRules {
+    fun property(value: DachaPropertyRecord) = value.copy(
+        id = value.id.ifBlank { UUID.randomUUID().toString() },
+        gardenId = value.gardenId.ifBlank { "garden-default" },
+        name = value.name.trim().take(80),
+        type = value.type.trim().take(40).ifBlank { "BUILDING" },
+        location = value.location.trim().take(80),
+        condition = value.condition.trim().take(40).ifBlank { "GOOD" },
+        notes = value.notes.trim().take(1000),
+    )
+
+    fun asset(value: HouseholdAsset) = value.copy(
+        id = value.id.ifBlank { UUID.randomUUID().toString() },
+        gardenId = value.gardenId.ifBlank { "garden-default" },
+        name = value.name.trim().take(80),
+        category = value.category.trim().take(40),
+        room = value.room.trim().take(40),
+        condition = value.condition.trim().take(40).ifBlank { "GOOD" },
+        notes = value.notes.trim().take(1000),
+    )
+
+    fun utility(value: UtilityReading) = value.copy(
+        id = value.id.ifBlank { UUID.randomUUID().toString() },
+        gardenId = value.gardenId.ifBlank { "garden-default" },
+        meterType = value.meterType.trim().uppercase().takeIf { it in listOf("ELECTRICITY", "WATER", "GAS", "OTHER") } ?: "OTHER",
+        reading = value.reading.takeIf { it.isFinite() && it >= 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
+        unit = value.unit.trim().take(20).ifBlank { "units" },
+        recordedEpochDay = value.recordedEpochDay.coerceAtLeast(0L),
+        notes = value.notes.trim().take(500),
+    )
+
+    fun visit(value: DachaVisit) = value.copy(
+        id = value.id.ifBlank { UUID.randomUUID().toString() },
+        gardenId = value.gardenId.ifBlank { "garden-default" },
+        visitEpochDay = value.visitEpochDay.coerceAtLeast(0L),
+        activities = value.activities.trim().take(500),
+        notes = value.notes.trim().take(1000),
+    )
+}
+
+object DachaPropertyStore {
+    private const val PREFS = "dachamate_property"
+    private const val KEY = "records"
+    fun load(context: Context): List<DachaPropertyRecord> = read(context, PREFS, KEY) { item ->
+        DachaRecordRules.property(DachaPropertyRecord(
+            id = item.optString("id"), gardenId = item.optString("gardenId"), name = item.optString("name"),
+            type = item.optString("type"), location = item.optString("location"),
+            condition = item.optString("condition"), notes = item.optString("notes"),
+        ))
+    }
+    fun save(context: Context, values: List<DachaPropertyRecord>) = write(context, PREFS, KEY, values.map(DachaRecordRules::property)) { value ->
+        JSONObject().put("id", value.id).put("gardenId", value.gardenId).put("name", value.name)
+            .put("type", value.type).put("location", value.location).put("condition", value.condition).put("notes", value.notes)
+    }
+}
+
+object HouseholdAssetStore {
+    private const val PREFS = "dachamate_household_assets"
+    private const val KEY = "assets"
+    fun load(context: Context): List<HouseholdAsset> = read(context, PREFS, KEY) { item ->
+        DachaRecordRules.asset(HouseholdAsset(
+            id = item.optString("id"), gardenId = item.optString("gardenId"), name = item.optString("name"),
+            category = item.optString("category"), room = item.optString("room"),
+            condition = item.optString("condition"), notes = item.optString("notes"),
+        ))
+    }
+    fun save(context: Context, values: List<HouseholdAsset>) = write(context, PREFS, KEY, values.map(DachaRecordRules::asset)) { value ->
+        JSONObject().put("id", value.id).put("gardenId", value.gardenId).put("name", value.name)
+            .put("category", value.category).put("room", value.room).put("condition", value.condition).put("notes", value.notes)
+    }
+}
+
+object UtilityReadingStore {
+    private const val PREFS = "dachamate_utility_readings"
+    private const val KEY = "readings"
+    fun load(context: Context): List<UtilityReading> = read(context, PREFS, KEY) { item ->
+        DachaRecordRules.utility(UtilityReading(
+            id = item.optString("id"), gardenId = item.optString("gardenId"), meterType = item.optString("meterType"),
+            reading = item.optDouble("reading", 0.0), unit = item.optString("unit"),
+            recordedEpochDay = item.optLong("recordedEpochDay", LocalDate.now().toEpochDay()), notes = item.optString("notes"),
+        ))
+    }
+    fun save(context: Context, values: List<UtilityReading>) = write(context, PREFS, KEY, values.map(DachaRecordRules::utility)) { value ->
+        JSONObject().put("id", value.id).put("gardenId", value.gardenId).put("meterType", value.meterType)
+            .put("reading", value.reading).put("unit", value.unit).put("recordedEpochDay", value.recordedEpochDay).put("notes", value.notes)
+    }
+}
+
+object DachaVisitStore {
+    private const val PREFS = "dachamate_visits"
+    private const val KEY = "visits"
+    fun load(context: Context): List<DachaVisit> = read(context, PREFS, KEY) { item ->
+        DachaRecordRules.visit(DachaVisit(
+            id = item.optString("id"), gardenId = item.optString("gardenId"),
+            visitEpochDay = item.optLong("visitEpochDay", LocalDate.now().toEpochDay()),
+            activities = item.optString("activities"), notes = item.optString("notes"),
+        ))
+    }
+    fun save(context: Context, values: List<DachaVisit>) = write(context, PREFS, KEY, values.map(DachaRecordRules::visit)) { value ->
+        JSONObject().put("id", value.id).put("gardenId", value.gardenId).put("visitEpochDay", value.visitEpochDay)
+            .put("activities", value.activities).put("notes", value.notes)
+    }
+}
+
+private fun <T> read(
+    context: Context,
+    prefsName: String,
+    key: String,
+    decode: (JSONObject) -> T,
+): List<T> {
+    val raw = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).getString(key, null) ?: return emptyList()
+    return runCatching {
+        val json = JSONArray(raw)
+        buildList { for (index in 0 until json.length()) add(decode(json.getJSONObject(index))) }
+    }.getOrDefault(emptyList())
+}
+
+private fun <T> write(
+    context: Context,
+    prefsName: String,
+    key: String,
+    values: List<T>,
+    encode: (T) -> JSONObject,
+) {
+    val json = JSONArray()
+    values.forEach { json.put(encode(it)) }
+    context.getSharedPreferences(prefsName, Context.MODE_PRIVATE).edit().putString(key, json.toString()).apply()
+}
