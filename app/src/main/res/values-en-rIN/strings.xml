@@ -256,7 +256,7 @@
     <string name="analytics_export_report">Share seasonal report</string>
 
     <string name="backup_title">Backup and restore</string>
-    <string name="backup_explainer">Create an offline backup of all gardens, records, settings and plant photos. Restoring replaces the current DachaMate data.</string>
+    <string name="backup_explainer">Create an offline backup of all gardens, records, settings and plant photos. The backup file is not encrypted; store it securely. Restoring replaces the current DachaMate data.</string>
     <string name="backup_create">Create backup</string>
     <string name="backup_restore">Restore from backup</string>
     <string name="backup_created">Backup created (%1$d KB).</string>
