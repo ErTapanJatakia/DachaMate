@@ -52,25 +52,9 @@
 
 ## Latest verified CI milestone
 
-- [Build Android APK #61](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48237099174) — successful signed release build after PR #21.
-- [PR validation #64](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48237595831) — successful full validation of backup schema 1/2 compatibility; tests, debug/release assembly, signing verification and artifact upload all passed.
-- PR #22 was merged after CI #64 passed.
-- [Build Android APK #65](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48237859421) — successful signed main-branch build after PR #22.
-- [Build Android APK #67](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48238615938) — successful signed main-branch build after PR #23 (universal search).
-- [Build Android APK #73](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242148493) — successful signed main-branch build after PR #24 (water supply management).
-- [PR validation #74](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242964031) — successful greenhouse structures/climate, schema-4 backup, search and export validation; signed release APK verified and uploaded.
-- [Build Android APK #75](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48243241054) — successful signed main-branch build after PR #25 (greenhouse management).
-- [PR validation #77](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48244952439) — successful irrigation validation including tests, debug/release APK assembly, release-certificate verification and artifact upload; PR #26 merged.
-- [PR validation #79](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48250952416) — successful resource/economics tests, debug/release APK assembly, signing verification and artifact upload; PR #27 merged.
-- [Build Android APK #80](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48255203034) — successful signed main build after PR #27.
-- [PR validation #83](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48256166568) — successful climate-alert and harvest-comparison validation; PR #28 merged.
-- [Build Android APK #84](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48256533476) — successful signed main build after PR #28.
-- [PR validation #88](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257227690) — successful regional planting calendar and 22-crop encyclopedia validation; PR #30 merged.
-- Main-branch validation after PR #30: [Build Android APK #89](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257492335) — successful signed main build.\n- [PR validation #97](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48262773978) — successful purchase inventory, crop economics and zone-yield tests, debug/release APK assembly, signing verification and artifact upload; PR #32 merged.\n- [Build Android APK #98](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48263171060) — successful signed main-branch build after PR #32.
-- [PR #35 validation #104](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48272591521) — successful signed APK validation for monthly harvest calendar and bed-level yield analytics; PR #35 merged.\n- [Documentation validation #91](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257662605) — successful signed build; PR #31 merged.\n- [Build Android APK #92](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48260274845) — successful signed main build after PR #31.
-- [Build Android APK #73](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242148493) — successful signed main-branch build after PR #24 (water supply management).
-- Artifact: `DachaMate-Android-65` (26,771,685 bytes); digest: `sha256:eb109b29dcc7890f4d049a5a8b6cb7cfe17f2b0a22b128a16d3343e3751e40fb`.
-- CI #56 nullable SharedPreferences compilation errors were corrected; subsequent PR and main builds passed.
+- [PR #35 validation #104](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48272591521) — successful signed APK validation for the monthly harvest calendar and bed-level yield analytics; PR #35 merged.
+- [Build Android APK #105](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48277044179) — successful signed main-branch build after PR #35.
+- PR #36 validation is in progress for lifecycle history, expected harvest planning and bed-level seasonal comparisons.
 
 ## Release controls
 
