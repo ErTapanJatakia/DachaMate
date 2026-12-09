@@ -150,4 +150,22 @@
     <string name="notification_channel_name">Напоминания о поливе</string>
     <string name="notification_watering_title">Пора полить растение</string>
     <string name="notification_watering_text">Проверьте, нужен ли полив: %1$s.</string>
+
+    <string name="guide_feeding">Питание</string>
+    <string name="guide_feeding_timing">Когда подкармливать</string>
+    <string name="guide_feeding_caution">Предостережение</string>
+    <string name="soil_short">Почва</string>
+    <string name="soil_title">Профили почвы</string>
+    <string name="soil_subtitle">Сохраняйте результаты тестов и заметки по каждой зоне сада.</string>
+    <string name="soil_add_test">Добавить анализ почвы</string>
+    <string name="soil_empty">Записей об анализе почвы пока нет.</string>
+    <string name="soil_general_zone">Общая зона сада</string>
+    <string name="soil_zone_name">Название зоны</string>
+    <string name="soil_ph_input">pH (от 0 до 14)</string>
+    <string name="soil_ph_value">pH: %.1f</string>
+    <string name="soil_texture_input">Тип и структура почвы</string>
+    <string name="soil_texture_value">Почва: %1$s</string>
+    <string name="soil_organic_input">Органическое вещество / компост</string>
+    <string name="soil_organic_value">Органика: %1$s</string>
+    <string name="soil_notes">Заметки и внесённые улучшения</string>
 </resources>
