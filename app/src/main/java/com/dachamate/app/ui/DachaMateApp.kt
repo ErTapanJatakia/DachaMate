@@ -869,7 +869,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         note = note,
                     )
                     careReminders = GardenCareReminderStore.save(context, careReminders + reminder)
-                    GardenReminderScheduler.scheduleCareReminder(context, reminder)
+                    if (!GardenReminderScheduler.canPostNotifications(context)) {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        GardenReminderScheduler.scheduleCareReminder(context, reminder)
+                    }
                     showCareReminderDialog = false
                 },
             )
