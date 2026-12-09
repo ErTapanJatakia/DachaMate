@@ -68,6 +68,39 @@ class GardenAnalyticsRulesTest {
     }
 
     @Test
+    fun resourceSnapshotConsolidatesGardenInputsWithoutMixingCurrenciesOrUnits() {
+        val snapshot = GardenAnalyticsRules.resourceUsageSnapshot(
+            seeds = listOf(
+                SeedBatch(gardenId = "g", plantName = "Tomato", quantity = 100, sownCount = 20, germinatedCount = 15),
+                SeedBatch(gardenId = "g", plantName = "Carrot", quantity = 50, sownCount = 10, germinatedCount = 7),
+            ),
+            irrigationRuns = listOf(
+                IrrigationRun(gardenId = "g", systemId = "s", durationMinutes = 10, estimatedLitres = 12.0, recordedEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
+                IrrigationRun(gardenId = "g", systemId = "s", durationMinutes = 10, estimatedLitres = 8.0, recordedEpochDay = LocalDate.of(2025, 4, 2).toEpochDay()),
+            ),
+            movements = listOf(
+                GardenStockMovement(gardenId = "g", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 15.0, currency = "INR"),
+                GardenStockMovement(gardenId = "g", purchaseId = "p2", itemName = "Seed", movementType = "CONSUMPTION", quantityChange = -5.0, unit = "pcs", cropName = "Carrot", unitCost = 2.0, currency = "USD"),
+            ),
+            preservation = listOf(
+                PreservationBatch(gardenId = "g", cropName = "Tomato", method = "Freezing", quantity = 3.0, unit = "kg"),
+                PreservationBatch(gardenId = "g", cropName = "Carrot", method = "Drying", quantity = 500.0, unit = "g"),
+            ),
+            year = 2026,
+        )
+        assertEquals(2, snapshot.seedLots)
+        assertEquals(30, snapshot.seedsSown)
+        assertEquals(22, snapshot.seedsGerminated)
+        assertEquals(1, snapshot.irrigationRuns)
+        assertEquals(12.0, snapshot.irrigationLitres, 0.001)
+        assertEquals(30.0, snapshot.consumedStockByCurrency["INR"]!!, 0.001)
+        assertEquals(10.0, snapshot.consumedStockByCurrency["USD"]!!, 0.001)
+        assertEquals(2, snapshot.preservationBatches)
+        assertEquals(3.0, snapshot.preservedByMethodAndUnit["Freezing" to "kg"]!!, 0.001)
+        assertEquals(500.0, snapshot.preservedByMethodAndUnit["Drying" to "g"]!!, 0.001)
+    }
+
+    @Test
     fun costPerHarvestUnitRequiresOneCurrencyAndOneHarvestUnit() {
         val expenses = listOf(
             GardenExpense(gardenId = "g", description = "Seeds", amount = 100.0, currency = "INR"),

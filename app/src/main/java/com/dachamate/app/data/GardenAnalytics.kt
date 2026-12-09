@@ -66,6 +66,14 @@ data class StockConsumptionCropSummary(
     val movementCount: Int,
 )
 
+data class ResourceUsageSnapshot(
+    val seedLots: Int, val seedsSown: Int, val seedsGerminated: Int,
+    val irrigationRuns: Int, val irrigationLitres: Double,
+    val consumedStockByCurrency: Map<String, Double>,
+    val preservationBatches: Int,
+    val preservedByMethodAndUnit: Map<Pair<String, String>, Double>,
+)
+
 data class SeedUsageSummary(
     val crop: String,
     val batches: Int,
@@ -242,6 +250,29 @@ object GardenAnalyticsRules {
             .groupBy { it.currency }
             .toSortedMap()
             .mapValues { (_, items) -> items.sumOf { it.amount } }
+
+    fun resourceUsageSnapshot(
+        seeds: List<SeedBatch>, irrigationRuns: List<IrrigationRun>,
+        movements: List<GardenStockMovement>, preservation: List<PreservationBatch>, year: Int,
+    ): ResourceUsageSnapshot {
+        val normalizedSeeds = seeds.map(SeedBatchRules::normalize)
+        val normalizedRuns = irrigationRuns.mapNotNull(IrrigationRules::normalizeRun)
+            .filter { runCatching { LocalDate.ofEpochDay(it.recordedEpochDay).year == year }.getOrDefault(false) }
+        val stockByCurrency = GardenStockMovementRules.consumptionByCrop(movements)
+            .groupBy { it.currency }.toSortedMap()
+            .mapValues { (_, rows) -> rows.sumOf { it.consumedValue } }
+        val normalizedPreservation = preservation.map(PreservationBatchRules::normalize).filter { it.quantity > 0.0 }
+        return ResourceUsageSnapshot(
+            seedLots = normalizedSeeds.size,
+            seedsSown = normalizedSeeds.sumOf { it.sownCount },
+            seedsGerminated = normalizedSeeds.sumOf { it.germinatedCount },
+            irrigationRuns = normalizedRuns.size,
+            irrigationLitres = normalizedRuns.sumOf { it.estimatedLitres },
+            consumedStockByCurrency = stockByCurrency,
+            preservationBatches = normalizedPreservation.size,
+            preservedByMethodAndUnit = PreservationBatchRules.totalsByMethod(normalizedPreservation),
+        )
+    }
 
     fun seedUsageByCrop(batches: List<SeedBatch>): List<SeedUsageSummary> =
         batches.map(SeedBatchRules::normalize)

@@ -510,6 +510,9 @@
     <string name="analytics_preservation_batches">Preservation batch summary</string>
     <string name="analytics_preservation_empty">No preservation batches have been recorded yet.</string>
     <string name="analytics_preservation_total">%1$s: %2$s %3$s</string>
-    <string name="dacha_task_recurrence_days">Repeat every (days; 0 = never)</string>
-    <string name="dacha_task_repeats_every">Repeats every %1$d days</string>
+    <string name="analytics_resource_overview">Resource usage overview</string>
+    <string name="analytics_resource_seed_totals">Seed lots: %1$d · sown: %2$d · germinated: %3$d</string>
+    <string name="analytics_resource_water_total">Irrigation runs this year: %1$d · estimated water: %2$s L</string>
+    <string name="analytics_resource_stock_total">Consumed stock value (%1$s): %2$s</string>
+    <string name="analytics_resource_preservation_count">Preservation batches: %1$d</string>
 </resources>
