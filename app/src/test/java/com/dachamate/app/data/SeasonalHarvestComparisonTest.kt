@@ -38,6 +38,25 @@ class SeasonalHarvestComparisonTest {
         assertEquals(0.0, result.single { it.bedName == "South" }.previousYearQuantity, 0.0)
     }
 
+    @Test fun comparesSeasonalHarvestAcrossMultipleYearsWithoutMixingUnits() {
+        val records = listOf(
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 5.0, unit = "kg", harvestedEpochDay = LocalDate.of(2023, 7, 2).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 8.0, unit = "kg", harvestedEpochDay = LocalDate.of(2024, 7, 2).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 3.0, unit = "pcs", harvestedEpochDay = LocalDate.of(2024, 7, 3).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 12.0, unit = "kg", harvestedEpochDay = LocalDate.of(2025, 7, 2).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Carrot", quantity = 4.0, unit = "kg", harvestedEpochDay = LocalDate.of(2025, 7, 4).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 99.0, unit = "kg", harvestedEpochDay = LocalDate.of(2025, 10, 4).toEpochDay()),
+        )
+        val trend = GardenAnalyticsRules.seasonalHarvestTrend(records, 2023, 2025, "SUMMER")
+        assertEquals(listOf(2023, 2024, 2024, 2025, 2025), trend.map { it.year })
+        assertEquals(5.0, trend.single { it.year == 2023 }.quantity, 0.0)
+        assertEquals(3.0, trend.single { it.year == 2024 && it.unit == "pcs" }.quantity, 0.0)
+        assertEquals(12.0, trend.single { it.year == 2025 && it.crop == "Tomato" }.quantity, 0.0)
+        assertEquals(0, GardenAnalyticsRules.seasonalHarvestTrend(records, 2025, 2023, "SUMMER").size)
+        assertEquals(0, GardenAnalyticsRules.seasonalHarvestTrend(records, 2023, 2050, "SUMMER").size)
+        assertEquals(0, GardenAnalyticsRules.seasonalHarvestTrend(records, 2023, 2025, "INVALID").size)
+    }
+
     @Test fun excludesOtherSeasonsAndInvalidSeasonNames() {
         val record = HarvestRecord(gardenId = "g", plantName = "Carrot", quantity = 3.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 10, 1).toEpochDay())
         assertTrueEmpty(GardenAnalyticsRules.compareSeasonalHarvest(listOf(record), 2026, "SPRING"))

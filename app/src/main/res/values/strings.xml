@@ -420,6 +420,9 @@
     <string name="analytics_season_comparison_empty">Для этого сезона пока нет записей об урожае.</string>
     <string name="analytics_season_comparison_line">%1$s: сейчас %2$.1f, ранее %3$.1f %4$s · %5$s</string>
     <string name="analytics_new_harvest">новая запись</string>
+    <string name="analytics_multi_year_trend">Динамика урожая за пять лет (тот же сезон)</string>
+    <string name="analytics_multi_year_trend_empty">Нет записей для многолетнего сравнения.</string>
+    <string name="analytics_multi_year_trend_line">%1$d · %2$s: %3$.1f %4$s</string>
     <string name="guide_calendar">Календарь посадки</string>
 
 

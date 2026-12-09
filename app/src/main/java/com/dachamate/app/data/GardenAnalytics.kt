@@ -58,6 +58,7 @@ data class PreservationMethodSummary(
 )
 
 data class BedSeasonalHarvestComparison(val bedName: String, val crop: String, val unit: String, val previousYearQuantity: Double, val currentYearQuantity: Double, val changePercent: Double?)
+data class SeasonalHarvestYearTotal(val year: Int, val crop: String, val unit: String, val quantity: Double)
 
 data class StockConsumptionCropSummary(
     val crop: String,
@@ -422,6 +423,19 @@ object GardenAnalyticsRules {
                 val now = current[key] ?: 0.0
                 BedSeasonalHarvestComparison(key.first, key.second, key.third, before, now, if (before > 0.0) ((now - before) / before) * 100.0 else null)
             }
+    }
+
+    /** Multi-year seasonal trend; quantities remain separated by crop and unit. */
+    fun seasonalHarvestTrend(records: List<HarvestRecord>, startYear: Int, endYear: Int, season: String): List<SeasonalHarvestYearTotal> {
+        if (startYear !in 1..9999 || endYear !in startYear..9999 || endYear - startYear > 24) return emptyList()
+        if (season !in setOf("SPRING", "SUMMER", "AUTUMN", "WINTER")) return emptyList()
+        return (startYear..endYear).flatMap { year ->
+            seasonalHarvest(records, year, season)
+                .map(HarvestRecordRules::normalize)
+                .filter { it.quantity > 0.0 && it.plantName.isNotBlank() && it.unit.isNotBlank() }
+                .groupBy { it.plantName.trim() to it.unit.trim() }
+                .map { (key, items) -> SeasonalHarvestYearTotal(year, key.first, key.second, items.sumOf { it.quantity }) }
+        }.sortedWith(compareBy<SeasonalHarvestYearTotal> { it.year }.thenBy { it.crop.lowercase() }.thenBy { it.unit })
     }
 
     fun completedTaskCount(tasks: List<DachaTask>): Int = tasks.count { it.completed }

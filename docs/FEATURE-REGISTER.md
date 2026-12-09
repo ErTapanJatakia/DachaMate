@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #43. Plant-protection journaling is implemented; harvest inventory and preservation analytics are being expanded in PR #44. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #62. The V1 baseline includes expanded offline crop knowledge, completed-task history and recurring care-calendar tasks. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -18,13 +18,13 @@ Status reflects code merged to `main` through PR #43. Plant-protection journalin
 | DM-106 | Crop rotation planner | Track planting history and warn about repeated crop families. | Partially implemented — manual zone/year history and three-year family warnings for known crops. |
 | DM-107 | Plant lifecycle tracking | Track sowing date, expected harvest date, current stage and dated lifecycle-stage history. | Partially implemented — planting date, manual stage changes and dated stage/harvest journal; no automated phenology prediction. |
 | DM-108 | Plant photographs | Maintain photographic histories of plants. | Implemented — app-private offline photo storage and plant-card display. |
-| DM-109 | Plant encyclopedia | Provide a searchable database of garden plants. | Partially implemented — 22 curated crops with localized growing, companion, soil, light and watering guidance. |
-| DM-110 | Growing instructions | Provide soil, sunlight, temperature and watering requirements. | Partially implemented — growing guidance for the bundled crop library. |
+| DM-109 | Plant encyclopedia | Provide a searchable database of garden plants. | Expanded — 30+ curated crops with localized growing, companion, soil, light, watering and planting guidance. |
+| DM-110 | Growing instructions | Provide soil, sunlight, temperature and watering requirements. | Expanded — localized crop-specific growing and feeding guides across the expanded offline library. |
 | DM-111 | Planting calendar | Recommend planting periods according to region and season. | Partially implemented — indicative sowing/outdoor windows for four Russian macro-regions; user microclimate and local frost forecasts still take precedence. |
 | DM-112 | Seed management | Record seed varieties, suppliers and expiry dates. | Implemented |
 | DM-113 | Germination tracker | Monitor seed germination and success rates. | Implemented |
-| DM-114 | Fertilizer recommendations | Recommend appropriate fertilizers and application schedules. | Partially implemented — crop-specific general feeding guidance; no soil-test-driven dosing. |
-| DM-115 | Companion planting guide | Identify beneficial and incompatible plant combinations. | Partially implemented — bundled companion/caution notes for known crops. |
+| DM-114 | Fertilizer recommendations | Recommend appropriate fertilizers and application schedules. | Expanded — bundled crop-specific feeding guidance; no soil-test-driven dosing. |
+| DM-115 | Companion planting guide | Identify beneficial and incompatible plant combinations. | Partially implemented — expanded bundled companion/caution notes; full compatibility matrix remains future work. |
 | DM-116 | Plant health journal | Record symptoms, severity, treatments and follow-up dates. | Implemented — structured observations capture severity, symptoms, action taken and optional dated local follow-up reminders in the existing care journal. |
 | DM-117 | Intelligent care calendar | Consolidate watering and other gardening activities into a calendar. | Expanded — 30-day agenda now expands recurring household tasks (7–365-day intervals); completing a recurring task preserves its history and creates the next independent occurrence. Watering, harvest, care reminders and irrigation remain integrated; full-season auto-generation remains future work. |
 | DM-118 | Fertilizing reminders | Schedule fertilizer applications and reminders. | Implemented — one-time or recurring fertilizing reminders with local Android notifications and reboot/time-change rescheduling. |
@@ -39,7 +39,7 @@ Status reflects code merged to `main` through PR #43. Plant-protection journalin
 | DM-127 | Harvest calendar | Estimate and track harvesting periods. | Partially implemented — manually entered expected harvest dates appear on the offline calendar and 30-day agenda; no predictive crop-maturity model. |
 | DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | Implemented — harvested, remaining and used quantities summarised by crop and unit. |
 | DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage method and method-level summaries; dated preservation batches remain future work. |
-| DM-130 | Production comparison | Compare yields across different seasons. | Partially implemented — adjacent-year seasonal comparisons by crop, bed and unit; no arbitrary multi-year/custom-period analysis. |
+| DM-130 | Production comparison | Compare yields across different seasons. | Expanded — five-year same-season trends by crop and unit, alongside adjacent-year crop/bed comparisons; custom user-selected date ranges remain future work. |
 | DM-131 | Greenhouse management | Manage greenhouse structures, plants and growing conditions. | Implemented — garden-scoped structures, covering/area/ventilation/heating details, optional greenhouse-zone links, dated temperature/humidity readings and frost/high-humidity flags. |
 | DM-132 | Irrigation management | Manage irrigation zones, watering equipment and systems. | Implemented — garden-scoped systems linked to zones and water sources, configurable methods/schedules, dated run logs, estimated water use and linked reserve deductions; search, export and schema-5 backup included. |
 | DM-133 | Tool inventory | Track gardening tools and equipment. | Partially implemented — household asset inventory with direct equipment-maintenance task scheduling. |
