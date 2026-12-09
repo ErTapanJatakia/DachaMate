@@ -910,8 +910,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     Text(stringResource(R.string.analytics_water_usage, month, "%.1f".format(litres)), color = Muted)
                                 }
                                 Text(stringResource(R.string.analytics_crop_economics), fontWeight = FontWeight.SemiBold, color = Forest)
-                                GardenAnalyticsRules.cropCostPerHarvestUnit(gardenExpensesForReport, gardenHarvest).forEach { summary ->
-                                    Text(stringResource(R.string.analytics_crop_cost_line, summary.crop, summary.currency, "%.2f".format(summary.costPerUnit), summary.harvestUnit), color = Muted)
+                                val cropEconomics = GardenAnalyticsRules.cropCostPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
+                                if (cropEconomics.isEmpty()) {
+                                    Text(stringResource(R.string.analytics_crop_economics_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    cropEconomics.forEach { summary ->
+                                        Text(stringResource(R.string.analytics_crop_cost_line, summary.crop, summary.currency, "%.2f".format(summary.costPerUnit), summary.harvestUnit), color = Muted)
+                                    }
                                 }
                                 Text(stringResource(R.string.analytics_unit_economics), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val costYield = GardenAnalyticsRules.costPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
@@ -2228,6 +2233,7 @@ private fun HarvestRecordCard(record: HarvestRecord, onUpdate: () -> Unit) {
             Text(record.plantName, fontWeight = FontWeight.Bold, color = Forest)
             Text(stringResource(R.string.harvest_quantity, record.quantity, record.unit), color = Forest)
             Text(stringResource(R.string.harvest_remaining, record.remainingQuantity, record.unit), color = Muted)
+            if (record.zoneName.isNotBlank()) Text(stringResource(R.string.analytics_harvest_zone, record.zoneName), color = Muted)
             if (record.storageMethod.isNotBlank()) Text(stringResource(R.string.harvest_storage, record.storageMethod), color = Muted)
             if (record.notes.isNotBlank()) Text(record.notes, color = Muted)
             Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
@@ -2804,6 +2810,7 @@ private fun GardenExpenseCard(expense: GardenExpense) {
             Text(expense.description, fontWeight = FontWeight.Bold, color = Forest)
             Text(stringResource(R.string.dacha_expense_amount, expense.amount, expense.currency), color = Forest)
             Text(expense.category, color = Muted)
+            if (expense.cropName.isNotBlank()) Text(stringResource(R.string.expense_crop_attribution) + ": ${expense.cropName}", color = Muted)
             if (expense.notes.isNotBlank()) Text(expense.notes, color = Muted)
             Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
         }
