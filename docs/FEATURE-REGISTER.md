@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #26; the current resource/economics analytics expansion is not counted until merged. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #27. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -31,15 +31,15 @@ Status reflects code merged to `main` through PR #26; the current resource/econo
 | DM-119 | Pruning reminders | Schedule seasonal pruning activities. | Implemented — one-time or recurring pruning reminders with local Android notifications and reboot/time-change rescheduling. |
 | DM-120 | Pest management | Record pest infestations and treatments. | Partially implemented — offline pest reference and manual treatment journal entries. |
 | DM-121 | Disease management | Maintain plant disease references and treatment records. | Partially implemented — offline disease reference and manual health journal entries. |
-| DM-122 | Frost protection alerts | Alert users about frost-sensitive plants and conditions. | Not implemented |
+| DM-122 | Frost protection alerts | Alert users about frost-sensitive plants and conditions. | Partially implemented — localized plant-specific cold-stress alerts from the latest linked greenhouse reading; no outdoor forecast. |
 | DM-123 | Seasonal maintenance | Track spring, summer, autumn and winter gardening activities. | Implemented — persistent garden-specific seasonal checklist. |
 | DM-124 | Task completion history | Maintain a detailed record of completed gardening tasks. | Partially implemented — watering event journal and household task completion dates. |
 | DM-125 | Harvest tracker | Record harvested produce and quantities. | Implemented |
-| DM-126 | Yield analytics | Calculate production by plant, bed and season. | Partially implemented — harvest totals grouped by unit; no bed/season analytics. |
+| DM-126 | Yield analytics | Calculate production by plant, bed and season. | Partially implemented — crop/unit totals and same-season adjacent-year comparisons; no bed-level analytics. |
 | DM-127 | Harvest calendar | Estimate and track harvesting periods. | Partially implemented — dated harvest history; no predictive calendar. |
 | DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | Partially implemented — harvested and remaining quantities with storage notes. |
 | DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage/preservation method and notes on harvest records. |
-| DM-130 | Production comparison | Compare yields across different seasons. | Partially implemented — harvest totals grouped by crop, year and unit; seasonal filtering and reports available, direct season-over-season comparison remains outstanding. |
+| DM-130 | Production comparison | Compare yields across different seasons. | Partially implemented — same-season crop/unit comparisons against the previous year, with percentage change where a prior baseline exists. |
 | DM-131 | Greenhouse management | Manage greenhouse structures, plants and growing conditions. | Implemented — garden-scoped structures, covering/area/ventilation/heating details, optional greenhouse-zone links, dated temperature/humidity readings and frost/high-humidity flags. |
 | DM-132 | Irrigation management | Manage irrigation zones, watering equipment and systems. | Implemented — garden-scoped systems linked to zones and water sources, configurable methods/schedules, dated run logs, estimated water use and linked reserve deductions; search, export and schema-5 backup included. |
 | DM-133 | Tool inventory | Track gardening tools and equipment. | Partially implemented — household inventory can record equipment. |
@@ -49,7 +49,7 @@ Status reflects code merged to `main` through PR #26; the current resource/econo
 | DM-137 | Garden expenditure tracker | Record gardening expenses and purchases. | Implemented |
 | DM-138 | Budget planner | Set seasonal and annual gardening budgets. | Implemented — annual per-garden budget and year-to-date spend. |
 | DM-139 | Purchase inventory | Track seeds, fertilizers and gardening supplies. | Partially implemented — seed bank and household inventory; no purchase-order workflow. |
-| DM-140 | Cost versus yield | Calculate approximate production costs and returns. | Partially implemented — expenses and harvest quantities recorded separately; no cost-per-yield analysis. |
+| DM-140 | Cost versus yield | Calculate approximate production costs and returns. | Partially implemented — garden-level cost per harvest unit when currencies and units are compatible; not crop-specific profitability. |
 | DM-141 | Water consumption tracker | Record estimated irrigation water consumption. | Partially implemented — manual water-meter readings; no irrigation-specific usage model. |
 | DM-142 | Resource usage analytics | Analyse seed, fertilizer and other resource consumption. | Partially implemented — monthly irrigation-water totals, seed sowing/germination summaries and fertilizer spend by currency are available offline; actual fertilizer quantities and stock depletion remain outstanding. |
 | DM-143 | Dacha property register | Maintain records of dacha property and structures. | Implemented |
