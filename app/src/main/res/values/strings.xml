@@ -235,4 +235,14 @@
     <string name="dacha_year_spend">Расходы за год: ₹%1$.2f</string>
     <string name="dacha_year_budget">Годовой бюджет: ₹%1$.2f</string>
     <string name="dacha_budget_remaining">Остаток бюджета: ₹%1$.2f</string>
+
+    <string name="rotation_short">Севооборот</string>
+    <string name="rotation_title">Планировщик севооборота</string>
+    <string name="rotation_subtitle">Ведите историю культур по зонам и избегайте частого повторения одного семейства.</string>
+    <string name="rotation_add">Добавить запись севооборота</string>
+    <string name="rotation_empty">История посадок пока не заполнена.</string>
+    <string name="rotation_crop_name">Культура</string>
+    <string name="rotation_year">Год посадки</string>
+    <string name="rotation_family_detected">Определённое семейство: %1$s</string>
+    <string name="rotation_warning">В этой зоне недавно выращивалась культура того же семейства. Рассмотрите смену места или перерыв.</string>
 </resources>
