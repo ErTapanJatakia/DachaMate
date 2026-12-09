@@ -72,4 +72,37 @@ class GardenCalendarRulesTest {
         assertTrue(agenda.all { it.title == "Weekly" })
     }
 
+    @Test fun agendaFastForwardsOldRecurringSchedulesAndBuildsCategorySummary() {
+        val start = LocalDate.of(2026, 12, 9).toEpochDay()
+        val oldPlant = GardenPlant(name = "Old tomato", nextWateringEpochDay = start - 700, wateringIntervalDays = 7)
+        val oldReminder = GardenCareReminder(gardenId = "g", title = "Monthly feed", dueEpochDay = start - 730, repeatIntervalDays = 30)
+        val tasks = listOf(DachaTask(gardenId = "g", title = "Repair", dueEpochDay = start + 2))
+        val agenda = GardenCalendarRules.agenda(
+            plants = listOf(oldPlant),
+            reminders = listOf(oldReminder),
+            tasks = tasks,
+            irrigationSystems = emptyList(),
+            fromEpochDay = start,
+            throughEpochDay = start + 14,
+        )
+        assertTrue(agenda.filter { it.kind == "WATERING" }.all { it.epochDay >= start })
+        assertTrue(agenda.filter { it.kind == "CARE" }.all { it.epochDay >= start })
+        assertEquals(3, agenda.count { it.kind == "WATERING" })
+        assertEquals(1, agenda.count { it.kind == "TASK" })
+        val summary = GardenCalendarRules.agendaSummary(agenda)
+        assertEquals(agenda.size, summary.total)
+        assertEquals(3, summary.watering)
+        assertEquals(1, summary.tasks)
+        assertEquals(0, summary.harvest)
+        assertEquals(agenda.map { it.epochDay }.distinct().size, summary.activeDays)
+        assertEquals(agenda.minOf { it.epochDay }, summary.nextEpochDay)
+    }
+
+    @Test fun agendaSummaryHandlesEmptyAgenda() {
+        val summary = GardenCalendarRules.agendaSummary(emptyList())
+        assertEquals(0, summary.total)
+        assertEquals(0, summary.activeDays)
+        assertEquals(null, summary.nextEpochDay)
+    }
+
 }
