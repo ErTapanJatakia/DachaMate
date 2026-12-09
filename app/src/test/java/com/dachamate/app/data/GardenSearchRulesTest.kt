@@ -111,6 +111,8 @@ class GardenSearchRulesTest {
             waterSupplies = emptyList(),
             greenhouses = emptyList(),
             climateReadings = emptyList(),
+            irrigationSystems = emptyList(),
+            irrigationRuns = emptyList(),
         )
         assertEquals(1, results.size)
         assertEquals("north", plants.first { it.id == results.single().id }.gardenId)
@@ -135,6 +137,8 @@ class GardenSearchRulesTest {
             waterSupplies = emptyList(),
             greenhouses = emptyList(),
             climateReadings = emptyList(),
+            irrigationSystems = emptyList(),
+            irrigationRuns = emptyList(),
         )
         assertTrue(blank.isEmpty())
     }
