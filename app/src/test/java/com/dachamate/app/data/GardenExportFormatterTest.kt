@@ -24,12 +24,14 @@ class GardenExportFormatterTest {
             waterSupplies = listOf(WaterSupplyRecord(gardenId = "garden-default", name = "Rain tank", sourceType = "RAINWATER", capacityLitres = 1000.0, currentLitres = 750.0)),
             greenhouses = listOf(GreenhouseRecord(gardenId = "garden-default", name = "Glasshouse", coveringType = "GLASS")),
             climateReadings = listOf(GreenhouseClimateReading(gardenId = "garden-default", greenhouseId = "gh-1", temperatureCelsius = 22.0, humidityPercent = 70)),
+            irrigationSystems = listOf(IrrigationSystem(gardenId = "garden-default", name = "Drip line", method = "DRIP")),
+            irrigationRuns = listOf(IrrigationRun(gardenId = "garden-default", systemId = "ir-1", durationMinutes = 15, estimatedLitres = 20.0)),
             completedSeasonalTaskIds = setOf("spring-soil"),
         )
         listOf(
             "North garden", "GARDEN ZONES", "PLANTS", "CARE JOURNAL", "SEED BANK",
             "SOIL PROFILES", "HARVEST AND PRODUCE", "PROPERTY REGISTER", "HOUSEHOLD INVENTORY",
-            "UTILITY READINGS", "WATER SUPPLY", "Rain tank", "GREENHOUSES", "Glasshouse", "GREENHOUSE CLIMATE LOG", "DACHA VISITS", "HOUSEHOLD TASKS", "EXPENSES", "CROP ROTATION",
+            "UTILITY READINGS", "WATER SUPPLY", "Rain tank", "GREENHOUSES", "Glasshouse", "GREENHOUSE CLIMATE LOG", "IRRIGATION SYSTEMS", "Drip line", "IRRIGATION RUN LOG", "DACHA VISITS", "HOUSEHOLD TASKS", "EXPENSES", "CROP ROTATION",
             "spring-soil",
         ).forEach { assertTrue("Missing export section/value: $it", text.contains(it)) }
     }

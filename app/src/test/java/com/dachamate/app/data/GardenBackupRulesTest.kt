@@ -12,8 +12,9 @@ class GardenBackupRulesTest {
         assertTrue(GardenBackupRules.isSupportedBackup("dachamate-backup", 2, "com.dachamate.app"))
         assertTrue(GardenBackupRules.isSupportedBackup("dachamate-backup", 3, "com.dachamate.app"))
         assertTrue(GardenBackupRules.isSupportedBackup("dachamate-backup", 4, "com.dachamate.app"))
+        assertTrue(GardenBackupRules.isSupportedBackup("dachamate-backup", 5, "com.dachamate.app"))
         assertFalse(GardenBackupRules.isSupportedBackup("other-format", 1, "com.dachamate.app"))
-        assertFalse(GardenBackupRules.isSupportedBackup("dachamate-backup", 5, "com.dachamate.app"))
+        assertFalse(GardenBackupRules.isSupportedBackup("dachamate-backup", 6, "com.dachamate.app"))
         assertFalse(GardenBackupRules.isSupportedBackup("dachamate-backup", 1, "another.package"))
     }
 
@@ -40,7 +41,13 @@ class GardenBackupRulesTest {
         val schemaFour = GardenBackupRules.requiredStores(4)
         assertEquals(19, schemaFour.size)
         assertTrue(GreenhouseStore.PREFERENCES_NAME in schemaFour)
+        assertFalse(IrrigationStore.PREFERENCES_NAME in schemaFour)
         assertTrue(GardenBackupRules.missingRequiredStores(4, schemaFour).isEmpty())
+
+        val schemaFive = GardenBackupRules.requiredStores(5)
+        assertEquals(20, schemaFive.size)
+        assertTrue(IrrigationStore.PREFERENCES_NAME in schemaFive)
+        assertTrue(GardenBackupRules.missingRequiredStores(5, schemaFive).isEmpty())
     }
 
     @Test

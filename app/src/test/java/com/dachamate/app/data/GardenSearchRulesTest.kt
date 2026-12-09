@@ -37,6 +37,8 @@ class GardenSearchRulesTest {
             waterSupplies = water,
             greenhouses = listOf(GreenhouseRecord(gardenId = "north", name = "Glasshouse", coveringType = "GLASS")),
             climateReadings = listOf(GreenhouseClimateReading(gardenId = "north", greenhouseId = "gh-1", temperatureCelsius = 21.0, humidityPercent = 60)),
+            irrigationSystems = listOf(IrrigationSystem(gardenId = "north", name = "Drip line", method = "DRIP")),
+            irrigationRuns = listOf(IrrigationRun(gardenId = "north", systemId = "ir-1", durationMinutes = 15, estimatedLitres = 20.0)),
         )
 
         assertEquals(setOf("PLANT", "SEED", "HARVEST", "TASK", "REMINDER"), results.map { it.category }.toSet())
@@ -46,6 +48,7 @@ class GardenSearchRulesTest {
             householdAssets = emptyList(), utilityReadings = emptyList(), visits = emptyList(), tasks = emptyList(),
             expenses = emptyList(), rotationRecords = emptyList(), careReminders = emptyList(), waterSupplies = water,
             greenhouses = emptyList(), climateReadings = emptyList(),
+            irrigationSystems = emptyList(), irrigationRuns = emptyList(),
         )
         assertEquals("WATER", waterResults.single().category)
         val greenhouseResults = GardenSearchRules.search(
@@ -55,6 +58,8 @@ class GardenSearchRulesTest {
             expenses = emptyList(), rotationRecords = emptyList(), careReminders = emptyList(), waterSupplies = emptyList(),
             greenhouses = listOf(GreenhouseRecord(gardenId = "north", name = "Glasshouse", coveringType = "GLASS")),
             climateReadings = emptyList(),
+            irrigationSystems = emptyList(),
+            irrigationRuns = emptyList(),
         )
         assertEquals("GREENHOUSE", greenhouseResults.single().category)
         val climateResults = GardenSearchRules.search(
@@ -64,8 +69,20 @@ class GardenSearchRulesTest {
             expenses = emptyList(), rotationRecords = emptyList(), careReminders = emptyList(), waterSupplies = emptyList(),
             greenhouses = emptyList(),
             climateReadings = listOf(GreenhouseClimateReading(gardenId = "north", greenhouseId = "gh-1", temperatureCelsius = 21.0, humidityPercent = 60, notes = "ventilation check")),
+            irrigationSystems = emptyList(),
+            irrigationRuns = emptyList(),
         )
         assertEquals("CLIMATE", climateResults.single().category)
+        val irrigationResults = GardenSearchRules.search(
+            query = "drip line", gardenId = "north", plants = emptyList(), zones = emptyList(), careEvents = emptyList(),
+            seeds = emptyList(), soilProfiles = emptyList(), harvestRecords = emptyList(), propertyRecords = emptyList(),
+            householdAssets = emptyList(), utilityReadings = emptyList(), visits = emptyList(), tasks = emptyList(),
+            expenses = emptyList(), rotationRecords = emptyList(), careReminders = emptyList(), waterSupplies = emptyList(),
+            greenhouses = emptyList(), climateReadings = emptyList(),
+            irrigationSystems = listOf(IrrigationSystem(gardenId = "north", name = "Drip line", method = "DRIP")),
+            irrigationRuns = emptyList(),
+        )
+        assertEquals("IRRIGATION", irrigationResults.single().category)
         assertTrue(results.all { it.title.isNotBlank() })
     }
 
@@ -95,6 +112,8 @@ class GardenSearchRulesTest {
             waterSupplies = emptyList(),
             greenhouses = emptyList(),
             climateReadings = emptyList(),
+            irrigationSystems = emptyList(),
+            irrigationRuns = emptyList(),
         )
         assertEquals(1, results.size)
         assertEquals("north", plants.first { it.id == results.single().id }.gardenId)
@@ -119,6 +138,8 @@ class GardenSearchRulesTest {
             waterSupplies = emptyList(),
             greenhouses = emptyList(),
             climateReadings = emptyList(),
+            irrigationSystems = emptyList(),
+            irrigationRuns = emptyList(),
         )
         assertTrue(blank.isEmpty())
     }

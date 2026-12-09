@@ -21,6 +21,8 @@ object GardenExportFormatter {
         waterSupplies: List<WaterSupplyRecord> = emptyList(),
         greenhouses: List<GreenhouseRecord> = emptyList(),
         climateReadings: List<GreenhouseClimateReading> = emptyList(),
+        irrigationSystems: List<IrrigationSystem> = emptyList(),
+        irrigationRuns: List<IrrigationRun> = emptyList(),
         completedSeasonalTaskIds: Set<String>,
     ): String = buildString {
         appendLine("DachaMate — Complete garden and dacha export")
@@ -98,6 +100,20 @@ object GardenExportFormatter {
             val house = greenhouses.firstOrNull { greenhouse -> greenhouse.id == it.greenhouseId }?.name.orEmpty()
             appendLine("- ${date(it.recordedEpochDay)} | ${house} | temperature=${it.temperatureCelsius} °C | humidity=${it.humidityPercent}% | notes=${it.notes}")
         }
+        appendLine()
+
+        appendLine("IRRIGATION SYSTEMS")
+        irrigationSystems.forEach {
+            appendLine("- ${it.name} | method=${it.method} | zone=${it.zoneName} | waterSource=${it.waterSourceName} | days=${it.scheduleDays} | start=${it.startTime} | duration=${it.durationMinutes} min | flow=${it.flowRateLitresPerMinute} L/min | enabled=${it.enabled} | notes=${it.notes}")
+        }
+        appendLine()
+
+        appendLine("IRRIGATION RUN LOG")
+        irrigationRuns.sortedBy { it.recordedEpochDay }.forEach {
+            val systemName = irrigationSystems.firstOrNull { system -> system.id == it.systemId }?.name.orEmpty()
+            appendLine("- ${date(it.recordedEpochDay)} | ${systemName} | duration=${it.durationMinutes} min | estimated=${it.estimatedLitres} L | notes=${it.notes}")
+        }
+        appendLine("Total estimated irrigation water: ${IrrigationRules.totalWaterUsed(irrigationRuns)} L")
         appendLine()
 
         appendLine("DACHA VISITS")

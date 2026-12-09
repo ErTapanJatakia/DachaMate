@@ -98,6 +98,10 @@ import com.dachamate.app.data.GreenhouseRecord
 import com.dachamate.app.data.GreenhouseClimateReading
 import com.dachamate.app.data.GreenhouseRules
 import com.dachamate.app.data.GreenhouseStore
+import com.dachamate.app.data.IrrigationSystem
+import com.dachamate.app.data.IrrigationRun
+import com.dachamate.app.data.IrrigationRules
+import com.dachamate.app.data.IrrigationStore
 import com.dachamate.app.data.CropRotationRecord
 import com.dachamate.app.data.CropRotationRules
 import com.dachamate.app.data.CropRotationStore
@@ -157,6 +161,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var waterSupplyRecords by remember { mutableStateOf(WaterSupplyStore.load(context)) }
     var greenhouses by remember { mutableStateOf(GreenhouseStore.loadGreenhouses(context)) }
     var greenhouseReadings by remember { mutableStateOf(GreenhouseStore.loadReadings(context)) }
+    var irrigationSystems by remember { mutableStateOf(IrrigationStore.loadSystems(context)) }
+    var irrigationRuns by remember { mutableStateOf(IrrigationStore.loadRuns(context)) }
     var dachaVisits by remember { mutableStateOf(DachaVisitStore.load(context)) }
     var dachaTasks by remember { mutableStateOf(DachaTaskStore.load(context)) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
@@ -173,6 +179,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var waterSupplyPendingUpdate by remember { mutableStateOf<WaterSupplyRecord?>(null) }
     var showGreenhouseDialog by remember { mutableStateOf(false) }
     var greenhousePendingReading by remember { mutableStateOf<GreenhouseRecord?>(null) }
+    var showIrrigationSystemDialog by remember { mutableStateOf(false) }
+    var irrigationPendingRun by remember { mutableStateOf<IrrigationSystem?>(null) }
     var showVisitDialog by remember { mutableStateOf(false) }
     var showHarvestDialog by remember { mutableStateOf(false) }
     var harvestPendingUpdate by remember { mutableStateOf<HarvestRecord?>(null) }
@@ -372,6 +380,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 waterSupplies = waterSupplyRecords,
                                 greenhouses = greenhouses,
                                 climateReadings = greenhouseReadings,
+                                irrigationSystems = irrigationSystems,
+                                irrigationRuns = irrigationRuns,
                             )
                             Text(stringResource(R.string.search_results_count, results.size), color = Muted, style = MaterialTheme.typography.bodySmall)
                             if (results.isEmpty()) Text(stringResource(R.string.search_no_results), color = Muted)
@@ -536,6 +546,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             }
                             TextButton(onClick = { libraryMode = "GREENHOUSE" }) {
                                 Text(stringResource(R.string.greenhouse_short), color = if (libraryMode == "GREENHOUSE") Forest else Muted)
+                            }
+                            TextButton(onClick = { libraryMode = "IRRIGATION" }) {
+                                Text(stringResource(R.string.irrigation_short), color = if (libraryMode == "IRRIGATION") Forest else Muted)
                             }
                             TextButton(onClick = { libraryMode = "ANALYTICS" }) {
                                 Text(stringResource(R.string.analytics_short), color = if (libraryMode == "ANALYTICS") Forest else Muted)
@@ -740,6 +753,24 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                             }
+                            "IRRIGATION" -> {
+                                Text(stringResource(R.string.irrigation_title), color = Muted)
+                                Text(stringResource(R.string.irrigation_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                val gardenSystems = irrigationSystems.filter { it.gardenId == selectedGardenId }
+                                val gardenRuns = irrigationRuns.filter { it.gardenId == selectedGardenId }
+                                Text(stringResource(R.string.irrigation_total_usage, IrrigationRules.totalWaterUsed(gardenRuns)), color = Forest, fontWeight = FontWeight.SemiBold)
+                                Button(onClick = { showIrrigationSystemDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.irrigation_add_system))
+                                }
+                                if (gardenSystems.isEmpty()) Text(stringResource(R.string.irrigation_empty), color = Muted)
+                                gardenSystems.forEach { system ->
+                                    IrrigationSystemCard(
+                                        system = system,
+                                        runs = IrrigationRules.runsForSystem(gardenRuns, system.id).take(3),
+                                        onLogRun = { irrigationPendingRun = system },
+                                    )
+                                }
+                            }
                             "GREENHOUSE" -> {
                                 Text(stringResource(R.string.greenhouse_title), color = Muted)
                                 Text(stringResource(R.string.greenhouse_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -856,6 +887,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     waterSupplies = waterSupplyRecords.filter { it.gardenId == selectedGardenId },
                                     greenhouses = greenhouses.filter { it.gardenId == selectedGardenId },
                                     climateReadings = greenhouseReadings.filter { it.gardenId == selectedGardenId },
+                                    irrigationSystems = irrigationSystems.filter { it.gardenId == selectedGardenId },
+                                    irrigationRuns = irrigationRuns.filter { it.gardenId == selectedGardenId },
                                     completedSeasonalTaskIds = completedTaskIds,
                                 )
                                 shareGardenData(context, exportText)
@@ -1137,6 +1170,45 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         waterSupplyRecords = WaterSupplyStore.save(context, waterSupplyRecords.map { if (it.id == pending.id) updated else it })
                     }
                     waterSupplyPendingUpdate = null
+                },
+            )
+        }
+        if (showIrrigationSystemDialog) {
+            AddIrrigationSystemDialog(
+                zones = gardenZones,
+                waterSources = waterSupplyRecords.filter { it.gardenId == selectedGardenId },
+                onDismiss = { showIrrigationSystemDialog = false },
+                onSave = { name, zoneId, zoneName, sourceId, sourceName, method, days, time, duration, flowRate, notes ->
+                    irrigationSystems = IrrigationStore.saveSystems(
+                        context,
+                        irrigationSystems + IrrigationRules.normalizeSystem(
+                            IrrigationSystem(gardenId = selectedGardenId, name = name, zoneId = zoneId, zoneName = zoneName, waterSourceId = sourceId, waterSourceName = sourceName, method = method, scheduleDays = days, startTime = time, durationMinutes = duration, flowRateLitresPerMinute = flowRate, notes = notes),
+                        ),
+                    )
+                    showIrrigationSystemDialog = false
+                },
+            )
+        }
+        if (irrigationPendingRun != null) {
+            val pending = irrigationPendingRun!!
+            AddIrrigationRunDialog(
+                system = pending,
+                onDismiss = { irrigationPendingRun = null },
+                onSave = { duration, litres, notes ->
+                    val run = IrrigationRules.normalizeRun(
+                        IrrigationRun(gardenId = selectedGardenId, systemId = pending.id, durationMinutes = duration, estimatedLitres = litres, notes = notes),
+                    )
+                    if (run != null) {
+                        irrigationRuns = IrrigationStore.saveRuns(context, irrigationRuns + run)
+                        val linkedSource = waterSupplyRecords.firstOrNull { it.id == pending.waterSourceId }
+                        if (linkedSource != null && run.estimatedLitres > 0.0) {
+                            val updatedSource = IrrigationRules.applyRunToWaterSource(linkedSource, run)
+                            if (updatedSource != null) {
+                                waterSupplyRecords = WaterSupplyStore.save(context, waterSupplyRecords.map { if (it.id == linkedSource.id) updatedSource else it })
+                            }
+                        }
+                    }
+                    irrigationPendingRun = null
                 },
             )
         }
@@ -2065,6 +2137,130 @@ private fun UpdateHarvestRemainingDialog(record: HarvestRecord, onDismiss: () ->
     )
 }
 
+
+@Composable
+private fun IrrigationSystemCard(
+    system: IrrigationSystem,
+    runs: List<IrrigationRun>,
+    onLogRun: () -> Unit,
+) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(system.name, fontWeight = FontWeight.Bold, color = Forest)
+            Text(listOf(system.method, system.zoneName, system.waterSourceName).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
+            Text(
+                stringResource(R.string.irrigation_schedule_line, system.scheduleDays.ifBlank { "—" }, system.startTime, system.durationMinutes),
+                color = Forest,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (system.flowRateLitresPerMinute > 0.0) {
+                Text(stringResource(R.string.irrigation_flow_rate, system.flowRateLitresPerMinute), color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+            if (system.notes.isNotBlank()) Text(system.notes, color = Muted)
+            if (runs.isNotEmpty()) {
+                Text(stringResource(R.string.irrigation_recent_runs), color = Forest, fontWeight = FontWeight.SemiBold)
+                runs.forEach { run ->
+                    val date = runCatching { LocalDate.ofEpochDay(run.recordedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
+                    Text(stringResource(R.string.irrigation_run_line, date, run.durationMinutes, run.estimatedLitres), color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Button(onClick = onLogRun, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.irrigation_log_run))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddIrrigationSystemDialog(
+    zones: List<GardenZone>,
+    waterSources: List<WaterSupplyRecord>,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String, String, String, String, String, Int, Double, String) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var selectedZoneId by rememberSaveable { mutableStateOf("") }
+    var selectedSourceId by rememberSaveable { mutableStateOf("") }
+    var method by rememberSaveable { mutableStateOf("DRIP") }
+    var days by rememberSaveable { mutableStateOf("MON,WED,FRI") }
+    var time by rememberSaveable { mutableStateOf("08:00") }
+    var duration by rememberSaveable { mutableStateOf("20") }
+    var flowRate by rememberSaveable { mutableStateOf("0") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    val zone = zones.firstOrNull { it.id == selectedZoneId }
+    val source = waterSources.firstOrNull { it.id == selectedSourceId }
+    val durationValue = duration.toIntOrNull()
+    val flowValue = flowRate.toDoubleOrNull()
+    val validTime = time.matches(Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$"))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.irrigation_add_system)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.irrigation_name)) }, singleLine = true)
+                Text(stringResource(R.string.irrigation_link_zone), color = Forest, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { selectedZoneId = "" }) { Text(stringResource(R.string.irrigation_no_zone), color = if (selectedZoneId.isBlank()) Forest else Muted) }
+                zones.forEach { item ->
+                    TextButton(onClick = { selectedZoneId = item.id }, modifier = Modifier.fillMaxWidth()) {
+                        Text((if (selectedZoneId == item.id) "✓ " else "") + item.name, color = if (selectedZoneId == item.id) Forest else Muted)
+                    }
+                }
+                Text(stringResource(R.string.irrigation_link_water_source), color = Forest, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { selectedSourceId = "" }) { Text(stringResource(R.string.irrigation_no_source), color = if (selectedSourceId.isBlank()) Forest else Muted) }
+                waterSources.forEach { item ->
+                    TextButton(onClick = { selectedSourceId = item.id }, modifier = Modifier.fillMaxWidth()) {
+                        Text((if (selectedSourceId == item.id) "✓ " else "") + item.name, color = if (selectedSourceId == item.id) Forest else Muted)
+                    }
+                }
+                OutlinedTextField(method, { method = it.uppercase().take(20) }, label = { Text(stringResource(R.string.irrigation_method)) }, singleLine = true)
+                OutlinedTextField(days, { days = it.uppercase().take(40) }, label = { Text(stringResource(R.string.irrigation_days)) }, singleLine = true)
+                OutlinedTextField(time, { time = it.take(5) }, label = { Text(stringResource(R.string.irrigation_start_time)) }, singleLine = true)
+                OutlinedTextField(duration, { duration = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.irrigation_duration)) }, singleLine = true)
+                OutlinedTextField(flowRate, { flowRate = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text(stringResource(R.string.irrigation_flow_rate_input)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it.take(1000) }, label = { Text(stringResource(R.string.dacha_notes)) })
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(name, selectedZoneId, zone?.name.orEmpty(), selectedSourceId, source?.name.orEmpty(), method, days, time, durationValue!!, flowValue!!, notes) },
+                enabled = name.isNotBlank() && validTime && durationValue != null && durationValue in 1..240 && flowValue != null && flowValue >= 0.0,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun AddIrrigationRunDialog(
+    system: IrrigationSystem,
+    onDismiss: () -> Unit,
+    onSave: (Int, Double, String) -> Unit,
+) {
+    var duration by rememberSaveable(system.id) { mutableStateOf(system.durationMinutes.toString()) }
+    var litres by rememberSaveable(system.id) { mutableStateOf(IrrigationRules.estimateLitres(system.durationMinutes, system.flowRateLitresPerMinute).toString()) }
+    var notes by rememberSaveable(system.id) { mutableStateOf("") }
+    val durationValue = duration.toIntOrNull()
+    val litresValue = litres.toDoubleOrNull()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.irrigation_log_title, system.name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(duration, { duration = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.irrigation_duration)) }, singleLine = true)
+                OutlinedTextField(litres, { litres = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text(stringResource(R.string.irrigation_estimated_litres)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it.take(500) }, label = { Text(stringResource(R.string.dacha_notes)) })
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { if (durationValue != null && litresValue != null) onSave(durationValue, litresValue, notes) },
+                enabled = durationValue != null && durationValue in 1..600 && litresValue != null && litresValue >= 0.0,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
 
 @Composable
 private fun GreenhouseCard(
