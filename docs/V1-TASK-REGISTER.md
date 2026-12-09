@@ -37,7 +37,7 @@
 
 | DM-25 | Purchase and supply stock management | Record garden purchases with supplier, crop association, quantity, remaining stock, unit, currency, cost and optional expiry; include stock status, search, export and backup | Implemented; PR #32 CI #94 passed; merge pending |
 | DM-26 | Crop-specific cost per harvest unit | Attribute expenses/purchases to crops and calculate per-crop cost only when currency and harvest unit are consistent | Implemented; PR #32 CI #94 passed; merge pending |
-| DM-27 | Zone-level harvest analytics | Capture zone on new harvest records and summarise harvest by zone, crop and unit | Implemented in current feature branch; legacy records without zone remain unassigned; validation pending |
+| DM-27 | Zone-level harvest analytics | Capture zone on new harvest records and summarise harvest by zone, crop and unit | Implemented; PR #32 CI #94 passed; legacy records without zone remain unassigned; merge pending |
 
 ## Active V1 feature expansion
 
