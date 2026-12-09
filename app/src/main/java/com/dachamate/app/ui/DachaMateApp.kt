@@ -177,7 +177,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     1 -> {
                         Text(stringResource(R.string.garden_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
                         Text(stringResource(R.string.garden_subtitle), color = Muted)
-                        if (plants.isEmpty()) EmptyState()
+                        if (gardenPlants.isEmpty()) EmptyState()
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
