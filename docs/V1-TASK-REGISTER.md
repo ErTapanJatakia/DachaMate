@@ -45,6 +45,7 @@
 - [Build Android APK #65](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48237859421) — successful signed main-branch build after PR #22.
 - [Build Android APK #67](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48238615938) — successful signed main-branch build after PR #23 (universal search).
 - [Build Android APK #73](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242148493) — successful signed main-branch build after PR #24 (water supply management).
+- [Build Android APK #73](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242148493) — successful signed main-branch build after PR #24 (water supply management).
 - Artifact: `DachaMate-Android-65` (26,771,685 bytes); digest: `sha256:eb109b29dcc7890f4d049a5a8b6cb7cfe17f2b0a22b128a16d3343e3751e40fb`.
 - CI #56 nullable SharedPreferences compilation errors were corrected; subsequent PR and main builds passed.
 
