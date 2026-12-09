@@ -436,4 +436,5 @@
     <string name="plant_stage_fruiting">Fruiting</string>
     <string name="plant_stage_harvest_ready">Harvest ready</string>
     <string name="plant_stage_dormant">Dormant</string>
+    <string name="plant_dates_validation">Check the dates: expected harvest cannot be earlier than planting.</string>
 </resources>
