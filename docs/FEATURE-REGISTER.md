@@ -40,7 +40,7 @@ Status reflects code merged to `main` through PR #24; active greenhouse work is 
 | DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | Partially implemented — harvested and remaining quantities with storage notes. |
 | DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage/preservation method and notes on harvest records. |
 | DM-130 | Production comparison | Compare yields across different seasons. | Partially implemented — harvest totals grouped by crop, year and unit; seasonal filtering and reports available, direct season-over-season comparison remains outstanding. |
-| DM-131 | Greenhouse management | Manage greenhouse structures, plants and growing conditions. | Not implemented |
+| DM-131 | Greenhouse management | Manage greenhouse structures, plants and growing conditions. | Implemented in active PR — garden-scoped greenhouse structures, covering/area/ventilation/heating details, optional greenhouse-zone links, dated temperature/humidity readings and frost/high-humidity flags. Search, export and schema-4 backup integration included; CI validation pending. |
 | DM-132 | Irrigation management | Manage irrigation zones, watering equipment and systems. | Not implemented |
 | DM-133 | Tool inventory | Track gardening tools and equipment. | Partially implemented — household inventory can record equipment. |
 | DM-134 | Equipment maintenance | Schedule equipment repairs and maintenance. | Partially implemented — seasonal checklist covers inspections; no asset-specific schedule. |
@@ -64,11 +64,11 @@ Status reflects code merged to `main` through PR #24; active greenhouse work is 
 | DM-152 | Seasonal reports | Generate seasonal garden performance reports. | Implemented — shareable reports include season-filtered harvest, expenses and care entries plus task overview. |
 | DM-153 | Smart recommendations | Provide contextual gardening recommendations. | Partially implemented — bundled offline growing, feeding and protection guidance. |
 | DM-154 | Offline plant knowledgebase | Access comprehensive gardening reference information offline. | Partially implemented — bundled plant and protection knowledgebases with limited entries. |
-| DM-155 | Data export | Export garden records and reports. | Implemented — share-sheet export covers selected-garden plants, zones, care journal, seeds, soil, harvest, water supplies, greenhouse structures/climate logs, property, inventory, utilities, visits, tasks, expenses and crop rotation. |
-| DM-156 | Backup and restore | Allow users to create, export and restore backups. | Implemented — full V1 backup/restore covers all 18 persistent preference stores and app-private plant photos; schema 3 supports restoration of schema-1 and schema-2 backups, with store allowlist, size limits and photo references validated. |
+| DM-155 | Data export | Export garden records and reports. | Implemented — share-sheet export covers selected-garden plants, zones, care journal, seeds, soil, harvest, water supplies, property, inventory, utilities, visits, tasks, expenses and crop rotation; greenhouse structures/climate logs are being added in active PR. |
+| DM-156 | Backup and restore | Allow users to create, export and restore backups. | Implemented — main supports all 18 persistent preference stores and plant photos with schema 3 backward compatibility; active greenhouse PR adds the 19th store in schema 4 while retaining schema 1–3 restore support. |
 | DM-157 | Home-screen widgets | Display upcoming watering and gardening tasks. | Not implemented |
 | DM-158 | Advanced notifications | Customise reminders and notification categories. | Partially implemented — local watering and care notifications with recurring schedules; no user-configurable notification categories. |
-| DM-159 | Search and filtering | Search and filter plants, activities and inventory. | Implemented — one local search spans 15 record categories in the selected garden, with case-insensitive matching and a 50-result cap. |
+| DM-159 | Search and filtering | Search and filter plants, activities and inventory. | Implemented — one local search spans 15 record categories in the selected garden, with case-insensitive matching and a 50-result cap; active greenhouse PR extends it to 17 categories. |
 | DM-160 | Multiple profiles | Support household members with individual profiles. | Not implemented — named task assignees exist, but no separate user profiles. |
 
 ## Engineering controls
