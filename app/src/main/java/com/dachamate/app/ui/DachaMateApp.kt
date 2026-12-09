@@ -90,6 +90,7 @@ import com.dachamate.app.data.GardenAnalyticsFormatter
 import com.dachamate.app.data.GardenBackupStore
 import com.dachamate.app.data.GardenCareReminder
 import com.dachamate.app.data.GardenCareReminderStore
+import com.dachamate.app.data.GardenSearchRules
 import com.dachamate.app.data.CropRotationRecord
 import com.dachamate.app.data.CropRotationRules
 import com.dachamate.app.data.CropRotationStore
@@ -135,6 +136,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showGardenManager by remember { mutableStateOf(false) }
     var showAddGardenDialog by remember { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var globalSearchQuery by rememberSaveable { mutableStateOf("") }
     var libraryQuery by rememberSaveable { mutableStateOf("") }
     var libraryMode by rememberSaveable { mutableStateOf("GUIDE") }
     var selectedSeason by rememberSaveable { mutableStateOf(SeasonalChecklistBase.currentSeason()) }
@@ -326,6 +328,37 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             MetricCard(Modifier.weight(1f), stringResource(R.string.stat_plants), gardenPlants.size.toString())
                             MetricCard(Modifier.weight(1f), stringResource(R.string.stat_due), gardenPlants.count { it.nextWateringEpochDay <= LocalDate.now().toEpochDay() }.toString())
                             MetricCard(Modifier.weight(1f), stringResource(R.string.stat_beds), gardenPlants.map { it.bed.trim() }.filter { it.isNotBlank() }.distinct().size.toString())
+                        }
+                        Text(stringResource(R.string.search_all_records_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                        OutlinedTextField(
+                            value = globalSearchQuery,
+                            onValueChange = { globalSearchQuery = it.take(80) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.search_all_records_hint)) },
+                            singleLine = true,
+                        )
+                        if (globalSearchQuery.isNotBlank()) {
+                            val results = GardenSearchRules.search(
+                                query = globalSearchQuery,
+                                gardenId = selectedGardenId,
+                                plants = plants,
+                                zones = zones,
+                                careEvents = careEvents,
+                                seeds = seedBatches,
+                                soilProfiles = soilProfiles,
+                                harvestRecords = harvestRecords,
+                                propertyRecords = propertyRecords,
+                                householdAssets = householdAssets,
+                                utilityReadings = utilityReadings,
+                                visits = dachaVisits,
+                                tasks = dachaTasks,
+                                expenses = gardenExpenses,
+                                rotationRecords = cropRotationRecords,
+                                careReminders = careReminders,
+                            )
+                            Text(stringResource(R.string.search_results_count, results.size), color = Muted, style = MaterialTheme.typography.bodySmall)
+                            if (results.isEmpty()) Text(stringResource(R.string.search_no_results), color = Muted)
+                            results.forEach { GardenSearchResultRow(it) }
                         }
                         Text(stringResource(R.string.upcoming_title), fontWeight = FontWeight.Bold, color = Forest)
                         gardenPlants.sortedBy { it.nextWateringEpochDay }.take(4).forEach { plant ->

@@ -9,7 +9,7 @@
 | ID | Deliverable | State |
 |---|---|---|
 | DM-01 | Repository bootstrap and Android project scaffold | Complete |
-| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; CI #61 successful after nullable SharedPreferences correction |
+| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; CI #65 successful after backup schema compatibility merge |
 | DM-03 | Permanent application ID and version 1.0.0 | Implemented |
 | DM-04 | Garden overview dashboard and summary metrics | Implemented |
 | DM-05 | Plant records, varieties and bed labels | Implemented; add/remove supported with confirmation before deletion |
@@ -19,11 +19,13 @@
 | DM-09 | Russian default localisation | Implemented |
 | DM-10 | English (India) localisation and language persistence | Implemented; language whitelist and fallback covered by unit tests |
 | DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and lifecycle hardened |
-| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup validation and recurring care reminders; CI #60 and #61 passed |
-| DM-13 | CI, debug APK and release APK generation | CI #61 passed tests, debug/release assembly, signed-certificate verification, output verification and artifact upload |
-| DM-14 | Dedicated release keystore, signed APK and certificate verification | CI #61 verified APK signature and exact certificate match using owner-configured secrets |
+| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup validation, recurring care reminders and backup schema compatibility; CI #64 passed |
+| DM-13 | CI, debug APK and release APK generation | CI #65 passed tests, debug/release assembly, signed-certificate verification, output verification and artifact upload |
+| DM-14 | Dedicated release keystore, signed APK and certificate verification | CI #64 verified APK signature and exact certificate match; CI #61 also verified the merged reminder build |
 | DM-15 | Manifest/permission review, accessibility and consolidated phone/tablet acceptance | User-confirmed physical acceptance complete; no network permission; Android backup disabled; labelled navigation, locale-aware dates, secondary-text contrast and destructive-action confirmation build-verified |
 | DM-16 | Store assets, listing metadata, GitVerse mirror and RuStore moderation submission | Logo uploaded and integrated into Android launcher; Russian and English (India) listing copy drafted; genuine screenshots, developer contact/Console declarations, GitVerse mirror and submission pending |
+| DM-17 | Full V1 application backup and restore | Complete offline JSON backup of 17 stores and plant photos; schema 1 and 2 restoration supported | Complete; CI #64 passed |
+| DM-18 | Scheduled garden care reminders | One-time and recurring local reminders for fertilising, pruning, pest checks, harvest checks and custom care | Complete; CI #61 passed |
 
 ## Active V1 feature expansion
 
@@ -36,12 +38,11 @@
 ## Latest verified CI milestone
 
 - [Build Android APK #61](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48237099174) — successful signed release build after PR #21.
-- CI #61 completed unit tests, debug and release APK assembly, release-certificate verification, APK output verification and artifact upload.
-- Artifact: `DachaMate-Android-61` (26,771,364 bytes); digest: `sha256:4cd49d1fabecb8be011286b9da028ea66c2a2b58d608693a2cea6c7ebf428054`.
-- CI #61 head commit: `c9f82355a6bb8fd2c4537f1decad9f3f45401a0d`.
-- [PR validation #60](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48237090640) — successful on the final care-reminder branch commit; tests, APK assembly and signing verification all passed.
-- CI #56's nullable SharedPreferences compile errors were corrected; subsequent PR and main builds passed.
-- A further compatibility patch is in progress to keep schema-1 backup files restorable after the backup format advances to schema 2.
+- [PR validation #64](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48237595831) — successful full validation of backup schema 1/2 compatibility; tests, debug/release assembly, signing verification and artifact upload all passed.
+- PR #22 was merged after CI #64 passed.
+- [Build Android APK #65](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48237859421) — successful signed main-branch build after PR #22.
+- Artifact: `DachaMate-Android-65` (26,771,685 bytes); digest: `sha256:eb109b29dcc7890f4d049a5a8b6cb7cfe17f2b0a22b128a16d3343e3751e40fb`.
+- CI #56 nullable SharedPreferences compilation errors were corrected; subsequent PR and main builds passed.
 
 ## Release controls
 
