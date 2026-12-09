@@ -39,7 +39,7 @@ Status reflects code merged to `main` through PR #14. A feature is marked implem
 | DM-127 | Harvest calendar | Estimate and track harvesting periods. | Partially implemented — dated harvest history; no predictive calendar. |
 | DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | Partially implemented — harvested and remaining quantities with storage notes. |
 | DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage/preservation method and notes on harvest records. |
-| DM-130 | Production comparison | Compare yields across different seasons. | Implemented — harvest totals can be compared by crop, year and unit; seasonal filtering is available. |
+| DM-130 | Production comparison | Compare yields across different seasons. | Partially implemented — harvest totals can be compared by crop, year and unit; direct season-over-season comparison remains outstanding. |
 | DM-131 | Greenhouse management | Manage greenhouse structures, plants and growing conditions. | Not implemented |
 | DM-132 | Irrigation management | Manage irrigation zones, watering equipment and systems. | Not implemented |
 | DM-133 | Tool inventory | Track gardening tools and equipment. | Partially implemented — household inventory can record equipment. |
