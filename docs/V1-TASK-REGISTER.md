@@ -31,9 +31,11 @@
 | DM-22 | Resource consumption and cost/yield analytics | Summarise monthly irrigation use, seed sowing/germination, fertilizer spend and defensible garden-level cost per harvest unit | Complete; PR #27 CI #79 passed and merged |
 | DM-19 | Dacha water supply register | Garden-scoped wells, tanks, rainwater, mains and pond sources; capacity, available volume, low-reserve indication and last-updated date | Complete; CI #72 and #73 passed |
 
-| DM-23 | Greenhouse cold alerts and seasonal harvest comparison | Derive plant-specific cold-stress alerts from linked greenhouse readings and compare same-season crop yields across adjacent years | Implemented in active PR #28; validation pending |
+| DM-23 | Greenhouse cold alerts and seasonal harvest comparison | Derive plant-specific cold-stress alerts from linked greenhouse readings and compare same-season crop yields across adjacent years | Complete; PR #28 CI #83 passed and merged |
 
-| DM-24 | Regional offline crop calendar and expanded plant encyclopedia | Add 10 curated crops and regional sowing/outdoor planting windows for Southern, Central, North-West Russia and Siberia | Implemented in active PR #29; validation pending |\n\n## Active V1 feature expansion
+| DM-24 | Regional offline crop calendar and expanded plant encyclopedia | Add 10 curated crops and regional sowing/outdoor planting windows for Southern, Central, North-West Russia and Siberia | Implemented in active PR #29; validation pending |
+
+## Active V1 feature expansion
 
 - The application source is actively evolving under the user's instruction to expand DachaMate before RuStore publication.
 - All new functionality remains part of V1. Do not label upcoming work V2 or change the release identity.
