@@ -44,4 +44,19 @@ class HarvestRecordRulesTest {
         assertEquals(1000, record.notes.length)
         assertTrue(record.id.isNotBlank())
     }
+    @Test
+    fun harvestSaleNormalizationBoundsAndSanitizesValues() {
+        val sale = HarvestSaleRules.normalize(HarvestSale(
+            gardenId = "", harvestRecordId = "record", cropName = " Tomato ", quantity = Double.NaN,
+            unit = "", amount = Double.POSITIVE_INFINITY, currency = " inr ", soldEpochDay = -1, notes = " x ".repeat(300),
+        ))
+        assertEquals("garden-default", sale.gardenId)
+        assertEquals("Tomato", sale.cropName)
+        assertEquals(0.0, sale.quantity, 0.0)
+        assertEquals(0.0, sale.amount, 0.0)
+        assertEquals("INR", sale.currency)
+        assertEquals(0L, sale.soldEpochDay)
+        assertTrue(sale.notes.length <= 500)
+    }
+
 }

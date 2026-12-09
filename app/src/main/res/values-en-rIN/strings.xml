@@ -522,4 +522,16 @@
     <string name="calendar_agenda_care">Care reminder</string>
     <string name="calendar_agenda_task">Household task</string>
     <string name="calendar_agenda_irrigation">Irrigation</string>
+
+    <string name="harvest_record_sale">Record sale</string>
+    <string name="harvest_record_sale_title">Record sale · %1$s</string>
+    <string name="harvest_sale_available">Available to sell: %1$s %2$s</string>
+    <string name="harvest_sale_quantity">Quantity sold</string>
+    <string name="harvest_sale_amount">Total sale amount</string>
+    <string name="harvest_sale_currency">Currency code (e.g. INR)</string>
+    <string name="analytics_sales_profit_title">Recorded sales and estimated gross profit</string>
+    <string name="analytics_sales_empty">No produce sales recorded yet. Add a sale from a harvest entry.</string>
+    <string name="analytics_sales_revenue_line">%1$s · sold %2$s %3$s · revenue %4$s %5$s</string>
+    <string name="analytics_sales_profit_line">Estimated gross profit: %1$s %2$s (allocated cost %3$s)</string>
+    <string name="analytics_sales_profit_unavailable">Revenue recorded; profit unavailable because matching crop cost, currency or harvest unit data is incomplete.</string>
 </resources>

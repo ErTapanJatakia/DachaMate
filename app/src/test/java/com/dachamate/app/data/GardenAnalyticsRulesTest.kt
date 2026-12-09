@@ -303,4 +303,20 @@ class GardenAnalyticsRulesTest {
         )
     }
 
+    @Test
+    fun salesRevenueAndEstimatedProfitRequireMatchingCurrencyAndUnit() {
+        val operational = listOf(CropOperationalCostSummary("Tomato", 80.0, 20.0, 100.0, 20.0, "kg", "INR", 5.0))
+        val harvest = listOf(HarvestRecord(id = "h1", gardenId = "g", plantName = "Tomato", quantity = 20.0, unit = "kg"))
+        val sales = listOf(
+            HarvestSale(gardenId = "g", harvestRecordId = "h1", cropName = "Tomato", quantity = 4.0, unit = "kg", amount = 60.0),
+            HarvestSale(gardenId = "g", harvestRecordId = "h1", cropName = "Tomato", quantity = 2.0, unit = "kg", amount = 35.0),
+        )
+        val result = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, operational).single()
+        assertEquals(95.0, result.revenue, 0.001)
+        assertEquals(30.0, result.estimatedCost!!, 0.001)
+        assertEquals(65.0, result.grossProfit!!, 0.001)
+        val mismatch = sales.map { it.copy(currency = "USD") }
+        assertNull(GardenAnalyticsRules.cropRevenueAndProfit(mismatch, harvest, operational).single().grossProfit)
+    }
+
 }
