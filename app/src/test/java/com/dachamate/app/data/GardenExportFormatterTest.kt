@@ -21,12 +21,13 @@ class GardenExportFormatterTest {
             tasks = listOf(DachaTask(gardenId = "garden-default", title = "Repair gate")),
             expenses = listOf(GardenExpense(gardenId = "garden-default", description = "Seeds", amount = 50.0)),
             rotationRecords = listOf(CropRotationRecord(gardenId = "garden-default", zoneId = "z1", zoneName = "North bed", cropName = "Tomato", cropFamily = "SOLANACEAE", year = 2026)),
+            waterSupplies = listOf(WaterSupplyRecord(gardenId = "garden-default", name = "Rain tank", sourceType = "RAINWATER", capacityLitres = 1000.0, currentLitres = 750.0)),
             completedSeasonalTaskIds = setOf("spring-soil"),
         )
         listOf(
             "North garden", "GARDEN ZONES", "PLANTS", "CARE JOURNAL", "SEED BANK",
             "SOIL PROFILES", "HARVEST AND PRODUCE", "PROPERTY REGISTER", "HOUSEHOLD INVENTORY",
-            "UTILITY READINGS", "DACHA VISITS", "HOUSEHOLD TASKS", "EXPENSES", "CROP ROTATION",
+            "UTILITY READINGS", "WATER SUPPLY", "Rain tank", "DACHA VISITS", "HOUSEHOLD TASKS", "EXPENSES", "CROP ROTATION",
             "spring-soil",
         ).forEach { assertTrue("Missing export section/value: $it", text.contains(it)) }
     }
