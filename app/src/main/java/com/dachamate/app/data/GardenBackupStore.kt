@@ -45,6 +45,7 @@ object GardenBackupStore {
         "dachamate_finance",
         "dachamate_crop_rotation",
         "dachamate_seasonal_checklists",
+        "dachamate_care_reminders",
     )
 
     fun createBackup(context: Context): ByteArray {
