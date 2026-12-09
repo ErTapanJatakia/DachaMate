@@ -90,6 +90,28 @@ object GardenAnalyticsRules {
             .map { (key, entries) -> MonthlyHarvestSummary(key.first, key.second, key.third, entries.sumOf { it.second }) }
             .sortedWith(compareByDescending<MonthlyHarvestSummary> { it.yearMonth }.thenBy { it.crop.lowercase() }.thenBy { it.unit })
 
+
+    /** Remaining produce is grouped by crop and unit; unlike harvested totals it reflects current stock. */
+    fun produceInventory(records: List<HarvestRecord>): List<ProduceInventorySummary> =
+        records.map(HarvestRecordRules::normalize).filter { it.quantity > 0.0 }
+            .groupBy { it.plantName to it.unit }
+            .map { (key, items) ->
+                val harvested = items.sumOf { it.quantity }
+                val remaining = items.sumOf { it.remainingQuantity }
+                ProduceInventorySummary(key.first, key.second, harvested, remaining, (harvested - remaining).coerceAtLeast(0.0))
+            }
+            .sortedWith(compareBy<ProduceInventorySummary> { it.crop.lowercase() }.thenBy { it.unit })
+
+    /** Summarises recorded storage/preservation methods without combining unlike units. */
+    fun preservationByMethod(records: List<HarvestRecord>): List<PreservationMethodSummary> =
+        records.map(HarvestRecordRules::normalize)
+            .filter { it.storageMethod.isNotBlank() && it.quantity > 0.0 }
+            .groupBy { it.storageMethod.trim().lowercase() to it.unit }
+            .map { (key, items) ->
+                PreservationMethodSummary(items.first().storageMethod.trim(), key.second, items.sumOf { it.quantity }, items.size)
+            }
+            .sortedWith(compareBy<PreservationMethodSummary> { it.method.lowercase() }.thenBy { it.unit })
+
     fun cropCostPerHarvestUnit(expenses: List<GardenExpense>, harvest: List<HarvestRecord>): List<CropCostYieldSummary> {
         val cropExpenses = expenses.map(GardenExpenseRules::normalize)
             .filter { it.amount > 0.0 && it.cropName.isNotBlank() }

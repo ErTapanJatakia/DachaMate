@@ -492,4 +492,10 @@
     <string name="analytics_stock_consumption_line">%1$s: %2$s %3$.2f · movements: %4$d</string>
     <string name="analytics_stock_consumption_note">Valued at purchase unit cost. This is inventory usage value, not an additional cash expense; the purchase is not counted again.</string>
 
+    <string name="harvest_inventory_title">Available produce inventory</string>
+    <string name="harvest_inventory_empty">No remaining produce is recorded.</string>
+    <string name="harvest_inventory_line">%1$s: %2$s %3$s remaining · %4$s used</string>
+    <string name="harvest_preservation_title">Storage and preservation summary</string>
+    <string name="harvest_preservation_empty">No storage or preservation methods recorded yet.</string>
+    <string name="harvest_preservation_line">%1$s: %2$s %3$s · %4$d records</string>
 </resources>

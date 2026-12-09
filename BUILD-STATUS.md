@@ -85,3 +85,13 @@ PR #40:
 - Surfaced greenhouse-derived cold-stress alerts in Plant Protection and clearly labelled their sensor source; no outdoor forecast is implied.
 - Added English (India) and Russian strings and expanded knowledgebase unit assertions.
 - DM-116, DM-120 and DM-121 advanced to implemented; DM-122 remains partial because outdoor forecast data is not available offline.
+
+
+## Current engineering batch — harvest inventory and preservation analytics (PR pending)
+
+- Added remaining-produce analytics grouped by crop and unit, with harvested, remaining and derived used quantities kept distinct.
+- Added preservation-method summaries grouped by method and unit; unlike units are never combined.
+- Integrated both summaries into the selected garden's harvest screen with English (India) and Russian strings.
+- Added unit tests for remaining-stock arithmetic, multiple records and unit-safe preservation aggregation.
+- No new data fields, preference stores, backup schema changes, permissions, dependencies or network services.
+- Package remains `com.dachamate.app`; version remains `1.0.0` (V1).
