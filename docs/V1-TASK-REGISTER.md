@@ -9,7 +9,7 @@
 | ID | Deliverable | State |
 |---|---|---|
 | DM-01 | Repository bootstrap and Android project scaffold | Complete |
-| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; PR #30 CI #88 and main CI #89 passed; PR #31 CI #91 and main CI #92 passed; PR #32 CI #94 passed, documentation refresh validation pending |
+| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; PR #30 CI #88, PR #31 CI #91, PR #32 CI #97 and main CI #98 passed |
 | DM-03 | Permanent application ID and version 1.0.0 | Implemented |
 | DM-04 | Garden overview dashboard and summary metrics | Implemented |
 | DM-05 | Plant records, varieties and bed labels | Implemented; add/remove supported with confirmation before deletion |
@@ -19,9 +19,9 @@
 | DM-09 | Russian default localisation | Implemented |
 | DM-10 | English (India) localisation and language persistence | Implemented; language whitelist and fallback covered by unit tests |
 | DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and lifecycle hardened |
-| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–5, recurring care reminders, universal search, water supply, greenhouse, irrigation, resource analytics, cost/yield, greenhouse cold alerts and seasonal harvest comparisons; PR #28 CI #83 and PR #30 CI #88 passed and merged; PR #32 CI #94 passed purchase, crop-cost and zone-yield regression coverage; merge pending |
-| DM-13 | CI, debug APK and release APK generation | PR #30 CI #88 passed tests, debug/release assembly, signing verification and artifact upload; post-merge main CI #89 passed; PR #31 CI #91 and main CI #92 passed; PR #32 CI #94 passed; merge pending |
-| DM-14 | Dedicated release keystore, signed APK and certificate verification | PR #30 CI #88, main CI #89 and PR #32 CI #94 verified signed release certificate; PR #31 CI #91 and main CI #92 passed; documentation refresh validation pending |
+| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–5, recurring care reminders, universal search, water supply, greenhouse, irrigation, resource analytics, cost/yield, greenhouse cold alerts and seasonal harvest comparisons; PR #28 CI #83, PR #30 CI #88 and PR #32 CI #97 passed and merged; regression coverage now includes purchase stock, crop-cost attribution and zone-level yield |
+| DM-13 | CI, debug APK and release APK generation | PR #30 CI #88, PR #31 CI #91, PR #32 CI #97 and main CI #98 passed tests, debug/release assembly, signing verification and artifact upload |
+| DM-14 | Dedicated release keystore, signed APK and certificate verification | PR #30 CI #88, main CI #89, PR #31 CI #91, main CI #92, PR #32 CI #97 and main CI #98 verified signed release builds |
 | DM-15 | Manifest/permission review, accessibility and consolidated phone/tablet acceptance | User-confirmed physical acceptance complete; no network permission; Android backup disabled; labelled navigation, locale-aware dates, secondary-text contrast and destructive-action confirmation build-verified |
 | DM-16 | Store assets, listing metadata, GitVerse mirror and RuStore moderation submission | Logo uploaded and integrated into Android launcher; Russian and English (India) listing copy drafted; genuine screenshots, developer contact/Console declarations, GitVerse mirror and submission pending |
 | DM-17 | Full V1 application backup and restore | Complete offline JSON backup of 18 stores and plant photos; schema 1, 2 and 3 restoration supported | Complete; CI #72 and #73 passed |
@@ -35,9 +35,9 @@
 
 | DM-24 | Regional offline crop calendar and expanded plant encyclopedia | Add 10 curated crops and regional sowing/outdoor planting windows for Southern, Central, North-West Russia and Siberia | Complete; PR #30 CI #88 passed and merged |
 
-| DM-25 | Purchase and supply stock management | Record garden purchases with supplier, crop association, quantity, remaining stock, unit, currency, cost and optional expiry; include stock status, search, export and backup | Implemented; PR #32 CI #94 passed; merge pending |
-| DM-26 | Crop-specific cost per harvest unit | Attribute expenses/purchases to crops and calculate per-crop cost only when currency and harvest unit are consistent | Implemented; PR #32 CI #94 passed; merge pending |
-| DM-27 | Zone-level harvest analytics | Capture zone on new harvest records and summarise harvest by zone, crop and unit | Implemented; PR #32 CI #94 passed; legacy records without zone remain unassigned; merge pending |
+| DM-25 | Purchase and supply stock management | Record garden purchases with supplier, crop association, quantity, remaining stock, unit, currency, cost and optional expiry; include stock status, search, export and backup | Complete; PR #32 CI #97 and post-merge main CI #98 passed |
+| DM-26 | Crop-specific cost per harvest unit | Attribute expenses/purchases to crops and calculate per-crop cost only when currency and harvest unit are consistent | Complete; PR #32 CI #97 and post-merge main CI #98 passed |
+| DM-27 | Zone-level harvest analytics | Capture zone on new harvest records and summarise harvest by zone, crop and unit | Complete; PR #32 CI #97 and post-merge main CI #98 passed; legacy records without zone remain unassigned |
 
 ## Active V1 feature expansion
 
@@ -63,7 +63,7 @@
 - [PR validation #83](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48256166568) — successful climate-alert and harvest-comparison validation; PR #28 merged.
 - [Build Android APK #84](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48256533476) — successful signed main build after PR #28.
 - [PR validation #88](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257227690) — successful regional planting calendar and 22-crop encyclopedia validation; PR #30 merged.
-- Main-branch validation after PR #30: [Build Android APK #89](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257492335) — successful signed main build.\n- [PR validation #94](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48262181059) — successful purchase inventory, crop economics and zone-yield tests, debug/release APK assembly, signing verification and artifact upload.\n- [Documentation validation #91](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257662605) — successful signed build; PR #31 merged.\n- [Build Android APK #92](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48260274845) — successful signed main build after PR #31.
+- Main-branch validation after PR #30: [Build Android APK #89](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257492335) — successful signed main build.\n- [PR validation #97](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48262773978) — successful purchase inventory, crop economics and zone-yield tests, debug/release APK assembly, signing verification and artifact upload; PR #32 merged.\n- [Build Android APK #98](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48263171060) — successful signed main-branch build after PR #32.\n- [Documentation validation #91](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257662605) — successful signed build; PR #31 merged.\n- [Build Android APK #92](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48260274845) — successful signed main build after PR #31.
 - [Build Android APK #73](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242148493) — successful signed main-branch build after PR #24 (water supply management).
 - Artifact: `DachaMate-Android-65` (26,771,685 bytes); digest: `sha256:eb109b29dcc7890f4d049a5a8b6cb7cfe17f2b0a22b128a16d3343e3751e40fb`.
 - CI #56 nullable SharedPreferences compilation errors were corrected; subsequent PR and main builds passed.
