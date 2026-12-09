@@ -313,7 +313,7 @@
     <string name="dacha_water_capacity">Вместимость (литры)</string>
     <string name="dacha_water_current">Текущий объём (литры)</string>
     <string name="dacha_water_totals">Доступно: %.1f л из %.1f л</string>
-    <string name="dacha_water_level">Запас: %.1f / %.1f л (%1$d%%)</string>
+    <string name="dacha_water_level">Запас: %1$.1f / %2$.1f л (%3$d%%)</string>
     <string name="dacha_water_low">Низкий запас — проверьте источник воды.</string>
     <string name="dacha_water_available">Запас воды отмечен.</string>
     <string name="dacha_water_update_level">Обновить уровень</string>
