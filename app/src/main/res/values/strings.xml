@@ -320,4 +320,27 @@
     <string name="dacha_water_capacity_hint">Максимальная вместимость: %.1f л</string>
     <string name="search_category_water">Источник воды</string>
     <string name="dacha_water_updated">Обновлено: %1$s</string>
+    <string name="greenhouse_short">Теплица</string>
+    <string name="greenhouse_title">Управление теплицами</string>
+    <string name="greenhouse_subtitle">Конструкции, покрытие, вентиляция, отопление и журнал микроклимата.</string>
+    <string name="greenhouse_add">Добавить теплицу</string>
+    <string name="greenhouse_empty">Теплицы ещё не добавлены.</string>
+    <string name="greenhouse_name">Название теплицы</string>
+    <string name="greenhouse_link_zone">Связать с зоной теплицы (необязательно)</string>
+    <string name="greenhouse_covering">Покрытие: GLASS, POLYCARBONATE, FILM, MESH или OTHER</string>
+    <string name="greenhouse_area">Площадь (м²)</string>
+    <string name="greenhouse_ventilation">Вентиляция: MANUAL, AUTOMATIC или NONE</string>
+    <string name="greenhouse_heating">Отопление: NONE, ELECTRIC, GAS, SOLAR, WOOD или OTHER</string>
+    <string name="greenhouse_systems">Вентиляция: %1$s · Отопление: %2$s</string>
+    <string name="greenhouse_no_readings">Записей микроклимата пока нет.</string>
+    <string name="greenhouse_recent_readings">Последние измерения</string>
+    <string name="greenhouse_reading_line">%1$s · %.1f °C · %3$d%% влажности</string>
+    <string name="greenhouse_frost_warning">Риск заморозка: температура 0 °C или ниже.</string>
+    <string name="greenhouse_humidity_warning">Высокая влажность: проверьте вентиляцию.</string>
+    <string name="greenhouse_add_reading">Добавить измерение</string>
+    <string name="greenhouse_add_reading_title">Микроклимат: %1$s</string>
+    <string name="greenhouse_temperature">Температура (°C)</string>
+    <string name="greenhouse_humidity">Влажность (%)</string>
+    <string name="search_category_greenhouse">Теплица</string>
+    <string name="search_category_climate">Микроклимат</string>
 </resources>
