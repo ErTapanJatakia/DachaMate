@@ -26,6 +26,13 @@ class PlantKnowledgeBaseTest {
     }
 
     @Test
+    fun searchFindsCompanionSoilAndFeedingGuidance() {
+        assertTrue(PlantKnowledgeBase.search("Basil", "en-IN").any { it.id == "tomato" })
+        assertTrue(PlantKnowledgeBase.search("дренированная", "ru-RU").isNotEmpty())
+        assertTrue(PlantKnowledgeBase.search("nitrogen", "en-IN").isNotEmpty())
+    }
+
+    @Test
     fun unknownPlantIdReturnsNoGuide() {
         assertTrue(PlantKnowledgeBase.find("not-a-plant") == null)
     }

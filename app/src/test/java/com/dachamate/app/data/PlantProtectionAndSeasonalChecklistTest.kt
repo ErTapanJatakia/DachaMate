@@ -23,6 +23,12 @@ class PlantProtectionAndSeasonalChecklistTest {
     }
 
     @Test
+    fun protectionSearchFindsPreventionAndResponseAdvice() {
+        assertTrue(PlantProtectionKnowledgeBase.search("beneficial insects", "en-IN").any { it.id == "aphids" })
+        assertTrue(PlantProtectionKnowledgeBase.search("струёй воды", "ru-RU").any { it.id == "aphids" })
+    }
+
+    @Test
     fun eachSeasonHasAUsefulChecklist() {
         SeasonalChecklistBase.seasons.forEach { season ->
             assertTrue(SeasonalChecklistBase.tasks(season).size >= 4)
