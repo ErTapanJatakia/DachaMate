@@ -319,4 +319,5 @@
     <string name="dacha_water_update_level">Обновить уровень</string>
     <string name="dacha_water_capacity_hint">Максимальная вместимость: %.1f л</string>
     <string name="search_category_water">Источник воды</string>
+    <string name="dacha_water_updated">Обновлено: %1$s</string>
 </resources>
