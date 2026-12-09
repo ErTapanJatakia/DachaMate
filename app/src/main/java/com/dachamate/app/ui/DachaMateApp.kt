@@ -84,6 +84,9 @@ import com.dachamate.app.data.GardenCareEventRules
 import com.dachamate.app.data.GardenCareStore
 import com.dachamate.app.data.GardenCalendarRules
 import com.dachamate.app.data.GardenProfile
+import com.dachamate.app.data.CropRotationRecord
+import com.dachamate.app.data.CropRotationRules
+import com.dachamate.app.data.CropRotationStore
 import com.dachamate.app.data.GardenZone
 import com.dachamate.app.data.GardenZoneRules
 import com.dachamate.app.data.GardenZoneStore
@@ -139,6 +142,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var dachaVisits by remember { mutableStateOf(DachaVisitStore.load(context)) }
     var dachaTasks by remember { mutableStateOf(DachaTaskStore.load(context)) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
+    var cropRotationRecords by remember { mutableStateOf(CropRotationStore.load(context)) }
+    var showCropRotationDialog by remember { mutableStateOf(false) }
     var showTaskDialog by remember { mutableStateOf(false) }
     var showExpenseDialog by remember { mutableStateOf(false) }
     var showBudgetDialog by remember { mutableStateOf(false) }
@@ -423,6 +428,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             TextButton(onClick = { libraryMode = "DACHA" }) {
                                 Text(stringResource(R.string.dacha_short), color = if (libraryMode == "DACHA") Forest else Muted)
                             }
+                            TextButton(onClick = { libraryMode = "ROTATION" }) {
+                                Text(stringResource(R.string.rotation_short), color = if (libraryMode == "ROTATION") Forest else Muted)
+                            }
                         }
                         when (libraryMode) {
                             "GUIDE" -> {
@@ -530,7 +538,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     HarvestRecordCard(record, onUpdate = { harvestPendingUpdate = record })
                                 }
                             }
-                            else -> {
+                            "DACHA" -> {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -612,6 +620,18 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         if (expenses.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
                                         expenses.sortedByDescending { it.spentEpochDay }.forEach { expense -> GardenExpenseCard(expense) }
                                     }
+                                }
+                            }
+                            else -> {
+                                Text(stringResource(R.string.rotation_title), color = Muted)
+                                Text(stringResource(R.string.rotation_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                Button(onClick = { showCropRotationDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.rotation_add))
+                                }
+                                val records = cropRotationRecords.filter { it.gardenId == selectedGardenId }.sortedWith(compareBy<CropRotationRecord> { it.year }.thenBy { it.zoneName })
+                                if (records.isEmpty()) Text(stringResource(R.string.rotation_empty), color = Muted)
+                                records.forEach { record ->
+                                    CropRotationCard(record, CropRotationRules.hasRecentSameFamily(record, records))
                                 }
                             }
                         }
@@ -761,6 +781,20 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     )
                     showAddDialog = false
                     selectedTab = 1
+                },
+            )
+        }
+        if (showCropRotationDialog) {
+            AddCropRotationDialog(
+                zones = gardenZones,
+                onDismiss = { showCropRotationDialog = false },
+                onSave = { zoneId, zoneName, cropName, year ->
+                    val family = CropRotationRules.familyForCrop(cropName) ?: "UNKNOWN"
+                    cropRotationRecords = cropRotationRecords + CropRotationRules.normalize(
+                        CropRotationRecord(gardenId = selectedGardenId, zoneId = zoneId, zoneName = zoneName, cropName = cropName, cropFamily = family, year = year),
+                    )
+                    CropRotationStore.save(context, cropRotationRecords)
+                    showCropRotationDialog = false
                 },
             )
         }
@@ -1990,6 +2024,64 @@ private fun GardenBudgetDialog(onDismiss: () -> Unit, onSave: (Double) -> Unit) 
         },
         confirmButton = {
             Button(onClick = { amount.toDoubleOrNull()?.let(onSave) }, enabled = (amount.toDoubleOrNull() ?: 0.0) > 0.0) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+
+@Composable
+private fun CropRotationCard(record: CropRotationRecord, warning: Boolean) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("${record.year} · ${record.zoneName}", fontWeight = FontWeight.Bold, color = Forest)
+            Text(record.cropName, color = Forest)
+            Text(record.cropFamily, color = Muted, style = MaterialTheme.typography.labelSmall)
+            if (warning) Text(stringResource(R.string.rotation_warning), color = Color(0xFF9A5A00), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun AddCropRotationDialog(
+    zones: List<GardenZone>,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, Int) -> Unit,
+) {
+    var selectedZoneId by rememberSaveable { mutableStateOf(zones.firstOrNull()?.id.orEmpty()) }
+    var customZoneName by rememberSaveable { mutableStateOf("") }
+    var cropName by rememberSaveable { mutableStateOf("") }
+    var year by rememberSaveable { mutableStateOf(LocalDate.now().year.toString()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rotation_add)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (zones.isNotEmpty()) {
+                    zones.forEach { zone ->
+                        TextButton(onClick = { selectedZoneId = zone.id }, modifier = Modifier.fillMaxWidth()) {
+                            Text((if (selectedZoneId == zone.id) "✓ " else "") + zone.name, color = if (selectedZoneId == zone.id) Forest else Muted)
+                        }
+                    }
+                } else {
+                    OutlinedTextField(customZoneName, { customZoneName = it.take(40) }, label = { Text(stringResource(R.string.garden_zone_name)) }, singleLine = true)
+                }
+                OutlinedTextField(cropName, { cropName = it.take(80) }, label = { Text(stringResource(R.string.rotation_crop_name)) }, singleLine = true)
+                OutlinedTextField(year, { year = it.filter(Char::isDigit).take(4) }, label = { Text(stringResource(R.string.rotation_year)) }, singleLine = true)
+                CropRotationRules.familyForCrop(cropName)?.let {
+                    Text(stringResource(R.string.rotation_family_detected, it), color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val zone = zones.firstOrNull { it.id == selectedZoneId }
+                val name = zone?.name ?: customZoneName.trim()
+                val parsedYear = year.toIntOrNull()
+                if (name.isNotBlank() && cropName.isNotBlank() && parsedYear != null) onSave(selectedZoneId, name, cropName.trim(), parsedYear)
+            }, enabled = cropName.isNotBlank() && year.toIntOrNull() != null && (zones.isNotEmpty() || customZoneName.isNotBlank())) {
                 Text(stringResource(R.string.save))
             }
         },

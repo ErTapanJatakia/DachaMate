@@ -235,4 +235,14 @@
     <string name="dacha_year_spend">Year-to-date expenses: ₹%1$.2f</string>
     <string name="dacha_year_budget">Annual budget: ₹%1$.2f</string>
     <string name="dacha_budget_remaining">Budget remaining: ₹%1$.2f</string>
+
+    <string name="rotation_short">Rotation</string>
+    <string name="rotation_title">Crop rotation planner</string>
+    <string name="rotation_subtitle">Track crops by garden zone and avoid repeating the same plant family too often.</string>
+    <string name="rotation_add">Add rotation record</string>
+    <string name="rotation_empty">No planting history yet.</string>
+    <string name="rotation_crop_name">Crop</string>
+    <string name="rotation_year">Planting year</string>
+    <string name="rotation_family_detected">Detected family: %1$s</string>
+    <string name="rotation_warning">The same plant family was grown in this zone recently. Consider rotating the crop or allowing a break.</string>
 </resources>
