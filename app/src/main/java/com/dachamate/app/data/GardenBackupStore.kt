@@ -14,6 +14,14 @@ import java.nio.charset.StandardCharsets
  * Portable, offline V1 backup for every persistent DachaMate data store.
  * The allowlist is explicit so unrelated Android preferences are never exported or overwritten.
  */
+object GardenBackupRules {
+    fun isSupportedBackup(format: String, schemaVersion: Int, applicationId: String): Boolean =
+        format == "dachamate-backup" && schemaVersion == 1 && applicationId == "com.dachamate.app"
+
+    fun isSafePhotoFileName(value: String): Boolean =
+        PlantPhotoRules.normalizeFileName(value) == value && value.isNotBlank() && !value.endsWith(".restore-tmp")
+}
+
 object GardenBackupStore {
     private const val FORMAT = "dachamate-backup"
     private const val SCHEMA_VERSION = 1
@@ -63,7 +71,7 @@ object GardenBackupStore {
             require(directory.isDirectory) { "Photo storage is not a directory" }
             directory.listFiles()?.filter { it.isFile }?.sortedBy { it.name }?.forEach { file ->
                 val safeName = PlantPhotoRules.normalizeFileName(file.name)
-                if (safeName.isNotBlank()) {
+                if (safeName.isNotBlank() && !safeName.endsWith(".restore-tmp")) {
                     require(file.length() <= 10L * 1024L * 1024L) { "A plant photo exceeds the 10 MB limit" }
                     photos.put(
                         JSONObject()
@@ -100,9 +108,11 @@ object GardenBackupStore {
     fun restoreBackup(context: Context, bytes: ByteArray): Int {
         require(bytes.isNotEmpty() && bytes.size.toLong() <= MAX_BACKUP_BYTES) { "Invalid backup size" }
         val root = JSONObject(String(bytes, StandardCharsets.UTF_8))
-        require(root.optString("format") == FORMAT) { "This is not a DachaMate backup" }
-        require(root.optInt("schemaVersion", -1) == SCHEMA_VERSION) { "Unsupported backup version" }
-        require(root.optString("applicationId") == "com.dachamate.app") { "Backup belongs to another application" }
+        require(GardenBackupRules.isSupportedBackup(
+            root.optString("format"),
+            root.optInt("schemaVersion", -1),
+            root.optString("applicationId"),
+        )) { "Unsupported or invalid DachaMate backup" }
 
         val preferencesJson = root.optJSONObject("preferences")
             ?: throw IllegalArgumentException("Backup is missing application data")
@@ -120,8 +130,8 @@ object GardenBackupStore {
             }
             stagedPreferences[fileName] = decoded
         }
-        require(stagedPreferences.containsKey("dachamate_garden")) {
-            "Backup does not contain the primary garden store"
+        require(stagedPreferences.keys.containsAll(preferenceFiles)) {
+            "Backup is incomplete and does not contain every V1 data store"
         }
 
         val stagedPhotos = mutableListOf<Pair<String, ByteArray>>()
@@ -129,7 +139,7 @@ object GardenBackupStore {
         for (index in 0 until photos.length()) {
             val item = photos.getJSONObject(index)
             val name = PlantPhotoRules.normalizeFileName(item.optString("name"))
-            require(name.isNotBlank() && name == item.optString("name")) { "Backup contains an unsafe photo name" }
+            require(GardenBackupRules.isSafePhotoFileName(name) && name == item.optString("name")) { "Backup contains an unsafe photo name" }
             val data = Base64.decode(item.getString("data"), Base64.DEFAULT)
             require(data.size <= 10 * 1024 * 1024) { "A restored plant photo exceeds the 10 MB limit" }
             require(stagedPhotos.none { it.first == name }) { "Backup contains duplicate photo names" }
