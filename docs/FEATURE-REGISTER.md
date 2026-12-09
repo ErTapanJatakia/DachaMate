@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #20; active care-reminder work is identified separately until merged. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #21; the active backup-schema compatibility change is not counted until merged. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -27,8 +27,8 @@ Status reflects code merged to `main` through PR #20; active care-reminder work 
 | DM-115 | Companion planting guide | Identify beneficial and incompatible plant combinations. | Partially implemented — bundled companion/caution notes for known crops. |
 | DM-116 | Plant health journal | Record symptoms, observations and treatments. | Partially implemented — dated care journal supports health notes and treatment categories. |
 | DM-117 | Intelligent care calendar | Consolidate watering and other gardening activities into a calendar. | Partially implemented — monthly watering calendar plus scheduled fertilizer/pruning and other care reminders; no automatic full-season task generation. |
-| DM-118 | Fertilizing reminders | Schedule fertilizer applications and reminders. | Implemented in active PR — one-time or recurring fertilizing reminders with local Android notifications. Awaiting CI and merge. |
-| DM-119 | Pruning reminders | Schedule seasonal pruning activities. | Implemented in active PR — one-time or recurring pruning reminders with local Android notifications. Awaiting CI and merge. |
+| DM-118 | Fertilizing reminders | Schedule fertilizer applications and reminders. | Implemented — one-time or recurring fertilizing reminders with local Android notifications and reboot/time-change rescheduling. |
+| DM-119 | Pruning reminders | Schedule seasonal pruning activities. | Implemented — one-time or recurring pruning reminders with local Android notifications and reboot/time-change rescheduling. |
 | DM-120 | Pest management | Record pest infestations and treatments. | Partially implemented — offline pest reference and manual treatment journal entries. |
 | DM-121 | Disease management | Maintain plant disease references and treatment records. | Partially implemented — offline disease reference and manual health journal entries. |
 | DM-122 | Frost protection alerts | Alert users about frost-sensitive plants and conditions. | Not implemented |
@@ -65,7 +65,7 @@ Status reflects code merged to `main` through PR #20; active care-reminder work 
 | DM-153 | Smart recommendations | Provide contextual gardening recommendations. | Partially implemented — bundled offline growing, feeding and protection guidance. |
 | DM-154 | Offline plant knowledgebase | Access comprehensive gardening reference information offline. | Partially implemented — bundled plant and protection knowledgebases with limited entries. |
 | DM-155 | Data export | Export garden records and reports. | Implemented — share-sheet export covers the selected garden's plants, zones, care journal, seeds, soil, harvest, property, inventory, utilities, visits, tasks, expenses and crop rotation. |
-| DM-156 | Backup and restore | Allow users to create, export and restore backups. | Implemented — full V1 backup/restore covers all 16 persistent preference stores and app-private plant photos; schema, store allowlist, size limits and photo references are validated. Active care-reminder PR extends the backup to the new reminder store. |
+| DM-156 | Backup and restore | Allow users to create, export and restore backups. | Implemented — full V1 backup/restore covers all 17 persistent preference stores and app-private plant photos; schema, store allowlist, size limits and photo references are validated. Active compatibility fix preserves restoration of earlier schema-1 backups. |
 | DM-157 | Home-screen widgets | Display upcoming watering and gardening tasks. | Not implemented |
 | DM-158 | Advanced notifications | Customise reminders and notification categories. | Partially implemented — local watering and care notifications with recurring schedules; no user-configurable notification categories. |
 | DM-159 | Search and filtering | Search and filter plants, activities and inventory. | Partially implemented — plant and plant-guide search; not yet universal. |
