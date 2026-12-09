@@ -510,4 +510,6 @@
     <string name="analytics_preservation_batches">Preservation batch summary</string>
     <string name="analytics_preservation_empty">No preservation batches have been recorded yet.</string>
     <string name="analytics_preservation_total">%1$s: %2$s %3$s</string>
+    <string name="dacha_task_recurrence_days">Repeat every (days; 0 = never)</string>
+    <string name="dacha_task_repeats_every">Repeats every %1$d days</string>
 </resources>

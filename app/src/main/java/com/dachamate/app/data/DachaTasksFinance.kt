@@ -17,6 +17,7 @@ data class DachaTask(
     val completed: Boolean = false,
     val completedEpochDay: Long? = null,
     val notes: String = "",
+    val recurrenceIntervalDays: Int = 0,
 )
 
 object DachaTaskRules {
@@ -30,10 +31,24 @@ object DachaTaskRules {
         priority = task.priority.trim().uppercase().takeIf { it in listOf("LOW", "NORMAL", "HIGH") } ?: "NORMAL",
         completedEpochDay = task.completedEpochDay?.coerceAtLeast(0L),
         notes = task.notes.trim().take(1000),
+        recurrenceIntervalDays = task.recurrenceIntervalDays.takeIf { it in listOf(0, 7, 14, 30, 60, 90, 180, 365) } ?: 0,
     )
 
     fun setCompleted(task: DachaTask, completed: Boolean, todayEpochDay: Long): DachaTask =
         normalize(task.copy(completed = completed, completedEpochDay = if (completed) todayEpochDay else null))
+
+    fun nextOccurrence(task: DachaTask, todayEpochDay: Long): DachaTask? {
+        val normalized = normalize(task)
+        val interval = normalized.recurrenceIntervalDays
+        if (interval <= 0) return null
+        val nextDue = maxOf(normalized.dueEpochDay ?: todayEpochDay, todayEpochDay) + interval
+        return normalize(normalized.copy(
+            id = UUID.randomUUID().toString(),
+            dueEpochDay = nextDue,
+            completed = false,
+            completedEpochDay = null,
+        ))
+    }
 
     fun isOverdue(task: DachaTask, todayEpochDay: Long): Boolean =
         !task.completed && task.dueEpochDay?.let { it < todayEpochDay } == true
@@ -65,7 +80,7 @@ object DachaTaskStore {
                         title = item.optString("title"), category = item.optString("category"),
                         assignedTo = item.optString("assignedTo"), dueEpochDay = due,
                         priority = item.optString("priority"), completed = item.optBoolean("completed"),
-                        completedEpochDay = completedOn, notes = item.optString("notes"),
+                        completedEpochDay = completedOn, notes = item.optString("notes"), recurrenceIntervalDays = item.optInt("recurrenceIntervalDays", 0),
                     ).let(DachaTaskRules::normalize)
                     if (task.title.isNotBlank()) add(task)
                 }
@@ -82,7 +97,7 @@ object DachaTaskStore {
                     .put("category", task.category).put("assignedTo", task.assignedTo)
                     .put("dueEpochDay", task.dueEpochDay ?: -1L).put("priority", task.priority)
                     .put("completed", task.completed).put("completedEpochDay", task.completedEpochDay ?: -1L)
-                    .put("notes", task.notes),
+                    .put("notes", task.notes).put("recurrenceIntervalDays", task.recurrenceIntervalDays),
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json.toString()).apply()

@@ -44,6 +44,32 @@ class DachaTasksFinanceRulesTest {
     }
 
     @Test
+    fun recurringTaskCreatesIndependentNextOccurrenceAndPreservesCompletedHistory() {
+        val today = LocalDate.of(2026, 12, 9).toEpochDay()
+        val task = DachaTask(gardenId = "g", title = "Service mower", category = "EQUIPMENT",
+            assignedTo = "Alex", dueEpochDay = today, recurrenceIntervalDays = 30)
+        val completed = DachaTaskRules.setCompleted(task, true, today)
+        val next = DachaTaskRules.nextOccurrence(completed, today)!!
+        assertTrue(completed.completed)
+        assertEquals(today, completed.completedEpochDay)
+        assertEquals(today + 30, next.dueEpochDay)
+        assertEquals(false, next.completed)
+        assertEquals(null, next.completedEpochDay)
+        assertEquals("Service mower", next.title)
+        assertEquals("Alex", next.assignedTo)
+        assertTrue(next.id != completed.id)
+    }
+
+    @Test
+    fun recurringTaskUsesTodayForOverdueCompletionAndRejectsUnsupportedIntervals() {
+        val today = LocalDate.of(2026, 12, 9).toEpochDay()
+        val overdue = DachaTask(gardenId = "g", title = "Check roof", dueEpochDay = today - 20, recurrenceIntervalDays = 90)
+        assertEquals(today + 90, DachaTaskRules.nextOccurrence(overdue, today)?.dueEpochDay)
+        assertEquals(null, DachaTaskRules.nextOccurrence(overdue.copy(recurrenceIntervalDays = 45), today))
+        assertEquals(0, DachaTaskRules.normalize(overdue.copy(recurrenceIntervalDays = 45)).recurrenceIntervalDays)
+    }
+
+    @Test
     fun expenseTotalsAreCalculatedAndInvalidAmountsAreRejected() {
         val expenses = listOf(
             GardenExpense(gardenId = "g", description = "Seeds", amount = 120.0),
