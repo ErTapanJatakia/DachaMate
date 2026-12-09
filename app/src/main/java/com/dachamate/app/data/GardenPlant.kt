@@ -21,6 +21,7 @@ data class GardenPlant(
     val zoneId: String = "",
     val positionX: Int = 1,
     val positionY: Int = 1,
+    val photoFileName: String = "",
 )
 
 object GardenStore {
@@ -52,6 +53,7 @@ object GardenStore {
                             zoneId = item.optString("zoneId"),
                             positionX = item.optInt("positionX", 1),
                             positionY = item.optInt("positionY", 1),
+                            photoFileName = item.optString("photoFileName"),
                         ).normalized(),
                     )
                 }
@@ -106,6 +108,7 @@ object GardenStore {
                         zoneId = item.optString("zoneId"),
                         positionX = item.optInt("positionX", 1),
                         positionY = item.optInt("positionY", 1),
+                        photoFileName = item.optString("photoFileName"),
                     ).normalized()
                     require(plant.name.isNotBlank()) { "Recovery snapshot contains an unnamed plant" }
                     add(plant)
@@ -146,7 +149,8 @@ object GardenStore {
                     .put("plantedEpochDay", normalized.plantedEpochDay)
                     .put("zoneId", normalized.zoneId)
                     .put("positionX", normalized.positionX)
-                    .put("positionY", normalized.positionY),
+                    .put("positionY", normalized.positionY)
+                    .put("photoFileName", normalized.photoFileName),
             )
         }
         preferences.edit().putString(PLANTS_KEY, json.toString()).apply()
@@ -163,6 +167,7 @@ internal fun GardenPlant.normalized(): GardenPlant = copy(
     zoneId = zoneId.trim(),
     positionX = positionX.coerceIn(1, 6),
     positionY = positionY.coerceIn(1, 6),
+    photoFileName = PlantPhotoRules.normalizeFileName(photoFileName),
 )
 
 object LanguageRules {
