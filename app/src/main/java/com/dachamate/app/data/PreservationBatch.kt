@@ -1,0 +1,91 @@
+package com.dachamate.app.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.util.UUID
+
+data class PreservationBatch(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val harvestRecordId: String = "",
+    val cropName: String,
+    val method: String,
+    val quantity: Double,
+    val unit: String,
+    val preservedEpochDay: Long = LocalDate.now().toEpochDay(),
+    val notes: String = "",
+)
+
+object PreservationBatchRules {
+    fun normalize(batch: PreservationBatch): PreservationBatch {
+        val quantity = batch.quantity.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000.0) ?: 0.0
+        return batch.copy(
+            id = batch.id.ifBlank { UUID.randomUUID().toString() },
+            gardenId = batch.gardenId.ifBlank { "garden-default" },
+            cropName = batch.cropName.trim().take(80),
+            method = batch.method.trim().take(80),
+            quantity = quantity,
+            unit = batch.unit.trim().take(20).ifBlank { "kg" },
+            preservedEpochDay = batch.preservedEpochDay.coerceAtLeast(0L),
+            notes = batch.notes.trim().take(1000),
+        )
+    }
+
+    fun totalsByMethod(batches: List<PreservationBatch>): Map<Pair<String, String>, Double> =
+        batches.map(::normalize).filter { it.quantity > 0.0 }
+            .groupBy { it.method to it.unit }
+            .mapValues { (_, items) -> items.sumOf { it.quantity } }
+}
+
+object PreservationBatchStore {
+    const val PREFERENCES_NAME = "dachamate_preservation"
+    private const val KEY = "preservation_batches"
+
+    fun load(context: Context): List<PreservationBatch> {
+        val raw = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+            .getString(KEY, null) ?: return emptyList()
+        return runCatching {
+            val json = JSONArray(raw)
+            buildList {
+                for (index in 0 until json.length()) {
+                    val item = json.getJSONObject(index)
+                    val batch = PreservationBatch(
+                        id = item.optString("id"),
+                        gardenId = item.optString("gardenId", "garden-default"),
+                        harvestRecordId = item.optString("harvestRecordId"),
+                        cropName = item.optString("cropName"),
+                        method = item.optString("method"),
+                        quantity = item.optDouble("quantity", 0.0),
+                        unit = item.optString("unit", "kg"),
+                        preservedEpochDay = item.optLong("preservedEpochDay", LocalDate.now().toEpochDay()),
+                        notes = item.optString("notes"),
+                    ).let(PreservationBatchRules::normalize)
+                    if (batch.cropName.isNotBlank() && batch.method.isNotBlank() && batch.quantity > 0.0) add(batch)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun save(context: Context, batches: List<PreservationBatch>) {
+        val json = JSONArray()
+        batches.forEach { raw ->
+            val batch = PreservationBatchRules.normalize(raw)
+            if (batch.cropName.isNotBlank() && batch.method.isNotBlank() && batch.quantity > 0.0) {
+                json.put(JSONObject()
+                    .put("id", batch.id)
+                    .put("gardenId", batch.gardenId)
+                    .put("harvestRecordId", batch.harvestRecordId)
+                    .put("cropName", batch.cropName)
+                    .put("method", batch.method)
+                    .put("quantity", batch.quantity)
+                    .put("unit", batch.unit)
+                    .put("preservedEpochDay", batch.preservedEpochDay)
+                    .put("notes", batch.notes))
+            }
+        }
+        context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY, json.toString()).apply()
+    }
+}

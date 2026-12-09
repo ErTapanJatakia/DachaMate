@@ -56,32 +56,25 @@ object SeasonalChecklistBase {
 
 object SeasonalChecklistStore {
     private const val PREFS_NAME = "dachamate_seasonal_checklists"
-    private fun safeGardenId(gardenId: String) = gardenId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
-    internal fun key(gardenId: String, year: Int) = "completed_${safeGardenId(gardenId)}_$year"
-    private fun legacyKey(gardenId: String) = "completed_${safeGardenId(gardenId)}"
+    private fun key(gardenId: String) = "completed_${gardenId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }}"
 
-    fun loadCompleted(context: Context, gardenId: String, year: Int = LocalDate.now().year): Set<String> {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        var raw = prefs.getString(key(gardenId, year), null)
-        if (raw == null && year == LocalDate.now().year) {
-            raw = prefs.getString(legacyKey(gardenId), null)
-            if (raw != null) prefs.edit().putString(key(gardenId, year), raw).remove(legacyKey(gardenId)).apply()
-        }
-        raw ?: return emptySet()
+    fun loadCompleted(context: Context, gardenId: String): Set<String> {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(key(gardenId), null) ?: return emptySet()
         return runCatching {
             val json = JSONArray(raw)
             buildSet { for (index in 0 until json.length()) add(json.optString(index)) }
         }.getOrDefault(emptySet())
     }
 
-    fun setCompleted(context: Context, gardenId: String, taskId: String, completed: Boolean, year: Int = LocalDate.now().year): Set<String> {
-        val updated = loadCompleted(context, gardenId, year).toMutableSet().apply {
+    fun setCompleted(context: Context, gardenId: String, taskId: String, completed: Boolean): Set<String> {
+        val updated = loadCompleted(context, gardenId).toMutableSet().apply {
             if (completed) add(taskId) else remove(taskId)
         }
         val json = JSONArray()
         updated.sorted().forEach(json::put)
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().putString(key(gardenId, year), json.toString()).apply()
+            .edit().putString(key(gardenId), json.toString()).apply()
         return updated
     }
 }

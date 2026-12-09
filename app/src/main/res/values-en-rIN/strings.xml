@@ -502,4 +502,9 @@
     <string name="dacha_asset_schedule_maintenance">Schedule maintenance</string>
     <string name="dacha_task_maintenance_summary">Overdue: %1$d · due within 7 days: %2$d</string>
     <string name="dacha_task_overdue">Overdue — attention required</string>
+    <string name="preservation_add_batch">Add preservation batch</string>
+    <string name="preservation_crop">Crop</string>
+    <string name="preservation_method">Preservation method</string>
+    <string name="preservation_quantity">Quantity</string>
+    <string name="preservation_batch_line">%1$s · %2$s · %3$s · %4$s %5$s</string>
 </resources>

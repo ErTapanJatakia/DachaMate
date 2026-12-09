@@ -502,4 +502,9 @@
     <string name="dacha_asset_schedule_maintenance">Запланировать обслуживание</string>
     <string name="dacha_task_maintenance_summary">Просрочено: %1$d · срок в течение 7 дней: %2$d</string>
     <string name="dacha_task_overdue">Просрочено — требуется внимание</string>
+    <string name="preservation_add_batch">Добавить партию заготовок</string>
+    <string name="preservation_crop">Культура</string>
+    <string name="preservation_method">Способ заготовки</string>
+    <string name="preservation_quantity">Количество</string>
+    <string name="preservation_batch_line">%1$s · %2$s · %3$s · %4$s %5$s</string>
 </resources>

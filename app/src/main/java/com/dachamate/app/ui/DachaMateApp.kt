@@ -172,6 +172,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
     var soilProfiles by remember { mutableStateOf(SoilProfileStore.load(context)) }
     var harvestRecords by remember { mutableStateOf(HarvestRecordStore.load(context)) }
+    var preservationBatches by remember { mutableStateOf(PreservationBatchStore.load(context)) }
     var propertyRecords by remember { mutableStateOf(DachaPropertyStore.load(context)) }
     var householdAssets by remember { mutableStateOf(HouseholdAssetStore.load(context)) }
     var utilityReadings by remember { mutableStateOf(UtilityReadingStore.load(context)) }
@@ -208,6 +209,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var irrigationPendingRun by remember { mutableStateOf<IrrigationSystem?>(null) }
     var showVisitDialog by remember { mutableStateOf(false) }
     var showHarvestDialog by remember { mutableStateOf(false) }
+    var showPreservationDialog by remember { mutableStateOf(false) }
     var harvestPendingUpdate by remember { mutableStateOf<HarvestRecord?>(null) }
     var showSoilProfileDialog by remember { mutableStateOf(false) }
     var showSeedBatchDialog by remember { mutableStateOf(false) }
@@ -728,6 +730,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     Text(stringResource(R.string.harvest_inventory_line, item.crop, "%.2f".format(item.remaining), item.unit, "%.2f".format(item.used)), color = Muted)
                                 }
                                 Text(stringResource(R.string.harvest_preservation_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                Button(onClick = { showPreservationDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preservation_add_batch)) }
+                                val gardenBatches = preservationBatches.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.preservedEpochDay }
+                                gardenBatches.forEach { batch ->
+                                    val dateLabel = runCatching { LocalDate.ofEpochDay(batch.preservedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", context.resources.configuration.locales[0])) }.getOrDefault("")
+                                    Text(stringResource(R.string.preservation_batch_line, dateLabel, batch.cropName, batch.method, "%.2f".format(batch.quantity), batch.unit), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                    if (batch.notes.isNotBlank()) Text(batch.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                }
                                 val preservationSummary = GardenAnalyticsRules.preservationByMethod(gardenHarvests)
                                 if (preservationSummary.isEmpty()) Text(stringResource(R.string.harvest_preservation_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 preservationSummary.forEach { item ->
@@ -1152,6 +1161,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     completedSeasonalTaskIds = completedTaskIds,
                                     purchases = gardenPurchases.filter { it.gardenId == selectedGardenId },
                                     stockMovements = stockMovements.filter { it.gardenId == selectedGardenId },
+                                    preservationBatches = preservationBatches.filter { it.gardenId == selectedGardenId },
                                 )
                                 shareGardenData(context, exportText)
                             },
@@ -1603,6 +1613,19 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     dachaVisits = dachaVisits + DachaRecordRules.visit(DachaVisit(gardenId = selectedGardenId, activities = activities, notes = notes))
                     DachaVisitStore.save(context, dachaVisits)
                     showVisitDialog = false
+                },
+            )
+        }
+        if (showPreservationDialog) {
+            AddPreservationBatchDialog(
+                onDismiss = { showPreservationDialog = false },
+                onSave = { crop, method, quantity, unit, notes ->
+                    val batch = PreservationBatchRules.normalize(PreservationBatch(gardenId = selectedGardenId, cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes))
+                    if (batch.quantity > 0.0 && batch.cropName.isNotBlank() && batch.method.isNotBlank()) {
+                        preservationBatches = preservationBatches + batch
+                        PreservationBatchStore.save(context, preservationBatches)
+                    }
+                    showPreservationDialog = false
                 },
             )
         }
@@ -2609,6 +2632,39 @@ private fun AddHarvestDialog(
             Button(
                 onClick = { quantity.toDoubleOrNull()?.let { amount -> if (plantName.isNotBlank() && amount > 0.0) onSave(plantName.trim(), amount, unit.trim(), storage.trim(), notes.trim()) } },
                 enabled = plantName.isNotBlank() && (quantity.toDoubleOrNull() ?: 0.0) > 0.0,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+
+@Composable
+private fun AddPreservationBatchDialog(
+    onDismiss: () -> Unit,
+    onSave: (String, String, Double, String, String) -> Unit,
+) {
+    var crop by rememberSaveable { mutableStateOf("") }
+    var method by rememberSaveable { mutableStateOf("") }
+    var quantity by rememberSaveable { mutableStateOf("") }
+    var unit by rememberSaveable { mutableStateOf("kg") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.preservation_add_batch)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(crop, { crop = it.take(80) }, label = { Text(stringResource(R.string.preservation_crop)) }, singleLine = true)
+                OutlinedTextField(method, { method = it.take(80) }, label = { Text(stringResource(R.string.preservation_method)) }, singleLine = true)
+                OutlinedTextField(quantity, { quantity = it.filter { ch -> ch.isDigit() || ch == '.' }.take(12) }, label = { Text(stringResource(R.string.preservation_quantity)) }, singleLine = true)
+                OutlinedTextField(unit, { unit = it.take(20) }, label = { Text(stringResource(R.string.harvest_unit)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it.take(1000) }, label = { Text(stringResource(R.string.harvest_notes)) }, minLines = 2)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { quantity.toDoubleOrNull()?.let { amount -> if (crop.isNotBlank() && method.isNotBlank() && amount > 0.0) onSave(crop.trim(), method.trim(), amount, unit.trim(), notes.trim()) } },
+                enabled = crop.isNotBlank() && method.isNotBlank() && (quantity.toDoubleOrNull() ?: 0.0) > 0.0,
             ) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },

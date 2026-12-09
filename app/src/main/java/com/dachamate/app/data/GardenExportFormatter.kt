@@ -26,6 +26,7 @@ object GardenExportFormatter {
         completedSeasonalTaskIds: Set<String>,
         purchases: List<GardenPurchase> = emptyList(),
         stockMovements: List<GardenStockMovement> = emptyList(),
+        preservationBatches: List<PreservationBatch> = emptyList(),
     ): String = buildString {
         appendLine("DachaMate — Complete garden and dacha export")
         appendLine("Garden: $gardenName")
@@ -148,6 +149,12 @@ object GardenExportFormatter {
             appendLine("- ${date(it.occurredEpochDay)} | ${it.itemName} | ${it.movementType} | ${sign}${it.quantityChange} ${it.unit} | crop=${it.cropName} | unitCost=${it.unitCost} ${it.currency} | notes=${it.notes}")
         }
         appendLine("Consumed stock value by crop: ${GardenStockMovementRules.consumptionByCrop(stockMovements)}")
+        appendLine()
+
+        appendLine("DATED PRESERVATION BATCHES")
+        preservationBatches.sortedBy { it.preservedEpochDay }.forEach {
+            appendLine("- ${date(it.preservedEpochDay)} | ${it.cropName} | method=${it.method} | quantity=${it.quantity} ${it.unit} | harvestRecordId=${it.harvestRecordId} | notes=${it.notes}")
+        }
         appendLine()
 
         appendLine("CROP ROTATION")

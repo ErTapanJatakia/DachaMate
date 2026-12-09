@@ -14,7 +14,8 @@ class GardenBackupRulesTest {
         assertTrue(GardenBackupRules.isSupportedBackup("dachamate-backup", 4, "com.dachamate.app"))
         assertTrue(GardenBackupRules.isSupportedBackup("dachamate-backup", 5, "com.dachamate.app"))
         assertFalse(GardenBackupRules.isSupportedBackup("other-format", 1, "com.dachamate.app"))
-        assertFalse(GardenBackupRules.isSupportedBackup("dachamate-backup", 6, "com.dachamate.app"))
+        assertTrue(GardenBackupRules.isSupportedBackup("dachamate-backup", 6, "com.dachamate.app"))
+        assertFalse(GardenBackupRules.isSupportedBackup("dachamate-backup", 7, "com.dachamate.app"))
         assertFalse(GardenBackupRules.isSupportedBackup("dachamate-backup", 1, "another.package"))
     }
 
@@ -48,7 +49,13 @@ class GardenBackupRulesTest {
         assertEquals(20, schemaFive.size)
         assertTrue(IrrigationStore.PREFERENCES_NAME in schemaFive)
         assertTrue("dachamate_finance" in schemaFive) // Purchase inventory is stored in the existing finance store.
+        assertFalse(PreservationBatchStore.PREFERENCES_NAME in schemaFive)
         assertTrue(GardenBackupRules.missingRequiredStores(5, schemaFive).isEmpty())
+
+        val schemaSix = GardenBackupRules.requiredStores(6)
+        assertEquals(21, schemaSix.size)
+        assertTrue(PreservationBatchStore.PREFERENCES_NAME in schemaSix)
+        assertTrue(GardenBackupRules.missingRequiredStores(6, schemaSix).isEmpty())
     }
 
     @Test
