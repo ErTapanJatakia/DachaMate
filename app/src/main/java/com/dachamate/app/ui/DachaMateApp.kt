@@ -42,8 +42,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
 import com.dachamate.app.R
 import com.dachamate.app.data.GardenPlant
+import com.dachamate.app.data.GardenProfile
+import com.dachamate.app.data.GardenProfileStore
 import com.dachamate.app.data.GardenStore
 import com.dachamate.app.data.WateringSchedule
 import java.time.LocalDate
@@ -58,6 +61,11 @@ private val Muted = Color(0xFF626F66)
 fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     val context = LocalContext.current
     var plants by remember { mutableStateOf(GardenStore.load(context)) }
+    var gardens by remember { mutableStateOf(GardenProfileStore.load(context)) }
+    var selectedGardenId by remember { mutableStateOf(GardenProfileStore.getSelectedGardenId(context, gardens)) }
+    var showGardenManager by remember { mutableStateOf(false) }
+    var showAddGardenDialog by remember { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showAddDialog by remember { mutableStateOf(false) }
     var showRecoveryDialog by remember { mutableStateOf(false) }
@@ -67,6 +75,24 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     fun updatePlants(updated: List<GardenPlant>) {
         plants = updated
         GardenStore.save(context, updated)
+    }
+
+    val gardenPlants = plants.filter { it.gardenId == selectedGardenId }
+
+    fun selectGarden(id: String) {
+        selectedGardenId = id
+        GardenProfileStore.setSelectedGardenId(context, id)
+        searchQuery = ""
+    }
+
+    fun addGarden(name: String) {
+        val cleanName = name.trim().take(40)
+        if (cleanName.isNotBlank()) {
+            val profile = GardenProfile(name = cleanName)
+            gardens = gardens + profile
+            GardenProfileStore.save(context, gardens)
+            selectGarden(profile.id)
+        }
     }
 
     val navigationIcons = listOf(Icons.Filled.Home, Icons.Filled.LocalFlorist, Icons.Filled.WaterDrop, Icons.Filled.Settings)
@@ -109,24 +135,41 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    gardens.forEach { garden ->
+                        TextButton(onClick = { selectGarden(garden.id) }) {
+                            Text(
+                                text = if (garden.id == selectedGardenId) "● ${garden.name}" else garden.name,
+                                color = if (garden.id == selectedGardenId) Forest else Muted,
+                            )
+                        }
+                    }
+                    TextButton(onClick = { showGardenManager = true }) {
+                        Text(stringResource(R.string.manage_gardens))
+                    }
+                }
                 when (selectedTab) {
                     0 -> {
                         Text(stringResource(R.string.greeting), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
                         Text(stringResource(R.string.overview_subtitle), color = Muted)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MetricCard(Modifier.weight(1f), stringResource(R.string.stat_plants), plants.size.toString())
-                            MetricCard(Modifier.weight(1f), stringResource(R.string.stat_due), plants.count { it.nextWateringEpochDay <= LocalDate.now().toEpochDay() }.toString())
-                            MetricCard(Modifier.weight(1f), stringResource(R.string.stat_beds), plants.map { it.bed.trim() }.filter { it.isNotBlank() }.distinct().size.toString())
+                            MetricCard(Modifier.weight(1f), stringResource(R.string.stat_plants), gardenPlants.size.toString())
+                            MetricCard(Modifier.weight(1f), stringResource(R.string.stat_due), gardenPlants.count { it.nextWateringEpochDay <= LocalDate.now().toEpochDay() }.toString())
+                            MetricCard(Modifier.weight(1f), stringResource(R.string.stat_beds), gardenPlants.map { it.bed.trim() }.filter { it.isNotBlank() }.distinct().size.toString())
                         }
                         Text(stringResource(R.string.upcoming_title), fontWeight = FontWeight.Bold, color = Forest)
-                        plants.sortedBy { it.nextWateringEpochDay }.take(4).forEach { plant ->
+                        gardenPlants.sortedBy { it.nextWateringEpochDay }.take(4).forEach { plant ->
                             PlantRow(
                                 plant = plant,
                                 onWater = { updatePlants(markWatered(plants, plant.id)) },
                                 onRemove = null,
                             )
                         }
-                        if (plants.isEmpty()) EmptyState()
+                        if (gardenPlants.isEmpty()) EmptyState()
                         Button(onClick = { showAddDialog = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.add_plant))
                         }
@@ -134,8 +177,20 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     1 -> {
                         Text(stringResource(R.string.garden_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
                         Text(stringResource(R.string.garden_subtitle), color = Muted)
-                        if (plants.isEmpty()) EmptyState()
-                        plants.forEach { plant ->
+                        if (gardenPlants.isEmpty()) EmptyState()
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.search_plants)) },
+                            singleLine = true,
+                        )
+                        val visiblePlants = gardenPlants.filter {
+                            it.name.contains(searchQuery, ignoreCase = true) ||
+                                it.variety.contains(searchQuery, ignoreCase = true) ||
+                                it.bed.contains(searchQuery, ignoreCase = true)
+                        }
+                        visiblePlants.forEach { plant ->
                             PlantRow(
                                 plant = plant,
                                 onWater = { updatePlants(markWatered(plants, plant.id)) },
@@ -149,7 +204,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     2 -> {
                         Text(stringResource(R.string.watering_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
                         Text(stringResource(R.string.watering_subtitle), color = Muted)
-                        val ordered = plants.sortedBy { it.nextWateringEpochDay }
+                        val ordered = gardenPlants.sortedBy { it.nextWateringEpochDay }
                         if (ordered.isEmpty()) Text(stringResource(R.string.nothing_due), color = Muted)
                         ordered.forEach { plant ->
                             PlantRow(plant, onWater = { updatePlants(markWatered(plants, plant.id)) }, onRemove = null)
@@ -248,7 +303,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         if (showAddDialog) {
             AddPlantDialog(
                 onDismiss = { showAddDialog = false },
-                onSave = { name, variety, bed, interval ->
+                onSave = { name, variety, bed, interval, stage ->
                     updatePlants(
                         plants + GardenPlant(
                             name = name,
@@ -256,11 +311,31 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             bed = bed,
                             wateringIntervalDays = interval,
                             nextWateringEpochDay = LocalDate.now().toEpochDay(),
+                            gardenId = selectedGardenId,
+                            lifecycleStage = stage,
                         ),
                     )
                     showAddDialog = false
                     selectedTab = 1
                 },
+            )
+        }
+        if (showAddGardenDialog) {
+            AddGardenDialog(
+                onDismiss = { showAddGardenDialog = false },
+                onSave = { name ->
+                    addGarden(name)
+                    showAddGardenDialog = false
+                },
+            )
+        }
+        if (showGardenManager) {
+            GardenManagerDialog(
+                gardens = gardens,
+                selectedGardenId = selectedGardenId,
+                onSelect = { selectGarden(it); showGardenManager = false },
+                onAdd = { showGardenManager = false; showAddGardenDialog = true },
+                onDismiss = { showGardenManager = false },
             )
         }
     }
@@ -292,6 +367,11 @@ private fun PlantRow(plant: GardenPlant, onWater: () -> Unit, onRemove: (() -> U
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(plant.name, fontWeight = FontWeight.Bold, color = Forest)
+            Text(
+                stringResource(R.string.lifecycle_stage, plant.lifecycleStage.replace('_', ' ').lowercase()),
+                color = Muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
             val detail = listOf(plant.variety, plant.bed).filter { it.isNotBlank() }.joinToString(" · ")
             if (detail.isNotBlank()) Text(detail, color = Muted)
             Text("$status  •  $date  •  ${stringResource(R.string.interval_label, plant.wateringIntervalDays)}", color = Muted)
@@ -316,11 +396,12 @@ private fun EmptyState() {
 }
 
 @Composable
-private fun AddPlantDialog(onDismiss: () -> Unit, onSave: (String, String, String, Int) -> Unit) {
+private fun AddPlantDialog(onDismiss: () -> Unit, onSave: (String, String, String, Int, String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var variety by rememberSaveable { mutableStateOf("") }
     var bed by rememberSaveable { mutableStateOf("") }
     var interval by rememberSaveable { mutableStateOf("7") }
+    var stage by rememberSaveable { mutableStateOf("SEEDLING") }
     var showValidation by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -331,13 +412,14 @@ private fun AddPlantDialog(onDismiss: () -> Unit, onSave: (String, String, Strin
                 OutlinedTextField(variety, { variety = it }, label = { Text(stringResource(R.string.field_variety)) }, singleLine = true)
                 OutlinedTextField(bed, { bed = it }, label = { Text(stringResource(R.string.field_bed)) }, singleLine = true)
                 OutlinedTextField(interval, { interval = it.filter(Char::isDigit).take(2) }, label = { Text(stringResource(R.string.field_interval)) }, singleLine = true)
+                OutlinedTextField(stage, { stage = it.uppercase().filter { char -> char.isLetter() || char == '_' }.take(20) }, label = { Text(stringResource(R.string.lifecycle_stage_input)) }, singleLine = true)
                 if (showValidation) Text(stringResource(R.string.validation_name), color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
             Button(onClick = {
                 if (name.isBlank()) showValidation = true
-                else onSave(name.trim(), variety.trim(), bed.trim(), interval.toIntOrNull()?.coerceIn(1, 60) ?: 7)
+                else onSave(name.trim(), variety.trim(), bed.trim(), interval.toIntOrNull()?.coerceIn(1, 60) ?: 7, stage.ifBlank { "SEEDLING" })
             }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
@@ -354,4 +436,56 @@ private fun markWatered(plants: List<GardenPlant>, id: String): List<GardenPlant
             )
         } else plant
     }
+}
+
+
+@Composable
+private fun AddGardenDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.add_garden_title)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(40) },
+                label = { Text(stringResource(R.string.garden_name)) },
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            Button(onClick = { if (name.isNotBlank()) onSave(name.trim()) }, enabled = name.isNotBlank()) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun GardenManagerDialog(
+    gardens: List<GardenProfile>,
+    selectedGardenId: String,
+    onSelect: (String) -> Unit,
+    onAdd: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.manage_gardens)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                gardens.forEach { garden ->
+                    TextButton(onClick = { onSelect(garden.id) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = (if (garden.id == selectedGardenId) "✓ " else "") + garden.name,
+                            color = if (garden.id == selectedGardenId) Forest else Muted,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { Button(onClick = onAdd) { Text(stringResource(R.string.add_garden)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }

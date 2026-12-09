@@ -15,6 +15,9 @@ data class GardenPlant(
     val wateringIntervalDays: Int = 7,
     val nextWateringEpochDay: Long = LocalDate.now().toEpochDay(),
     val timesWatered: Int = 0,
+    val gardenId: String = "garden-default",
+    val lifecycleStage: String = "SEEDLING",
+    val plantedEpochDay: Long = LocalDate.now().toEpochDay(),
 )
 
 object GardenStore {
@@ -40,6 +43,9 @@ object GardenStore {
                             wateringIntervalDays = item.optInt("interval", 7).coerceIn(1, 60),
                             nextWateringEpochDay = item.optLong("nextWatering", LocalDate.now().toEpochDay()),
                             timesWatered = item.optInt("timesWatered", 0).coerceAtLeast(0),
+                            gardenId = item.optString("gardenId", "garden-default").ifBlank { "garden-default" },
+                            lifecycleStage = item.optString("lifecycleStage", "SEEDLING"),
+                            plantedEpochDay = item.optLong("plantedEpochDay", LocalDate.now().toEpochDay()),
                         ).normalized(),
                     )
                 }
@@ -88,6 +94,9 @@ object GardenStore {
                         wateringIntervalDays = item.optInt("interval", 7),
                         nextWateringEpochDay = item.optLong("nextWatering", LocalDate.now().toEpochDay()),
                         timesWatered = item.optInt("timesWatered", 0),
+                        gardenId = item.optString("gardenId", "garden-default").ifBlank { "garden-default" },
+                        lifecycleStage = item.optString("lifecycleStage", "SEEDLING"),
+                        plantedEpochDay = item.optLong("plantedEpochDay", LocalDate.now().toEpochDay()),
                     ).normalized()
                     require(plant.name.isNotBlank()) { "Recovery snapshot contains an unnamed plant" }
                     add(plant)
@@ -122,7 +131,10 @@ object GardenStore {
                     .put("bed", normalized.bed)
                     .put("interval", normalized.wateringIntervalDays)
                     .put("nextWatering", normalized.nextWateringEpochDay)
-                    .put("timesWatered", normalized.timesWatered),
+                    .put("timesWatered", normalized.timesWatered)
+                    .put("gardenId", normalized.gardenId)
+                    .put("lifecycleStage", normalized.lifecycleStage)
+                    .put("plantedEpochDay", normalized.plantedEpochDay),
             )
         }
         preferences.edit().putString(PLANTS_KEY, json.toString()).apply()
@@ -133,6 +145,9 @@ internal fun GardenPlant.normalized(): GardenPlant = copy(
     id = id.ifBlank { UUID.randomUUID().toString() },
     wateringIntervalDays = wateringIntervalDays.coerceIn(1, 60),
     timesWatered = timesWatered.coerceAtLeast(0),
+    gardenId = gardenId.ifBlank { "garden-default" },
+    lifecycleStage = GardenPlantLifecycle.normalize(lifecycleStage),
+    plantedEpochDay = plantedEpochDay.coerceAtLeast(0L),
 )
 
 object LanguageRules {
@@ -163,4 +178,74 @@ object WateringSchedule {
 
     fun daysUntilWatering(todayEpochDay: Long, nextWateringEpochDay: Long): Long =
         nextWateringEpochDay - todayEpochDay
+}
+
+/** Lifecycle stages are deliberately stored as stable identifiers for future localization. */
+object GardenPlantLifecycle {
+    val stages = listOf("SEEDLING", "GROWING", "FLOWERING", "FRUITING", "HARVEST_READY", "DORMANT")
+
+    fun normalize(value: String): String {
+        val normalized = value.trim().uppercase().replace(' ', '_')
+        return normalized.takeIf { it in stages } ?: "SEEDLING"
+    }
+}
+
+/** A named dacha/garden profile. Existing V1 plants migrate to the default profile. */
+data class GardenProfile(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+)
+
+object GardenProfileRules {
+    fun normalizeName(value: String): String = value.trim().take(40)
+}
+
+object GardenProfileStore {
+    private const val PREFS_NAME = "dachamate_gardens"
+    private const val GARDENS_KEY = "garden_profiles"
+    private const val SELECTED_KEY = "selected_garden_id"
+    private val defaultGarden = GardenProfile(id = "garden-default", name = "My garden")
+
+    fun load(context: Context): List<GardenProfile> {
+        val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = preferences.getString(GARDENS_KEY, null)
+        val loaded = runCatching {
+            val json = JSONArray(raw ?: "[]")
+            buildList {
+                for (index in 0 until json.length()) {
+                    val item = json.getJSONObject(index)
+                    val name = GardenProfileRules.normalizeName(item.optString("name"))
+                    val id = item.optString("id").ifBlank { UUID.randomUUID().toString() }
+                    if (name.isNotBlank()) add(GardenProfile(id = id, name = name))
+                }
+            }
+        }.getOrDefault(emptyList())
+        val profiles = (listOf(defaultGarden) + loaded.filterNot { it.id == defaultGarden.id })
+            .distinctBy { it.id }
+        if (raw == null || profiles.size != loaded.size) save(context, profiles)
+        return profiles
+    }
+
+    fun save(context: Context, gardens: List<GardenProfile>) {
+        val json = JSONArray()
+        gardens.forEach { garden ->
+            val name = GardenProfileRules.normalizeName(garden.name)
+            if (name.isNotBlank()) {
+                json.put(JSONObject().put("id", garden.id).put("name", name))
+            }
+        }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(GARDENS_KEY, json.toString()).apply()
+    }
+
+    fun getSelectedGardenId(context: Context, gardens: List<GardenProfile>): String {
+        val saved = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(SELECTED_KEY, defaultGarden.id)
+        return gardens.firstOrNull { it.id == saved }?.id ?: gardens.first().id
+    }
+
+    fun setSelectedGardenId(context: Context, id: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(SELECTED_KEY, id).apply()
+    }
 }

@@ -44,3 +44,31 @@ class LanguageRulesTest {
         assertEquals("ru-RU", LanguageRules.normalize(""))
     }
 }
+
+
+class GardenExpansionRulesTest {
+    @Test
+    fun lifecycleStageAcceptsKnownValues() {
+        assertEquals("FLOWERING", GardenPlantLifecycle.normalize("flowering"))
+        assertEquals("HARVEST_READY", GardenPlantLifecycle.normalize("harvest ready"))
+    }
+
+    @Test
+    fun unknownLifecycleStageFallsBackSafely() {
+        assertEquals("SEEDLING", GardenPlantLifecycle.normalize("unknown-stage"))
+        assertEquals("SEEDLING", GardenPlantLifecycle.normalize(""))
+    }
+
+    @Test
+    fun legacyPlantsBelongToDefaultGarden() {
+        val plant = GardenPlant(name = "Tomato")
+        assertEquals("garden-default", plant.gardenId)
+        assertEquals("SEEDLING", plant.lifecycleStage)
+    }
+
+    @Test
+    fun gardenNamesAreTrimmedAndLimitedToFortyCharacters() {
+        assertEquals("North plot", GardenProfileRules.normalizeName("  North plot  "))
+        assertEquals(40, GardenProfileRules.normalizeName("A".repeat(60)).length)
+    }
+}

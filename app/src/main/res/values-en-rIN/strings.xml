@@ -56,4 +56,12 @@
     <string name="recovery_failed">The backup could not be restored. The original recovery copy has been kept.</string>
     <string name="version_label">Version 1.0.0</string>
     <string name="default_bed">Unassigned</string>
+
+    <string name="manage_gardens">Manage gardens</string>
+    <string name="add_garden_title">Add a garden</string>
+    <string name="garden_name">Garden name</string>
+    <string name="add_garden">Add garden</string>
+    <string name="search_plants">Search plants</string>
+    <string name="lifecycle_stage">Stage: %1$s</string>
+    <string name="lifecycle_stage_input">Growth stage</string>
 </resources>
