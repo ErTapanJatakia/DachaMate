@@ -167,7 +167,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var libraryMode by rememberSaveable { mutableStateOf("GUIDE") }
     var plantingRegion by rememberSaveable { mutableStateOf(PlantingRegion.CENTRAL_RUSSIA.name) }
     var selectedSeason by rememberSaveable { mutableStateOf(SeasonalChecklistBase.currentSeason()) }
-    var completedTaskIds by remember(selectedGardenId) { mutableStateOf(SeasonalChecklistStore.loadCompleted(context, selectedGardenId)) }
+    val checklistYear = LocalDate.now().year
+    var completedTaskIds by remember(selectedGardenId, checklistYear) { mutableStateOf(SeasonalChecklistStore.loadCompleted(context, selectedGardenId, checklistYear)) }
     var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
     var soilProfiles by remember { mutableStateOf(SoilProfileStore.load(context)) }
     var harvestRecords by remember { mutableStateOf(HarvestRecordStore.load(context)) }
@@ -687,7 +688,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             Checkbox(
                                                 checked = task.id in completedTaskIds,
                                                 onCheckedChange = { checked ->
-                                                    completedTaskIds = SeasonalChecklistStore.setCompleted(context, selectedGardenId, task.id, checked)
+                                                    completedTaskIds = SeasonalChecklistStore.setCompleted(context, selectedGardenId, task.id, checked, checklistYear)
                                                 },
                                             )
                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
