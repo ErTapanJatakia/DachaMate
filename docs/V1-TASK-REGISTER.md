@@ -33,7 +33,7 @@
 
 | DM-23 | Greenhouse cold alerts and seasonal harvest comparison | Derive plant-specific cold-stress alerts from linked greenhouse readings and compare same-season crop yields across adjacent years | Complete; PR #28 CI #83 passed and merged |
 
-| DM-24 | Regional offline crop calendar and expanded plant encyclopedia | Add 10 curated crops and regional sowing/outdoor planting windows for Southern, Central, North-West Russia and Siberia | Implemented in active PR #29; validation pending |
+| DM-24 | Regional offline crop calendar and expanded plant encyclopedia | Add 10 curated crops and regional sowing/outdoor planting windows for Southern, Central, North-West Russia and Siberia | Implemented in active PR #30; validation pending |
 
 ## Active V1 feature expansion
 
