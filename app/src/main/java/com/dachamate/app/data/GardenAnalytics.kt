@@ -22,17 +22,19 @@ object GardenAnalyticsRules {
 
     fun completedTaskCount(tasks: List<DachaTask>): Int = tasks.count { it.completed }
 
-    fun seasonalHarvest(records: List<HarvestRecord>, year: Int, season: String): List<HarvestRecord> =
-        records.filter { record ->
-            val date = LocalDate.ofEpochDay(record.harvestedEpochDay)
-            date.year == year && when (season) {
-                "SPRING" -> date.monthValue in 3..5
-                "SUMMER" -> date.monthValue in 6..8
-                "AUTUMN" -> date.monthValue in 9..11
-                "WINTER" -> date.monthValue == 12 || date.monthValue in 1..2
-                else -> false
-            }
+    fun isInSeason(epochDay: Long, year: Int, season: String): Boolean {
+        val date = runCatching { LocalDate.ofEpochDay(epochDay) }.getOrNull() ?: return false
+        return date.year == year && when (season) {
+            "SPRING" -> date.monthValue in 3..5
+            "SUMMER" -> date.monthValue in 6..8
+            "AUTUMN" -> date.monthValue in 9..11
+            "WINTER" -> date.monthValue == 12 || date.monthValue in 1..2
+            else -> false
         }
+    }
+
+    fun seasonalHarvest(records: List<HarvestRecord>, year: Int, season: String): List<HarvestRecord> =
+        records.filter { isInSeason(it.harvestedEpochDay, year, season) }
 }
 
 object GardenAnalyticsFormatter {
@@ -46,7 +48,7 @@ object GardenAnalyticsFormatter {
         careEvents: List<GardenCareEvent>,
     ): String = buildString {
         val seasonalHarvest = GardenAnalyticsRules.seasonalHarvest(harvest, year, season)
-        val seasonalExpenses = expenses.filter { LocalDate.ofEpochDay(it.spentEpochDay).year == year }
+        val seasonalExpenses = expenses.filter { GardenAnalyticsRules.isInSeason(it.spentEpochDay, year, season) }
         appendLine("DachaMate — Seasonal report")
         appendLine("Garden: $gardenName")
         appendLine("Period: $season $year")
@@ -57,7 +59,7 @@ object GardenAnalyticsFormatter {
             units.forEach { (unit, quantity) -> appendLine("- $crop: $quantity $unit") }
         }
         appendLine()
-        appendLine("EXPENSES (calendar year)")
+        appendLine("EXPENSES")
         GardenAnalyticsRules.expensesByCategory(seasonalExpenses).forEach { (category, amount) ->
             appendLine("- $category: $amount INR")
         }
@@ -67,6 +69,7 @@ object GardenAnalyticsFormatter {
         appendLine("Completed: ${GardenAnalyticsRules.completedTaskCount(tasks)} / ${tasks.size}")
         appendLine()
         appendLine("CARE JOURNAL ENTRIES")
-        careEvents.forEach { appendLine("- ${LocalDate.ofEpochDay(it.epochDay)} | ${it.plantName} | ${it.type} | ${it.note}") }
+        careEvents.filter { GardenAnalyticsRules.isInSeason(it.epochDay, year, season) }
+            .forEach { appendLine("- ${LocalDate.ofEpochDay(it.epochDay)} | ${it.plantName} | ${it.type} | ${it.note}") }
     }
 }
