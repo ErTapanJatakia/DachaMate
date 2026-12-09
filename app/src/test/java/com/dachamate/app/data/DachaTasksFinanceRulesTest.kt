@@ -84,6 +84,31 @@ class DachaTasksFinanceRulesTest {
     }
 
     @Test
+    fun taskMemberAssignmentUsesStableIdAndRejectsInactiveOrCrossGardenMembers() {
+        val alex = HouseholdMember(id = "member-alex", gardenId = "g1", name = "Alex")
+        val inactive = HouseholdMember(id = "member-inactive", gardenId = "g1", name = "Inactive", active = false)
+        val otherGarden = HouseholdMember(id = "member-other", gardenId = "g2", name = "Other")
+        val task = DachaTask(gardenId = "g1", title = "Water beds", assignedTo = "Legacy name")
+        val assigned = DachaTaskRules.assignMember(task, alex.id, listOf(alex, inactive, otherGarden))
+        assertEquals("member-alex", assigned.assigneeMemberId)
+        assertEquals("Alex", assigned.assignedTo)
+        val rejected = DachaTaskRules.assignMember(assigned, inactive.id, listOf(alex, inactive, otherGarden))
+        assertEquals("", rejected.assigneeMemberId)
+        assertEquals("Alex", rejected.assignedTo)
+        val crossGarden = DachaTaskRules.assignMember(task, otherGarden.id, listOf(alex, inactive, otherGarden))
+        assertEquals("", crossGarden.assigneeMemberId)
+        assertEquals("Legacy name", crossGarden.assignedTo)
+    }
+
+    @Test
+    fun legacyTaskAssigneeRemainsReadableWhenNoMemberIdExists() {
+        val legacy = DachaTask(gardenId = "g1", title = "Repair fence", assignedTo = "Grandpa")
+        val normalized = DachaTaskRules.normalize(legacy)
+        assertEquals("Grandpa", normalized.assignedTo)
+        assertEquals("", normalized.assigneeMemberId)
+    }
+
+    @Test
     fun expenseTotalsAreCalculatedAndInvalidAmountsAreRejected() {
         val expenses = listOf(
             GardenExpense(gardenId = "g", description = "Seeds", amount = 120.0),

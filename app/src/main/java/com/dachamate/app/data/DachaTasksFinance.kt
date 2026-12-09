@@ -12,6 +12,7 @@ data class DachaTask(
     val title: String,
     val category: String = "PROPERTY",
     val assignedTo: String = "",
+    val assigneeMemberId: String = "",
     val dueEpochDay: Long? = null,
     val priority: String = "NORMAL",
     val completed: Boolean = false,
@@ -27,12 +28,20 @@ object DachaTaskRules {
         title = task.title.trim().take(100),
         category = task.category.trim().take(40).ifBlank { "PROPERTY" },
         assignedTo = task.assignedTo.trim().take(60),
+        assigneeMemberId = task.assigneeMemberId.trim().take(80),
         dueEpochDay = task.dueEpochDay?.coerceAtLeast(0L),
         priority = task.priority.trim().uppercase().takeIf { it in listOf("LOW", "NORMAL", "HIGH") } ?: "NORMAL",
         completedEpochDay = task.completedEpochDay?.coerceAtLeast(0L),
         notes = task.notes.trim().take(1000),
         recurrenceIntervalDays = task.recurrenceIntervalDays.takeIf { it in listOf(0, 7, 14, 30, 60, 90, 180, 365) } ?: 0,
     )
+
+    fun assignMember(task: DachaTask, memberId: String, members: List<HouseholdMember>): DachaTask {
+        val normalized = normalize(task)
+        val member = HouseholdMemberRules.activeForGarden(members, normalized.gardenId).firstOrNull { it.id == memberId }
+        return if (member == null) normalized.copy(assigneeMemberId = "")
+        else normalized.copy(assignedTo = member.name, assigneeMemberId = member.id)
+    }
 
     fun setCompleted(task: DachaTask, completed: Boolean, todayEpochDay: Long): DachaTask =
         normalize(task.copy(completed = completed, completedEpochDay = if (completed) todayEpochDay else null))
@@ -78,7 +87,8 @@ object DachaTaskStore {
                     val task = DachaTask(
                         id = item.optString("id"), gardenId = item.optString("gardenId"),
                         title = item.optString("title"), category = item.optString("category"),
-                        assignedTo = item.optString("assignedTo"), dueEpochDay = due,
+                        assignedTo = item.optString("assignedTo"), assigneeMemberId = item.optString("assigneeMemberId"),
+                        dueEpochDay = due,
                         priority = item.optString("priority"), completed = item.optBoolean("completed"),
                         completedEpochDay = completedOn, notes = item.optString("notes"), recurrenceIntervalDays = item.optInt("recurrenceIntervalDays", 0),
                     ).let(DachaTaskRules::normalize)
@@ -95,6 +105,7 @@ object DachaTaskStore {
             if (task.title.isNotBlank()) json.put(
                 JSONObject().put("id", task.id).put("gardenId", task.gardenId).put("title", task.title)
                     .put("category", task.category).put("assignedTo", task.assignedTo)
+                    .put("assigneeMemberId", task.assigneeMemberId)
                     .put("dueEpochDay", task.dueEpochDay ?: -1L).put("priority", task.priority)
                     .put("completed", task.completed).put("completedEpochDay", task.completedEpochDay ?: -1L)
                     .put("notes", task.notes).put("recurrenceIntervalDays", task.recurrenceIntervalDays),

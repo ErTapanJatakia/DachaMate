@@ -247,7 +247,9 @@
     <string name="dacha_member_inactive">Неактивный профиль</string>
     <string name="dacha_member_deactivate">Деактивировать</string>
     <string name="dacha_member_activate">Повторно активировать</string>
-    <string name="dacha_member_assignment_hint">При создании задачи укажите имя активного члена семьи в поле «Ответственный». Существующие текстовые назначения сохраняются.</string>
+    <string name="dacha_member_assignment_hint">Выберите активного члена семьи для задачи или укажите ответственного вручную. Существующие назначения сохраняются.</string>
+    <string name="dacha_choose_member">Выбрать члена семьи</string>
+    <string name="dacha_manual_assignee">Вручную / текстовое назначение</string>
     <string name="dacha_finance_subtitle">Расходы сада и дачи, годовой бюджет и категории затрат.</string>
     <string name="dacha_add_task">Добавить задачу</string>
     <string name="dacha_task_title">Название задачи</string>

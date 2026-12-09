@@ -135,7 +135,7 @@ object GardenExportFormatter {
 
         appendLine("HOUSEHOLD TASKS")
         tasks.forEach {
-            appendLine("- ${it.title} | category=${it.category} | assignedTo=${it.assignedTo} | due=${it.dueEpochDay?.let(::date) ?: "not set"} | priority=${it.priority} | completed=${it.completed} | completedOn=${it.completedEpochDay?.let(::date) ?: "not completed"} | notes=${it.notes}")
+            appendLine("- ${it.title} | category=${it.category} | assignedTo=${it.assignedTo} | assigneeMemberId=${it.assigneeMemberId} | due=${it.dueEpochDay?.let(::date) ?: "not set"} | priority=${it.priority} | completed=${it.completed} | completedOn=${it.completedEpochDay?.let(::date) ?: "not completed"} | notes=${it.notes}")
         }
         appendLine()
 

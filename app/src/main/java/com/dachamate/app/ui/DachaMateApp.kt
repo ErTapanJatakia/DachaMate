@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -1553,9 +1555,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
                 },
-                onSave = { title, category, assignee, dueDate, priority, notes ->
+                householdMembers = HouseholdMemberRules.activeForGarden(householdMembers, selectedGardenId),
+                onSave = { title, category, assignee, assigneeMemberId, dueDate, priority, notes ->
                     val dueDay = dueDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
-                    dachaTasks = dachaTasks + DachaTaskRules.normalize(DachaTask(gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee, dueEpochDay = dueDay, priority = priority, notes = notes))
+                    val task = DachaTask(gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee,
+                        assigneeMemberId = assigneeMemberId, dueEpochDay = dueDay, priority = priority, notes = notes)
+                    dachaTasks = dachaTasks + DachaTaskRules.normalize(DachaTaskRules.assignMember(task, assigneeMemberId, householdMembers))
                     DachaTaskStore.save(context, dachaTasks)
                     showTaskDialog = false
                     taskDialogInitialTitle = ""
@@ -3405,6 +3410,7 @@ private fun SimpleRecordDialog(
     onDismiss: () -> Unit,
     onSave: () -> Unit,
     enabled: Boolean,
+    extraContent: @Composable () -> Unit = {},
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -3419,6 +3425,7 @@ private fun SimpleRecordDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+                extraContent()
             }
         },
         confirmButton = { Button(onClick = onSave, enabled = enabled) { Text(stringResource(R.string.save)) } },
@@ -3470,11 +3477,14 @@ private fun DachaTaskDialog(
     initialCategory: String = "PROPERTY",
     initialNotes: String = "",
     onDismiss: () -> Unit,
-    onSave: (String, String, String, String, String, String) -> Unit,
+    householdMembers: List<HouseholdMember>,
+    onSave: (String, String, String, String, String, String, String) -> Unit,
 ) {
     var title by rememberSaveable(initialTitle) { mutableStateOf(initialTitle) }
     var category by rememberSaveable(initialCategory) { mutableStateOf(initialCategory) }
     var assignee by rememberSaveable { mutableStateOf("") }
+    var assigneeMemberId by rememberSaveable { mutableStateOf("") }
+    var memberMenuExpanded by remember { mutableStateOf(false) }
     var dueDate by rememberSaveable { mutableStateOf("") }
     var priority by rememberSaveable { mutableStateOf("NORMAL") }
     var notes by rememberSaveable(initialNotes) { mutableStateOf(initialNotes) }
@@ -3483,14 +3493,32 @@ private fun DachaTaskDialog(
         fields = listOf(
             RecordField(title, { title = it }, stringResource(R.string.dacha_task_title)),
             RecordField(category, { category = it }, stringResource(R.string.dacha_task_category)),
-            RecordField(assignee, { assignee = it }, stringResource(R.string.dacha_task_assignee)),
+            RecordField(assignee, { assignee = it; assigneeMemberId = "" }, stringResource(R.string.dacha_task_assignee)),
             RecordField(dueDate, { dueDate = it.take(10) }, stringResource(R.string.dacha_task_due_input)),
             RecordField(priority, { priority = it.uppercase() }, stringResource(R.string.dacha_task_priority)),
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
-        onSave = { onSave(title, category, assignee, dueDate, priority, notes) },
+        onSave = { onSave(title, category, assignee, assigneeMemberId, dueDate, priority, notes) },
         enabled = title.isNotBlank(),
+        extraContent = {
+            if (householdMembers.isNotEmpty()) {
+                Box {
+                    OutlinedButton(onClick = { memberMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (assigneeMemberId.isBlank()) stringResource(R.string.dacha_choose_member)
+                            else householdMembers.firstOrNull { it.id == assigneeMemberId }?.name ?: stringResource(R.string.dacha_choose_member))
+                    }
+                    DropdownMenu(expanded = memberMenuExpanded, onDismissRequest = { memberMenuExpanded = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.dacha_manual_assignee)) },
+                            onClick = { assigneeMemberId = ""; assignee = ""; memberMenuExpanded = false })
+                        householdMembers.forEach { member ->
+                            DropdownMenuItem(text = { Text(member.name) },
+                                onClick = { assigneeMemberId = member.id; assignee = member.name; memberMenuExpanded = false })
+                        }
+                    }
+                }
+            }
+        },
     )
 }
 
