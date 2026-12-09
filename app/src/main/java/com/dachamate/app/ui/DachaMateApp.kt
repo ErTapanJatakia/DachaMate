@@ -2067,6 +2067,122 @@ private fun UpdateHarvestRemainingDialog(record: HarvestRecord, onDismiss: () ->
 
 
 @Composable
+private fun GreenhouseCard(
+    greenhouse: GreenhouseRecord,
+    readings: List<GreenhouseClimateReading>,
+    onAddReading: () -> Unit,
+) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(greenhouse.name, fontWeight = FontWeight.Bold, color = Forest)
+            Text(
+                listOf(greenhouse.coveringType, greenhouse.zoneName, greenhouse.areaSquareMetres.takeIf { it > 0.0 }?.let { "${it} m²" })
+                    .filterNotNull().filter { it.isNotBlank() }.joinToString(" · "),
+                color = Muted,
+            )
+            Text(stringResource(R.string.greenhouse_systems, greenhouse.ventilation, greenhouse.heating), color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (greenhouse.notes.isNotBlank()) Text(greenhouse.notes, color = Muted)
+            if (readings.isEmpty()) {
+                Text(stringResource(R.string.greenhouse_no_readings), color = Muted, style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text(stringResource(R.string.greenhouse_recent_readings), color = Forest, fontWeight = FontWeight.SemiBold)
+                readings.forEach { reading ->
+                    val date = runCatching { LocalDate.ofEpochDay(reading.recordedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
+                    Text(
+                        stringResource(R.string.greenhouse_reading_line, date, reading.temperatureCelsius, reading.humidityPercent),
+                        color = Forest,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (GreenhouseRules.frostRisk(reading)) Text(stringResource(R.string.greenhouse_frost_warning), color = Color(0xFF9A5A00), style = MaterialTheme.typography.bodySmall)
+                    if (GreenhouseRules.highHumidity(reading)) Text(stringResource(R.string.greenhouse_humidity_warning), color = Color(0xFF9A5A00), style = MaterialTheme.typography.bodySmall)
+                    if (reading.notes.isNotBlank()) Text(reading.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Button(onClick = onAddReading, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.greenhouse_add_reading))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddGreenhouseDialog(
+    zones: List<GardenZone>,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String, Double, String, String, String) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var selectedZoneId by rememberSaveable { mutableStateOf(zones.firstOrNull()?.id.orEmpty()) }
+    var covering by rememberSaveable { mutableStateOf("POLYCARBONATE") }
+    var area by rememberSaveable { mutableStateOf("") }
+    var ventilation by rememberSaveable { mutableStateOf("MANUAL") }
+    var heating by rememberSaveable { mutableStateOf("NONE") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    val areaValue = area.toDoubleOrNull() ?: 0.0
+    val selectedZone = zones.firstOrNull { it.id == selectedZoneId }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.greenhouse_add)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.greenhouse_name)) }, singleLine = true)
+                if (zones.isNotEmpty()) {
+                    Text(stringResource(R.string.greenhouse_link_zone), color = Forest, fontWeight = FontWeight.SemiBold)
+                    zones.forEach { zone ->
+                        TextButton(onClick = { selectedZoneId = zone.id }, modifier = Modifier.fillMaxWidth()) {
+                            Text((if (selectedZoneId == zone.id) "✓ " else "") + zone.name, color = if (selectedZoneId == zone.id) Forest else Muted)
+                        }
+                    }
+                }
+                OutlinedTextField(covering, { covering = it.uppercase().take(20) }, label = { Text(stringResource(R.string.greenhouse_covering)) }, singleLine = true)
+                OutlinedTextField(area, { area = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text(stringResource(R.string.greenhouse_area)) }, singleLine = true)
+                OutlinedTextField(ventilation, { ventilation = it.uppercase().take(20) }, label = { Text(stringResource(R.string.greenhouse_ventilation)) }, singleLine = true)
+                OutlinedTextField(heating, { heating = it.uppercase().take(20) }, label = { Text(stringResource(R.string.greenhouse_heating)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it.take(1000) }, label = { Text(stringResource(R.string.dacha_notes)) })
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(name, selectedZoneId, selectedZone?.name.orEmpty(), covering, areaValue, ventilation, heating, notes) }, enabled = name.isNotBlank() && areaValue >= 0.0) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun AddGreenhouseReadingDialog(
+    greenhouse: GreenhouseRecord,
+    onDismiss: () -> Unit,
+    onSave: (Double, Int, String) -> Unit,
+) {
+    var temperature by rememberSaveable(greenhouse.id) { mutableStateOf("20") }
+    var humidity by rememberSaveable(greenhouse.id) { mutableStateOf("60") }
+    var notes by rememberSaveable(greenhouse.id) { mutableStateOf("") }
+    val temperatureValue = temperature.toDoubleOrNull()
+    val humidityValue = humidity.toIntOrNull()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.greenhouse_add_reading_title, greenhouse.name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(temperature, { temperature = it.filter { ch -> ch.isDigit() || ch == '.' || ch == '-' } }, label = { Text(stringResource(R.string.greenhouse_temperature)) }, singleLine = true)
+                OutlinedTextField(humidity, { humidity = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.greenhouse_humidity)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it.take(500) }, label = { Text(stringResource(R.string.dacha_notes)) })
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { if (temperatureValue != null && humidityValue != null) onSave(temperatureValue, humidityValue, notes) },
+                enabled = temperatureValue != null && temperatureValue in -50.0..80.0 && humidityValue != null && humidityValue in 0..100,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
 private fun WaterSupplyCard(record: WaterSupplyRecord, onUpdate: () -> Unit) {
     val percent = WaterSupplyRules.remainingPercent(record)
     val locale = LocalContext.current.resources.configuration.locales[0]
