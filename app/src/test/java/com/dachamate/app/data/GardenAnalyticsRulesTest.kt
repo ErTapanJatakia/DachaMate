@@ -319,4 +319,34 @@ class GardenAnalyticsRulesTest {
         assertNull(GardenAnalyticsRules.cropRevenueAndProfit(mismatch, harvest, operational).single().grossProfit)
     }
 
+    @Test
+    fun dashboardSnapshotKeepsCurrenciesSeparateAndValidatesSalesLinks() {
+        val harvest = listOf(
+            HarvestRecord(id = "h1", gardenId = "g", plantName = "Tomato", quantity = 8.0, unit = "kg"),
+            HarvestRecord(id = "h2", gardenId = "g", plantName = "Carrot", quantity = 5.0, unit = "kg"),
+        )
+        val expenses = listOf(
+            GardenExpense(gardenId = "g", description = "Seeds", category = "SUPPLIES", amount = 40.0, currency = "INR"),
+            GardenExpense(gardenId = "g", description = "Tools", category = "SUPPLIES", amount = 10.0, currency = "USD"),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g", harvestRecordId = "h1", cropName = "Tomato", quantity = 2.0, unit = "kg", amount = 30.0, currency = "INR"),
+            HarvestSale(gardenId = "g", harvestRecordId = "missing", cropName = "Tomato", quantity = 1.0, unit = "kg", amount = 15.0, currency = "INR"),
+            HarvestSale(gardenId = "other", harvestRecordId = "h2", cropName = "Carrot", quantity = 1.0, unit = "kg", amount = 20.0, currency = "USD"),
+        )
+        val snapshot = GardenAnalyticsRules.dashboardSnapshot(
+            plantCount = 12, zoneCount = 3, harvest = harvest, completedTasks = 4, totalTasks = 6,
+            irrigationLitres = 125.5, expenses = expenses, sales = sales,
+        )
+        assertEquals(12, snapshot.plantCount)
+        assertEquals(2, snapshot.cropCount)
+        assertEquals(13.0, snapshot.harvestedByCropAndUnit.values.sum(), 0.001)
+        assertEquals(40.0, snapshot.expensesByCurrency["INR"]!!, 0.001)
+        assertEquals(10.0, snapshot.expensesByCurrency["USD"]!!, 0.001)
+        assertEquals(30.0, snapshot.revenueByCurrency["INR"]!!, 0.001)
+        assertFalse(snapshot.revenueByCurrency.containsKey("USD"))
+        assertEquals(125.5, snapshot.irrigationLitres, 0.001)
+        assertEquals(4, snapshot.completedTasks)
+    }
+
 }

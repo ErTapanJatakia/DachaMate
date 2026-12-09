@@ -534,4 +534,10 @@
     <string name="analytics_sales_revenue_line">%1$s · продано %2$s %3$s · выручка %4$s %5$s</string>
     <string name="analytics_sales_profit_line">Расчётная валовая прибыль: %1$s %2$s (распределённые затраты %3$s)</string>
     <string name="analytics_sales_profit_unavailable">Выручка записана; прибыль недоступна из-за отсутствия совместимых данных о затратах, валюте или единице урожая.</string>
+    <string name="analytics_dashboard_title">Сводка эффективности сада</string>
+    <string name="analytics_dashboard_counts">Растений: %1$d · зон: %2$d · записей об урожае: %3$d · культур: %4$d</string>
+    <string name="analytics_dashboard_tasks">Выполнено задач: %1$d / %2$d</string>
+    <string name="analytics_dashboard_water">Учтённый полив: %1$s л</string>
+    <string name="analytics_dashboard_expenses">Расходы — %1$s: %2$s</string>
+    <string name="analytics_dashboard_revenue">Выручка от урожая — %1$s: %2$s</string>
 </resources>
