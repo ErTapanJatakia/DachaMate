@@ -14,7 +14,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.dachamate.app.R
 import java.time.LocalDate
-import java.time.ZoneId
 
 object GardenReminderScheduler {
     const val ACTION_REMIND = "com.dachamate.app.action.WATERING_REMINDER"
@@ -33,14 +32,13 @@ object GardenReminderScheduler {
 
     fun schedule(context: Context, plant: GardenPlant) {
         if (!canPostNotifications(context)) return
-        val dueAt = LocalDate.ofEpochDay(plant.nextWateringEpochDay)
-            .atTime(9, 0)
-            .atZone(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
+        val dueAt = GardenReminderRules.triggerEpochMillis(
+            LocalDate.ofEpochDay(plant.nextWateringEpochDay),
+            java.time.ZoneId.systemDefault(),
+        )
         val pendingIntent = reminderPendingIntent(context, plant.id, plant.name)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        if (dueAt > System.currentTimeMillis()) {
+        if (GardenReminderRules.shouldSchedule(dueAt, System.currentTimeMillis())) {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, dueAt, pendingIntent)
         } else {
             alarmManager.cancel(pendingIntent)
