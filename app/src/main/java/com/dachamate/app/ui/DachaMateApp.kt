@@ -2009,6 +2009,8 @@ private fun UpdateHarvestRemainingDialog(record: HarvestRecord, onDismiss: () ->
 @Composable
 private fun WaterSupplyCard(record: WaterSupplyRecord, onUpdate: () -> Unit) {
     val percent = WaterSupplyRules.remainingPercent(record)
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val updatedDate = runCatching { LocalDate.ofEpochDay(record.updatedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(record.name, fontWeight = FontWeight.Bold, color = Forest)
@@ -2020,6 +2022,7 @@ private fun WaterSupplyCard(record: WaterSupplyRecord, onUpdate: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
             )
             if (record.notes.isNotBlank()) Text(record.notes, color = Muted)
+            if (updatedDate.isNotBlank()) Text(stringResource(R.string.dacha_water_updated, updatedDate), color = Muted, style = MaterialTheme.typography.labelSmall)
             Button(onClick = onUpdate, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.dacha_water_update_level))
             }
