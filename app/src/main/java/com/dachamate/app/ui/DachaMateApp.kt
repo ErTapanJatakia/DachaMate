@@ -1247,7 +1247,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         if (purchasePendingUpdate != null) {
             val pending = purchasePendingUpdate!!
             UpdateGardenPurchaseDialog(
-                purchase = pending,
+                purchaseRecord = pending,
                 onDismiss = { purchasePendingUpdate = null },
                 onSave = { remaining ->
                     val updated = GardenPurchaseRules.updateRemaining(pending, remaining)
