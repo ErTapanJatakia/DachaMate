@@ -63,6 +63,9 @@ import com.dachamate.app.data.GardenPlant
 import com.dachamate.app.data.HarvestRecord
 import com.dachamate.app.data.HarvestRecordRules
 import com.dachamate.app.data.HarvestRecordStore
+import com.dachamate.app.data.HarvestSale
+import com.dachamate.app.data.HarvestSaleStore
+import com.dachamate.app.data.HarvestSaleRules
 import com.dachamate.app.data.PreservationBatch
 import com.dachamate.app.data.PreservationBatchRules
 import com.dachamate.app.data.PreservationBatchStore
@@ -176,6 +179,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
     var soilProfiles by remember { mutableStateOf(SoilProfileStore.load(context)) }
     var harvestRecords by remember { mutableStateOf(HarvestRecordStore.load(context)) }
+    var harvestSales by remember { mutableStateOf(HarvestSaleStore.load(context)) }
     var preservationBatches by remember { mutableStateOf(PreservationBatchStore.load(context)) }
     var propertyRecords by remember { mutableStateOf(DachaPropertyStore.load(context)) }
     var householdAssets by remember { mutableStateOf(HouseholdAssetStore.load(context)) }
@@ -215,6 +219,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showHarvestDialog by remember { mutableStateOf(false) }
     var showPreservationDialog by remember { mutableStateOf(false) }
     var harvestPendingUpdate by remember { mutableStateOf<HarvestRecord?>(null) }
+    var harvestPendingSale by remember { mutableStateOf<HarvestRecord?>(null) }
     var showSoilProfileDialog by remember { mutableStateOf(false) }
     var showSeedBatchDialog by remember { mutableStateOf(false) }
     var batchPendingGermination by remember { mutableStateOf<SeedBatch?>(null) }
@@ -778,7 +783,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 }
                                 if (gardenHarvests.isEmpty()) Text(stringResource(R.string.harvest_empty), color = Muted)
                                 gardenHarvests.forEach { record ->
-                                    HarvestRecordCard(record, onUpdate = { harvestPendingUpdate = record })
+                                    HarvestRecordCard(record, onUpdate = { harvestPendingUpdate = record }, onRecordSale = { harvestPendingSale = record })
                                 }
                             }
                             "DACHA" -> {
@@ -1087,12 +1092,28 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                                 Text(stringResource(R.string.analytics_crop_economics), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val cropOperationalCosts = GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(gardenExpensesForReport, stockMovements.filter { it.gardenId == selectedGardenId }, gardenHarvest)
                                 val cropEconomics = GardenAnalyticsRules.cropCostPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
                                 if (cropEconomics.isEmpty()) {
                                     Text(stringResource(R.string.analytics_crop_economics_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 } else {
                                     cropEconomics.forEach { summary ->
                                         Text(stringResource(R.string.analytics_crop_cost_line, summary.crop, summary.currency, "%.2f".format(summary.costPerUnit), summary.harvestUnit), color = Muted)
+                                    }
+                                }
+                                Text(stringResource(R.string.analytics_sales_profit_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val gardenSales = harvestSales.filter { it.gardenId == selectedGardenId }
+                                val revenueSummaries = GardenAnalyticsRules.cropRevenueAndProfit(gardenSales, gardenHarvest, cropOperationalCosts)
+                                if (revenueSummaries.isEmpty()) {
+                                    Text(stringResource(R.string.analytics_sales_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    revenueSummaries.forEach { summary ->
+                                        Text(stringResource(R.string.analytics_sales_revenue_line, summary.crop, "%.2f".format(summary.soldQuantity), summary.unit, summary.currency, "%.2f".format(summary.revenue)), color = Muted)
+                                        if (summary.grossProfit != null) {
+                                            Text(stringResource(R.string.analytics_sales_profit_line, summary.currency, "%.2f".format(summary.grossProfit), "%.2f".format(summary.estimatedCost)), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                        } else {
+                                            Text(stringResource(R.string.analytics_sales_profit_unavailable), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                        }
                                     }
                                 }
                                 Text(stringResource(R.string.analytics_stock_consumption), fontWeight = FontWeight.SemiBold, color = Forest)
@@ -1711,6 +1732,27 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         }
                     }
                     showHarvestDialog = false
+                },
+            )
+        }
+        if (harvestPendingSale != null) {
+            val pending = harvestPendingSale!!
+            val alreadySold = harvestSales.filter { it.harvestRecordId == pending.id }.sumOf { it.quantity }
+            val available = (pending.quantity - alreadySold).coerceAtLeast(0.0)
+            AddHarvestSaleDialog(
+                record = pending,
+                availableQuantity = available,
+                onDismiss = { harvestPendingSale = null },
+                onSave = { quantity, amount, currency, notes ->
+                    val sale = HarvestSaleRules.normalize(HarvestSale(
+                        gardenId = selectedGardenId, harvestRecordId = pending.id, cropName = pending.plantName,
+                        quantity = quantity, unit = pending.unit, amount = amount, currency = currency, notes = notes,
+                    ))
+                    if (sale.quantity > 0.0 && sale.amount > 0.0 && sale.quantity <= available) {
+                        harvestSales = harvestSales + sale
+                        HarvestSaleStore.save(context, harvestSales)
+                    }
+                    harvestPendingSale = null
                 },
             )
         }
@@ -2651,7 +2693,7 @@ private fun AddSoilProfileDialog(
 
 
 @Composable
-private fun HarvestRecordCard(record: HarvestRecord, onUpdate: () -> Unit) {
+private fun HarvestRecordCard(record: HarvestRecord, onUpdate: () -> Unit, onRecordSale: () -> Unit) {
     val locale = LocalContext.current.resources.configuration.locales[0]
     val date = runCatching {
         LocalDate.ofEpochDay(record.harvestedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
@@ -2667,6 +2709,7 @@ private fun HarvestRecordCard(record: HarvestRecord, onUpdate: () -> Unit) {
             if (record.notes.isNotBlank()) Text(record.notes, color = Muted)
             Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
             TextButton(onClick = onUpdate) { Text(stringResource(R.string.harvest_update_remaining)) }
+            TextButton(onClick = onRecordSale) { Text(stringResource(R.string.harvest_record_sale)) }
         }
     }
 }
@@ -2703,6 +2746,46 @@ private fun AddHarvestDialog(
     )
 }
 
+
+
+@Composable
+private fun AddHarvestSaleDialog(
+    record: HarvestRecord,
+    availableQuantity: Double,
+    onDismiss: () -> Unit,
+    onSave: (Double, Double, String, String) -> Unit,
+) {
+    var quantity by rememberSaveable(record.id) { mutableStateOf("") }
+    var amount by rememberSaveable(record.id) { mutableStateOf("") }
+    var currency by rememberSaveable(record.id) { mutableStateOf("INR") }
+    var notes by rememberSaveable(record.id) { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.harvest_record_sale_title, record.plantName)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.harvest_sale_available, "%.2f".format(availableQuantity), record.unit), color = Muted)
+                OutlinedTextField(quantity, { quantity = it.filter { ch -> ch.isDigit() || ch == '.' }.take(12) }, label = { Text(stringResource(R.string.harvest_sale_quantity)) }, singleLine = true)
+                OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) }, label = { Text(stringResource(R.string.harvest_sale_amount)) }, singleLine = true)
+                OutlinedTextField(currency, { currency = it.filter(Char::isLetter).uppercase().take(3) }, label = { Text(stringResource(R.string.harvest_sale_currency)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it.take(500) }, label = { Text(stringResource(R.string.harvest_notes)) }, minLines = 2)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val sold = quantity.toDoubleOrNull() ?: 0.0
+                    val revenue = amount.toDoubleOrNull() ?: 0.0
+                    if (sold > 0.0 && sold <= availableQuantity && revenue > 0.0 && currency.isNotBlank()) onSave(sold, revenue, currency, notes.trim())
+                },
+                enabled = (quantity.toDoubleOrNull() ?: 0.0) > 0.0 &&
+                    (quantity.toDoubleOrNull() ?: 0.0) <= availableQuantity &&
+                    (amount.toDoubleOrNull() ?: 0.0) > 0.0 && currency.isNotBlank(),
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
 
 @Composable
 private fun AddPreservationBatchDialog(

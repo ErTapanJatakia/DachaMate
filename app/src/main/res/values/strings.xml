@@ -522,4 +522,16 @@
     <string name="calendar_agenda_care">Напоминание об уходе</string>
     <string name="calendar_agenda_task">Хозяйственная задача</string>
     <string name="calendar_agenda_irrigation">Орошение</string>
+
+    <string name="harvest_record_sale">Записать продажу</string>
+    <string name="harvest_record_sale_title">Продажа · %1$s</string>
+    <string name="harvest_sale_available">Доступно для продажи: %1$s %2$s</string>
+    <string name="harvest_sale_quantity">Проданное количество</string>
+    <string name="harvest_sale_amount">Общая сумма продажи</string>
+    <string name="harvest_sale_currency">Код валюты (например, INR)</string>
+    <string name="analytics_sales_profit_title">Продажи и расчётная валовая прибыль</string>
+    <string name="analytics_sales_empty">Продаж урожая пока нет. Добавьте продажу из записи об урожае.</string>
+    <string name="analytics_sales_revenue_line">%1$s · продано %2$s %3$s · выручка %4$s %5$s</string>
+    <string name="analytics_sales_profit_line">Расчётная валовая прибыль: %1$s %2$s (распределённые затраты %3$s)</string>
+    <string name="analytics_sales_profit_unavailable">Выручка записана; прибыль недоступна из-за отсутствия совместимых данных о затратах, валюте или единице урожая.</string>
 </resources>
