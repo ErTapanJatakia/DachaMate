@@ -1,6 +1,8 @@
 package com.dachamate.app.data
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import java.io.File
 import java.util.UUID
@@ -46,6 +48,20 @@ object PlantPhotoStore {
             destination.delete()
             null
         }
+    }
+
+    fun loadBitmap(context: Context, fileName: String): Bitmap? {
+        val file = resolve(context, fileName) ?: return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        var sampleSize = 1
+        while (bounds.outWidth / sampleSize > 1200 || bounds.outHeight / sampleSize > 1200) {
+            sampleSize *= 2
+        }
+        return BitmapFactory.decodeFile(
+            file.absolutePath,
+            BitmapFactory.Options().apply { inSampleSize = sampleSize },
+        )
     }
 
     fun resolve(context: Context, fileName: String): File? {
