@@ -83,6 +83,8 @@ import com.dachamate.app.data.GardenCareEvent
 import com.dachamate.app.data.GardenCareEventRules
 import com.dachamate.app.data.GardenCareStore
 import com.dachamate.app.data.GardenCalendarRules
+import com.dachamate.app.data.GardenClimateRules
+import com.dachamate.app.data.LanguageStore
 import com.dachamate.app.data.GardenProfile
 import com.dachamate.app.data.GardenExportFormatter
 import com.dachamate.app.data.GardenAnalyticsRules
@@ -807,6 +809,26 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 val gardenTasksForReport = dachaTasks.filter { it.gardenId == selectedGardenId }
                                 val gardenEventsForReport = careEvents.filter { it.gardenId == selectedGardenId }
                                 Text(stringResource(R.string.analytics_overview, gardenPlants.size, gardenZones.size, GardenAnalyticsRules.completedTaskCount(gardenTasksForReport), gardenTasksForReport.size), color = Forest, fontWeight = FontWeight.SemiBold)
+                                val climateAlerts = GardenClimateRules.frostAlerts(
+                                    gardenPlants,
+                                    greenhouses.filter { it.gardenId == selectedGardenId },
+                                    greenhouseReadings.filter { it.gardenId == selectedGardenId },
+                                )
+                                if (climateAlerts.isNotEmpty()) {
+                                    Text(stringResource(R.string.climate_frost_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                    climateAlerts.forEach { alert ->
+                                        Text(
+                                            stringResource(R.string.climate_frost_alert, alert.plantName, alert.greenhouseName, "%.1f".format(alert.temperatureCelsius), "%.1f".format(alert.minimumSafeCelsius)),
+                                            color = if (alert.severity == "CRITICAL") Color(0xFFB3261E) else Muted,
+                                            fontWeight = if (alert.severity == "CRITICAL") FontWeight.SemiBold else FontWeight.Normal,
+                                        )
+                                        Text(
+                                            if (LanguageStore.getLanguageTag(context) == "en-IN") alert.actionEn else alert.actionRu,
+                                            color = Muted,
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                    }
+                                }
                                 Text(stringResource(R.string.analytics_yield), fontWeight = FontWeight.SemiBold, color = Forest)
                                 GardenAnalyticsRules.harvestByCrop(gardenHarvest).forEach { (crop, totals) ->
                                     totals.forEach { (unit, quantity) -> Text("$crop: $quantity $unit", color = Muted) }
@@ -814,6 +836,24 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 Text(stringResource(R.string.analytics_year_comparison), fontWeight = FontWeight.SemiBold, color = Forest)
                                 GardenAnalyticsRules.harvestByYear(gardenHarvest).forEach { (year, totals) ->
                                     totals.forEach { (unit, quantity) -> Text("$year: $quantity $unit", color = Muted) }
+                                }
+                                Text(stringResource(R.string.analytics_season_comparison), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val seasonComparison = GardenAnalyticsRules.compareSeasonalHarvest(
+                                    gardenHarvest,
+                                    LocalDate.now().year,
+                                    SeasonalChecklistBase.currentSeason(),
+                                )
+                                if (seasonComparison.isEmpty()) {
+                                    Text(stringResource(R.string.analytics_season_comparison_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    seasonComparison.forEach { comparison ->
+                                        val change = comparison.changePercent?.let { "%+.1f%%".format(it) }
+                                            ?: stringResource(R.string.analytics_new_harvest)
+                                        Text(
+                                            stringResource(R.string.analytics_season_comparison_line, comparison.crop, comparison.currentYearQuantity, comparison.previousYearQuantity, comparison.unit, change),
+                                            color = Muted,
+                                        )
+                                    }
                                 }
                                 Text(stringResource(R.string.analytics_expenses), fontWeight = FontWeight.SemiBold, color = Forest)
                                 GardenAnalyticsRules.expensesByCurrency(gardenExpensesForReport).forEach { (currency, amount) ->

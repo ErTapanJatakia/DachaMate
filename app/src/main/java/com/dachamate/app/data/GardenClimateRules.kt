@@ -1,0 +1,64 @@
+package com.dachamate.app.data
+
+/** Derived from recorded greenhouse readings only; this is not a weather forecast. */
+data class FrostProtectionAlert(
+    val plantName: String,
+    val greenhouseName: String,
+    val temperatureCelsius: Double,
+    val minimumSafeCelsius: Double,
+    val severity: String,
+    val actionRu: String,
+    val actionEn: String,
+)
+
+private data class PlantColdProfile(
+    val aliases: List<String>, val minimumSafeCelsius: Double,
+    val actionRu: String, val actionEn: String,
+)
+
+object GardenClimateRules {
+    private val profiles = listOf(
+        PlantColdProfile(
+            listOf("tomato", "томат", "помидор", "cucumber", "огурец", "basil", "базилик", "pepper", "перец", "eggplant", "баклажан", "bean", "фасоль", "courgette", "zucchini", "кабачок", "pumpkin", "тыква"),
+            5.0,
+            "Проверьте отопление и укрытие; избегайте резкого охлаждения и повторно измерьте температуру.",
+            "Check heating and covers, avoid sudden chilling, and take another temperature reading.",
+        ),
+        PlantColdProfile(
+            listOf("lettuce", "салат", "spinach", "шпинат", "pea", "горох", "cabbage", "капуста", "radish", "редис", "carrot", "морковь", "beet", "свёкла", "свекла", "onion", "лук"),
+            -2.0,
+            "Проверьте укрытие и состояние растений; при дальнейшем похолодании используйте защитный материал.",
+            "Check plant condition and covers; use protective fleece if temperatures continue to fall.",
+        ),
+    )
+
+    private fun profileFor(plant: GardenPlant): PlantColdProfile? {
+        val searchable = "${plant.name} ${plant.variety}".lowercase()
+        return profiles.firstOrNull { profile -> profile.aliases.any { searchable.contains(it) } }
+    }
+
+    fun frostAlerts(
+        plants: List<GardenPlant>,
+        greenhouses: List<GreenhouseRecord>,
+        readings: List<GreenhouseClimateReading>,
+    ): List<FrostProtectionAlert> {
+        val housesByZone = greenhouses.filter { it.gardenId.isNotBlank() && it.zoneId.isNotBlank() }
+            .associateBy { "${it.gardenId}:${it.zoneId}" }
+        return plants.mapNotNull { plant ->
+            val profile = profileFor(plant) ?: return@mapNotNull null
+            if (plant.zoneId.isBlank()) return@mapNotNull null
+            val house = housesByZone["${plant.gardenId}:${plant.zoneId}"] ?: return@mapNotNull null
+            val latest = GreenhouseRules.latestReadings(readings.filter { it.gardenId == plant.gardenId }, house.id)
+                .firstOrNull() ?: return@mapNotNull null
+            if (latest.temperatureCelsius > profile.minimumSafeCelsius) return@mapNotNull null
+            FrostProtectionAlert(
+                plantName = plant.name, greenhouseName = house.name,
+                temperatureCelsius = latest.temperatureCelsius,
+                minimumSafeCelsius = profile.minimumSafeCelsius,
+                severity = if (latest.temperatureCelsius <= 0.0) "CRITICAL" else "WARNING",
+                actionRu = profile.actionRu, actionEn = profile.actionEn,
+            )
+        }.sortedWith(compareBy<FrostProtectionAlert> { if (it.severity == "CRITICAL") 0 else 1 }
+            .thenBy { it.temperatureCelsius }.thenBy { it.plantName })
+    }
+}

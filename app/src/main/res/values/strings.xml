@@ -318,7 +318,7 @@
     <string name="dacha_water_type">Тип: WELL, TANK, RAINWATER, MAINS, POND или OTHER</string>
     <string name="dacha_water_capacity">Вместимость (литры)</string>
     <string name="dacha_water_current">Текущий объём (литры)</string>
-    <string name="dacha_water_totals">Доступно: %.1f л из %.1f л</string>
+    <string name="dacha_water_totals">Доступно: %1$.1f л из %2$.1f л</string>
     <string name="dacha_water_level">Запас: %1$.1f / %2$.1f л (%3$d%%)</string>
     <string name="dacha_water_low">Низкий запас — проверьте источник воды.</string>
     <string name="dacha_water_available">Запас воды отмечен.</string>
@@ -374,4 +374,10 @@
     <string name="irrigation_estimated_litres">Расход воды (литры)</string>
     <string name="search_category_irrigation">Система полива</string>
     <string name="search_category_irrigation_run">Запись о поливе</string>
+    <string name="climate_frost_title">Предупреждения о холоде для растений</string>
+    <string name="climate_frost_alert">%1$s · %2$s: %3$s °C (порог %4$s °C)</string>
+    <string name="analytics_season_comparison">Сравнение урожая за этот сезон с прошлым годом</string>
+    <string name="analytics_season_comparison_empty">Для этого сезона пока нет записей об урожае.</string>
+    <string name="analytics_season_comparison_line">%1$s: сейчас %2$.1f, ранее %3$.1f %4$s · %5$s</string>
+    <string name="analytics_new_harvest">новая запись</string>
 </resources>

@@ -92,6 +92,37 @@ object GardenAnalyticsRules {
         return CostYieldSummary(cost, quantity, units.single(), currencies.single(), cost / quantity)
     }
 
+    data class SeasonalHarvestComparison(
+        val crop: String,
+        val unit: String,
+        val previousYearQuantity: Double,
+        val currentYearQuantity: Double,
+        val changePercent: Double?,
+    )
+
+    /** Compare the same calendar season in adjacent years without mixing harvest units. */
+    fun compareSeasonalHarvest(records: List<HarvestRecord>, currentYear: Int, season: String): List<SeasonalHarvestComparison> {
+        val previous = seasonalHarvest(records, currentYear - 1, season)
+            .groupBy { it.plantName to it.unit }
+            .mapValues { (_, items) -> items.sumOf { it.quantity } }
+        val current = seasonalHarvest(records, currentYear, season)
+            .groupBy { it.plantName to it.unit }
+            .mapValues { (_, items) -> items.sumOf { it.quantity } }
+        return (previous.keys + current.keys).distinct()
+            .sortedWith(compareBy<Pair<String, String>> { it.first }.thenBy { it.second })
+            .map { key ->
+                val before = previous[key] ?: 0.0
+                val now = current[key] ?: 0.0
+                SeasonalHarvestComparison(
+                    crop = key.first,
+                    unit = key.second,
+                    previousYearQuantity = before,
+                    currentYearQuantity = now,
+                    changePercent = if (before > 0.0) ((now - before) / before) * 100.0 else null,
+                )
+            }
+    }
+
     fun completedTaskCount(tasks: List<DachaTask>): Int = tasks.count { it.completed }
 
     fun isInSeason(epochDay: Long, year: Int, season: String): Boolean {
