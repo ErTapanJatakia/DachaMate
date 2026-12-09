@@ -30,7 +30,15 @@ private val CareMuted = androidx.compose.ui.graphics.Color(0xFF626F66)
 fun CareReminderRow(reminder: GardenCareReminder, onDelete: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(reminder.title, fontWeight = FontWeight.SemiBold, color = CareForest)
+        val typeLabel = when (reminder.type) {
+            "FERTILIZE" -> stringResource(R.string.care_type_fertilize)
+            "PRUNE" -> stringResource(R.string.care_type_prune)
+            "PEST_CHECK" -> stringResource(R.string.care_type_pest)
+            "HARVEST_CHECK" -> stringResource(R.string.care_type_harvest)
+            else -> stringResource(R.string.care_type_custom)
+        }
         val details = listOf(
+            typeLabel,
             reminder.plantName,
             LocalDate.ofEpochDay(reminder.dueEpochDay).toString(),
             if (reminder.repeatIntervalDays > 0) stringResource(R.string.care_repeat_days, reminder.repeatIntervalDays) else stringResource(R.string.care_one_time),
