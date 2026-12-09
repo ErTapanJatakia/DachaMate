@@ -16,7 +16,7 @@ Status reflects code merged to `main` through PR #32. Cold alerts use recorded g
 | DM-104 | Plant positioning | Record plant position within a garden zone. | Implemented |
 | DM-105 | Plant companions | Identify plants that grow well together. | Partially implemented — companion guidance is included for 12 crops. |
 | DM-106 | Crop rotation planner | Track planting history and warn about repeated crop families. | Partially implemented — manual zone/year history and three-year family warnings for known crops. |
-| DM-107 | Plant lifecycle tracking | Track sowing, germination, flowering and harvesting. | Partially implemented — planting date and lifecycle stage are stored; no dated stage timeline. |
+| DM-107 | Plant lifecycle tracking | Track sowing date, expected harvest date, current stage and dated lifecycle-stage history. |
 | DM-108 | Plant photographs | Maintain photographic histories of plants. | Implemented — app-private offline photo storage and plant-card display. |
 | DM-109 | Plant encyclopedia | Provide a searchable database of garden plants. | Partially implemented — 22 curated crops with localized growing, companion, soil, light and watering guidance. |
 | DM-110 | Growing instructions | Provide soil, sunlight, temperature and watering requirements. | Partially implemented — growing guidance for the bundled crop library. |
@@ -35,11 +35,11 @@ Status reflects code merged to `main` through PR #32. Cold alerts use recorded g
 | DM-123 | Seasonal maintenance | Track spring, summer, autumn and winter gardening activities. | Implemented — persistent garden-specific seasonal checklist. |
 | DM-124 | Task completion history | Maintain a detailed record of completed gardening tasks. | Partially implemented — watering event journal and household task completion dates. |
 | DM-125 | Harvest tracker | Record harvested produce and quantities. | Implemented |
-| DM-126 | Yield analytics | Calculate production by plant, bed and season. | Partially implemented — crop/unit totals, adjacent-year comparisons and zone/crop/unit summaries for harvests recorded with zone attribution; legacy unassigned harvests remain unassigned. |
-| DM-127 | Harvest calendar | Estimate and track harvesting periods. | Partially implemented — dated harvest history; no predictive calendar. |
+| DM-126 | Yield analytics | Calculate production by crop, bed and season with unit-safe comparisons. |
+| DM-127 | Harvest calendar | Display manually estimated harvest dates on the offline calendar and upcoming list. |
 | DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | Partially implemented — harvested and remaining quantities with storage notes. |
 | DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage/preservation method and notes on harvest records. |
-| DM-130 | Production comparison | Compare yields across different seasons. | Partially implemented — same-season crop/unit comparisons against the previous year, with percentage change where a prior baseline exists. |
+| DM-130 | Production comparison | Compare adjacent-year seasonal production by crop, bed and unit. |
 | DM-131 | Greenhouse management | Manage greenhouse structures, plants and growing conditions. | Implemented — garden-scoped structures, covering/area/ventilation/heating details, optional greenhouse-zone links, dated temperature/humidity readings and frost/high-humidity flags. |
 | DM-132 | Irrigation management | Manage irrigation zones, watering equipment and systems. | Implemented — garden-scoped systems linked to zones and water sources, configurable methods/schedules, dated run logs, estimated water use and linked reserve deductions; search, export and schema-5 backup included. |
 | DM-133 | Tool inventory | Track gardening tools and equipment. | Partially implemented — household inventory can record equipment. |
