@@ -51,7 +51,7 @@ Status reflects code merged to `main` through PR #25; active irrigation work is 
 | DM-139 | Purchase inventory | Track seeds, fertilizers and gardening supplies. | Partially implemented — seed bank and household inventory; no purchase-order workflow. |
 | DM-140 | Cost versus yield | Calculate approximate production costs and returns. | Partially implemented — expenses and harvest quantities recorded separately; no cost-per-yield analysis. |
 | DM-141 | Water consumption tracker | Record estimated irrigation water consumption. | Partially implemented — manual water-meter readings; no irrigation-specific usage model. |
-| DM-142 | Resource usage analytics | Analyse seed, fertilizer and other resource consumption. | Partially implemented — irrigation run logs calculate estimated water consumption; seed/fertilizer consumption analytics remain outstanding. |
+| DM-142 | Resource usage analytics | Analyse seed, fertilizer and other resource consumption. | Partially implemented in active PR — irrigation run logs calculate estimated water consumption; seed/fertilizer consumption analytics remain outstanding. |
 | DM-143 | Dacha property register | Maintain records of dacha property and structures. | Implemented |
 | DM-144 | Household maintenance | Schedule household and property maintenance activities. | Partially implemented — household tasks and seasonal property checklists. |
 | DM-145 | Seasonal property checklist | Prepare and close the dacha for different seasons. | Partially implemented — seasonal checklists include property opening/closing tasks. |
