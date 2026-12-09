@@ -23,6 +23,21 @@ class SeasonalHarvestComparisonTest {
         assertNull(newUnit.changePercent)
     }
 
+    @Test fun comparesSeasonalHarvestByBedWithoutCombiningBedsOrUnits() {
+        val records = listOf(
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg", bedName = "North", harvestedEpochDay = LocalDate.of(2025, 7, 10).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 15.0, unit = "kg", bedName = "North", harvestedEpochDay = LocalDate.of(2026, 7, 10).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 5.0, unit = "kg", bedName = "South", harvestedEpochDay = LocalDate.of(2026, 7, 11).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 4.0, unit = "pcs", bedName = "North", harvestedEpochDay = LocalDate.of(2026, 7, 12).toEpochDay()),
+        )
+        val result = GardenAnalyticsRules.compareSeasonalHarvestByBed(records, 2026, "SUMMER")
+        val northKg = result.single { it.bedName == "North" && it.unit == "kg" }
+        assertEquals(10.0, northKg.previousYearQuantity, 0.0)
+        assertEquals(15.0, northKg.currentYearQuantity, 0.0)
+        assertEquals(50.0, northKg.changePercent!!, 0.001)
+        assertEquals(0.0, result.single { it.bedName == "South" }.previousYearQuantity, 0.0)
+    }
+
     @Test fun excludesOtherSeasonsAndInvalidSeasonNames() {
         val record = HarvestRecord(gardenId = "g", plantName = "Carrot", quantity = 3.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 10, 1).toEpochDay())
         assertTrueEmpty(GardenAnalyticsRules.compareSeasonalHarvest(listOf(record), 2026, "SPRING"))
