@@ -29,12 +29,13 @@ class GardenExportFormatterTest {
             irrigationRuns = listOf(IrrigationRun(gardenId = "garden-default", systemId = "ir-1", durationMinutes = 15, estimatedLitres = 20.0)),
             completedSeasonalTaskIds = setOf("spring-soil"),
             purchases = listOf(GardenPurchase(gardenId = "garden-default", name = "Compost", plantName = "Tomato", quantity = 10.0, remainingQuantity = 6.0, unit = "kg", totalCost = 250.0, currency = "INR", supplier = "Local nursery")),
+            stockMovements = listOf(GardenStockMovement(gardenId = "garden-default", purchaseId = "p1", itemName = "Compost", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 25.0, currency = "INR", notes = "Bed feeding")),
         )
         listOf(
             "North garden", "GARDEN ZONES", "PLANTS", "expectedHarvest=2026-08-15", "CARE JOURNAL", "SEED BANK", "PURCHASE AND SUPPLY STOCK", "Compost", "North bed", "crop=Tomato",
             "SOIL PROFILES", "HARVEST AND PRODUCE", "bed=North bed", "PROPERTY REGISTER", "HOUSEHOLD INVENTORY",
             "UTILITY READINGS", "WATER SUPPLY", "Rain tank", "GREENHOUSES", "Glasshouse", "GREENHOUSE CLIMATE LOG", "IRRIGATION SYSTEMS", "Drip line", "IRRIGATION RUN LOG", "DACHA VISITS", "HOUSEHOLD TASKS", "EXPENSES", "CROP ROTATION",
-            "spring-soil",
+            "spring-soil", "STOCK MOVEMENT HISTORY", "CONSUMPTION", "Bed feeding", "Consumed stock value by crop",
         ).forEach { assertTrue("Missing export section/value: $it", text.contains(it)) }
     }
 }
