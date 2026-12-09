@@ -145,7 +145,7 @@
     <string name="season_winter">Зима</string>
     <string name="seasonal_progress">Выполнено: %1$d из %2$d</string>
 
-    <string name="enable_watering_reminders">Включить напоминания о поливе</string>
+    <string name="enable_watering_reminders">Включить напоминания</string>
     <string name="watering_reminder_explainer">DachaMate напомнит о предстоящем поливе в 09:00 в день, указанный в расписании. Для уведомлений требуется разрешение Android.</string>
     <string name="notification_channel_name">Напоминания о поливе</string>
     <string name="notification_watering_title">Пора полить растение</string>
