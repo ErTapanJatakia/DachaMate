@@ -177,9 +177,9 @@
     <string name="harvest_totals">Собрано по единицам измерения</string>
     <string name="harvest_plant_name">Культура или растение</string>
     <string name="harvest_quantity_input">Количество собрано</string>
-    <string name="harvest_quantity">Собрано: %.2f %1$s</string>
+    <string name="harvest_quantity">Собрано: %1$.2f %2$s</string>
     <string name="harvest_unit">Единица измерения (кг, шт., пучок)</string>
-    <string name="harvest_remaining">Остаток: %.2f %1$s</string>
+    <string name="harvest_remaining">Остаток: %1$.2f %2$s</string>
     <string name="harvest_storage_input">Способ хранения или переработки</string>
     <string name="harvest_storage">Хранение: %1$s</string>
     <string name="harvest_notes">Заметки</string>
