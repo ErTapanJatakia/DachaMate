@@ -198,6 +198,10 @@
     <string name="dacha_add_property">Добавить объект</string>
     <string name="dacha_add_asset">Добавить вещь</string>
     <string name="dacha_add_reading">Добавить показание</string>
+    <string name="dacha_utility_consumption_title">Расход по последовательным показаниям</string>
+    <string name="dacha_utility_latest_period">Последний период: %1$.2f за %2$d дн.</string>
+    <string name="dacha_utility_need_two_readings">Добавьте ещё одно показание с датой для расчёта расхода.</string>
+    <string name="dacha_utility_resets">Интервалы со сбросом/уменьшением счётчика исключены: %1$d</string>
     <string name="dacha_add_visit">Записать визит</string>
     <string name="dacha_empty">Записей пока нет.</string>
     <string name="dacha_name">Название</string>

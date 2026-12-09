@@ -67,6 +67,7 @@ import com.dachamate.app.data.HouseholdAsset
 import com.dachamate.app.data.HouseholdAssetStore
 import com.dachamate.app.data.UtilityReading
 import com.dachamate.app.data.UtilityReadingStore
+import com.dachamate.app.data.UtilityConsumptionRules
 import com.dachamate.app.data.DachaVisit
 import com.dachamate.app.data.DachaVisitStore
 import com.dachamate.app.data.DachaTask
@@ -751,6 +752,28 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         Text(stringResource(R.string.dacha_utilities_subtitle), color = Muted)
                                         Button(onClick = { showUtilityDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_reading)) }
                                         val records = utilityReadings.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.recordedEpochDay }
+                                        val consumption = UtilityConsumptionRules.summaries(records)
+                                        if (consumption.isNotEmpty()) {
+                                            Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    Text(stringResource(R.string.dacha_utility_consumption_title), fontWeight = FontWeight.Bold, color = Forest)
+                                                    consumption.forEach { summary ->
+                                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                            Text("${summary.meterType} · ${summary.totalUsage} ${summary.unit}", color = Forest, fontWeight = FontWeight.SemiBold)
+                                                            val latest = summary.latestPeriodUsage
+                                                            if (latest != null) {
+                                                                Text(stringResource(R.string.dacha_utility_latest_period, latest, summary.latestPeriodDays ?: 0), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                                            } else {
+                                                                Text(stringResource(R.string.dacha_utility_need_two_readings), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                                            }
+                                                            if (summary.resetCount > 0) {
+                                                                Text(stringResource(R.string.dacha_utility_resets, summary.resetCount), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
                                         records.forEach { reading -> UtilityReadingCard(reading) }
                                     }
