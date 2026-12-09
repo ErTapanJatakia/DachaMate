@@ -417,4 +417,23 @@
     <string name="analytics_yield_by_bed">Harvest by bed</string>
     <string name="analytics_bed_yield_line">%1$s · %2$s: %3$s %4$s</string>
     <string name="analytics_harvest_bed">Bed: %1$s</string>
+
+    <string name="plant_planted_date">Planting date (YYYY-MM-DD)</string>
+    <string name="plant_expected_harvest_date">Expected harvest date (optional)</string>
+    <string name="plant_harvest_expected">Expected harvest: %1$s</string>
+    <string name="plant_stage_update">Update stage</string>
+    <string name="plant_lifecycle_history">Lifecycle history</string>
+    <string name="plant_lifecycle_event">%1$s · %2$s</string>
+    <string name="plant_harvest_calendar">Expected harvest</string>
+    <string name="plant_harvest_calendar_empty">No harvest is scheduled for this date.</string>
+    <string name="plant_harvest_upcoming">Expected harvest in the next 30 days</string>
+    <string name="plant_harvest_season_by_bed">Seasonal harvest by bed</string>
+    <string name="plant_harvest_season_line">%1$s · %2$s · %3$s: %4$.1f / %5$.1f %6$s · %7$s</string>
+    <string name="plant_stage_dialog_title">Update plant lifecycle stage</string>
+    <string name="plant_stage_seedling">Seedling</string>
+    <string name="plant_stage_growing">Growing</string>
+    <string name="plant_stage_flowering">Flowering</string>
+    <string name="plant_stage_fruiting">Fruiting</string>
+    <string name="plant_stage_harvest_ready">Harvest ready</string>
+    <string name="plant_stage_dormant">Dormant</string>
 </resources>
