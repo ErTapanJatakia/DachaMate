@@ -3081,7 +3081,7 @@ private fun GardenPurchaseDialog(
 }
 
 @Composable
-private fun GardenPurchaseCard(purchaseRecord: GardenPurchase, onUpdate: () -> Unit) {
+private fun GardenPurchaseCard(purchaseRecord: GardenPurchase, onUpdate: () -> Unit, onConsume: () -> Unit) {
     val status = GardenPurchaseRules.stockStatus(purchaseRecord, LocalDate.now().toEpochDay())
     val statusText = when (status) {
         "EXPIRED" -> stringResource(R.string.purchase_status_expired)
@@ -3100,6 +3100,51 @@ private fun GardenPurchaseCard(purchaseRecord: GardenPurchase, onUpdate: () -> U
             TextButton(onClick = onUpdate) { Text(stringResource(R.string.purchase_update_stock)) }
         }
     }
+}
+
+
+@Composable
+private fun ConsumeGardenPurchaseDialog(
+    purchaseRecord: GardenPurchase,
+    onDismiss: () -> Unit,
+    onSave: (Double, String, String) -> Unit,
+) {
+    var quantity by rememberSaveable(purchaseRecord.id) { mutableStateOf("") }
+    var cropName by rememberSaveable(purchaseRecord.id) { mutableStateOf(purchaseRecord.plantName) }
+    var notes by rememberSaveable(purchaseRecord.id) { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.purchase_consume_stock)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.purchase_consume_available, purchaseRecord.remainingQuantity, purchaseRecord.unit), color = Muted)
+                OutlinedTextField(
+                    value = quantity,
+                    onValueChange = { quantity = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
+                    label = { Text(stringResource(R.string.purchase_consume_quantity)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = cropName,
+                    onValueChange = { cropName = it.take(80) },
+                    label = { Text(stringResource(R.string.expense_crop_attribution)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it.take(500) },
+                    label = { Text(stringResource(R.string.dacha_notes)) },
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { quantity.toDoubleOrNull()?.let { onSave(it, cropName, notes) } },
+                enabled = quantity.toDoubleOrNull()?.let { it > 0.0 && it <= purchaseRecord.remainingQuantity } == true,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable
