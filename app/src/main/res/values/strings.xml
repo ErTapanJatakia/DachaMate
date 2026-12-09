@@ -417,4 +417,23 @@
     <string name="analytics_yield_by_bed">Урожай по грядкам</string>
     <string name="analytics_bed_yield_line">%1$s · %2$s: %3$s %4$s</string>
     <string name="analytics_harvest_bed">Грядка: %1$s</string>
+
+    <string name="plant_planted_date">Дата посадки (ГГГГ-ММ-ДД)</string>
+    <string name="plant_expected_harvest_date">Ожидаемая дата сбора (необязательно)</string>
+    <string name="plant_harvest_expected">Ожидаемый сбор: %1$s</string>
+    <string name="plant_stage_update">Изменить этап</string>
+    <string name="plant_lifecycle_history">История этапов</string>
+    <string name="plant_lifecycle_event">%1$s · %2$s</string>
+    <string name="plant_harvest_calendar">Ожидаемый сбор</string>
+    <string name="plant_harvest_calendar_empty">На выбранную дату сбор не запланирован.</string>
+    <string name="plant_harvest_upcoming">Ожидаемый сбор в ближайшие 30 дней</string>
+    <string name="plant_harvest_season_by_bed">Сезонный урожай по грядкам</string>
+    <string name="plant_harvest_season_line">%1$s · %2$s · %3$s: %4$.1f / %5$.1f %6$s · %7$s</string>
+    <string name="plant_stage_dialog_title">Изменить этап растения</string>
+    <string name="plant_stage_seedling">Рассада</string>
+    <string name="plant_stage_growing">Рост</string>
+    <string name="plant_stage_flowering">Цветение</string>
+    <string name="plant_stage_fruiting">Плодоношение</string>
+    <string name="plant_stage_harvest_ready">Готово к сбору</string>
+    <string name="plant_stage_dormant">Покой</string>
 </resources>
