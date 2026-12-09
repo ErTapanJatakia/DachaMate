@@ -57,6 +57,15 @@ class GardenSearchRulesTest {
             climateReadings = emptyList(),
         )
         assertEquals("GREENHOUSE", greenhouseResults.single().category)
+        val climateResults = GardenSearchRules.search(
+            query = "ventilation check", gardenId = "north", plants = emptyList(), zones = emptyList(), careEvents = emptyList(),
+            seeds = emptyList(), soilProfiles = emptyList(), harvestRecords = emptyList(), propertyRecords = emptyList(),
+            householdAssets = emptyList(), utilityReadings = emptyList(), visits = emptyList(), tasks = emptyList(),
+            expenses = emptyList(), rotationRecords = emptyList(), careReminders = emptyList(), waterSupplies = emptyList(),
+            greenhouses = emptyList(),
+            climateReadings = listOf(GreenhouseClimateReading(gardenId = "north", greenhouseId = "gh-1", temperatureCelsius = 21.0, humidityPercent = 60, notes = "ventilation check")),
+        )
+        assertEquals("CLIMATE", climateResults.single().category)
         assertTrue(results.all { it.title.isNotBlank() })
     }
 
