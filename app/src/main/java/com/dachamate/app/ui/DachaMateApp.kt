@@ -152,6 +152,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var plants by remember { mutableStateOf(GardenStore.load(context)) }
     var careEvents by remember { mutableStateOf(GardenCareStore.load(context)) }
     var showCareEventDialog by remember { mutableStateOf(false) }
+    var showProtectionLogDialog by remember { mutableStateOf(false) }
     var gardens by remember { mutableStateOf(GardenProfileStore.load(context)) }
     var zones by remember { mutableStateOf(GardenZoneStore.load(context)) }
     var showAddZoneDialog by remember { mutableStateOf(false) }
@@ -626,16 +627,34 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             }
                             "PROTECTION" -> {
                                 Text(stringResource(R.string.protection_title), color = Muted)
-                                OutlinedTextField(
-                                    value = libraryQuery,
-                                    onValueChange = { libraryQuery = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text(stringResource(R.string.library_search)) },
-                                    singleLine = true,
-                                )
-                                PlantProtectionKnowledgeBase.search(libraryQuery, languageTag).forEach { guide ->
-                                    PlantProtectionCard(guide, languageTag)
+                                Button(onClick = { showProtectionLogDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.protection_log_observation)) }
+                                val protectionEvents = careEvents.filter { it.gardenId == selectedGardenId && it.type in setOf("HEALTH_NOTE", "PEST_TREATMENT") }.sortedByDescending { it.epochDay }
+                                Text(stringResource(R.string.protection_recent_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                if (protectionEvents.isEmpty()) Text(stringResource(R.string.protection_journal_empty), color = Muted)
+                                protectionEvents.take(8).forEach { event ->
+                                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text("${event.plantName} · ${if (event.type == "PEST_TREATMENT") stringResource(R.string.protection_pest) else stringResource(R.string.protection_health)}", fontWeight = FontWeight.SemiBold, color = Forest)
+                                            Text(event.note, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            Text(LocalDate.ofEpochDay(event.epochDay).toString(), color = Muted, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
                                 }
+                                val coldAlerts = GardenClimateRules.frostAlerts(plants.filter { it.gardenId == selectedGardenId }, greenhouses.filter { it.gardenId == selectedGardenId }, greenhouseReadings.filter { it.gardenId == selectedGardenId })
+                                if (coldAlerts.isNotEmpty()) {
+                                    Text(stringResource(R.string.protection_cold_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                    Text(stringResource(R.string.protection_cold_source_note), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                    coldAlerts.forEach { alert ->
+                                        Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                Text(stringResource(R.string.climate_frost_alert, alert.plantName, alert.greenhouseName, "%.1f".format(alert.temperatureCelsius), "%.1f".format(alert.minimumSafeCelsius)), color = if (alert.severity == "CRITICAL") Color(0xFFB3261E) else Forest, fontWeight = FontWeight.SemiBold)
+                                                Text(if (languageTag == "en-IN") alert.actionEn else alert.actionRu, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                    }
+                                }
+                                OutlinedTextField(value = libraryQuery, onValueChange = { libraryQuery = it }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.library_search)) }, singleLine = true)
+                                PlantProtectionKnowledgeBase.search(libraryQuery, languageTag).forEach { guide -> PlantProtectionCard(guide, languageTag) }
                             }
                             "SEASONAL" -> {
                                 Text(stringResource(R.string.seasonal_title), color = Muted)
@@ -1662,6 +1681,24 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 },
             )
         }
+        if (showProtectionLogDialog) {
+            ProtectionObservationDialog(
+                onDismiss = { showProtectionLogDialog = false },
+                onSave = { plantName, category, severity, symptoms, action, followUpDate ->
+                    val eventType = if (category == "PEST") "PEST_TREATMENT" else "HEALTH_NOTE"
+                    val note = "${context.getString(R.string.protection_severity_label)}: $severity\n${context.getString(R.string.protection_symptoms_label)}: $symptoms\n${context.getString(R.string.protection_action_label)}: $action"
+                    careEvents = GardenCareStore.append(context, GardenCareEvent(gardenId = selectedGardenId, plantName = plantName, type = eventType, note = note))
+                    val followUpDay = runCatching { LocalDate.parse(followUpDate).toEpochDay() }.getOrNull()
+                    if (followUpDay != null && followUpDay >= LocalDate.now().toEpochDay()) {
+                        val reminder = GardenCareReminder(gardenId = selectedGardenId, title = context.getString(R.string.protection_follow_up_title, plantName), plantName = plantName, type = "PEST_CHECK", dueEpochDay = followUpDay, note = context.getString(R.string.protection_follow_up_note))
+                        careReminders = GardenCareReminderStore.save(context, careReminders + reminder)
+                        if (!GardenReminderScheduler.canPostNotifications(context)) notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else GardenReminderScheduler.scheduleCareReminder(context, reminder)
+                    }
+                    showProtectionLogDialog = false
+                },
+            )
+        }
         if (showCareEventDialog) {
             AddCareEventDialog(
                 onDismiss = { showCareEventDialog = false },
@@ -2362,6 +2399,44 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
     }
 }
 
+
+@Composable
+private fun ProtectionObservationDialog(onDismiss: () -> Unit, onSave: (String, String, String, String, String, String) -> Unit) {
+    var plantName by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("PEST") }
+    var severity by rememberSaveable { mutableStateOf("MODERATE") }
+    var symptoms by rememberSaveable { mutableStateOf("") }
+    var action by rememberSaveable { mutableStateOf("") }
+    var followUp by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.protection_log_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(plantName, { plantName = it.take(80) }, label = { Text(stringResource(R.string.protection_plant_name)) }, singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { category = "PEST" }) { Text((if (category == "PEST") "✓ " else "") + stringResource(R.string.protection_pest)) }
+                    TextButton(onClick = { category = "DISEASE" }) { Text((if (category == "DISEASE") "✓ " else "") + stringResource(R.string.protection_disease)) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("LOW", "MODERATE", "HIGH").forEach { level ->
+                        TextButton(onClick = { severity = level }) {
+                            Text((if (severity == level) "✓ " else "") + stringResource(when (level) { "LOW" -> R.string.protection_severity_low; "HIGH" -> R.string.protection_severity_high; else -> R.string.protection_severity_moderate }))
+                        }
+                    }
+                }
+                OutlinedTextField(symptoms, { symptoms = it.take(500) }, label = { Text(stringResource(R.string.protection_symptoms_label)) })
+                OutlinedTextField(action, { action = it.take(500) }, label = { Text(stringResource(R.string.protection_action_label)) })
+                OutlinedTextField(followUp, { followUp = it.take(10) }, label = { Text(stringResource(R.string.protection_follow_up_date)) }, singleLine = true)
+                Text(stringResource(R.string.protection_follow_up_hint), color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(plantName.trim(), category, severity, symptoms.trim(), action.trim(), followUp.trim()) }, enabled = plantName.isNotBlank() && symptoms.isNotBlank() && action.isNotBlank() && (followUp.isBlank() || runCatching { LocalDate.parse(followUp) }.isSuccess)) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
 
 @Composable
 private fun PlantProtectionCard(guide: PlantProtectionGuide, languageTag: String) {

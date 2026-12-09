@@ -25,13 +25,13 @@ Status reflects code merged to `main` through PR #40; the utility-meter consumpt
 | DM-113 | Germination tracker | Monitor seed germination and success rates. | Implemented |
 | DM-114 | Fertilizer recommendations | Recommend appropriate fertilizers and application schedules. | Partially implemented — crop-specific general feeding guidance; no soil-test-driven dosing. |
 | DM-115 | Companion planting guide | Identify beneficial and incompatible plant combinations. | Partially implemented — bundled companion/caution notes for known crops. |
-| DM-116 | Plant health journal | Record symptoms, observations and treatments. | Partially implemented — dated care journal supports health notes and treatment categories. |
+| DM-116 | Plant health journal | Record symptoms, severity, treatments and follow-up dates. | Implemented — structured observations capture severity, symptoms, action taken and optional dated local follow-up reminders in the existing care journal. |
 | DM-117 | Intelligent care calendar | Consolidate watering and other gardening activities into a calendar. | Partially implemented — monthly watering calendar plus scheduled fertilizer/pruning and other care reminders; no automatic full-season task generation. |
 | DM-118 | Fertilizing reminders | Schedule fertilizer applications and reminders. | Implemented — one-time or recurring fertilizing reminders with local Android notifications and reboot/time-change rescheduling. |
 | DM-119 | Pruning reminders | Schedule seasonal pruning activities. | Implemented — one-time or recurring pruning reminders with local Android notifications and reboot/time-change rescheduling. |
-| DM-120 | Pest management | Record pest infestations and treatments. | Partially implemented — offline pest reference and manual treatment journal entries. |
-| DM-121 | Disease management | Maintain plant disease references and treatment records. | Partially implemented — offline disease reference and manual health journal entries. |
-| DM-122 | Frost protection alerts | Alert users about frost-sensitive plants and conditions. | Partially implemented — localized plant-specific cold-stress alerts from the latest linked greenhouse reading; no outdoor forecast. |
+| DM-120 | Pest management | Identify common pests and record infestations, treatments and follow-ups. | Implemented — expanded offline pest guide plus structured pest observations, severity, action history and optional local follow-up reminders. |
+| DM-121 | Disease management | Identify common diseases and record symptoms, treatments and follow-ups. | Implemented — expanded offline disease guide plus structured disease observations, severity, action history and optional local follow-up reminders. |
+| DM-122 | Frost protection alerts | Surface cold-stress risks for sensitive plants. | Partially implemented — alerts surfaced in Plant Protection using latest linked greenhouse sensor readings with recommended actions; outdoor forecast alerts remain unavailable offline. |
 | DM-123 | Seasonal maintenance | Track spring, summer, autumn and winter gardening activities. | Implemented — persistent garden-specific seasonal checklist. |
 | DM-124 | Task completion history | Maintain a detailed record of completed gardening tasks. | Partially implemented — watering event journal and household task completion dates. |
 | DM-125 | Harvest tracker | Record harvested produce and quantities. | Implemented |
