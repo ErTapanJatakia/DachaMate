@@ -255,11 +255,11 @@ object GardenStockMovementRules {
     fun consumptionByCrop(movements: List<GardenStockMovement>): List<GardenStockConsumptionSummary> =
         movements.mapNotNull(::normalize)
             .filter { it.movementType == "CONSUMPTION" && it.quantityChange < 0.0 && it.cropName.isNotBlank() && it.unitCost > 0.0 }
-            .groupBy { Triple(it.cropName.trim().lowercase(), it.cropName.trim(), it.currency) }
+            .groupBy { it.cropName.trim().lowercase() to it.currency }
             .map { (key, entries) ->
                 GardenStockConsumptionSummary(
-                    crop = key.second,
-                    currency = key.third,
+                    crop = entries.first().cropName.trim(),
+                    currency = key.second,
                     consumedValue = entries.sumOf { -it.quantityChange * it.unitCost },
                     movementCount = entries.size,
                 )
