@@ -1,5 +1,16 @@
 # DachaMate V1 build and validation status
 
+
+## Latest integrated engineering batch — property and equipment maintenance (PR in progress)
+
+- Added direct equipment-maintenance task creation from household asset cards, prefilled with the selected asset details.
+- Added overdue and next-seven-day task summaries, plus visible overdue status on task cards.
+- Expanded seasonal property checks for safety equipment, machinery servicing and winter security.
+- Added unit tests for due-date windows, overdue tasks and completed-task exclusion.
+- Existing task storage is reused; no new permissions, dependencies, cloud services or backup schema changes.
+- Harvest inventory and preservation analytics from PR #44 are merged and validated by CI #137.
+- V1 package and version remain unchanged.
+
 ## Repository and release candidate
 
 - GitHub repository: `ErTapanJatakia/DachaMate`

@@ -34,6 +34,18 @@ object DachaTaskRules {
 
     fun setCompleted(task: DachaTask, completed: Boolean, todayEpochDay: Long): DachaTask =
         normalize(task.copy(completed = completed, completedEpochDay = if (completed) todayEpochDay else null))
+
+    fun isOverdue(task: DachaTask, todayEpochDay: Long): Boolean =
+        !task.completed && task.dueEpochDay?.let { it < todayEpochDay } == true
+
+    fun isDueWithin(task: DachaTask, todayEpochDay: Long, days: Long = 7L): Boolean =
+        !task.completed && days >= 0L && task.dueEpochDay?.let { it in todayEpochDay..(todayEpochDay + days) } == true
+
+    fun overdueTasks(tasks: List<DachaTask>, todayEpochDay: Long): List<DachaTask> =
+        tasks.filter { isOverdue(it, todayEpochDay) }.sortedBy { it.dueEpochDay }
+
+    fun dueWithinTasks(tasks: List<DachaTask>, todayEpochDay: Long, days: Long = 7L): List<DachaTask> =
+        tasks.filter { isDueWithin(it, todayEpochDay, days) }.sortedBy { it.dueEpochDay }
 }
 
 object DachaTaskStore {

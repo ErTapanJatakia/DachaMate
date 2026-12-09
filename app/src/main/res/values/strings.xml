@@ -498,4 +498,8 @@
     <string name="harvest_preservation_title">Хранение и переработка</string>
     <string name="harvest_preservation_empty">Способы хранения пока не указаны.</string>
     <string name="harvest_preservation_line">%1$s: %2$s %3$s · записей: %4$d</string>
+
+    <string name="dacha_asset_schedule_maintenance">Запланировать обслуживание</string>
+    <string name="dacha_task_maintenance_summary">Просрочено: %1$d · срок в течение 7 дней: %2$d</string>
+    <string name="dacha_task_overdue">Просрочено — требуется внимание</string>
 </resources>

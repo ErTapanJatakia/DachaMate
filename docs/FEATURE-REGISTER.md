@@ -37,13 +37,13 @@ Status reflects code merged to `main` through PR #43. Plant-protection journalin
 | DM-125 | Harvest tracker | Record harvested produce and quantities. | Implemented |
 | DM-126 | Yield analytics | Calculate production by crop, bed and season. | Partially implemented — crop/unit, zone/bed, monthly and seasonal comparisons; bed-level cost allocation remains future work. |
 | DM-127 | Harvest calendar | Estimate and track harvesting periods. | Partially implemented — manually entered expected harvest dates appear on the offline calendar and 30-day agenda; no predictive crop-maturity model. |
-| DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | In review — PR #44 adds a live remaining-stock summary by crop and unit, separating harvested, remaining and used quantities. |
-| DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage/preservation method and notes on harvest records. |
+| DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | Implemented — harvested, remaining and used quantities summarised by crop and unit. |
+| DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage method and method-level summaries; dated preservation batches remain future work. |
 | DM-130 | Production comparison | Compare yields across different seasons. | Partially implemented — adjacent-year seasonal comparisons by crop, bed and unit; no arbitrary multi-year/custom-period analysis. |
 | DM-131 | Greenhouse management | Manage greenhouse structures, plants and growing conditions. | Implemented — garden-scoped structures, covering/area/ventilation/heating details, optional greenhouse-zone links, dated temperature/humidity readings and frost/high-humidity flags. |
 | DM-132 | Irrigation management | Manage irrigation zones, watering equipment and systems. | Implemented — garden-scoped systems linked to zones and water sources, configurable methods/schedules, dated run logs, estimated water use and linked reserve deductions; search, export and schema-5 backup included. |
-| DM-133 | Tool inventory | Track gardening tools and equipment. | Partially implemented — household inventory can record equipment. |
-| DM-134 | Equipment maintenance | Schedule equipment repairs and maintenance. | Partially implemented — seasonal checklist covers inspections; no asset-specific schedule. |
+| DM-133 | Tool inventory | Track gardening tools and equipment. | Partially implemented — household asset inventory with direct equipment-maintenance task scheduling. |
+| DM-134 | Equipment maintenance | Schedule repairs and maintenance. | Partially implemented — asset-linked service tasks, due dates, overdue indicators and seasonal service checks; recurring schedules remain future work. |
 | DM-135 | Garden infrastructure | Track fences, sheds, paths and other structures. | Partially implemented — dacha property register supports structures and condition notes. |
 | DM-136 | Soil management | Maintain soil composition, pH and amendment records. | Partially implemented — zone-linked pH, texture, organic matter and amendment notes. |
 | DM-137 | Garden expenditure tracker | Record gardening expenses and purchases. | Implemented |
@@ -53,8 +53,8 @@ Status reflects code merged to `main` through PR #43. Plant-protection journalin
 | DM-141 | Water consumption tracker | Record and analyse utility-meter consumption between dated readings. | In review — implementation on PR #42 calculates cumulative and latest-period consumption by meter type/unit, excludes decreasing/reset intervals and flags excluded resets; raw readings remain exportable and included in existing backup. CI validation pending. |
 | DM-142 | Resource usage analytics | Analyse seed, fertilizer, utility and other resource consumption. | Partially implemented — includes auditable stock movement history and crop-attributed consumed-stock valuation, monthly irrigation-water totals, seed sowing/germination, fertilizer spend by currency and dated utility-meter consumption analytics. |
 | DM-143 | Dacha property register | Maintain records of dacha property and structures. | Implemented |
-| DM-144 | Household maintenance | Schedule household and property maintenance activities. | Partially implemented — household tasks and seasonal property checklists. |
-| DM-145 | Seasonal property checklist | Prepare and close the dacha for different seasons. | Partially implemented — seasonal checklists include property opening/closing tasks. |
+| DM-144 | Household maintenance | Schedule household maintenance. | Partially implemented — categorised property/equipment tasks, due-window summaries and completion history. |
+| DM-145 | Seasonal property checklist | Prepare and close the property seasonally. | Partially implemented — expanded safety, machinery and seasonal property checks. |
 | DM-146 | Electricity and utilities log | Record utility meter readings and consumption. | Implemented — electricity, water, gas and other manual meter readings. |
 | DM-147 | Water supply management | Track wells, tanks and water storage. | Implemented — garden-scoped wells, tanks, rainwater, mains and pond sources; capacity/current-level tracking, low-reserve status, validation, local persistence, export and backup compatibility. |
 | DM-148 | Household inventory | Record household possessions and equipment. | Implemented |

@@ -28,6 +28,22 @@ class DachaTasksFinanceRulesTest {
     }
 
     @Test
+    fun maintenanceTaskDueWindowsExcludeCompletedAndOverdueItems() {
+        val today = LocalDate.of(2026, 12, 9).toEpochDay()
+        val tasks = listOf(
+            DachaTask(gardenId = "g", title = "Overdue mower service", category = "EQUIPMENT", dueEpochDay = today - 1),
+            DachaTask(gardenId = "g", title = "Due today", category = "EQUIPMENT", dueEpochDay = today),
+            DachaTask(gardenId = "g", title = "Due soon", category = "PROPERTY", dueEpochDay = today + 7),
+            DachaTask(gardenId = "g", title = "Completed", category = "EQUIPMENT", dueEpochDay = today + 1, completed = true),
+            DachaTask(gardenId = "g", title = "Later", category = "PROPERTY", dueEpochDay = today + 8),
+        )
+        assertEquals(listOf("Overdue mower service"), DachaTaskRules.overdueTasks(tasks, today).map { it.title })
+        assertEquals(listOf("Due today", "Due soon"), DachaTaskRules.dueWithinTasks(tasks, today).map { it.title })
+        assertTrue(DachaTaskRules.isOverdue(tasks[0], today))
+        assertEquals(false, DachaTaskRules.isOverdue(tasks[3], today))
+    }
+
+    @Test
     fun expenseTotalsAreCalculatedAndInvalidAmountsAreRejected() {
         val expenses = listOf(
             GardenExpense(gardenId = "g", description = "Seeds", amount = 120.0),
