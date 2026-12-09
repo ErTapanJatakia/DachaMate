@@ -253,6 +253,12 @@
     <string name="analytics_yield">Harvest by crop</string>
     <string name="analytics_year_comparison">Harvest comparison by year</string>
     <string name="analytics_expenses">Expenses by category</string>
+    <string name="analytics_resources">Resource usage</string>
+    <string name="analytics_seed_usage">%1$s: sown %2$d · germinated %3$d · germination %4$d%%</string>
+    <string name="analytics_water_usage">Irrigation · %1$s: %2$s L</string>
+    <string name="analytics_unit_economics">Cost per harvest unit</string>
+    <string name="analytics_cost_per_unit">%1$s %2$s / %3$s</string>
+    <string name="analytics_cost_unavailable">Unavailable: expenses must use one currency and harvest must use one unit.</string>
     <string name="analytics_export_report">Share seasonal report</string>
 
     <string name="backup_title">Backup and restore</string>
