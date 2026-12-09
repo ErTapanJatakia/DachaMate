@@ -4,7 +4,36 @@ import java.time.YearMonth
 
 data class GardenAgendaItem(val epochDay: Long, val kind: String, val title: String, val detail: String = "")
 
+data class GardenAgendaSummary(
+    val total: Int,
+    val watering: Int,
+    val harvest: Int,
+    val care: Int,
+    val tasks: Int,
+    val irrigation: Int,
+    val activeDays: Int,
+    val nextEpochDay: Long?,
+)
+
 object GardenCalendarRules {
+    private fun firstOccurrenceOnOrAfter(dueEpochDay: Long, intervalDays: Long, fromEpochDay: Long): Long {
+        if (dueEpochDay >= fromEpochDay) return dueEpochDay
+        val daysBehind = fromEpochDay - dueEpochDay
+        val intervals = (daysBehind + intervalDays - 1L) / intervalDays
+        return dueEpochDay + intervals * intervalDays
+    }
+
+    fun agendaSummary(items: List<GardenAgendaItem>): GardenAgendaSummary = GardenAgendaSummary(
+        total = items.size,
+        watering = items.count { it.kind == "WATERING" },
+        harvest = items.count { it.kind == "HARVEST" },
+        care = items.count { it.kind == "CARE" },
+        tasks = items.count { it.kind == "TASK" },
+        irrigation = items.count { it.kind == "IRRIGATION" },
+        activeDays = items.map { it.epochDay }.distinct().size,
+        nextEpochDay = items.minOfOrNull { it.epochDay },
+    )
+
     fun leadingBlankCells(month: YearMonth): Int = month.atDay(1).dayOfWeek.value - 1
 
     fun weekCount(month: YearMonth): Int =
@@ -28,18 +57,16 @@ object GardenCalendarRules {
         if (throughEpochDay < fromEpochDay) return emptyList()
         val items = mutableListOf<GardenAgendaItem>()
         plants.forEach { plant ->
-            var due = plant.nextWateringEpochDay
             val interval = plant.wateringIntervalDays.coerceIn(1, 60).toLong()
-            while (due < fromEpochDay) due += interval
+            var due = firstOccurrenceOnOrAfter(plant.nextWateringEpochDay, interval, fromEpochDay)
             while (due <= throughEpochDay) { items += GardenAgendaItem(due, "WATERING", plant.name); due += interval }
             plant.expectedHarvestEpochDay?.takeIf { it in fromEpochDay..throughEpochDay }?.let {
                 items += GardenAgendaItem(it, "HARVEST", plant.name)
             }
         }
         reminders.filter { it.enabled }.forEach { reminder ->
-            var due = reminder.dueEpochDay
             val interval = reminder.repeatIntervalDays.coerceIn(0, 365).toLong()
-            if (interval > 0L) while (due < fromEpochDay) due += interval
+            var due = if (interval > 0L) firstOccurrenceOnOrAfter(reminder.dueEpochDay, interval, fromEpochDay) else reminder.dueEpochDay
             if (interval == 0L && due in fromEpochDay..throughEpochDay) items += GardenAgendaItem(due, "CARE", reminder.title, reminder.plantName)
             else if (interval > 0L) while (due <= throughEpochDay) {
                 if (due >= fromEpochDay) items += GardenAgendaItem(due, "CARE", reminder.title, reminder.plantName)

@@ -540,4 +540,5 @@
     <string name="analytics_dashboard_water">Recorded irrigation: %1$s L</string>
     <string name="analytics_dashboard_expenses">Recorded expenses — %1$s: %2$s</string>
     <string name="analytics_dashboard_revenue">Produce revenue — %1$s: %2$s</string>
+    <string name="calendar_agenda_summary">%1$d activities across %2$d days · Watering %3$d · Harvest %4$d · Care %5$d · Tasks %6$d · Irrigation %7$d</string>
 </resources>

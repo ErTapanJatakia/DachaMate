@@ -542,6 +542,23 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             agendaStart, agendaStart + 30,
                         )
                         Text(stringResource(R.string.calendar_agenda_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
+                        val agendaSummary = GardenCalendarRules.agendaSummary(agenda)
+                        if (agenda.isNotEmpty()) {
+                            Text(
+                                stringResource(
+                                    R.string.calendar_agenda_summary,
+                                    agendaSummary.total,
+                                    agendaSummary.activeDays,
+                                    agendaSummary.watering,
+                                    agendaSummary.harvest,
+                                    agendaSummary.care,
+                                    agendaSummary.tasks,
+                                    agendaSummary.irrigation,
+                                ),
+                                color = Muted,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                         if (agenda.isEmpty()) Text(stringResource(R.string.calendar_agenda_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                         agenda.groupBy { it.epochDay }.forEach { (day, entries) ->
                             Text(LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern("EEE, d MMM", context.resources.configuration.locales[0])), fontWeight = FontWeight.SemiBold, color = Forest)
