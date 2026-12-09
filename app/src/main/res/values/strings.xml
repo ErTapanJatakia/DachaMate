@@ -254,4 +254,14 @@
     <string name="analytics_year_comparison">Сравнение урожая по годам</string>
     <string name="analytics_expenses">Расходы по категориям</string>
     <string name="analytics_export_report">Поделиться сезонным отчётом</string>
+
+    <string name="backup_title">Резервная копия</string>
+    <string name="backup_explainer">Создайте автономную резервную копию всех садов, записей, настроек и фотографий растений. Восстановление заменит текущие данные из DachaMate.</string>
+    <string name="backup_create">Создать резервную копию</string>
+    <string name="backup_restore">Восстановить из копии</string>
+    <string name="backup_created">Резервная копия создана (%1$d КБ).</string>
+    <string name="backup_restored">Восстановление завершено. Обработано элементов: %1$d.</string>
+    <string name="backup_failed">Ошибка резервного копирования: %1$s</string>
+    <string name="backup_restore_confirm_title">Заменить данные приложения?</string>
+    <string name="backup_restore_confirm_body">Текущие данные DachaMate будут заменены данными выбранной резервной копии. Перед продолжением убедитесь, что у вас есть актуальная копия текущих данных.</string>
 </resources>
