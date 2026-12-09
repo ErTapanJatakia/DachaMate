@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalFlorist
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
@@ -54,6 +55,8 @@ import com.dachamate.app.data.GardenCareStore
 import com.dachamate.app.data.GardenProfile
 import com.dachamate.app.data.GardenProfileStore
 import com.dachamate.app.data.GardenStore
+import com.dachamate.app.data.PlantGuide
+import com.dachamate.app.data.PlantKnowledgeBase
 import com.dachamate.app.data.WateringSchedule
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -74,6 +77,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showGardenManager by remember { mutableStateOf(false) }
     var showAddGardenDialog by remember { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var libraryQuery by rememberSaveable { mutableStateOf("") }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showAddDialog by remember { mutableStateOf(false) }
     var showRecoveryDialog by remember { mutableStateOf(false) }
@@ -103,12 +107,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         }
     }
 
-    val navigationIcons = listOf(Icons.Filled.Home, Icons.Filled.LocalFlorist, Icons.Filled.WaterDrop, Icons.Filled.History, Icons.Filled.Settings)
+    val navigationIcons = listOf(Icons.Filled.Home, Icons.Filled.LocalFlorist, Icons.Filled.WaterDrop, Icons.Filled.History, Icons.Filled.MenuBook, Icons.Filled.Settings)
     val labels = listOf(
         stringResource(R.string.nav_home),
         stringResource(R.string.nav_garden),
         stringResource(R.string.nav_calendar),
         stringResource(R.string.nav_journal),
+        stringResource(R.string.nav_library),
         stringResource(R.string.nav_settings),
     )
 
@@ -263,6 +268,22 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             Text(stringResource(R.string.journal_empty), color = Muted)
                         } else {
                             gardenEvents.forEach { event -> CareEventRow(event) }
+                        }
+                    }
+                    4 -> {
+                        val languageTag = if (context.resources.configuration.locales[0].language == "en") "en-IN" else "ru-RU"
+                        Text(stringResource(R.string.library_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
+                        Text(stringResource(R.string.library_subtitle), color = Muted)
+                        OutlinedTextField(
+                            value = libraryQuery,
+                            onValueChange = { libraryQuery = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.library_search)) },
+                            singleLine = true,
+                        )
+                        Text(stringResource(R.string.library_region_note), color = Muted, style = MaterialTheme.typography.bodySmall)
+                        PlantKnowledgeBase.search(libraryQuery, languageTag).forEach { guide ->
+                            PlantGuideCard(guide, languageTag)
                         }
                     }
                     else -> {
@@ -657,4 +678,30 @@ private fun shareGardenData(context: Context, plants: List<GardenPlant>, events:
         putExtra(Intent.EXTRA_TEXT, report)
     }
     context.startActivity(Intent.createChooser(intent, context.getString(R.string.export_garden)))
+}
+
+
+@Composable
+private fun PlantGuideCard(guide: PlantGuide, languageTag: String) {
+    val english = languageTag == "en-IN"
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(if (english) guide.nameEn else guide.nameRu, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium)
+            GuideLine(stringResource(R.string.guide_season), if (english) guide.seasonEn else guide.seasonRu)
+            GuideLine(stringResource(R.string.guide_light), if (english) guide.lightEn else guide.lightRu)
+            GuideLine(stringResource(R.string.guide_soil), if (english) guide.soilEn else guide.soilRu)
+            GuideLine(stringResource(R.string.guide_water), if (english) guide.waterEn else guide.waterRu)
+            GuideLine(stringResource(R.string.guide_companions), if (english) guide.companionsEn else guide.companionsRu)
+            GuideLine(stringResource(R.string.guide_avoid), if (english) guide.avoidEn else guide.avoidRu)
+            GuideLine(stringResource(R.string.guide_advice), if (english) guide.adviceEn else guide.adviceRu)
+        }
+    }
+}
+
+@Composable
+private fun GuideLine(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(label, fontWeight = FontWeight.SemiBold, color = Forest, style = MaterialTheme.typography.labelMedium)
+        Text(value, color = Muted, style = MaterialTheme.typography.bodySmall)
+    }
 }

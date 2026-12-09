@@ -74,4 +74,17 @@
     <string name="journal_note">Note</string>
     <string name="care_event_type">Event: %1$s</string>
     <string name="export_garden">Export garden data</string>
+
+    <string name="nav_library">Plant guide</string>
+    <string name="library_title">Plant growing guide</string>
+    <string name="library_subtitle">Offline growing notes and companion-planting guidance.</string>
+    <string name="library_search">Search plant guide</string>
+    <string name="library_region_note">Planting windows are indicative for temperate climates. Adjust for your region, variety, forecast and local frost dates.</string>
+    <string name="guide_season">Sowing and season</string>
+    <string name="guide_light">Light</string>
+    <string name="guide_soil">Soil</string>
+    <string name="guide_water">Watering</string>
+    <string name="guide_companions">Good companions</string>
+    <string name="guide_avoid">Things to consider</string>
+    <string name="guide_advice">Practical tip</string>
 </resources>

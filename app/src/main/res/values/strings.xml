@@ -74,4 +74,17 @@
     <string name="journal_note">Заметка</string>
     <string name="care_event_type">Событие: %1$s</string>
     <string name="export_garden">Экспортировать данные сада</string>
+
+    <string name="nav_library">Справочник</string>
+    <string name="library_title">Справочник растений</string>
+    <string name="library_subtitle">Офлайн-советы по выращиванию и совместимости растений.</string>
+    <string name="library_search">Поиск в справочнике</string>
+    <string name="library_region_note">Сроки ориентировочные для умеренного климата. Учитывайте регион, сорт, прогноз погоды и местные даты заморозков.</string>
+    <string name="guide_season">Посев и сезон</string>
+    <string name="guide_light">Освещение</string>
+    <string name="guide_soil">Почва</string>
+    <string name="guide_water">Полив</string>
+    <string name="guide_companions">Хорошие соседи</string>
+    <string name="guide_avoid">Что учитывать</string>
+    <string name="guide_advice">Практический совет</string>
 </resources>
