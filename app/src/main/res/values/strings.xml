@@ -305,4 +305,18 @@
     <string name="search_category_expense">Расход</string>
     <string name="search_category_rotation">Севооборот</string>
     <string name="search_category_reminder">Напоминание</string>
+    <string name="dacha_water_supply">Вода</string>
+    <string name="dacha_water_supply_subtitle">Колодцы, баки, дождевая вода и другие источники. Обновляйте запас вручную.</string>
+    <string name="dacha_water_add_source">Добавить источник воды</string>
+    <string name="dacha_water_name">Название источника</string>
+    <string name="dacha_water_type">Тип: WELL, TANK, RAINWATER, MAINS, POND или OTHER</string>
+    <string name="dacha_water_capacity">Вместимость (литры)</string>
+    <string name="dacha_water_current">Текущий объём (литры)</string>
+    <string name="dacha_water_totals">Доступно: %.1f л из %.1f л</string>
+    <string name="dacha_water_level">Запас: %.1f / %.1f л (%1$d%%)</string>
+    <string name="dacha_water_low">Низкий запас — проверьте источник воды.</string>
+    <string name="dacha_water_available">Запас воды отмечен.</string>
+    <string name="dacha_water_update_level">Обновить уровень</string>
+    <string name="dacha_water_capacity_hint">Максимальная вместимость: %.1f л</string>
+    <string name="search_category_water">Источник воды</string>
 </resources>
