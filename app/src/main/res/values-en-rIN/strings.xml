@@ -380,4 +380,6 @@
     <string name="analytics_season_comparison_empty">No harvest records are available for this season yet.</string>
     <string name="analytics_season_comparison_line">%1$s: current %2$.1f, previous %3$.1f %4$s · %5$s</string>
     <string name="analytics_new_harvest">new record</string>
+    <string name="guide_calendar">Planting calendar</string>
+
 </resources>
