@@ -71,6 +71,7 @@ import com.dachamate.app.data.GardenZoneStore
 import com.dachamate.app.data.GardenProfileStore
 import com.dachamate.app.data.GardenStore
 import com.dachamate.app.data.PlantGuide
+import com.dachamate.app.data.PlantFeedingKnowledgeBase
 import com.dachamate.app.data.PlantKnowledgeBase
 import com.dachamate.app.data.PlantProtectionGuide
 import com.dachamate.app.data.PlantProtectionKnowledgeBase
@@ -982,6 +983,11 @@ private fun PlantGuideCard(guide: PlantGuide, languageTag: String) {
             GuideLine(stringResource(R.string.guide_companions), if (english) guide.companionsEn else guide.companionsRu)
             GuideLine(stringResource(R.string.guide_avoid), if (english) guide.avoidEn else guide.avoidRu)
             GuideLine(stringResource(R.string.guide_advice), if (english) guide.adviceEn else guide.adviceRu)
+            PlantFeedingKnowledgeBase.find(guide.id)?.let { feeding ->
+                GuideLine(stringResource(R.string.guide_feeding), if (english) feeding.feedingEn else feeding.feedingRu)
+                GuideLine(stringResource(R.string.guide_feeding_timing), if (english) feeding.timingEn else feeding.timingRu)
+                GuideLine(stringResource(R.string.guide_feeding_caution), if (english) feeding.cautionEn else feeding.cautionRu)
+            }
         }
     }
 }
