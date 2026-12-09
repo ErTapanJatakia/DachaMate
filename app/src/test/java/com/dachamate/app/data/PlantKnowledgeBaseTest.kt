@@ -8,10 +8,14 @@ class PlantKnowledgeBaseTest {
     @Test
     fun offlineLibraryContainsCoreGardenCrops() {
         val guides = PlantKnowledgeBase.all("ru-RU")
-        assertTrue(guides.size >= 10)
+        assertTrue(guides.size >= 30)
         assertTrue(guides.any { it.id == "tomato" })
         assertTrue(guides.any { it.id == "cucumber" })
         assertTrue(guides.any { it.id == "carrot" })
+        assertTrue(guides.any { it.id == "broccoli" })
+        assertTrue(guides.any { it.id == "blackcurrant" })
+        assertTrue(PlantFeedingKnowledgeBase.find("broccoli") != null)
+        assertTrue(PlantFeedingKnowledgeBase.find("raspberry") != null)
     }
 
     @Test
