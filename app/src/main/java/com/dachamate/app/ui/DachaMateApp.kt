@@ -62,6 +62,9 @@ import com.dachamate.app.data.GardenPlant
 import com.dachamate.app.data.HarvestRecord
 import com.dachamate.app.data.HarvestRecordRules
 import com.dachamate.app.data.HarvestRecordStore
+import com.dachamate.app.data.PreservationBatch
+import com.dachamate.app.data.PreservationBatchRules
+import com.dachamate.app.data.PreservationBatchStore
 import com.dachamate.app.data.DachaPropertyRecord
 import com.dachamate.app.data.DachaPropertyStore
 import com.dachamate.app.data.HouseholdAsset
