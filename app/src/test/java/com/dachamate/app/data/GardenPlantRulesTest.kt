@@ -20,7 +20,7 @@ class GardenPlantRulesTest {
 
     @Test
     fun expectedHarvestDateCannotPrecedePlantingDate() {
-        assertEquals(null, GardenPlant(name = "Tomato").normalized().expectedHarvestEpochDay)
+        assertTrue(GardenPlant(name = "Tomato").normalized().expectedHarvestEpochDay == null)
         val plant = GardenPlant(name = "Tomato", plantedEpochDay = 20, expectedHarvestEpochDay = 10).normalized()
         assertEquals(20L, plant.expectedHarvestEpochDay)
     }
