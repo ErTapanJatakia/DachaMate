@@ -144,6 +144,7 @@ import com.dachamate.app.data.SoilProfileStore
 import com.dachamate.app.data.PlantKnowledgeBase
 import com.dachamate.app.data.PlantProtectionGuide
 import com.dachamate.app.data.PlantProtectionKnowledgeBase
+import com.dachamate.app.data.GardenRecommendationRules
 import com.dachamate.app.data.SeasonalChecklistBase
 import com.dachamate.app.data.SeasonalChecklistStore
 import com.dachamate.app.data.SeedBatch
@@ -649,6 +650,39 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         }
                         when (libraryMode) {
                             "GUIDE" -> {
+                                val gardenRecommendations = GardenRecommendationRules.forGarden(
+                                    plants = plants,
+                                    reminders = careReminders,
+                                    gardenId = selectedGardenId,
+                                    todayEpochDay = LocalDate.now().toEpochDay(),
+                                ).take(5)
+                                if (gardenRecommendations.isNotEmpty()) {
+                                    Text(
+                                        if (languageTag == "en-IN") "Recommendations for your garden" else "Рекомендации для вашего сада",
+                                        color = Forest,
+                                        fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    gardenRecommendations.forEach { recommendation ->
+                                        Card(
+                                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                Text(
+                                                    if (languageTag == "en-IN") recommendation.titleEn else recommendation.titleRu,
+                                                    color = Forest,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                                Text(
+                                                    if (languageTag == "en-IN") recommendation.detailEn else recommendation.detailRu,
+                                                    color = Muted,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                                 Text(stringResource(R.string.library_subtitle), color = Muted)
                                 OutlinedTextField(
                                     value = libraryQuery,

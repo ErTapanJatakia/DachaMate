@@ -1,0 +1,51 @@
+package com.dachamate.app.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class GardenRecommendationRulesTest {
+    private val today = LocalDate.of(2026, 6, 10).toEpochDay()
+
+    @Test
+    fun recommendationsAreGardenScopedAndPrioritizeOverdueWatering() {
+        val plants = listOf(
+            GardenPlant(id = "late", name = "Tomato", gardenId = "g1", nextWateringEpochDay = today - 2),
+            GardenPlant(id = "other", name = "Cucumber", gardenId = "g2", nextWateringEpochDay = today - 5),
+        )
+        val results = GardenRecommendationRules.forGarden(plants, emptyList(), "g1", today)
+        assertEquals(1, results.size)
+        assertTrue(results.first().id == "watering:late")
+        assertTrue(results.first().titleEn.contains("overdue"))
+    }
+
+    @Test
+    fun recommendationsIncludeUpcomingHarvestAndStageSpecificFeeding() {
+        val plants = listOf(
+            GardenPlant(id = "tomato", name = "Tomato", gardenId = "g1", nextWateringEpochDay = today + 20,
+                expectedHarvestEpochDay = today + 3, lifecycleStage = "FRUITING"),
+        )
+        val results = GardenRecommendationRules.forGarden(plants, emptyList(), "g1", today)
+        assertTrue(results.any { it.id == "harvest:tomato" })
+        assertTrue(results.any { it.id == "feeding:tomato" })
+    }
+
+    @Test
+    fun recommendationsIncludeDueCareRemindersAndIgnoreDisabledOrDistantOnes() {
+        val reminders = listOf(
+            GardenCareReminder(id = "due", gardenId = "g1", title = "Prune roses", dueEpochDay = today),
+            GardenCareReminder(id = "off", gardenId = "g1", title = "Disabled", dueEpochDay = today, enabled = false),
+            GardenCareReminder(id = "later", gardenId = "g1", title = "Later", dueEpochDay = today + 10),
+            GardenCareReminder(id = "elsewhere", gardenId = "g2", title = "Other garden", dueEpochDay = today),
+        )
+        val results = GardenRecommendationRules.forGarden(emptyList(), reminders, "g1", today)
+        assertEquals(listOf("care:due"), results.map { it.id })
+    }
+
+    @Test
+    fun blankGardenAndEmptyRecordsReturnNoRecommendations() {
+        assertTrue(GardenRecommendationRules.forGarden(emptyList(), emptyList(), "", today).isEmpty())
+        assertTrue(GardenRecommendationRules.forGarden(emptyList(), emptyList(), "g1", today).isEmpty())
+    }
+}
