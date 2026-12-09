@@ -32,6 +32,13 @@ class PlantProtectionAndSeasonalChecklistTest {
     }
 
     @Test
+    fun seasonalCompletionStorageIsScopedByGardenAndYear() {
+        assertEquals("completed_gardenA_2026", SeasonalChecklistStore.key("gardenA", 2026))
+        assertTrue(SeasonalChecklistStore.key("gardenA", 2026) != SeasonalChecklistStore.key("gardenA", 2027))
+        assertTrue(SeasonalChecklistStore.key("gardenA", 2026) != SeasonalChecklistStore.key("gardenB", 2026))
+    }
+
+    @Test
     fun currentSeasonUsesNorthernHemisphereCalendar() {
         assertEquals("SPRING", SeasonalChecklistBase.currentSeason(LocalDate.of(2026, 4, 15)))
         assertEquals("SUMMER", SeasonalChecklistBase.currentSeason(LocalDate.of(2026, 7, 15)))
