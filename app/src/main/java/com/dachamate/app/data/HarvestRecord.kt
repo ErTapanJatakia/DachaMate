@@ -1,0 +1,98 @@
+package com.dachamate.app.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.util.UUID
+
+data class HarvestRecord(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val plantId: String = "",
+    val plantName: String,
+    val quantity: Double,
+    val unit: String,
+    val remainingQuantity: Double = quantity,
+    val storageMethod: String = "",
+    val notes: String = "",
+    val harvestedEpochDay: Long = LocalDate.now().toEpochDay(),
+)
+
+object HarvestRecordRules {
+    fun normalize(record: HarvestRecord): HarvestRecord {
+        val quantity = record.quantity.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000.0) ?: 0.0
+        return record.copy(
+            id = record.id.ifBlank { UUID.randomUUID().toString() },
+            gardenId = record.gardenId.ifBlank { "garden-default" },
+            plantName = record.plantName.trim().take(80),
+            quantity = quantity,
+            unit = record.unit.trim().take(20).ifBlank { "pcs" },
+            remainingQuantity = record.remainingQuantity.takeIf { it.isFinite() }?.coerceIn(0.0, quantity) ?: quantity,
+            storageMethod = record.storageMethod.trim().take(80),
+            notes = record.notes.trim().take(1000),
+            harvestedEpochDay = record.harvestedEpochDay.coerceAtLeast(0L),
+        )
+    }
+
+    fun totalsByUnit(records: List<HarvestRecord>): Map<String, Double> =
+        records.map(HarvestRecordRules::normalize)
+            .filter { it.quantity > 0.0 }
+            .groupBy { it.unit }
+            .mapValues { (_, items) -> items.sumOf { it.quantity } }
+}
+
+object HarvestRecordStore {
+    private const val PREFS_NAME = "dachamate_harvest"
+    private const val HARVEST_KEY = "harvest_records"
+
+    fun load(context: Context): List<HarvestRecord> {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(HARVEST_KEY, null) ?: return emptyList()
+        return runCatching {
+            val json = JSONArray(raw)
+            buildList {
+                for (index in 0 until json.length()) {
+                    val item = json.getJSONObject(index)
+                    val record = HarvestRecord(
+                        id = item.optString("id"),
+                        gardenId = item.optString("gardenId", "garden-default"),
+                        plantId = item.optString("plantId"),
+                        plantName = item.optString("plantName"),
+                        quantity = item.optDouble("quantity", 0.0),
+                        unit = item.optString("unit", "pcs"),
+                        remainingQuantity = item.optDouble("remainingQuantity", item.optDouble("quantity", 0.0)),
+                        storageMethod = item.optString("storageMethod"),
+                        notes = item.optString("notes"),
+                        harvestedEpochDay = item.optLong("harvestedEpochDay", LocalDate.now().toEpochDay()),
+                    ).let(HarvestRecordRules::normalize)
+                    if (record.plantName.isNotBlank() && record.quantity > 0.0) add(record)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun save(context: Context, records: List<HarvestRecord>) {
+        val json = JSONArray()
+        records.forEach { raw ->
+            val record = HarvestRecordRules.normalize(raw)
+            if (record.plantName.isNotBlank() && record.quantity > 0.0) {
+                json.put(
+                    JSONObject()
+                        .put("id", record.id)
+                        .put("gardenId", record.gardenId)
+                        .put("plantId", record.plantId)
+                        .put("plantName", record.plantName)
+                        .put("quantity", record.quantity)
+                        .put("unit", record.unit)
+                        .put("remainingQuantity", record.remainingQuantity)
+                        .put("storageMethod", record.storageMethod)
+                        .put("notes", record.notes)
+                        .put("harvestedEpochDay", record.harvestedEpochDay),
+                )
+            }
+        }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(HARVEST_KEY, json.toString()).apply()
+    }
+}
