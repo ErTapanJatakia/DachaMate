@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects merged code through PR #31. PR #32 CI #94 passed with purchase stock, crop-specific cost attribution and zone-level harvest analytics; merge is pending. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #32. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -68,7 +68,7 @@ Status reflects merged code through PR #31. PR #32 CI #94 passed with purchase s
 | DM-156 | Backup and restore | Allow users to create, export and restore backups. | Implemented — main supports all 20 persistent preference stores and plant photos with schema 5 backward compatibility; schema 1–4 restore support is retained. |
 | DM-157 | Home-screen widgets | Display upcoming watering and gardening tasks. | Not implemented |
 | DM-158 | Advanced notifications | Customise reminders and notification categories. | Partially implemented — local watering and care notifications with recurring schedules; no user-configurable notification categories. |
-| DM-159 | Search and filtering | Search and filter plants, activities and inventory. | Implemented — one local search spans 17 record categories in the selected garden, with case-insensitive matching and a 50-result cap; irrigation expands it to 19 categories. |
+| DM-159 | Search and filtering | Search and filter plants, activities and inventory. | Implemented — one local search spans 20 record categories in the selected garden, including purchase stock, with case-insensitive matching and a 50-result cap. |
 | DM-160 | Multiple profiles | Support household members with individual profiles. | Not implemented — named task assignees exist, but no separate user profiles. |
 
 ## Engineering controls
