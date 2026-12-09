@@ -19,7 +19,7 @@
 | DM-09 | Russian default localisation | Implemented |
 | DM-10 | English (India) localisation and language persistence | Implemented; language whitelist and fallback covered by unit tests |
 | DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and lifecycle hardened |
-| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, dated expected-harvest calendar, care journal, plant library, seed bank, zones, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–5, recurring care reminders, universal search, water supply, greenhouse, irrigation, resource analytics, crop economics, cold alerts, seasonal/bed-level comparisons, notification-category rules and widget summary scoping; PR #36 CI #113 passed; new PR #38 validation pending |
+| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, dated expected-harvest calendar, care journal, plant library, seed bank, zones, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–5, recurring care reminders, universal search, water supply, greenhouse, irrigation, resource analytics, crop economics, cold alerts, seasonal/bed-level comparisons, notification-category rules, widget summary scoping and stock movement/consumption valuation; current PR validation pending |
 | DM-13 | CI, debug APK and release APK generation | PR #30 CI #88, PR #31 CI #91, PR #32 CI #97 and PR #36 CI #113 passed tests, debug/release assembly, signing verification and artifact upload |
 | DM-14 | Dedicated release keystore, signed APK and certificate verification | PR #30 CI #88, main CI #89, PR #31 CI #91, main CI #92, PR #32 CI #97 and PR #36 CI #113 verified signed release builds |
 | DM-15 | Manifest/permission review, accessibility and consolidated phone/tablet acceptance | User-confirmed physical acceptance complete; no network permission; Android backup disabled; labelled navigation, locale-aware dates, secondary-text contrast and destructive-action confirmation build-verified |
@@ -44,7 +44,7 @@
 ## Active V1 feature expansion
 
 - The application source is actively evolving under the user's instruction to expand DachaMate before RuStore publication.
-- PR #35 integrated monthly harvest and bed-level yield analytics; PR #36 is merged with dated lifecycle-stage history, optional expected harvest dates on the offline calendar, bed-level seasonal comparisons and export coverage. PR #38 is merged with the offline home-screen widget and notification-category controls. All additions remain within V1 and the existing backup schema.
+- PR #35 integrated monthly harvest and bed-level yield analytics; PR #36 is merged with dated lifecycle-stage history, optional expected harvest dates on the offline calendar, bed-level seasonal comparisons and export coverage. PR #38 is merged with the offline home-screen widget and notification-category controls. The current feature branch adds auditable stock movements, explicit stock consumption and crop-level consumed-stock valuation; validation is pending. All additions remain within V1 and the existing backup schema.
 - All new functionality remains part of V1. Do not label upcoming work V2 or change the release identity.
 - Keep application version `1.0.0` and package ID `com.dachamate.app` unless the user explicitly authorizes a change.
 - Preserve existing plant/garden data with backward-compatible defaults and validated local migrations.
