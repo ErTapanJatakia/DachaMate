@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #23; active water-supply work is not counted until merged. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #24; active greenhouse work is not counted until merged. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -56,7 +56,7 @@ Status reflects code merged to `main` through PR #23; active water-supply work i
 | DM-144 | Household maintenance | Schedule household and property maintenance activities. | Partially implemented — household tasks and seasonal property checklists. |
 | DM-145 | Seasonal property checklist | Prepare and close the dacha for different seasons. | Partially implemented — seasonal checklists include property opening/closing tasks. |
 | DM-146 | Electricity and utilities log | Record utility meter readings and consumption. | Implemented — electricity, water, gas and other manual meter readings. |
-| DM-147 | Water supply management | Track wells, tanks and water storage. | Implemented in active PR — garden-scoped well, tank, rainwater, mains and pond records; capacity/current-level tracking, low-reserve status, validation, local persistence, export and backup compatibility. Awaiting CI and merge. |
+| DM-147 | Water supply management | Track wells, tanks and water storage. | Implemented — garden-scoped wells, tanks, rainwater, mains and pond sources; capacity/current-level tracking, low-reserve status, validation, local persistence, export and backup compatibility. |
 | DM-148 | Household inventory | Record household possessions and equipment. | Implemented |
 | DM-149 | Dacha activity journal | Maintain a diary of visits, activities and observations. | Implemented |
 | DM-150 | Family task management | Assign gardening and household tasks to family members. | Implemented — named assignees; no account-based multi-user sync. |
@@ -64,11 +64,11 @@ Status reflects code merged to `main` through PR #23; active water-supply work i
 | DM-152 | Seasonal reports | Generate seasonal garden performance reports. | Implemented — shareable reports include season-filtered harvest, expenses and care entries plus task overview. |
 | DM-153 | Smart recommendations | Provide contextual gardening recommendations. | Partially implemented — bundled offline growing, feeding and protection guidance. |
 | DM-154 | Offline plant knowledgebase | Access comprehensive gardening reference information offline. | Partially implemented — bundled plant and protection knowledgebases with limited entries. |
-| DM-155 | Data export | Export garden records and reports. | Implemented — share-sheet export covers selected-garden plants, zones, care journal, seeds, soil, harvest, water supplies, property, inventory, utilities, visits, tasks, expenses and crop rotation. |
+| DM-155 | Data export | Export garden records and reports. | Implemented — share-sheet export covers selected-garden plants, zones, care journal, seeds, soil, harvest, water supplies, greenhouse structures/climate logs, property, inventory, utilities, visits, tasks, expenses and crop rotation. |
 | DM-156 | Backup and restore | Allow users to create, export and restore backups. | Implemented — full V1 backup/restore covers all 18 persistent preference stores and app-private plant photos; schema 3 supports restoration of schema-1 and schema-2 backups, with store allowlist, size limits and photo references validated. |
 | DM-157 | Home-screen widgets | Display upcoming watering and gardening tasks. | Not implemented |
 | DM-158 | Advanced notifications | Customise reminders and notification categories. | Partially implemented — local watering and care notifications with recurring schedules; no user-configurable notification categories. |
-| DM-159 | Search and filtering | Search and filter plants, activities and inventory. | Implemented in active PR — one local search spans 14 record categories in the selected garden, with case-insensitive matching and a 50-result cap. Awaiting CI and merge. |
+| DM-159 | Search and filtering | Search and filter plants, activities and inventory. | Implemented — one local search spans 15 record categories in the selected garden, with case-insensitive matching and a 50-result cap. |
 | DM-160 | Multiple profiles | Support household members with individual profiles. | Not implemented — named task assignees exist, but no separate user profiles. |
 
 ## Engineering controls
