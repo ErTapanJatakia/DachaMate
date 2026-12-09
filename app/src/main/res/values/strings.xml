@@ -211,4 +211,28 @@
     <string name="dacha_reading_value">Показание</string>
     <string name="dacha_meter_unit">Единица измерения</string>
     <string name="dacha_activities">Выполненные работы и занятия</string>
+
+    <string name="dacha_tasks">Задачи</string>
+    <string name="dacha_finance">Финансы</string>
+    <string name="dacha_tasks_subtitle">Поручения, сроки и отметки о выполнении для семьи.</string>
+    <string name="dacha_finance_subtitle">Расходы сада и дачи, годовой бюджет и категории затрат.</string>
+    <string name="dacha_add_task">Добавить задачу</string>
+    <string name="dacha_task_title">Название задачи</string>
+    <string name="dacha_task_category">Категория</string>
+    <string name="dacha_task_assignee">Ответственный</string>
+    <string name="dacha_task_due_input">Срок (ГГГГ-ММ-ДД)</string>
+    <string name="dacha_task_priority">Приоритет (LOW/NORMAL/HIGH)</string>
+    <string name="dacha_assigned_to">Ответственный: %1$s</string>
+    <string name="dacha_task_due">Срок: %1$s</string>
+    <string name="dacha_task_completed">Выполнено</string>
+    <string name="dacha_add_expense">Добавить расход</string>
+    <string name="dacha_expense_description">Описание расхода</string>
+    <string name="dacha_expense_category">Категория расхода</string>
+    <string name="dacha_expense_amount_input">Сумма (INR)</string>
+    <string name="dacha_expense_amount">Сумма: %1$.2f %2$s</string>
+    <string name="dacha_set_budget">Установить годовой бюджет</string>
+    <string name="dacha_budget_amount">Годовой бюджет (INR)</string>
+    <string name="dacha_year_spend">Расходы за год: ₹%1$.2f</string>
+    <string name="dacha_year_budget">Годовой бюджет: ₹%1$.2f</string>
+    <string name="dacha_budget_remaining">Остаток бюджета: ₹%1$.2f</string>
 </resources>

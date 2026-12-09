@@ -211,4 +211,28 @@
     <string name="dacha_reading_value">Reading</string>
     <string name="dacha_meter_unit">Unit</string>
     <string name="dacha_activities">Activities completed</string>
+
+    <string name="dacha_tasks">Tasks</string>
+    <string name="dacha_finance">Finance</string>
+    <string name="dacha_tasks_subtitle">Household assignments, due dates and completion tracking.</string>
+    <string name="dacha_finance_subtitle">Garden and dacha expenses, annual budget and cost categories.</string>
+    <string name="dacha_add_task">Add task</string>
+    <string name="dacha_task_title">Task title</string>
+    <string name="dacha_task_category">Category</string>
+    <string name="dacha_task_assignee">Assigned to</string>
+    <string name="dacha_task_due_input">Due date (YYYY-MM-DD)</string>
+    <string name="dacha_task_priority">Priority (LOW/NORMAL/HIGH)</string>
+    <string name="dacha_assigned_to">Assigned to: %1$s</string>
+    <string name="dacha_task_due">Due: %1$s</string>
+    <string name="dacha_task_completed">Completed</string>
+    <string name="dacha_add_expense">Add expense</string>
+    <string name="dacha_expense_description">Expense description</string>
+    <string name="dacha_expense_category">Expense category</string>
+    <string name="dacha_expense_amount_input">Amount (INR)</string>
+    <string name="dacha_expense_amount">Amount: %1$.2f %2$s</string>
+    <string name="dacha_set_budget">Set annual budget</string>
+    <string name="dacha_budget_amount">Annual budget (INR)</string>
+    <string name="dacha_year_spend">Year-to-date expenses: ₹%1$.2f</string>
+    <string name="dacha_year_budget">Annual budget: ₹%1$.2f</string>
+    <string name="dacha_budget_remaining">Budget remaining: ₹%1$.2f</string>
 </resources>
