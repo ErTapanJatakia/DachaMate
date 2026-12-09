@@ -1039,6 +1039,15 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 GardenAnalyticsRules.irrigationWaterByMonth(gardenRunsForAnalytics, LocalDate.now().year).forEach { (month, litres) ->
                                     Text(stringResource(R.string.analytics_water_usage, month, "%.1f".format(litres)), color = Muted)
                                 }
+                                Text(stringResource(R.string.analytics_preservation_batches), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val preservationTotals = PreservationBatchRules.totalsByMethod(preservationBatches.filter { it.gardenId == selectedGardenId })
+                                if (preservationTotals.isEmpty()) {
+                                    Text(stringResource(R.string.analytics_preservation_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    preservationTotals.forEach { (methodAndUnit, quantity) ->
+                                        Text(stringResource(R.string.analytics_preservation_total, methodAndUnit.first, "%.2f".format(quantity), methodAndUnit.second), color = Muted)
+                                    }
+                                }
                                 Text(stringResource(R.string.analytics_crop_economics), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val cropEconomics = GardenAnalyticsRules.cropCostPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
                                 if (cropEconomics.isEmpty()) {

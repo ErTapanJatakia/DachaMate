@@ -507,4 +507,7 @@
     <string name="preservation_method">Способ заготовки</string>
     <string name="preservation_quantity">Количество</string>
     <string name="preservation_batch_line">%1$s · %2$s · %3$s · %4$s %5$s</string>
+    <string name="analytics_preservation_batches">Сводка заготовок</string>
+    <string name="analytics_preservation_empty">Партии заготовок пока не добавлены.</string>
+    <string name="analytics_preservation_total">%1$s: %2$s %3$s</string>
 </resources>
