@@ -28,6 +28,8 @@ object GardenSearchRules {
         rotationRecords: List<CropRotationRecord>,
         careReminders: List<GardenCareReminder>,
         waterSupplies: List<WaterSupplyRecord>,
+        greenhouses: List<GreenhouseRecord>,
+        climateReadings: List<GreenhouseClimateReading>,
     ): List<GardenSearchResult> {
         val term = query.trim()
         if (term.isBlank()) return emptyList()
@@ -97,6 +99,16 @@ object GardenSearchRules {
         waterSupplies.filter { it.gardenId == gardenId }.forEach {
             add(it.id, "WATER", it.name, "${it.sourceType} · ${it.currentLitres}/${it.capacityLitres} L",
                 it.name, it.sourceType, it.location, it.notes, it.currentLitres.toString(), it.capacityLitres.toString())
+        }
+        greenhouses.filter { it.gardenId == gardenId }.forEach {
+            add(it.id, "GREENHOUSE", it.name, listOf(it.coveringType, it.zoneName, it.heating, it.ventilation).filter { it.isNotBlank() }.joinToString(" · "),
+                it.name, it.coveringType, it.zoneName, it.heating, it.ventilation, it.notes)
+        }
+        climateReadings.filter { it.gardenId == gardenId }.forEach {
+            val greenhouseName = greenhouses.firstOrNull { house -> house.id == it.greenhouseId }?.name.orEmpty()
+            add(it.id, "CLIMATE", greenhouseName.ifBlank { date(it.recordedEpochDay) },
+                "${it.temperatureCelsius} °C · ${it.humidityPercent}%",
+                greenhouseName, it.temperatureCelsius.toString(), it.humidityPercent.toString(), it.notes, date(it.recordedEpochDay))
         }
 
         return results.sortedWith(compareBy<GardenSearchResult>({ it.category }, { it.title.lowercase() })).take(50)

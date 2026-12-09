@@ -94,6 +94,10 @@ import com.dachamate.app.data.GardenSearchRules
 import com.dachamate.app.data.WaterSupplyRecord
 import com.dachamate.app.data.WaterSupplyRules
 import com.dachamate.app.data.WaterSupplyStore
+import com.dachamate.app.data.GreenhouseRecord
+import com.dachamate.app.data.GreenhouseClimateReading
+import com.dachamate.app.data.GreenhouseRules
+import com.dachamate.app.data.GreenhouseStore
 import com.dachamate.app.data.CropRotationRecord
 import com.dachamate.app.data.CropRotationRules
 import com.dachamate.app.data.CropRotationStore
@@ -151,6 +155,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var householdAssets by remember { mutableStateOf(HouseholdAssetStore.load(context)) }
     var utilityReadings by remember { mutableStateOf(UtilityReadingStore.load(context)) }
     var waterSupplyRecords by remember { mutableStateOf(WaterSupplyStore.load(context)) }
+    var greenhouses by remember { mutableStateOf(GreenhouseStore.loadGreenhouses(context)) }
+    var greenhouseReadings by remember { mutableStateOf(GreenhouseStore.loadReadings(context)) }
     var dachaVisits by remember { mutableStateOf(DachaVisitStore.load(context)) }
     var dachaTasks by remember { mutableStateOf(DachaTaskStore.load(context)) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
@@ -165,6 +171,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showUtilityDialog by remember { mutableStateOf(false) }
     var showWaterSupplyDialog by remember { mutableStateOf(false) }
     var waterSupplyPendingUpdate by remember { mutableStateOf<WaterSupplyRecord?>(null) }
+    var showGreenhouseDialog by remember { mutableStateOf(false) }
+    var greenhousePendingReading by remember { mutableStateOf<GreenhouseRecord?>(null) }
     var showVisitDialog by remember { mutableStateOf(false) }
     var showHarvestDialog by remember { mutableStateOf(false) }
     var harvestPendingUpdate by remember { mutableStateOf<HarvestRecord?>(null) }
@@ -362,6 +370,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 rotationRecords = cropRotationRecords,
                                 careReminders = careReminders,
                                 waterSupplies = waterSupplyRecords,
+                                greenhouses = greenhouses,
+                                climateReadings = greenhouseReadings,
                             )
                             Text(stringResource(R.string.search_results_count, results.size), color = Muted, style = MaterialTheme.typography.bodySmall)
                             if (results.isEmpty()) Text(stringResource(R.string.search_no_results), color = Muted)
@@ -523,6 +533,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             }
                             TextButton(onClick = { libraryMode = "ROTATION" }) {
                                 Text(stringResource(R.string.rotation_short), color = if (libraryMode == "ROTATION") Forest else Muted)
+                            }
+                            TextButton(onClick = { libraryMode = "GREENHOUSE" }) {
+                                Text(stringResource(R.string.greenhouse_short), color = if (libraryMode == "GREENHOUSE") Forest else Muted)
                             }
                             TextButton(onClick = { libraryMode = "ANALYTICS" }) {
                                 Text(stringResource(R.string.analytics_short), color = if (libraryMode == "ANALYTICS") Forest else Muted)
@@ -727,6 +740,22 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                             }
+                            "GREENHOUSE" -> {
+                                Text(stringResource(R.string.greenhouse_title), color = Muted)
+                                Text(stringResource(R.string.greenhouse_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                Button(onClick = { showGreenhouseDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.greenhouse_add))
+                                }
+                                val gardenHouses = greenhouses.filter { it.gardenId == selectedGardenId }
+                                if (gardenHouses.isEmpty()) Text(stringResource(R.string.greenhouse_empty), color = Muted)
+                                gardenHouses.forEach { house ->
+                                    GreenhouseCard(
+                                        greenhouse = house,
+                                        readings = GreenhouseRules.latestReadings(greenhouseReadings, house.id).take(3),
+                                        onAddReading = { greenhousePendingReading = house },
+                                    )
+                                }
+                            }
                             "ROTATION" -> {
                                 Text(stringResource(R.string.rotation_title), color = Muted)
                                 Text(stringResource(R.string.rotation_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -825,6 +854,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     expenses = gardenExpenses.filter { it.gardenId == selectedGardenId },
                                     rotationRecords = cropRotationRecords.filter { it.gardenId == selectedGardenId },
                                     waterSupplies = waterSupplyRecords.filter { it.gardenId == selectedGardenId },
+                                    greenhouses = greenhouses.filter { it.gardenId == selectedGardenId },
+                                    climateReadings = greenhouseReadings.filter { it.gardenId == selectedGardenId },
                                     completedSeasonalTaskIds = completedTaskIds,
                                 )
                                 shareGardenData(context, exportText)
@@ -1106,6 +1137,35 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         waterSupplyRecords = WaterSupplyStore.save(context, waterSupplyRecords.map { if (it.id == pending.id) updated else it })
                     }
                     waterSupplyPendingUpdate = null
+                },
+            )
+        }
+        if (showGreenhouseDialog) {
+            AddGreenhouseDialog(
+                zones = gardenZones.filter { it.type == "GREENHOUSE" },
+                onDismiss = { showGreenhouseDialog = false },
+                onSave = { name, zoneId, zoneName, covering, area, ventilation, heating, notes ->
+                    greenhouses = GreenhouseStore.saveGreenhouses(
+                        context,
+                        greenhouses + GreenhouseRules.normalizeGreenhouse(
+                            GreenhouseRecord(gardenId = selectedGardenId, name = name, zoneId = zoneId, zoneName = zoneName, coveringType = covering, areaSquareMetres = area, ventilation = ventilation, heating = heating, notes = notes),
+                        ),
+                    )
+                    showGreenhouseDialog = false
+                },
+            )
+        }
+        if (greenhousePendingReading != null) {
+            val pending = greenhousePendingReading!!
+            AddGreenhouseReadingDialog(
+                greenhouse = pending,
+                onDismiss = { greenhousePendingReading = null },
+                onSave = { temperature, humidity, notes ->
+                    val reading = GreenhouseRules.normalizeReading(
+                        GreenhouseClimateReading(gardenId = selectedGardenId, greenhouseId = pending.id, temperatureCelsius = temperature, humidityPercent = humidity, notes = notes),
+                    )
+                    if (reading != null) greenhouseReadings = GreenhouseStore.saveReadings(context, greenhouseReadings + reading)
+                    greenhousePendingReading = null
                 },
             )
         }
@@ -2005,6 +2065,122 @@ private fun UpdateHarvestRemainingDialog(record: HarvestRecord, onDismiss: () ->
     )
 }
 
+
+@Composable
+private fun GreenhouseCard(
+    greenhouse: GreenhouseRecord,
+    readings: List<GreenhouseClimateReading>,
+    onAddReading: () -> Unit,
+) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(greenhouse.name, fontWeight = FontWeight.Bold, color = Forest)
+            Text(
+                listOf(greenhouse.coveringType, greenhouse.zoneName, greenhouse.areaSquareMetres.takeIf { it > 0.0 }?.let { "${it} m²" })
+                    .filterNotNull().filter { it.isNotBlank() }.joinToString(" · "),
+                color = Muted,
+            )
+            Text(stringResource(R.string.greenhouse_systems, greenhouse.ventilation, greenhouse.heating), color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (greenhouse.notes.isNotBlank()) Text(greenhouse.notes, color = Muted)
+            if (readings.isEmpty()) {
+                Text(stringResource(R.string.greenhouse_no_readings), color = Muted, style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text(stringResource(R.string.greenhouse_recent_readings), color = Forest, fontWeight = FontWeight.SemiBold)
+                readings.forEach { reading ->
+                    val date = runCatching { LocalDate.ofEpochDay(reading.recordedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
+                    Text(
+                        stringResource(R.string.greenhouse_reading_line, date, reading.temperatureCelsius, reading.humidityPercent),
+                        color = Forest,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (GreenhouseRules.frostRisk(reading)) Text(stringResource(R.string.greenhouse_frost_warning), color = Color(0xFF9A5A00), style = MaterialTheme.typography.bodySmall)
+                    if (GreenhouseRules.highHumidity(reading)) Text(stringResource(R.string.greenhouse_humidity_warning), color = Color(0xFF9A5A00), style = MaterialTheme.typography.bodySmall)
+                    if (reading.notes.isNotBlank()) Text(reading.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Button(onClick = onAddReading, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.greenhouse_add_reading))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddGreenhouseDialog(
+    zones: List<GardenZone>,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String, Double, String, String, String) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var selectedZoneId by rememberSaveable { mutableStateOf(zones.firstOrNull()?.id.orEmpty()) }
+    var covering by rememberSaveable { mutableStateOf("POLYCARBONATE") }
+    var area by rememberSaveable { mutableStateOf("") }
+    var ventilation by rememberSaveable { mutableStateOf("MANUAL") }
+    var heating by rememberSaveable { mutableStateOf("NONE") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    val areaValue = area.toDoubleOrNull() ?: 0.0
+    val selectedZone = zones.firstOrNull { it.id == selectedZoneId }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.greenhouse_add)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.greenhouse_name)) }, singleLine = true)
+                if (zones.isNotEmpty()) {
+                    Text(stringResource(R.string.greenhouse_link_zone), color = Forest, fontWeight = FontWeight.SemiBold)
+                    zones.forEach { zone ->
+                        TextButton(onClick = { selectedZoneId = zone.id }, modifier = Modifier.fillMaxWidth()) {
+                            Text((if (selectedZoneId == zone.id) "✓ " else "") + zone.name, color = if (selectedZoneId == zone.id) Forest else Muted)
+                        }
+                    }
+                }
+                OutlinedTextField(covering, { covering = it.uppercase().take(20) }, label = { Text(stringResource(R.string.greenhouse_covering)) }, singleLine = true)
+                OutlinedTextField(area, { area = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text(stringResource(R.string.greenhouse_area)) }, singleLine = true)
+                OutlinedTextField(ventilation, { ventilation = it.uppercase().take(20) }, label = { Text(stringResource(R.string.greenhouse_ventilation)) }, singleLine = true)
+                OutlinedTextField(heating, { heating = it.uppercase().take(20) }, label = { Text(stringResource(R.string.greenhouse_heating)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it.take(1000) }, label = { Text(stringResource(R.string.dacha_notes)) })
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(name, selectedZoneId, selectedZone?.name.orEmpty(), covering, areaValue, ventilation, heating, notes) }, enabled = name.isNotBlank() && areaValue >= 0.0) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun AddGreenhouseReadingDialog(
+    greenhouse: GreenhouseRecord,
+    onDismiss: () -> Unit,
+    onSave: (Double, Int, String) -> Unit,
+) {
+    var temperature by rememberSaveable(greenhouse.id) { mutableStateOf("20") }
+    var humidity by rememberSaveable(greenhouse.id) { mutableStateOf("60") }
+    var notes by rememberSaveable(greenhouse.id) { mutableStateOf("") }
+    val temperatureValue = temperature.toDoubleOrNull()
+    val humidityValue = humidity.toIntOrNull()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.greenhouse_add_reading_title, greenhouse.name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(temperature, { temperature = it.filter { ch -> ch.isDigit() || ch == '.' || ch == '-' } }, label = { Text(stringResource(R.string.greenhouse_temperature)) }, singleLine = true)
+                OutlinedTextField(humidity, { humidity = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.greenhouse_humidity)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it.take(500) }, label = { Text(stringResource(R.string.dacha_notes)) })
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { if (temperatureValue != null && humidityValue != null) onSave(temperatureValue, humidityValue, notes) },
+                enabled = temperatureValue != null && temperatureValue in -50.0..80.0 && humidityValue != null && humidityValue in 0..100,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
 
 @Composable
 private fun WaterSupplyCard(record: WaterSupplyRecord, onUpdate: () -> Unit) {
