@@ -79,7 +79,6 @@ import com.dachamate.app.data.GardenFinanceStore
 import com.dachamate.app.data.GardenPurchase
 import com.dachamate.app.data.GardenPurchaseRules
 import com.dachamate.app.data.GardenPurchaseStore
-import com.dachamate.app.data.GardenStockMovement
 import com.dachamate.app.data.GardenStockMovementRules
 import com.dachamate.app.data.GardenStockMovementStore
 import com.dachamate.app.data.DachaRecordRules
