@@ -2,18 +2,19 @@ package com.dachamate.app.data
 
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class GardenExportFormatterTest {
     @Test
     fun exportsAllMajorGardenAndDachaSections() {
         val text = GardenExportFormatter.build(
             gardenName = "North garden",
-            plants = listOf(GardenPlant(name = "Tomato")),
+            plants = listOf(GardenPlant(name = "Tomato", plantedEpochDay = LocalDate.of(2026, 5, 1).toEpochDay(), expectedHarvestEpochDay = LocalDate.of(2026, 8, 15).toEpochDay())),
             zones = listOf(GardenZone(gardenId = "garden-default", name = "North bed")),
             careEvents = listOf(GardenCareEvent(gardenId = "garden-default", plantName = "Tomato", type = "WATERED")),
             seeds = listOf(SeedBatch(gardenId = "garden-default", plantName = "Tomato")),
             soilProfiles = listOf(SoilProfile(gardenId = "garden-default", zoneName = "North bed")),
-            harvestRecords = listOf(HarvestRecord(gardenId = "garden-default", plantName = "Tomato", quantity = 1.0, unit = "kg", zoneName = "North bed")),
+            harvestRecords = listOf(HarvestRecord(gardenId = "garden-default", plantName = "Tomato", quantity = 1.0, unit = "kg", zoneName = "North bed", bedName = "North bed")),
             propertyRecords = listOf(DachaPropertyRecord(gardenId = "garden-default", name = "Shed")),
             householdAssets = listOf(HouseholdAsset(gardenId = "garden-default", name = "Mower")),
             utilityReadings = listOf(UtilityReading(gardenId = "garden-default", meterType = "WATER", reading = 12.0, unit = "m3")),
@@ -30,8 +31,8 @@ class GardenExportFormatterTest {
             purchases = listOf(GardenPurchase(gardenId = "garden-default", name = "Compost", plantName = "Tomato", quantity = 10.0, remainingQuantity = 6.0, unit = "kg", totalCost = 250.0, currency = "INR", supplier = "Local nursery")),
         )
         listOf(
-            "North garden", "GARDEN ZONES", "PLANTS", "CARE JOURNAL", "SEED BANK", "PURCHASE AND SUPPLY STOCK", "Compost", "North bed", "crop=Tomato",
-            "SOIL PROFILES", "HARVEST AND PRODUCE", "PROPERTY REGISTER", "HOUSEHOLD INVENTORY",
+            "North garden", "GARDEN ZONES", "PLANTS", "expectedHarvest=2026-08-15", "CARE JOURNAL", "SEED BANK", "PURCHASE AND SUPPLY STOCK", "Compost", "North bed", "crop=Tomato",
+            "SOIL PROFILES", "HARVEST AND PRODUCE", "bed=North bed", "PROPERTY REGISTER", "HOUSEHOLD INVENTORY",
             "UTILITY READINGS", "WATER SUPPLY", "Rain tank", "GREENHOUSES", "Glasshouse", "GREENHOUSE CLIMATE LOG", "IRRIGATION SYSTEMS", "Drip line", "IRRIGATION RUN LOG", "DACHA VISITS", "HOUSEHOLD TASKS", "EXPENSES", "CROP ROTATION",
             "spring-soil",
         ).forEach { assertTrue("Missing export section/value: $it", text.contains(it)) }
