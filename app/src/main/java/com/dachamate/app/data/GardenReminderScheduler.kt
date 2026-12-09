@@ -76,11 +76,8 @@ object GardenReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        if (GardenReminderRules.shouldSchedule(dueAt, System.currentTimeMillis())) {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, dueAt, pendingIntent)
-        } else {
-            alarmManager.cancel(pendingIntent)
-        }
+        val triggerAt = maxOf(dueAt, System.currentTimeMillis() + 60_000L)
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
     }
 
     fun cancelCareReminder(context: Context, reminderId: String) {
