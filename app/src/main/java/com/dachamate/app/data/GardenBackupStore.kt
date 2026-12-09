@@ -66,6 +66,7 @@ object GardenBackupStore {
         root.put("preferences", preferences)
 
         val photos = JSONArray()
+        val photoNames = mutableSetOf<String>()
         val directory = File(context.filesDir, PHOTO_DIRECTORY)
         if (directory.exists()) {
             require(directory.isDirectory) { "Photo storage is not a directory" }
@@ -78,8 +79,15 @@ object GardenBackupStore {
                             .put("name", safeName)
                             .put("data", Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)),
                     )
+                    photoNames += safeName
                 }
             }
+        }
+        val referencedPhotos = referencedPhotoNames(
+            context.getSharedPreferences("dachamate_garden", Context.MODE_PRIVATE).getString("plants_json", "[]"),
+        )
+        require(photoNames.containsAll(referencedPhotos)) {
+            "One or more plant photos are missing from private storage; backup was not created"
         }
         root.put("plantPhotos", photos)
 
@@ -135,7 +143,8 @@ object GardenBackupStore {
         }
 
         val stagedPhotos = mutableListOf<Pair<String, ByteArray>>()
-        val photos = root.optJSONArray("plantPhotos") ?: JSONArray()
+        val photos = root.optJSONArray("plantPhotos")
+            ?: throw IllegalArgumentException("Backup is missing its plant photo collection")
         for (index in 0 until photos.length()) {
             val item = photos.getJSONObject(index)
             val name = PlantPhotoRules.normalizeFileName(item.optString("name"))
@@ -144,6 +153,13 @@ object GardenBackupStore {
             require(data.size <= 10 * 1024 * 1024) { "A restored plant photo exceeds the 10 MB limit" }
             require(stagedPhotos.none { it.first == name }) { "Backup contains duplicate photo names" }
             stagedPhotos += name to data
+        }
+
+        val referencedPhotos = referencedPhotoNames(
+            stagedPreferences["dachamate_garden"]?.get("plants_json") as? String,
+        )
+        require(stagedPhotos.map { it.first }.toSet().containsAll(referencedPhotos)) {
+            "Backup is missing one or more plant photos referenced by garden records"
         }
 
         // Validate all content before touching existing application data.
@@ -172,12 +188,10 @@ object GardenBackupStore {
                 }
             }
 
-            val committed = mutableListOf<String>()
             stagedPreferences.forEach { (name, values) ->
                 val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
                 val success = replacePreferences(prefs, values)
                 if (!success) throw IllegalStateException("Unable to restore preference store: $name")
-                committed += name
             }
         } catch (failure: Exception) {
             stagedPreferences.keys.forEach { name ->
@@ -189,6 +203,20 @@ object GardenBackupStore {
         }
 
         return stagedPreferences.size + stagedPhotos.size
+    }
+
+    private fun referencedPhotoNames(rawPlants: String?): Set<String> {
+        if (rawPlants.isNullOrBlank()) return emptySet()
+        val plants = JSONArray(rawPlants)
+        return buildSet {
+            for (index in 0 until plants.length()) {
+                val name = plants.getJSONObject(index).optString("photoFileName")
+                if (name.isNotBlank()) {
+                    require(GardenBackupRules.isSafePhotoFileName(name)) { "Garden data contains an unsafe photo reference" }
+                    add(name)
+                }
+            }
+        }
     }
 
     private fun encodePreference(value: Any): JSONObject = when (value) {
