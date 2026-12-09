@@ -30,7 +30,7 @@ private data class BasePlantingWindow(
  * local elevation, microclimate, variety and the actual frost forecast take precedence.
  */
 object PlantingCalendarRules {
-    val regions = PlantingRegion.entries.toList()
+    val regions = PlantingRegion.values().toList()
 
     private val base = mapOf(
         "tomato" to BasePlantingWindow("INDOOR_START", 2, 3, 5, 6, true),
