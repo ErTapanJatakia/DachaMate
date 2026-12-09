@@ -1049,7 +1049,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                                 Text(stringResource(R.string.analytics_crop_economics), fontWeight = FontWeight.SemiBold, color = Forest)
-                                val cropEconomics = GardenAnalyticsRules.cropCostPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
+                                val cropEconomics = GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(gardenExpensesForReport, stockMovements.filter { it.gardenId == selectedGardenId }, gardenHarvest)
                                 if (cropEconomics.isEmpty()) {
                                     Text(stringResource(R.string.analytics_crop_economics_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 } else {

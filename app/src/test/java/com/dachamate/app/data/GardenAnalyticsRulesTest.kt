@@ -230,4 +230,44 @@ class GardenAnalyticsRulesTest {
         )
         assertEquals(listOf("Tomato"), GardenAnalyticsRules.seasonalHarvest(records, 2026, "SUMMER").map { it.plantName })
     }
+    @Test
+    fun cropOperationalEconomicsCombinesDirectAndConsumedInputsWithoutDoubleCounting() {
+        val expenses = listOf(
+            GardenExpense(gardenId = "g", description = "Pruning", amount = 50.0, currency = "INR", cropName = "Tomato"),
+            GardenExpense(gardenId = "g", description = "Purchased feed", amount = 200.0, currency = "INR", cropName = "Tomato", purchaseId = "purchase-feed"),
+            GardenExpense(gardenId = "g", description = "General tools", amount = 900.0, currency = "INR"),
+        )
+        val movements = listOf(
+            GardenStockMovement(gardenId = "g", purchaseId = "purchase-feed", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -3.0, unit = "kg", cropName = "Tomato", unitCost = 20.0, currency = "INR"),
+            GardenStockMovement(gardenId = "g", purchaseId = "other", itemName = "Tool", movementType = "ADJUSTMENT", quantityChange = -1.0, unit = "pcs", cropName = "Tomato", unitCost = 500.0, currency = "INR"),
+        )
+        val harvest = listOf(HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg"))
+        val summary = GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(expenses, movements, harvest).single()
+        assertEquals(50.0, summary.directExpenseCost, 0.001)
+        assertEquals(60.0, summary.stockConsumedCost, 0.001)
+        assertEquals(110.0, summary.totalCost, 0.001)
+        assertEquals(11.0, summary.costPerUnit, 0.001)
+        assertEquals("INR", summary.currency)
+    }
+
+    @Test
+    fun cropOperationalEconomicsRejectsMixedCurrenciesAndIncompatibleHarvestUnits() {
+        val harvest = listOf(HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg"))
+        val directExpenses = listOf(
+            GardenExpense(gardenId = "g", description = "Direct", amount = 10.0, currency = "INR", cropName = "Tomato"),
+        )
+        val mixedCurrencyMovements = listOf(
+            GardenStockMovement(gardenId = "g", purchaseId = "p", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -1.0, unit = "kg", cropName = "Tomato", unitCost = 2.0, currency = "USD"),
+        )
+        assertTrue(GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(directExpenses, mixedCurrencyMovements, harvest).isEmpty())
+        val mixedUnits = harvest + HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 4.0, unit = "pcs")
+        assertTrue(
+            GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(
+                listOf(GardenExpense(gardenId = "g", description = "Direct", amount = 10.0, cropName = "Tomato")),
+                emptyList(),
+                mixedUnits,
+            ).isEmpty(),
+        )
+    }
+
 }
