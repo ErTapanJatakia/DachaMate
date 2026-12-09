@@ -996,6 +996,26 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 val gardenTasksForReport = dachaTasks.filter { it.gardenId == selectedGardenId }
                                 val gardenEventsForReport = careEvents.filter { it.gardenId == selectedGardenId }
                                 Text(stringResource(R.string.analytics_overview, gardenPlants.size, gardenZones.size, GardenAnalyticsRules.completedTaskCount(gardenTasksForReport), gardenTasksForReport.size), color = Forest, fontWeight = FontWeight.SemiBold)
+                                val dashboardSnapshot = GardenAnalyticsRules.dashboardSnapshot(
+                                    plantCount = gardenPlants.size,
+                                    zoneCount = gardenZones.size,
+                                    harvest = gardenHarvest,
+                                    completedTasks = GardenAnalyticsRules.completedTaskCount(gardenTasksForReport),
+                                    totalTasks = gardenTasksForReport.size,
+                                    irrigationLitres = IrrigationRules.totalWaterUsed(irrigationRuns.filter { it.gardenId == selectedGardenId }),
+                                    expenses = gardenExpensesForReport,
+                                    sales = harvestSales.filter { it.gardenId == selectedGardenId },
+                                )
+                                Text(stringResource(R.string.analytics_dashboard_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                Text(stringResource(R.string.analytics_dashboard_counts, dashboardSnapshot.plantCount, dashboardSnapshot.zoneCount, dashboardSnapshot.harvestRecordCount, dashboardSnapshot.cropCount), color = Muted)
+                                Text(stringResource(R.string.analytics_dashboard_tasks, dashboardSnapshot.completedTasks, dashboardSnapshot.totalTasks), color = Muted)
+                                Text(stringResource(R.string.analytics_dashboard_water, "%.1f".format(dashboardSnapshot.irrigationLitres)), color = Muted)
+                                dashboardSnapshot.expensesByCurrency.forEach { (currency, amount) ->
+                                    Text(stringResource(R.string.analytics_dashboard_expenses, currency, "%.2f".format(amount)), color = Muted)
+                                }
+                                dashboardSnapshot.revenueByCurrency.forEach { (currency, amount) ->
+                                    Text(stringResource(R.string.analytics_dashboard_revenue, currency, "%.2f".format(amount)), color = Muted)
+                                }
                                 val climateAlerts = GardenClimateRules.frostAlerts(
                                     gardenPlants,
                                     greenhouses.filter { it.gardenId == selectedGardenId },

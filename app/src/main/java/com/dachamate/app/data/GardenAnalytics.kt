@@ -70,6 +70,19 @@ data class CropRevenueSummary(
     val crop: String, val soldQuantity: Double, val unit: String, val revenue: Double,
     val currency: String, val estimatedCost: Double?, val grossProfit: Double?,
 )
+data class GardenDashboardSnapshot(
+    val plantCount: Int,
+    val zoneCount: Int,
+    val harvestRecordCount: Int,
+    val cropCount: Int,
+    val completedTasks: Int,
+    val totalTasks: Int,
+    val harvestedByCropAndUnit: Map<Pair<String, String>, Double>,
+    val expensesByCurrency: Map<String, Double>,
+    val revenueByCurrency: Map<String, Double>,
+    val irrigationLitres: Double,
+)
+
 data class ResourceUsageSnapshot(
     val seedLots: Int, val seedsSown: Int, val seedsGerminated: Int,
     val irrigationRuns: Int, val irrigationLitres: Double,
@@ -92,6 +105,41 @@ data class SeedUsageSummary(
 }
 
 object GardenAnalyticsRules {
+    /** A compact, currency-safe snapshot for the garden analytics landing section. */
+    fun dashboardSnapshot(
+        plantCount: Int,
+        zoneCount: Int,
+        harvest: List<HarvestRecord>,
+        completedTasks: Int,
+        totalTasks: Int,
+        irrigationLitres: Double,
+        expenses: List<GardenExpense>,
+        sales: List<HarvestSale>,
+    ): GardenDashboardSnapshot {
+        val validHarvest = harvest.map(HarvestRecordRules::normalize).filter { it.quantity > 0.0 && it.plantName.isNotBlank() }
+        val harvestById = validHarvest.associateBy { it.id }
+        val validSales = sales.map(HarvestSaleRules::normalize).filter { sale ->
+            val source = harvestById[sale.harvestRecordId]
+            sale.quantity > 0.0 && sale.amount > 0.0 && source != null &&
+                source.gardenId == sale.gardenId &&
+                source.plantName.equals(sale.cropName, ignoreCase = true) && source.unit == sale.unit
+        }
+        return GardenDashboardSnapshot(
+            plantCount = plantCount.coerceAtLeast(0),
+            zoneCount = zoneCount.coerceAtLeast(0),
+            harvestRecordCount = validHarvest.size,
+            cropCount = validHarvest.map { it.plantName.trim().lowercase() }.distinct().size,
+            completedTasks = completedTasks.coerceIn(0, totalTasks.coerceAtLeast(0)),
+            totalTasks = totalTasks.coerceAtLeast(0),
+            harvestedByCropAndUnit = validHarvest.groupBy { it.plantName to it.unit }
+                .mapValues { (_, rows) -> rows.sumOf { it.quantity } },
+            expensesByCurrency = expensesByCurrency(expenses),
+            revenueByCurrency = validSales.groupBy { it.currency }.toSortedMap()
+                .mapValues { (_, rows) -> rows.sumOf { it.amount } },
+            irrigationLitres = irrigationLitres.takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
+        )
+    }
+
     fun harvestByYear(records: List<HarvestRecord>): Map<Int, Map<String, Double>> =
         records.groupBy { LocalDate.ofEpochDay(it.harvestedEpochDay).year }
             .toSortedMap()

@@ -534,4 +534,10 @@
     <string name="analytics_sales_revenue_line">%1$s · sold %2$s %3$s · revenue %4$s %5$s</string>
     <string name="analytics_sales_profit_line">Estimated gross profit: %1$s %2$s (allocated cost %3$s)</string>
     <string name="analytics_sales_profit_unavailable">Revenue recorded; profit unavailable because matching crop cost, currency or harvest unit data is incomplete.</string>
+    <string name="analytics_dashboard_title">Garden performance snapshot</string>
+    <string name="analytics_dashboard_counts">%1$d plants · %2$d zones · %3$d harvest records · %4$d crops</string>
+    <string name="analytics_dashboard_tasks">Tasks completed: %1$d / %2$d</string>
+    <string name="analytics_dashboard_water">Recorded irrigation: %1$s L</string>
+    <string name="analytics_dashboard_expenses">Recorded expenses — %1$s: %2$s</string>
+    <string name="analytics_dashboard_revenue">Produce revenue — %1$s: %2$s</string>
 </resources>
