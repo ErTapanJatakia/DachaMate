@@ -74,3 +74,14 @@ PR #40:
 - Preserve offline-first operation and existing user records.
 - Do not merge future feature PRs until the complete GitHub Actions workflow passes.
 - Do not regenerate or replace the dedicated signing identity.
+
+
+## Current engineering batch — plant protection journal (PR pending)
+
+- Added structured pest/disease observation capture: plant, issue category, severity, symptoms, action taken and optional follow-up date.
+- Observations persist in the existing bounded offline care journal; existing records and backup schema are unchanged.
+- Future follow-up dates create local PEST_CHECK reminders through the existing scheduler and notification preferences.
+- Expanded the bundled bilingual protection knowledgebase with whiteflies, cutworms, bacterial leaf spot and root rot.
+- Surfaced greenhouse-derived cold-stress alerts in Plant Protection and clearly labelled their sensor source; no outdoor forecast is implied.
+- Added English (India) and Russian strings and expanded knowledgebase unit assertions.
+- DM-116, DM-120 and DM-121 advanced to implemented; DM-122 remains partial because outdoor forecast data is not available offline.

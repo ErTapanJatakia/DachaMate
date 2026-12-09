@@ -9,9 +9,11 @@ class PlantProtectionAndSeasonalChecklistTest {
     @Test
     fun protectionGuideIncludesPestsAndDiseases() {
         val entries = PlantProtectionKnowledgeBase.all("en-IN")
-        assertTrue(entries.size >= 8)
+        assertTrue(entries.size >= 12)
         assertTrue(entries.any { it.category == "PEST" })
         assertTrue(entries.any { it.category == "DISEASE" })
+        assertTrue(entries.any { it.id == "whiteflies" })
+        assertTrue(entries.any { it.id == "root-rot" })
     }
 
     @Test
