@@ -224,7 +224,10 @@ object GardenProfileStore {
     private const val PREFS_NAME = "dachamate_gardens"
     private const val GARDENS_KEY = "garden_profiles"
     private const val SELECTED_KEY = "selected_garden_id"
-    private val defaultGarden = GardenProfile(id = "garden-default", name = "My garden")
+    private fun defaultGarden(context: Context) = GardenProfile(
+        id = "garden-default",
+        name = if (context.resources.configuration.locales[0].language == "ru") "Мой сад" else "My garden",
+    )
 
     fun load(context: Context): List<GardenProfile> {
         val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -240,7 +243,8 @@ object GardenProfileStore {
                 }
             }
         }.getOrDefault(emptyList())
-        val profiles = (listOf(defaultGarden) + loaded.filterNot { it.id == defaultGarden.id })
+        val localizedDefault = defaultGarden(context)
+        val profiles = (listOf(localizedDefault) + loaded.filterNot { it.id == localizedDefault.id })
             .distinctBy { it.id }
         if (raw == null || profiles.size != loaded.size) save(context, profiles)
         return profiles
@@ -260,7 +264,7 @@ object GardenProfileStore {
 
     fun getSelectedGardenId(context: Context, gardens: List<GardenProfile>): String {
         val saved = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(SELECTED_KEY, defaultGarden.id)
+            .getString(SELECTED_KEY, "garden-default")
         return gardens.firstOrNull { it.id == saved }?.id ?: gardens.first().id
     }
 
