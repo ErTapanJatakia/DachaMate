@@ -87,6 +87,7 @@ import com.dachamate.app.data.GardenProfile
 import com.dachamate.app.data.GardenExportFormatter
 import com.dachamate.app.data.GardenAnalyticsRules
 import com.dachamate.app.data.GardenAnalyticsFormatter
+import com.dachamate.app.data.GardenBackupStore
 import com.dachamate.app.data.CropRotationRecord
 import com.dachamate.app.data.CropRotationRules
 import com.dachamate.app.data.CropRotationStore
@@ -164,6 +165,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showAddDialog by remember { mutableStateOf(false) }
     var showRecoveryDialog by remember { mutableStateOf(false) }
     var recoveryFailed by remember { mutableStateOf(false) }
+    var showBackupRestoreConfirm by remember { mutableStateOf(false) }
+    var backupStatus by remember { mutableStateOf<String?>(null) }
     var plantPendingRemoval by remember { mutableStateOf<GardenPlant?>(null) }
     var plantPendingPlacement by remember { mutableStateOf<GardenPlant?>(null) }
     var plantPendingPhoto by remember { mutableStateOf<GardenPlant?>(null) }
@@ -182,6 +185,36 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) GardenReminderScheduler.scheduleAll(context, plants)
+    }
+
+    val backupExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            backupStatus = runCatching {
+                val bytes = GardenBackupStore.createBackup(context)
+                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                    ?: throw IllegalStateException("Unable to write backup file")
+                context.getString(R.string.backup_created, bytes.size / 1024)
+            }.getOrElse { error ->
+                context.getString(R.string.backup_failed, error.message ?: "Unknown error")
+            }
+        }
+    }
+    val backupRestoreLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val restored = context.contentResolver.openInputStream(uri)?.use {
+                    GardenBackupStore.restoreBackup(context, it)
+                } ?: throw IllegalStateException("Unable to read backup file")
+                backupStatus = context.getString(R.string.backup_restored, restored)
+                onLanguageSelected(com.dachamate.app.data.LanguageStore.getLanguageTag(context))
+            }.onFailure { error ->
+                backupStatus = context.getString(R.string.backup_failed, error.message ?: "Unknown error")
+            }
+        }
     }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -733,6 +766,21 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         ) {
                             Text(stringResource(R.string.export_garden))
                         }
+                        Text(stringResource(R.string.backup_title), fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.backup_explainer), color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Button(
+                            onClick = { backupExportLauncher.launch("DachaMate-backup.json") },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.backup_create))
+                        }
+                        Button(
+                            onClick = { showBackupRestoreConfirm = true },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.backup_restore))
+                        }
+                        backupStatus?.let { Text(it, color = Forest, style = MaterialTheme.typography.bodySmall) }
                         if (GardenStore.hasRecoveryCopy(context)) {
                             Text(stringResource(R.string.recovery_available), color = Muted)
                             Button(
@@ -784,6 +832,25 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 },
                 dismissButton = {
                     TextButton(onClick = { plantPendingRemoval = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
+            )
+        }
+
+        if (showBackupRestoreConfirm) {
+            AlertDialog(
+                onDismissRequest = { showBackupRestoreConfirm = false },
+                title = { Text(stringResource(R.string.backup_restore_confirm_title)) },
+                text = { Text(stringResource(R.string.backup_restore_confirm_body)) },
+                confirmButton = {
+                    Button(onClick = {
+                        showBackupRestoreConfirm = false
+                        backupRestoreLauncher.launch(arrayOf("application/json"))
+                    }) { Text(stringResource(R.string.backup_restore)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showBackupRestoreConfirm = false }) {
                         Text(stringResource(R.string.cancel))
                     }
                 },

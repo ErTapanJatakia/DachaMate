@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #14. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #17; changes on the active full-backup branch are not counted until merged. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Status reflects code merged to `main` through PR #14. A feature is marked implem
 | DM-127 | Harvest calendar | Estimate and track harvesting periods. | Partially implemented — dated harvest history; no predictive calendar. |
 | DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | Partially implemented — harvested and remaining quantities with storage notes. |
 | DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage/preservation method and notes on harvest records. |
-| DM-130 | Production comparison | Compare yields across different seasons. | Partially implemented — harvest totals can be compared by crop, year and unit; direct season-over-season comparison remains outstanding. |
+| DM-130 | Production comparison | Compare yields across different seasons. | Partially implemented — harvest totals grouped by crop, year and unit; seasonal filtering and reports available, direct season-over-season comparison remains outstanding. |
 | DM-131 | Greenhouse management | Manage greenhouse structures, plants and growing conditions. | Not implemented |
 | DM-132 | Irrigation management | Manage irrigation zones, watering equipment and systems. | Not implemented |
 | DM-133 | Tool inventory | Track gardening tools and equipment. | Partially implemented — household inventory can record equipment. |
@@ -65,7 +65,7 @@ Status reflects code merged to `main` through PR #14. A feature is marked implem
 | DM-153 | Smart recommendations | Provide contextual gardening recommendations. | Partially implemented — bundled offline growing, feeding and protection guidance. |
 | DM-154 | Offline plant knowledgebase | Access comprehensive gardening reference information offline. | Partially implemented — bundled plant and protection knowledgebases with limited entries. |
 | DM-155 | Data export | Export garden records and reports. | Implemented — share-sheet export covers the selected garden's plants, zones, care journal, seeds, soil, harvest, property, inventory, utilities, visits, tasks, expenses and crop rotation. |
-| DM-156 | Backup and restore | Allow users to create, export and restore backups. | Partially implemented — plant-record recovery support; no full-app backup/export yet. |
+| DM-156 | Backup and restore | Allow users to create, export and restore backups. | Implemented in active PR — full V1 backup/restore covers all 16 persistent preference stores and app-private plant photos; schema, store allowlist, size limits and photo paths are validated. Awaiting CI and merge. |
 | DM-157 | Home-screen widgets | Display upcoming watering and gardening tasks. | Not implemented |
 | DM-158 | Advanced notifications | Customise reminders and notification categories. | Partially implemented — local scheduled watering notifications; no configurable categories. |
 | DM-159 | Search and filtering | Search and filter plants, activities and inventory. | Partially implemented — plant and plant-guide search; not yet universal. |

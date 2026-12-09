@@ -9,7 +9,7 @@
 | ID | Deliverable | State |
 |---|---|---|
 | DM-01 | Repository bootstrap and Android project scaffold | Complete |
-| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; CI #53 successful |
+| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; CI #54 successful; CI #55 running |
 | DM-03 | Permanent application ID and version 1.0.0 | Implemented |
 | DM-04 | Garden overview dashboard and summary metrics | Implemented |
 | DM-05 | Plant records, varieties and bed labels | Implemented; add/remove supported with confirmation before deletion |
@@ -19,9 +19,9 @@
 | DM-09 | Russian default localisation | Implemented |
 | DM-10 | English (India) localisation and language persistence | Implemented; language whitelist and fallback covered by unit tests |
 | DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and lifecycle hardened |
-| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks and finance; CI #53 passed |
-| DM-13 | CI, debug APK and release APK generation | CI #49 passed tests, debug/release assembly, signed-certificate verification, output verification and artifact upload; CI #50 running |
-| DM-14 | Dedicated release keystore, signed APK and certificate verification | CI #53 verified APK signature and exact certificate match using owner-configured secrets |
+| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance and backup validation; CI #54 passed |
+| DM-13 | CI, debug APK and release APK generation | CI #54 passed tests, debug/release assembly, signed-certificate verification, output verification and artifact upload; CI #55 running |
+| DM-14 | Dedicated release keystore, signed APK and certificate verification | CI #54 verified APK signature and exact certificate match using owner-configured secrets |
 | DM-15 | Manifest/permission review, accessibility and consolidated phone/tablet acceptance | User-confirmed physical acceptance complete; no network permission; Android backup disabled; labelled navigation, locale-aware dates, secondary-text contrast and destructive-action confirmation build-verified |
 | DM-16 | Store assets, listing metadata, GitVerse mirror and RuStore moderation submission | Logo uploaded and integrated into Android launcher; Russian and English (India) listing copy drafted; genuine screenshots, developer contact/Console declarations, GitVerse mirror and submission pending |
 
@@ -35,12 +35,11 @@
 
 ## Latest verified CI milestone
 
-- [Build Android APK #53](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48234992878) — successful signed release build after the analytics and seasonal-report expansion.
-- CI #53 completed unit tests, debug and release APK assembly, signed-certificate verification, APK output verification, artifact upload and temporary-key cleanup.
-- Artifact: `DachaMate-Android-53` (26,698,813 bytes); artifact digest: `sha256:3227b8ef70dc902e675adf3674ec9a71774ccf8cd69584909356ce8b96bac7a2`.
-- CI #53 head commit: `27f2da7988ff748aee1fdb689df4e2cae3c0ba3d`.
-- Recent consecutive release workflows #49, #50, #51, #52 and #53 all completed successfully.
-- The CI workflow verified that the signed APK certificate matches the configured release keystore certificate.
+- [Build Android APK #54](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48235280921) — successful signed release build.
+- CI #54 completed unit tests, debug and release APK assembly, signed-certificate verification, APK output verification and artifact upload.
+- Recent consecutive release workflows #49, #50, #51, #52, #53 and #54 all completed successfully.
+- [Build Android APK #55](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48235406119) — running on the main branch while the full-backup implementation is being developed separately.
+- Do not treat CI #55 as successful until GitHub reports a completed success conclusion.
 
 ## Release controls
 
