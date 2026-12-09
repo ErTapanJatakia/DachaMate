@@ -49,9 +49,6 @@ object GardenStore {
                             gardenId = item.optString("gardenId", "garden-default").ifBlank { "garden-default" },
                             lifecycleStage = item.optString("lifecycleStage", "SEEDLING"),
                             plantedEpochDay = item.optLong("plantedEpochDay", LocalDate.now().toEpochDay()),
-                        zoneId = item.optString("zoneId"),
-                        positionX = item.optInt("positionX", 1),
-                        positionY = item.optInt("positionY", 1),
                             zoneId = item.optString("zoneId"),
                             positionX = item.optInt("positionX", 1),
                             positionY = item.optInt("positionY", 1),
@@ -106,6 +103,9 @@ object GardenStore {
                         gardenId = item.optString("gardenId", "garden-default").ifBlank { "garden-default" },
                         lifecycleStage = item.optString("lifecycleStage", "SEEDLING"),
                         plantedEpochDay = item.optLong("plantedEpochDay", LocalDate.now().toEpochDay()),
+                        zoneId = item.optString("zoneId"),
+                        positionX = item.optInt("positionX", 1),
+                        positionY = item.optInt("positionY", 1),
                     ).normalized()
                     require(plant.name.isNotBlank()) { "Recovery snapshot contains an unnamed plant" }
                     add(plant)
