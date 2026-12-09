@@ -113,6 +113,8 @@ import com.dachamate.app.data.GardenZoneStore
 import com.dachamate.app.data.GardenProfileStore
 import com.dachamate.app.data.GardenStore
 import com.dachamate.app.data.PlantGuide
+import com.dachamate.app.data.PlantingCalendarRules
+import com.dachamate.app.data.PlantingRegion
 import com.dachamate.app.data.PlantFeedingKnowledgeBase
 import com.dachamate.app.data.SoilProfile
 import com.dachamate.app.data.SoilProfileRules
@@ -152,6 +154,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var globalSearchQuery by rememberSaveable { mutableStateOf("") }
     var libraryQuery by rememberSaveable { mutableStateOf("") }
     var libraryMode by rememberSaveable { mutableStateOf("GUIDE") }
+    var plantingRegion by rememberSaveable { mutableStateOf(PlantingRegion.CENTRAL_RUSSIA.name) }
     var selectedSeason by rememberSaveable { mutableStateOf(SeasonalChecklistBase.currentSeason()) }
     var completedTaskIds by remember(selectedGardenId) { mutableStateOf(SeasonalChecklistStore.loadCompleted(context, selectedGardenId)) }
     var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
@@ -566,9 +569,24 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     label = { Text(stringResource(R.string.library_search)) },
                                     singleLine = true,
                                 )
+                                val selectedPlantingRegion = PlantingRegion.values().firstOrNull { it.name == plantingRegion }
+                                    ?: PlantingRegion.CENTRAL_RUSSIA
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    PlantingCalendarRules.regions.forEach { region ->
+                                        TextButton(onClick = { plantingRegion = region.name }) {
+                                            Text(
+                                                PlantingCalendarRules.regionLabel(region, languageTag),
+                                                color = if (selectedPlantingRegion == region) Forest else Muted,
+                                            )
+                                        }
+                                    }
+                                }
                                 Text(stringResource(R.string.library_region_note), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 PlantKnowledgeBase.search(libraryQuery, languageTag).forEach { guide ->
-                                    PlantGuideCard(guide, languageTag)
+                                    PlantGuideCard(guide, languageTag, selectedPlantingRegion)
                                 }
                             }
                             "SEEDS" -> {
@@ -1722,11 +1740,14 @@ private fun shareGardenData(context: Context, report: String) {
 }
 
 @Composable
-private fun PlantGuideCard(guide: PlantGuide, languageTag: String) {
+private fun PlantGuideCard(guide: PlantGuide, languageTag: String, region: PlantingRegion) {
     val english = languageTag == "en-IN"
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(if (english) guide.nameEn else guide.nameRu, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium)
+            PlantingCalendarRules.windowFor(guide.id, region)?.let { window ->
+                GuideLine(stringResource(R.string.guide_calendar), PlantingCalendarRules.describe(window, languageTag))
+            }
             GuideLine(stringResource(R.string.guide_season), if (english) guide.seasonEn else guide.seasonRu)
             GuideLine(stringResource(R.string.guide_light), if (english) guide.lightEn else guide.lightRu)
             GuideLine(stringResource(R.string.guide_soil), if (english) guide.soilEn else guide.soilRu)
