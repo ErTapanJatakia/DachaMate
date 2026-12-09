@@ -816,8 +816,24 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     totals.forEach { (unit, quantity) -> Text("$year: $quantity $unit", color = Muted) }
                                 }
                                 Text(stringResource(R.string.analytics_expenses), fontWeight = FontWeight.SemiBold, color = Forest)
-                                GardenAnalyticsRules.expensesByCategory(gardenExpensesForReport).forEach { (category, amount) ->
-                                    Text("$category: ₹${"%.2f".format(amount)}", color = Muted)
+                                GardenAnalyticsRules.expensesByCurrency(gardenExpensesForReport).forEach { (currency, amount) ->
+                                    Text("$currency: ${"%.2f".format(amount)}", color = Muted)
+                                }
+                                Text(stringResource(R.string.analytics_resources), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val gardenSeedsForAnalytics = seedBatches.filter { it.gardenId == selectedGardenId }
+                                GardenAnalyticsRules.seedUsageByCrop(gardenSeedsForAnalytics).forEach { summary ->
+                                    Text(stringResource(R.string.analytics_seed_usage, summary.crop, summary.sownCount, summary.germinatedCount, summary.germinationPercent), color = Muted)
+                                }
+                                val gardenRunsForAnalytics = irrigationRuns.filter { it.gardenId == selectedGardenId }
+                                GardenAnalyticsRules.irrigationWaterByMonth(gardenRunsForAnalytics, LocalDate.now().year).forEach { (month, litres) ->
+                                    Text(stringResource(R.string.analytics_water_usage, month, "%.1f".format(litres)), color = Muted)
+                                }
+                                Text(stringResource(R.string.analytics_unit_economics), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val costYield = GardenAnalyticsRules.costPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
+                                if (costYield != null) {
+                                    Text(stringResource(R.string.analytics_cost_per_unit, costYield.currency, "%.2f".format(costYield.costPerUnit), costYield.harvestUnit), color = Muted)
+                                } else {
+                                    Text(stringResource(R.string.analytics_cost_unavailable), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 }
                                 Button(
                                     onClick = {

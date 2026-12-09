@@ -253,6 +253,12 @@
     <string name="analytics_yield">Урожай по культурам</string>
     <string name="analytics_year_comparison">Сравнение урожая по годам</string>
     <string name="analytics_expenses">Расходы по категориям</string>
+    <string name="analytics_resources">Использование ресурсов</string>
+    <string name="analytics_seed_usage">%1$s: посеяно %2$d · взошло %3$d · всхожесть %4$d%%</string>
+    <string name="analytics_water_usage">Полив · %1$s: %2$s л</string>
+    <string name="analytics_unit_economics">Затраты на единицу урожая</string>
+    <string name="analytics_cost_per_unit">%1$s %2$s / %3$s</string>
+    <string name="analytics_cost_unavailable">Расчёт недоступен: нужна одна валюта расходов и одна единица урожая.</string>
     <string name="analytics_export_report">Поделиться сезонным отчётом</string>
 
     <string name="backup_title">Резервная копия</string>

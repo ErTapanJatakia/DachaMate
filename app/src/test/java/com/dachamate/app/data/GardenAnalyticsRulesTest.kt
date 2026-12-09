@@ -2,9 +2,11 @@ package com.dachamate.app.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.YearMonth
 
 class GardenAnalyticsRulesTest {
     @Test
@@ -21,15 +23,77 @@ class GardenAnalyticsRulesTest {
     }
 
     @Test
-    fun expensesGroupByCategory() {
+    fun expensesGroupByCategoryAndCurrencyWithoutCombiningCurrencies() {
         val records = listOf(
-            GardenExpense(gardenId = "g", description = "Seed", category = "SUPPLIES", amount = 50.0),
-            GardenExpense(gardenId = "g", description = "Soil", category = "SUPPLIES", amount = 20.0),
-            GardenExpense(gardenId = "g", description = "Repair", category = "PROPERTY", amount = 100.0),
+            GardenExpense(gardenId = "g", description = "Seed", category = "SUPPLIES", amount = 50.0, currency = "INR"),
+            GardenExpense(gardenId = "g", description = "Soil", category = "SUPPLIES", amount = 20.0, currency = "INR"),
+            GardenExpense(gardenId = "g", description = "Repair", category = "PROPERTY", amount = 100.0, currency = "INR"),
+            GardenExpense(gardenId = "g", description = "Tool", category = "SUPPLIES", amount = 5.0, currency = "USD"),
         )
         val totals = GardenAnalyticsRules.expensesByCategory(records)
-        assertEquals(70.0, totals["SUPPLIES"]!!, 0.001)
+        assertEquals(75.0, totals["SUPPLIES"]!!, 0.001)
         assertEquals(100.0, totals["PROPERTY"]!!, 0.001)
+        assertEquals(170.0, GardenAnalyticsRules.expensesByCurrency(records)["INR"]!!, 0.001)
+        assertEquals(5.0, GardenAnalyticsRules.expensesByCurrency(records)["USD"]!!, 0.001)
+    }
+
+    @Test
+    fun seedUsageAggregatesSowingAndGerminationByCrop() {
+        val summaries = GardenAnalyticsRules.seedUsageByCrop(
+            listOf(
+                SeedBatch(gardenId = "g", plantName = "Tomato", quantity = 100, sownCount = 20, germinatedCount = 15),
+                SeedBatch(gardenId = "g", plantName = "Tomato", quantity = 50, sownCount = 10, germinatedCount = 8),
+                SeedBatch(gardenId = "g", plantName = "Carrot", quantity = 200, sownCount = 40, germinatedCount = 20),
+            ),
+        )
+        val tomato = summaries.single { it.crop == "Tomato" }
+        assertEquals(150, tomato.seedCount)
+        assertEquals(30, tomato.sownCount)
+        assertEquals(23, tomato.germinatedCount)
+        assertEquals(76, tomato.germinationPercent)
+    }
+
+    @Test
+    fun irrigationWaterUsageGroupsByMonthAndYear() {
+        val runs = listOf(
+            IrrigationRun(gardenId = "g", systemId = "s", durationMinutes = 10, estimatedLitres = 12.0, recordedEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
+            IrrigationRun(gardenId = "g", systemId = "s", durationMinutes = 10, estimatedLitres = 8.0, recordedEpochDay = LocalDate.of(2026, 4, 8).toEpochDay()),
+            IrrigationRun(gardenId = "g", systemId = "s", durationMinutes = 10, estimatedLitres = 9.0, recordedEpochDay = LocalDate.of(2026, 5, 1).toEpochDay()),
+            IrrigationRun(gardenId = "g", systemId = "s", durationMinutes = 10, estimatedLitres = 100.0, recordedEpochDay = LocalDate.of(2025, 4, 1).toEpochDay()),
+        )
+        val totals = GardenAnalyticsRules.irrigationWaterByMonth(runs, 2026)
+        assertEquals(20.0, totals[YearMonth.of(2026, 4)]!!, 0.001)
+        assertEquals(9.0, totals[YearMonth.of(2026, 5)]!!, 0.001)
+        assertEquals(2, totals.size)
+    }
+
+    @Test
+    fun costPerHarvestUnitRequiresOneCurrencyAndOneHarvestUnit() {
+        val expenses = listOf(
+            GardenExpense(gardenId = "g", description = "Seeds", amount = 100.0, currency = "INR"),
+            GardenExpense(gardenId = "g", description = "Compost", amount = 50.0, currency = "INR"),
+        )
+        val harvest = listOf(
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+            HarvestRecord(gardenId = "g", plantName = "Potato", quantity = 5.0, unit = "kg"),
+        )
+        val summary = GardenAnalyticsRules.costPerHarvestUnit(expenses, harvest)!!
+        assertEquals(150.0, summary.totalCost, 0.001)
+        assertEquals(15.0, summary.totalHarvest, 0.001)
+        assertEquals(10.0, summary.costPerUnit, 0.001)
+        assertEquals("INR", summary.currency)
+        assertNull(GardenAnalyticsRules.costPerHarvestUnit(expenses + GardenExpense(gardenId = "g", description = "Tool", amount = 5.0, currency = "USD"), harvest))
+        assertNull(GardenAnalyticsRules.costPerHarvestUnit(expenses, harvest + HarvestRecord(gardenId = "g", plantName = "Carrot", quantity = 10.0, unit = "pcs")))
+    }
+
+    @Test
+    fun fertilizerSpendIsGroupedByCurrency() {
+        val records = listOf(
+            GardenExpense(gardenId = "g", description = "Compost", category = "FERTILIZER", amount = 20.0),
+            GardenExpense(gardenId = "g", description = "Feed", category = "FEEDING", amount = 10.0),
+            GardenExpense(gardenId = "g", description = "Repair", category = "PROPERTY", amount = 50.0),
+        )
+        assertEquals(30.0, GardenAnalyticsRules.fertilizerSpend(records)["INR"]!!, 0.001)
     }
 
     @Test
