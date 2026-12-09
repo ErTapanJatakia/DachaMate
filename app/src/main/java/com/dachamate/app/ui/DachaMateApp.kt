@@ -84,6 +84,7 @@ import com.dachamate.app.data.GardenCareEventRules
 import com.dachamate.app.data.GardenCareStore
 import com.dachamate.app.data.GardenCalendarRules
 import com.dachamate.app.data.GardenClimateRules
+import com.dachamate.app.data.LanguageStore
 import com.dachamate.app.data.GardenProfile
 import com.dachamate.app.data.GardenExportFormatter
 import com.dachamate.app.data.GardenAnalyticsRules
