@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #21; the active backup-schema compatibility change is not counted until merged. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #22; active universal-search work is not counted until merged. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -65,10 +65,10 @@ Status reflects code merged to `main` through PR #21; the active backup-schema c
 | DM-153 | Smart recommendations | Provide contextual gardening recommendations. | Partially implemented — bundled offline growing, feeding and protection guidance. |
 | DM-154 | Offline plant knowledgebase | Access comprehensive gardening reference information offline. | Partially implemented — bundled plant and protection knowledgebases with limited entries. |
 | DM-155 | Data export | Export garden records and reports. | Implemented — share-sheet export covers the selected garden's plants, zones, care journal, seeds, soil, harvest, property, inventory, utilities, visits, tasks, expenses and crop rotation. |
-| DM-156 | Backup and restore | Allow users to create, export and restore backups. | Implemented — full V1 backup/restore covers all 17 persistent preference stores and app-private plant photos; schema, store allowlist, size limits and photo references are validated. Active compatibility fix preserves restoration of earlier schema-1 backups. |
+| DM-156 | Backup and restore | Allow users to create, export and restore backups. | Implemented — full V1 backup/restore covers all 17 persistent preference stores and app-private plant photos; schema 2 supports restoration of earlier schema-1 backups, with store allowlist, size limits and photo references validated. |
 | DM-157 | Home-screen widgets | Display upcoming watering and gardening tasks. | Not implemented |
 | DM-158 | Advanced notifications | Customise reminders and notification categories. | Partially implemented — local watering and care notifications with recurring schedules; no user-configurable notification categories. |
-| DM-159 | Search and filtering | Search and filter plants, activities and inventory. | Partially implemented — plant and plant-guide search; not yet universal. |
+| DM-159 | Search and filtering | Search and filter plants, activities and inventory. | Implemented in active PR — one local search spans 14 record categories in the selected garden, with case-insensitive matching and a 50-result cap. Awaiting CI and merge. |
 | DM-160 | Multiple profiles | Support household members with individual profiles. | Not implemented — named task assignees exist, but no separate user profiles. |
 
 ## Engineering controls
