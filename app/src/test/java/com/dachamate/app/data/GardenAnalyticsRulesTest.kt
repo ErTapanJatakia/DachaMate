@@ -87,6 +87,58 @@ class GardenAnalyticsRulesTest {
     }
 
     @Test
+    fun cropCostPerHarvestUnitUsesOnlyExplicitlyAttributedExpenses() {
+        val expenses = listOf(
+            GardenExpense(gardenId = "g", description = "Tomato seeds", amount = 100.0, currency = "INR", cropName = "Tomato"),
+            GardenExpense(gardenId = "g", description = "Tomato feed", amount = 50.0, currency = "INR", cropName = "tomato"),
+            GardenExpense(gardenId = "g", description = "General tools", amount = 500.0, currency = "INR"),
+            GardenExpense(gardenId = "g", description = "Potato seed", amount = 20.0, currency = "USD", cropName = "Potato"),
+        )
+        val harvest = listOf(
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 15.0, unit = "kg"),
+            HarvestRecord(gardenId = "g", plantName = "Potato", quantity = 4.0, unit = "kg"),
+        )
+        val result = GardenAnalyticsRules.cropCostPerHarvestUnit(expenses, harvest)
+        assertEquals(1, result.size)
+        assertEquals("Tomato", result.single().crop)
+        assertEquals(150.0, result.single().totalCost, 0.001)
+        assertEquals(10.0, result.single().costPerUnit, 0.001)
+        assertEquals("INR", result.single().currency)
+    }
+
+    @Test
+    fun cropCostAnalyticsRejectsMixedCurrenciesAndMixedHarvestUnits() {
+        val tomatoHarvest = listOf(HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg"))
+        val mixedCurrency = listOf(
+            GardenExpense(gardenId = "g", description = "Seeds", amount = 10.0, currency = "INR", cropName = "Tomato"),
+            GardenExpense(gardenId = "g", description = "Feed", amount = 5.0, currency = "USD", cropName = "Tomato"),
+        )
+        assertTrue(GardenAnalyticsRules.cropCostPerHarvestUnit(mixedCurrency, tomatoHarvest).isEmpty())
+        val mixedUnits = tomatoHarvest + HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 3.0, unit = "pcs")
+        assertTrue(
+            GardenAnalyticsRules.cropCostPerHarvestUnit(
+                listOf(GardenExpense(gardenId = "g", description = "Seeds", amount = 10.0, cropName = "Tomato")),
+                mixedUnits,
+            ).isEmpty(),
+        )
+    }
+
+    @Test
+    fun harvestYieldGroupsByZoneCropAndUnit() {
+        val result = GardenAnalyticsRules.harvestByZone(
+            listOf(
+                HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 2.0, unit = "kg", zoneName = "North bed"),
+                HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 3.0, unit = "kg", zoneName = "North bed"),
+                HarvestRecord(gardenId = "g", plantName = "Carrot", quantity = 4.0, unit = "kg", zoneName = "South bed"),
+                HarvestRecord(gardenId = "g", plantName = "Pepper", quantity = 5.0, unit = "pcs"),
+            ),
+        )
+        assertEquals(3, result.size)
+        assertEquals(5.0, result.single { it.zoneName == "North bed" }.quantity, 0.001)
+        assertEquals("Unassigned", result.single { it.crop == "Pepper" }.zoneName)
+    }
+
+    @Test
     fun fertilizerSpendIsGroupedByCurrency() {
         val records = listOf(
             GardenExpense(gardenId = "g", description = "Compost", category = "FERTILIZER", amount = 20.0),
