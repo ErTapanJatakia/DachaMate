@@ -60,7 +60,7 @@ object GardenBackupStore {
             val values = context.getSharedPreferences(fileName, Context.MODE_PRIVATE).all
             val encoded = JSONObject()
             values.toSortedMap().forEach { (key, value) ->
-                encoded.put(key, encodePreference(value))
+                if (value != null) encoded.put(key, encodePreference(value))
             }
             preferences.put(fileName, encoded)
         }
@@ -164,8 +164,10 @@ object GardenBackupStore {
         }
 
         // Validate all content before touching existing application data.
-        val original = stagedPreferences.keys.associateWith { name ->
-            context.getSharedPreferences(name, Context.MODE_PRIVATE).all.toMap()
+        val original: Map<String, Map<String, Any>> = stagedPreferences.keys.associateWith { name ->
+            context.getSharedPreferences(name, Context.MODE_PRIVATE).all
+                .mapNotNull { (key, value) -> value?.let { key to it } }
+                .toMap()
         }
         val photoDirectory = File(context.filesDir, PHOTO_DIRECTORY)
         if (stagedPhotos.isNotEmpty()) {
