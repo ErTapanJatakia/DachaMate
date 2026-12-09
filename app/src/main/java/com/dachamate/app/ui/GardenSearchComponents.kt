@@ -37,6 +37,8 @@ fun GardenSearchResultRow(result: GardenSearchResult) {
         "ROTATION" -> stringResource(R.string.search_category_rotation)
         "REMINDER" -> stringResource(R.string.search_category_reminder)
         "WATER" -> stringResource(R.string.search_category_water)
+        "GREENHOUSE" -> stringResource(R.string.search_category_greenhouse)
+        "CLIMATE" -> stringResource(R.string.search_category_climate)
         else -> result.category
     }
     Card(
