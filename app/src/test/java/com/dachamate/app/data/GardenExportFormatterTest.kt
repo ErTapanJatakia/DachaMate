@@ -1,0 +1,33 @@
+package com.dachamate.app.data
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GardenExportFormatterTest {
+    @Test
+    fun exportsAllMajorGardenAndDachaSections() {
+        val text = GardenExportFormatter.build(
+            gardenName = "North garden",
+            plants = listOf(GardenPlant(name = "Tomato")),
+            zones = listOf(GardenZone(gardenId = "garden-default", name = "North bed")),
+            careEvents = listOf(GardenCareEvent(gardenId = "garden-default", plantName = "Tomato", type = "WATERED")),
+            seeds = listOf(SeedBatch(gardenId = "garden-default", plantName = "Tomato")),
+            soilProfiles = listOf(SoilProfile(gardenId = "garden-default", zoneName = "North bed")),
+            harvestRecords = listOf(HarvestRecord(gardenId = "garden-default", plantName = "Tomato", quantity = 1.0, unit = "kg")),
+            propertyRecords = listOf(DachaPropertyRecord(gardenId = "garden-default", name = "Shed")),
+            householdAssets = listOf(HouseholdAsset(gardenId = "garden-default", name = "Mower")),
+            utilityReadings = listOf(UtilityReading(gardenId = "garden-default", meterType = "WATER", reading = 12.0, unit = "m3")),
+            visits = listOf(DachaVisit(gardenId = "garden-default", activities = "Weeding")),
+            tasks = listOf(DachaTask(gardenId = "garden-default", title = "Repair gate")),
+            expenses = listOf(GardenExpense(gardenId = "garden-default", description = "Seeds", amount = 50.0)),
+            rotationRecords = listOf(CropRotationRecord(gardenId = "garden-default", zoneId = "z1", zoneName = "North bed", cropName = "Tomato", cropFamily = "SOLANACEAE", year = 2026)),
+            completedSeasonalTaskIds = setOf("spring-soil"),
+        )
+        listOf(
+            "North garden", "GARDEN ZONES", "PLANTS", "CARE JOURNAL", "SEED BANK",
+            "SOIL PROFILES", "HARVEST AND PRODUCE", "PROPERTY REGISTER", "HOUSEHOLD INVENTORY",
+            "UTILITY READINGS", "DACHA VISITS", "HOUSEHOLD TASKS", "EXPENSES", "CROP ROTATION",
+            "spring-soil",
+        ).forEach { assertTrue("Missing export section/value: $it", text.contains(it)) }
+    }
+}
