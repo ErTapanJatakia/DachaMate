@@ -37,7 +37,7 @@ object CropRotationRules {
     )
 
     fun familyForCrop(name: String): String? =
-        families[name.trim().lowercase().replaceFirstChar { it.titlecase() }.lowercase()]
+        families[name.trim().lowercase()]
 
     fun normalize(record: CropRotationRecord): CropRotationRecord = record.copy(
         id = record.id.ifBlank { UUID.randomUUID().toString() },
