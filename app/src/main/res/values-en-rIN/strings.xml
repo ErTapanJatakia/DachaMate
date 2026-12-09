@@ -118,4 +118,7 @@
     <string name="garden_unassigned">Unassigned plants</string>
     <string name="garden_zone_name">Zone name</string>
     <string name="garden_zone_type_label">Zone type</string>
+
+    <string name="garden_place_plant">Set position</string>
+    <string name="garden_placement_title">Position: %1$s</string>
 </resources>
