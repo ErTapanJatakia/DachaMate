@@ -49,7 +49,15 @@ PR #40:
 - CI verifies the APK signature and matches the release signer certificate against the configured keystore certificate.
 - Signing identity details are maintained in [docs/SIGNING.md](docs/SIGNING.md). Never commit signing material.
 
-## Current engineering batch (PR pending)\n\n- Utility-meter consumption analytics derive usage between dated readings by meter type and unit, including total usage, latest-period usage and elapsed days.\n- Same-day duplicate readings are collapsed to the highest reading; meter decreases/resets are excluded rather than reported as negative consumption and are counted for visibility.\n- The utilities screen displays the analytics alongside the existing raw reading history.\n- Existing utility-reading storage, backup schema and export format are unchanged.\n- Automated unit tests cover increasing readings, resets, same-day duplicates, independent units and insufficient history.\n\n## RuStore preparation
+## Current engineering batch — PR #42
+
+- Utility-meter consumption analytics derive usage between dated readings by meter type and unit, including total usage, latest-period usage and elapsed days.
+- Same-day duplicate readings are collapsed to the highest reading; meter decreases/resets are excluded rather than reported as negative consumption and are counted for visibility.
+- The utilities screen displays the analytics alongside the existing raw reading history.
+- Existing utility-reading storage, backup schema and export format are unchanged.
+- Automated unit tests cover increasing readings, resets, same-day duplicates, independent units and insufficient history.
+
+## RuStore preparation
 
 - Russian and English (India) listing copy is drafted in [docs/store/RUSTORE-LISTING-DRAFT.md](docs/store/RUSTORE-LISTING-DRAFT.md).
 - Launcher logo is integrated into the Android app.
