@@ -409,4 +409,6 @@
     <string name="analytics_crop_economics">Затраты на единицу урожая по культурам</string>
     <string name="analytics_crop_cost_line">%1$s: %2$s %3$s за %4$s</string>
 
+    <string name="analytics_harvest_zone">Зона: %1$s</string>
+    <string name="analytics_crop_economics_empty">Укажите культуру в расходах или закупках, чтобы рассчитать затраты на единицу урожая.</string>
 </resources>
