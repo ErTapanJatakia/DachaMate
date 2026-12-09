@@ -2006,6 +2006,87 @@ private fun UpdateHarvestRemainingDialog(record: HarvestRecord, onDismiss: () ->
 
 
 @Composable
+private fun WaterSupplyCard(record: WaterSupplyRecord, onUpdate: () -> Unit) {
+    val percent = WaterSupplyRules.remainingPercent(record)
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(record.name, fontWeight = FontWeight.Bold, color = Forest)
+            Text("${record.sourceType} · ${record.location}".trimEnd(' ', '·'), color = Muted)
+            Text(stringResource(R.string.dacha_water_level, record.currentLitres, record.capacityLitres, percent), color = Forest, fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(if (WaterSupplyRules.isLow(record)) R.string.dacha_water_low else R.string.dacha_water_available),
+                color = if (WaterSupplyRules.isLow(record)) Color(0xFF9A5A00) else Muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (record.notes.isNotBlank()) Text(record.notes, color = Muted)
+            Button(onClick = onUpdate, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.dacha_water_update_level))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WaterSupplyDialog(
+    onDismiss: () -> Unit,
+    onSave: (String, String, Double, Double, String, String) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf("TANK") }
+    var capacity by rememberSaveable { mutableStateOf("") }
+    var current by rememberSaveable { mutableStateOf("") }
+    var location by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    val capacityValue = capacity.toDoubleOrNull()
+    val currentValue = current.toDoubleOrNull()
+    SimpleRecordDialog(
+        title = stringResource(R.string.dacha_water_add_source),
+        fields = listOf(
+            RecordField(name, { name = it.take(80) }, stringResource(R.string.dacha_water_name)),
+            RecordField(type, { type = it.uppercase().take(20) }, stringResource(R.string.dacha_water_type)),
+            RecordField(capacity, { capacity = it.filter { ch -> ch.isDigit() || ch == '.' } }, stringResource(R.string.dacha_water_capacity)),
+            RecordField(current, { current = it.filter { ch -> ch.isDigit() || ch == '.' } }, stringResource(R.string.dacha_water_current)),
+            RecordField(location, { location = it.take(100) }, stringResource(R.string.dacha_location)),
+            RecordField(notes, { notes = it.take(1000) }, stringResource(R.string.dacha_notes)),
+        ),
+        onDismiss = onDismiss,
+        onSave = { onSave(name, type, capacityValue!!, currentValue!!, location, notes) },
+        enabled = name.isNotBlank() && capacityValue != null && capacityValue > 0.0 &&
+            currentValue != null && currentValue >= 0.0 && currentValue <= capacityValue,
+    )
+}
+
+@Composable
+private fun UpdateWaterSupplyLevelDialog(
+    record: WaterSupplyRecord,
+    onDismiss: () -> Unit,
+    onSave: (Double) -> Unit,
+) {
+    var current by rememberSaveable(record.id) { mutableStateOf(record.currentLitres.toString()) }
+    val value = current.toDoubleOrNull()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dacha_water_update_level)) },
+        text = {
+            OutlinedTextField(
+                value = current,
+                onValueChange = { current = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                label = { Text(stringResource(R.string.dacha_water_current)) },
+                supportingText = { Text(stringResource(R.string.dacha_water_capacity_hint, record.capacityLitres)) },
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = { value?.let(onSave) },
+                enabled = value != null && value >= 0.0 && value <= record.capacityLitres,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
 private fun DachaPropertyCard(record: DachaPropertyRecord) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
