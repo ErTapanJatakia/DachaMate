@@ -72,6 +72,9 @@ import com.dachamate.app.data.GardenProfileStore
 import com.dachamate.app.data.GardenStore
 import com.dachamate.app.data.PlantGuide
 import com.dachamate.app.data.PlantFeedingKnowledgeBase
+import com.dachamate.app.data.SoilProfile
+import com.dachamate.app.data.SoilProfileRules
+import com.dachamate.app.data.SoilProfileStore
 import com.dachamate.app.data.PlantKnowledgeBase
 import com.dachamate.app.data.PlantProtectionGuide
 import com.dachamate.app.data.PlantProtectionKnowledgeBase
@@ -109,6 +112,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var selectedSeason by rememberSaveable { mutableStateOf(SeasonalChecklistBase.currentSeason()) }
     var completedTaskIds by remember(selectedGardenId) { mutableStateOf(SeasonalChecklistStore.loadCompleted(context, selectedGardenId)) }
     var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
+    var soilProfiles by remember { mutableStateOf(SoilProfileStore.load(context)) }
+    var showSoilProfileDialog by remember { mutableStateOf(false) }
     var showSeedBatchDialog by remember { mutableStateOf(false) }
     var batchPendingGermination by remember { mutableStateOf<SeedBatch?>(null) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -373,6 +378,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             TextButton(onClick = { libraryMode = "SEASONAL" }) {
                                 Text(stringResource(R.string.seasonal_short), color = if (libraryMode == "SEASONAL") Forest else Muted)
                             }
+                            TextButton(onClick = { libraryMode = "SOIL" }) {
+                                Text(stringResource(R.string.soil_short), color = if (libraryMode == "SOIL") Forest else Muted)
+                            }
                         }
                         when (libraryMode) {
                             "GUIDE" -> {
@@ -413,7 +421,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     PlantProtectionCard(guide, languageTag)
                                 }
                             }
-                            else -> {
+                            "SEASONAL" -> {
                                 Text(stringResource(R.string.seasonal_title), color = Muted)
                                 Row(
                                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -450,6 +458,16 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         }
                                     }
                                 }
+                            }
+                            else -> {
+                                Text(stringResource(R.string.soil_title), color = Muted)
+                                Text(stringResource(R.string.soil_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                Button(onClick = { showSoilProfileDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.soil_add_test))
+                                }
+                                val gardenSoilProfiles = soilProfiles.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.testedEpochDay }
+                                if (gardenSoilProfiles.isEmpty()) Text(stringResource(R.string.soil_empty), color = Muted)
+                                gardenSoilProfiles.forEach { profile -> SoilProfileCard(profile) }
                             }
                         }
                     }
@@ -598,6 +616,28 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     )
                     showAddDialog = false
                     selectedTab = 1
+                },
+            )
+        }
+        if (showSoilProfileDialog) {
+            AddSoilProfileDialog(
+                zones = gardenZones,
+                onDismiss = { showSoilProfileDialog = false },
+                onSave = { zoneId, zoneName, ph, texture, organicMatter, notes ->
+                    val profile = SoilProfileRules.normalize(
+                        SoilProfile(
+                            gardenId = selectedGardenId,
+                            zoneId = zoneId,
+                            zoneName = zoneName,
+                            ph = ph,
+                            texture = texture,
+                            organicMatter = organicMatter,
+                            notes = notes,
+                        ),
+                    )
+                    soilProfiles = soilProfiles + profile
+                    SoilProfileStore.save(context, soilProfiles)
+                    showSoilProfileDialog = false
                 },
             )
         }
@@ -1303,4 +1343,66 @@ private fun seasonLabelResource(season: String): Int = when (season) {
     "SUMMER" -> R.string.season_summer
     "AUTUMN" -> R.string.season_autumn
     else -> R.string.season_winter
+}
+
+
+@Composable
+private fun SoilProfileCard(profile: SoilProfile) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val date = runCatching {
+        LocalDate.ofEpochDay(profile.testedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
+    }.getOrDefault("")
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(profile.zoneName.ifBlank { stringResource(R.string.soil_general_zone) }, fontWeight = FontWeight.Bold, color = Forest)
+            profile.ph?.let { Text(stringResource(R.string.soil_ph_value, it), color = Forest) }
+            if (profile.texture.isNotBlank()) Text(stringResource(R.string.soil_texture_value, profile.texture), color = Muted)
+            if (profile.organicMatter.isNotBlank()) Text(stringResource(R.string.soil_organic_value, profile.organicMatter), color = Muted)
+            if (profile.notes.isNotBlank()) Text(profile.notes, color = Muted)
+            Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun AddSoilProfileDialog(
+    zones: List<GardenZone>,
+    onDismiss: () -> Unit,
+    onSave: (String, String, Double?, String, String, String) -> Unit,
+) {
+    var selectedZoneId by rememberSaveable { mutableStateOf(zones.firstOrNull()?.id.orEmpty()) }
+    var customZoneName by rememberSaveable { mutableStateOf("") }
+    var ph by rememberSaveable { mutableStateOf("") }
+    var texture by rememberSaveable { mutableStateOf("") }
+    var organicMatter by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.soil_add_test)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (zones.isNotEmpty()) {
+                    Text(stringResource(R.string.garden_zone_label), fontWeight = FontWeight.SemiBold)
+                    zones.forEach { zone ->
+                        TextButton(onClick = { selectedZoneId = zone.id }, modifier = Modifier.fillMaxWidth()) {
+                            Text((if (selectedZoneId == zone.id) "✓ " else "") + zone.name, color = if (selectedZoneId == zone.id) Forest else Muted)
+                        }
+                    }
+                } else {
+                    OutlinedTextField(customZoneName, { customZoneName = it.take(40) }, label = { Text(stringResource(R.string.soil_zone_name)) }, singleLine = true)
+                }
+                OutlinedTextField(ph, { ph = it.filter { ch -> ch.isDigit() || ch == '.' }.take(4) }, label = { Text(stringResource(R.string.soil_ph_input)) }, singleLine = true)
+                OutlinedTextField(texture, { texture = it.take(80) }, label = { Text(stringResource(R.string.soil_texture_input)) }, singleLine = true)
+                OutlinedTextField(organicMatter, { organicMatter = it.take(120) }, label = { Text(stringResource(R.string.soil_organic_input)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it.take(1000) }, label = { Text(stringResource(R.string.soil_notes)) }, minLines = 2)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val zone = zones.firstOrNull { it.id == selectedZoneId }
+                onSave(selectedZoneId, zone?.name ?: customZoneName.trim(), ph.toDoubleOrNull(), texture.trim(), organicMatter.trim(), notes.trim())
+            }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
