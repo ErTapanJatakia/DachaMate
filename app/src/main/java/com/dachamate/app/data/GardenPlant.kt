@@ -129,6 +129,7 @@ object GardenStore {
         val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         persistPlants(preferences, plants)
         preferences.edit().remove(RECOVERY_KEY).apply()
+        GardenOverviewWidgetProvider.refresh(context)
     }
 
     private fun persistPlants(
@@ -276,5 +277,6 @@ object GardenProfileStore {
     fun setSelectedGardenId(context: Context, id: String) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putString(SELECTED_KEY, id).apply()
+        GardenOverviewWidgetProvider.refresh(context)
     }
 }
