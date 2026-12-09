@@ -44,7 +44,7 @@
 ## Active V1 feature expansion
 
 - The application source is actively evolving under the user's instruction to expand DachaMate before RuStore publication.
-- PR #35 integrated monthly harvest and bed-level yield analytics; PR #36 is merged with dated lifecycle-stage history, optional expected harvest dates on the offline calendar, bed-level seasonal comparisons and export coverage. PR #38 adds the offline home-screen widget and notification-category controls; CI validation is pending. All additions remain within V1 and the existing backup schema.
+- PR #35 integrated monthly harvest and bed-level yield analytics; PR #36 is merged with dated lifecycle-stage history, optional expected harvest dates on the offline calendar, bed-level seasonal comparisons and export coverage. PR #38 is merged with the offline home-screen widget and notification-category controls. All additions remain within V1 and the existing backup schema.
 - All new functionality remains part of V1. Do not label upcoming work V2 or change the release identity.
 - Keep application version `1.0.0` and package ID `com.dachamate.app` unless the user explicitly authorizes a change.
 - Preserve existing plant/garden data with backward-compatible defaults and validated local migrations.
@@ -58,6 +58,8 @@
 - [Build Android APK #105](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48277044179) — successful signed main-branch build after PR #35.
 - [PR #36 validation #113](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48279123220) — successful tests, debug/release APK assembly, release-certificate verification and artifact upload; PR #36 merged.
 - [Build Android APK #114](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48279548453) — successful post-merge signed main build after PR #36, including APK assembly, certificate verification and artifact upload.
+- [PR #38 validation #122](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48284548587) — successful unit tests, debug/release APK assembly, release-certificate verification and artifact upload for the home-screen widget and notification-category controls.
+- [Build Android APK #123](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48284963740) — successful post-merge signed main build after PR #38, including APK assembly, certificate verification and artifact upload.
 - [Build Android APK #118](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48280161883) — successful signed main build after PR #37; the new PR #38 feature branch has not yet been validated.
 
 ## Release controls
