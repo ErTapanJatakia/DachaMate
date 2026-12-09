@@ -31,6 +31,8 @@ data class BedYieldSummary(val bedName: String, val crop: String, val unit: Stri
 
 data class MonthlyHarvestSummary(val yearMonth: YearMonth, val crop: String, val unit: String, val quantity: Double)
 
+data class BedSeasonalHarvestComparison(val bedName: String, val crop: String, val unit: String, val previousYearQuantity: Double, val currentYearQuantity: Double, val changePercent: Double?)
+
 data class SeedUsageSummary(
     val crop: String,
     val batches: Int,
@@ -192,6 +194,22 @@ object GardenAnalyticsRules {
                     currentYearQuantity = now,
                     changePercent = if (before > 0.0) ((now - before) / before) * 100.0 else null,
                 )
+            }
+    }
+
+    fun compareSeasonalHarvestByBed(records: List<HarvestRecord>, currentYear: Int, season: String): List<BedSeasonalHarvestComparison> {
+        fun totals(year: Int) = seasonalHarvest(records, year, season).map(HarvestRecordRules::normalize)
+            .filter { it.quantity > 0.0 }
+            .groupBy { Triple(it.bedName.ifBlank { "Unassigned" }, it.plantName, it.unit) }
+            .mapValues { (_, items) -> items.sumOf { it.quantity } }
+        val previous = totals(currentYear - 1)
+        val current = totals(currentYear)
+        return (previous.keys + current.keys).distinct()
+            .sortedWith(compareBy<Triple<String, String, String>> { it.first.lowercase() }.thenBy { it.second.lowercase() }.thenBy { it.third })
+            .map { key ->
+                val before = previous[key] ?: 0.0
+                val now = current[key] ?: 0.0
+                BedSeasonalHarvestComparison(key.first, key.second, key.third, before, now, if (before > 0.0) ((now - before) / before) * 100.0 else null)
             }
     }
 

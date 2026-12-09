@@ -209,6 +209,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var plantPendingRemoval by remember { mutableStateOf<GardenPlant?>(null) }
     var plantPendingPlacement by remember { mutableStateOf<GardenPlant?>(null) }
     var plantPendingPhoto by remember { mutableStateOf<GardenPlant?>(null) }
+    var plantPendingLifecycle by remember { mutableStateOf<GardenPlant?>(null) }
 
     fun updatePlants(updated: List<GardenPlant>) {
         val updatedIds = updated.map { it.id }.toSet()
@@ -474,6 +475,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         plantPendingPhoto = plant
                                         photoPickerLauncher.launch("image/*")
                                     },
+                                    careHistory = careEvents.filter { it.plantId == plant.id && it.type in setOf("LIFECYCLE_STAGE", "HARVESTED") }.sortedByDescending { it.epochDay }.take(5),
+                                    onStageChange = { plantPendingLifecycle = plant },
                                 )
                             }
                             Button(onClick = { showAddDialog = true }, modifier = Modifier.fillMaxWidth()) {
@@ -905,6 +908,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         )
                                     }
                                 }
+                                Text(stringResource(R.string.plant_harvest_season_by_bed), fontWeight = FontWeight.SemiBold, color = Forest)
+                                GardenAnalyticsRules.compareSeasonalHarvestByBed(gardenHarvest, LocalDate.now().year, SeasonalChecklistBase.currentSeason()).forEach { comparison ->
+                                    val change = comparison.changePercent?.let { "%+.1f%%".format(it) } ?: stringResource(R.string.analytics_new_harvest)
+                                    Text(stringResource(R.string.plant_harvest_season_line, comparison.bedName, comparison.crop, comparison.unit, comparison.currentYearQuantity, comparison.previousYearQuantity, comparison.unit, change), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                }
                                 Text(stringResource(R.string.analytics_expenses), fontWeight = FontWeight.SemiBold, color = Forest)
                                 GardenAnalyticsRules.expensesByCurrency(gardenExpensesForReport).forEach { (currency, amount) ->
                                     Text("$currency: ${"%.2f".format(amount)}", color = Muted)
@@ -1085,6 +1093,22 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             )
         }
 
+        if (plantPendingLifecycle != null) {
+            val pendingPlant = plantPendingLifecycle!!
+            UpdatePlantLifecycleDialog(
+                currentStage = pendingPlant.lifecycleStage,
+                onDismiss = { plantPendingLifecycle = null },
+                onSave = { stage ->
+                    updatePlants(plants.map { if (it.id == pendingPlant.id) it.copy(lifecycleStage = stage) else it })
+                    careEvents = GardenCareStore.append(context, GardenCareEvent(
+                        gardenId = selectedGardenId, plantId = pendingPlant.id, plantName = pendingPlant.name,
+                        type = "LIFECYCLE_STAGE", note = stage,
+                    ))
+                    plantPendingLifecycle = null
+                },
+            )
+        }
+
         if (showCareReminderDialog) {
             CareReminderDialog(
                 onDismiss = { showCareReminderDialog = false },
@@ -1167,7 +1191,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             AddPlantDialog(
                 onDismiss = { showAddDialog = false },
                 zones = gardenZones,
-                onSave = { name, variety, bed, interval, stage, zoneId, positionX, positionY ->
+                onSave = { name, variety, bed, interval, stage, zoneId, positionX, positionY, plantedEpochDay, expectedHarvestEpochDay ->
                     updatePlants(
                         plants + GardenPlant(
                             name = name,
@@ -1177,6 +1201,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             nextWateringEpochDay = LocalDate.now().toEpochDay(),
                             gardenId = selectedGardenId,
                             lifecycleStage = stage,
+                            plantedEpochDay = plantedEpochDay,
+                            expectedHarvestEpochDay = expectedHarvestEpochDay,
                             zoneId = zoneId,
                             positionX = positionX,
                             positionY = positionY,
@@ -1436,6 +1462,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     if (record.quantity > 0.0) {
                         harvestRecords = harvestRecords + record
                         HarvestRecordStore.save(context, harvestRecords)
+                        if (linkedPlant != null) {
+                            careEvents = GardenCareStore.append(context, GardenCareEvent(
+                                gardenId = selectedGardenId, plantId = linkedPlant.id, plantName = linkedPlant.name,
+                                type = "HARVESTED", note = "${record.quantity} ${record.unit}",
+                            ))
+                        }
                     }
                     showHarvestDialog = false
                 },
@@ -1577,6 +1609,8 @@ private fun PlantRow(
     onRemove: (() -> Unit)?,
     onPosition: (() -> Unit)? = null,
     onPhoto: (() -> Unit)? = null,
+    careHistory: List<GardenCareEvent> = emptyList(),
+    onStageChange: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val appLocale = context.resources.configuration.locales[0]
@@ -1590,6 +1624,8 @@ private fun PlantRow(
     val date = runCatching {
         LocalDate.ofEpochDay(plant.nextWateringEpochDay).format(DateTimeFormatter.ofPattern("d MMM", appLocale))
     }.getOrDefault("")
+    val plantedDate = runCatching { LocalDate.ofEpochDay(plant.plantedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", appLocale)) }.getOrDefault("")
+    val expectedHarvestDate = plant.expectedHarvestEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", appLocale)) }.getOrNull() }
     val photoBitmap = remember(plant.photoFileName) { PlantPhotoStore.loadBitmap(context, plant.photoFileName) }
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1609,7 +1645,16 @@ private fun PlantRow(
             )
             val detail = listOf(plant.variety, plant.bed).filter { it.isNotBlank() }.joinToString(" · ")
             if (detail.isNotBlank()) Text(detail, color = Muted)
+            Text(stringResource(R.string.plant_planted_date) + ": " + plantedDate, color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (expectedHarvestDate != null) Text(stringResource(R.string.plant_harvest_expected, expectedHarvestDate), color = Forest, style = MaterialTheme.typography.bodySmall)
             Text("$status  •  $date  •  ${stringResource(R.string.interval_label, plant.wateringIntervalDays)}", color = Muted)
+            if (careHistory.isNotEmpty()) {
+                Text(stringResource(R.string.plant_lifecycle_history), color = Forest, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+                careHistory.forEach { event ->
+                    val eventDate = runCatching { LocalDate.ofEpochDay(event.epochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", appLocale)) }.getOrDefault("")
+                    Text(stringResource(R.string.plant_lifecycle_event, eventDate, if (event.type == "HARVESTED") stringResource(R.string.plant_harvest_recorded) else lifecycleStageLabel(event.note)), color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onWater) { Text(stringResource(R.string.mark_watered)) }
                 if (onRemove != null) {
@@ -1620,6 +1665,9 @@ private fun PlantRow(
                 }
                 if (onPhoto != null) {
                     TextButton(onClick = onPhoto) { Text(stringResource(R.string.plant_add_photo)) }
+                }
+                if (onStageChange != null) {
+                    TextButton(onClick = onStageChange) { Text(stringResource(R.string.plant_stage_update)) }
                 }
             }
         }
@@ -1637,10 +1685,42 @@ private fun EmptyState() {
 }
 
 @Composable
+private fun UpdatePlantLifecycleDialog(currentStage: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var selected by rememberSaveable(currentStage) { mutableStateOf(currentStage) }
+    val stages = listOf("SEEDLING", "GROWING", "FLOWERING", "FRUITING", "HARVEST_READY", "DORMANT")
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.plant_stage_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                stages.forEach { stage ->
+                    TextButton(onClick = { selected = stage }, modifier = Modifier.fillMaxWidth()) {
+                        Text((if (selected == stage) "✓ " else "") + lifecycleStageLabel(stage), color = if (selected == stage) Forest else Muted)
+                    }
+                }
+            }
+        },
+        confirmButton = { Button(onClick = { if (selected != currentStage) onSave(selected) else onDismiss() }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun lifecycleStageLabel(stage: String): String = stringResource(when (stage) {
+    "SEEDLING" -> R.string.plant_stage_seedling
+    "GROWING" -> R.string.plant_stage_growing
+    "FLOWERING" -> R.string.plant_stage_flowering
+    "FRUITING" -> R.string.plant_stage_fruiting
+    "HARVEST_READY" -> R.string.plant_stage_harvest_ready
+    "DORMANT" -> R.string.plant_stage_dormant
+    else -> R.string.plant_stage_seedling
+})
+
+@Composable
 private fun AddPlantDialog(
     zones: List<GardenZone>,
     onDismiss: () -> Unit,
-    onSave: (String, String, String, Int, String, String, Int, Int) -> Unit,
+    onSave: (String, String, String, Int, String, String, Int, Int, Long, Long?) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
     var variety by rememberSaveable { mutableStateOf("") }
@@ -1650,7 +1730,10 @@ private fun AddPlantDialog(
     var selectedZoneId by rememberSaveable { mutableStateOf(zones.firstOrNull()?.id.orEmpty()) }
     var positionX by rememberSaveable { mutableStateOf("1") }
     var positionY by rememberSaveable { mutableStateOf("1") }
+    var plantedDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var expectedHarvestDate by rememberSaveable { mutableStateOf("") }
     var showValidation by remember { mutableStateOf(false) }
+    var showDateValidation by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_add_title)) },
@@ -1661,6 +1744,8 @@ private fun AddPlantDialog(
                 OutlinedTextField(bed, { bed = it }, label = { Text(stringResource(R.string.field_bed)) }, singleLine = true)
                 OutlinedTextField(interval, { interval = it.filter(Char::isDigit).take(2) }, label = { Text(stringResource(R.string.field_interval)) }, singleLine = true)
                 OutlinedTextField(stage, { stage = it.uppercase().filter { char -> char.isLetter() || char == '_' }.take(20) }, label = { Text(stringResource(R.string.lifecycle_stage_input)) }, singleLine = true)
+                OutlinedTextField(plantedDate, { plantedDate = it.take(10) }, label = { Text(stringResource(R.string.plant_planted_date)) }, singleLine = true)
+                OutlinedTextField(expectedHarvestDate, { expectedHarvestDate = it.take(10) }, label = { Text(stringResource(R.string.plant_expected_harvest_date)) }, singleLine = true)
                 if (zones.isNotEmpty()) {
                     Text(stringResource(R.string.garden_zone_label), fontWeight = FontWeight.SemiBold)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1679,12 +1764,18 @@ private fun AddPlantDialog(
                     OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(1) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
                 }
                 if (showValidation) Text(stringResource(R.string.validation_name), color = MaterialTheme.colorScheme.error)
+                if (showDateValidation) Text(stringResource(R.string.plant_dates_validation), color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
             Button(onClick = {
-                if (name.isBlank()) showValidation = true
-                else onSave(name.trim(), variety.trim(), bed.trim(), interval.toIntOrNull()?.coerceIn(1, 60) ?: 7, stage.ifBlank { "SEEDLING" }, selectedZoneId, positionX.toIntOrNull()?.coerceIn(1, 6) ?: 1, positionY.toIntOrNull()?.coerceIn(1, 6) ?: 1)
+                val planted = runCatching { LocalDate.parse(plantedDate).toEpochDay() }.getOrNull()
+                val expected = expectedHarvestDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
+                showValidation = name.isBlank()
+                showDateValidation = planted == null || (expectedHarvestDate.isNotBlank() && (expected == null || expected < planted))
+                if (name.isNotBlank() && planted != null && (expectedHarvestDate.isBlank() || (expected != null && expected >= planted))) {
+                    onSave(name.trim(), variety.trim(), bed.trim(), interval.toIntOrNull()?.coerceIn(1, 60) ?: 7, stage.ifBlank { "SEEDLING" }, selectedZoneId, positionX.toIntOrNull()?.coerceIn(1, 6) ?: 1, positionY.toIntOrNull()?.coerceIn(1, 6) ?: 1, planted, expected)
+                }
             }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
@@ -2113,6 +2204,7 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
                 if (day in 1..month.lengthOfMonth()) {
                     val date = month.atDay(day)
                     val dueCount = GardenCalendarRules.plantsDueOn(plants, date.toEpochDay()).size
+                    val harvestCount = GardenCalendarRules.plantsExpectedHarvestOn(plants, date.toEpochDay()).size
                     val selected = date == selectedDate
                     TextButton(
                         onClick = { selectedDateValue = date.toString() },
@@ -2120,7 +2212,8 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
                             Text(day.toString(), color = if (selected) Forest else MaterialTheme.colorScheme.onSurface)
-                            Text(if (dueCount > 0) "• $dueCount" else " ", color = Forest, style = MaterialTheme.typography.labelSmall)
+                            val markers = listOfNotNull(if (dueCount > 0) "W$dueCount" else null, if (harvestCount > 0) "H$harvestCount" else null).joinToString(" · ")
+                            Text(markers.ifBlank { " " }, color = Forest, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 } else {
@@ -2134,6 +2227,19 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
         fontWeight = FontWeight.SemiBold,
         color = Forest,
     )
+    val selectedHarvests = GardenCalendarRules.plantsExpectedHarvestOn(plants, selectedDate.toEpochDay())
+    Text(stringResource(R.string.plant_harvest_calendar), fontWeight = FontWeight.SemiBold, color = Forest)
+    if (selectedHarvests.isEmpty()) Text(stringResource(R.string.plant_harvest_calendar_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+    else selectedHarvests.forEach { plant -> Text("${plant.name} · ${plant.bed.ifBlank { "—" }}", color = Forest) }
+    val today = LocalDate.now()
+    val upcomingHarvests = GardenCalendarRules.upcomingHarvests(plants, today.toEpochDay(), today.plusDays(30).toEpochDay())
+    if (upcomingHarvests.isNotEmpty()) {
+        Text(stringResource(R.string.plant_harvest_upcoming), fontWeight = FontWeight.SemiBold, color = Forest)
+        upcomingHarvests.forEach { plant ->
+            val expected = plant.expectedHarvestEpochDay?.let { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.orEmpty()
+            Text("${plant.name} · $expected", color = Muted)
+        }
+    }
     val selectedTasks = GardenCalendarRules.plantsDueOn(plants, selectedDate.toEpochDay())
     if (selectedTasks.isEmpty()) {
         Text(stringResource(R.string.calendar_no_tasks), color = Muted)

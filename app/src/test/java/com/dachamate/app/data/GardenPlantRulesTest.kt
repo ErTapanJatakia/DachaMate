@@ -19,6 +19,13 @@ class GardenPlantRulesTest {
     }
 
     @Test
+    fun expectedHarvestDateCannotPrecedePlantingDate() {
+        assertTrue(GardenPlant(name = "Tomato").normalized().expectedHarvestEpochDay == null)
+        val plant = GardenPlant(name = "Tomato", plantedEpochDay = 20, expectedHarvestEpochDay = 10).normalized()
+        assertEquals(20L, plant.expectedHarvestEpochDay)
+    }
+
+    @Test
     fun replacesBlankRecordIdentifier() {
         val normalized = GardenPlant(name = "Carrot", id = "").normalized()
         assertTrue(normalized.id.isNotBlank())
@@ -79,6 +86,7 @@ class GardenCareEventRulesTest {
     fun normalizesKnownEventTypes() {
         assertEquals("HEALTH_NOTE", GardenCareEventRules.normalizeType("health note"))
         assertEquals("PEST_TREATMENT", GardenCareEventRules.normalizeType("pest_treatment"))
+        assertEquals("LIFECYCLE_STAGE", GardenCareEventRules.normalizeType("lifecycle_stage"))
     }
 
     @Test
