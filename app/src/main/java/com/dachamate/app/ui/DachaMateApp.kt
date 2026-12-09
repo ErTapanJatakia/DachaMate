@@ -1699,15 +1699,16 @@ private fun UpdatePlantLifecycleDialog(currentStage: String, onDismiss: () -> Un
     )
 }
 
-private fun lifecycleStageLabel(stage: String): String = when (stage) {
-    "SEEDLING" -> "SEEDLING"
-    "GROWING" -> "GROWING"
-    "FLOWERING" -> "FLOWERING"
-    "FRUITING" -> "FRUITING"
-    "HARVEST_READY" -> "HARVEST_READY"
-    "DORMANT" -> "DORMANT"
-    else -> stage
-}
+@Composable
+private fun lifecycleStageLabel(stage: String): String = stringResource(when (stage) {
+    "SEEDLING" -> R.string.plant_stage_seedling
+    "GROWING" -> R.string.plant_stage_growing
+    "FLOWERING" -> R.string.plant_stage_flowering
+    "FRUITING" -> R.string.plant_stage_fruiting
+    "HARVEST_READY" -> R.string.plant_stage_harvest_ready
+    "DORMANT" -> R.string.plant_stage_dormant
+    else -> R.string.plant_stage_seedling
+})
 
 @Composable
 private fun AddPlantDialog(
