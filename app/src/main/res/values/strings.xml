@@ -56,4 +56,12 @@
     <string name="recovery_failed">Не удалось восстановить копию. Исходная резервная копия сохранена.</string>
     <string name="version_label">Версия 1.0.0</string>
     <string name="default_bed">Без грядки</string>
+
+    <string name="manage_gardens">Управление садами</string>
+    <string name="add_garden_title">Добавить сад</string>
+    <string name="garden_name">Название сада</string>
+    <string name="add_garden">Добавить сад</string>
+    <string name="search_plants">Поиск растений</string>
+    <string name="lifecycle_stage">Этап: %1$s</string>
+    <string name="lifecycle_stage_input">Этап развития</string>
 </resources>
