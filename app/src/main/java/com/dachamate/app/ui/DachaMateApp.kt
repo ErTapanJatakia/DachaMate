@@ -53,6 +53,7 @@ import com.dachamate.app.data.GardenPlant
 import com.dachamate.app.data.GardenCareEvent
 import com.dachamate.app.data.GardenCareEventRules
 import com.dachamate.app.data.GardenCareStore
+import com.dachamate.app.data.GardenCalendarRules
 import com.dachamate.app.data.GardenProfile
 import com.dachamate.app.data.GardenZone
 import com.dachamate.app.data.GardenZoneRules
@@ -66,6 +67,7 @@ import com.dachamate.app.data.SeedBatchRules
 import com.dachamate.app.data.SeedBatchStore
 import com.dachamate.app.data.WateringSchedule
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -280,22 +282,21 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     2 -> {
                         Text(stringResource(R.string.watering_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
                         Text(stringResource(R.string.watering_subtitle), color = Muted)
-                        val ordered = gardenPlants.sortedBy { it.nextWateringEpochDay }
-                        if (ordered.isEmpty()) Text(stringResource(R.string.nothing_due), color = Muted)
-                        ordered.forEach { plant ->
-                            PlantRow(plant, onWater = {
-                                    updatePlants(markWatered(plants, plant.id))
-                                    careEvents = GardenCareStore.append(
-                                        context,
-                                        GardenCareEvent(
-                                            gardenId = selectedGardenId,
-                                            plantId = plant.id,
-                                            plantName = plant.name,
-                                            type = "WATERED",
-                                        ),
-                                    )
-                                }, onRemove = null)
-                        }
+                        WateringCalendar(
+                            plants = gardenPlants,
+                            onWater = { plant ->
+                                updatePlants(markWatered(plants, plant.id))
+                                careEvents = GardenCareStore.append(
+                                    context,
+                                    GardenCareEvent(
+                                        gardenId = selectedGardenId,
+                                        plantId = plant.id,
+                                        plantName = plant.name,
+                                        type = "WATERED",
+                                    ),
+                                )
+                            },
+                        )
                     }
                     3 -> {
                         Text(stringResource(R.string.nav_journal), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
@@ -1060,4 +1061,84 @@ private fun PlantPlacementDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+
+@Composable
+private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -> Unit) {
+    var monthValue by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
+    var selectedDateValue by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    val month = runCatching { YearMonth.parse(monthValue) }.getOrDefault(YearMonth.now())
+    val selectedDate = runCatching { LocalDate.parse(selectedDateValue) }.getOrDefault(month.atDay(1))
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val monthLabel = month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+    val weekdayLabels = (0..6).map { offset ->
+        LocalDate.of(2024, 1, 1).plusDays(offset.toLong()).format(DateTimeFormatter.ofPattern("EEEEE", locale))
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = {
+            val previous = month.minusMonths(1)
+            monthValue = previous.toString()
+            selectedDateValue = previous.atDay(1).toString()
+        }) { Text("‹") }
+        Text(monthLabel, fontWeight = FontWeight.Bold, color = Forest)
+        TextButton(onClick = {
+            val next = month.plusMonths(1)
+            monthValue = next.toString()
+            selectedDateValue = next.atDay(1).toString()
+        }) { Text("›") }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
+        weekdayLabels.forEach { label ->
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Text(label, color = Muted, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+    val leading = GardenCalendarRules.leadingBlankCells(month)
+    val weekCount = GardenCalendarRules.weekCount(month)
+    repeat(weekCount) { week ->
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
+            repeat(7) { column ->
+                val day = week * 7 + column - leading + 1
+                if (day in 1..month.lengthOfMonth()) {
+                    val date = month.atDay(day)
+                    val dueCount = GardenCalendarRules.plantsDueOn(plants, date.toEpochDay()).size
+                    val selected = date == selectedDate
+                    TextButton(
+                        onClick = { selectedDateValue = date.toString() },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                            Text(day.toString(), color = if (selected) Forest else MaterialTheme.colorScheme.onSurface)
+                            Text(if (dueCount > 0) "• $dueCount" else " ", color = Forest, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                } else {
+                    Box(Modifier.weight(1f).height(48.dp))
+                }
+            }
+        }
+    }
+    Text(
+        stringResource(R.string.calendar_selected_date, selectedDate.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))),
+        fontWeight = FontWeight.SemiBold,
+        color = Forest,
+    )
+    val selectedTasks = GardenCalendarRules.plantsDueOn(plants, selectedDate.toEpochDay())
+    if (selectedTasks.isEmpty()) {
+        Text(stringResource(R.string.calendar_no_tasks), color = Muted)
+    } else {
+        selectedTasks.forEach { plant -> PlantRow(plant, onWater = { onWater(plant) }, onRemove = null) }
+    }
+    val overdue = GardenCalendarRules.overduePlants(plants, LocalDate.now().toEpochDay())
+    if (overdue.isNotEmpty()) {
+        Text(stringResource(R.string.calendar_overdue), fontWeight = FontWeight.SemiBold, color = Forest)
+        overdue.forEach { plant -> PlantRow(plant, onWater = { onWater(plant) }, onRemove = null) }
+    }
 }
