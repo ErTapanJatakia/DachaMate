@@ -306,7 +306,7 @@ class GardenAnalyticsRulesTest {
     @Test
     fun salesRevenueAndEstimatedProfitRequireMatchingCurrencyAndUnit() {
         val operational = listOf(CropOperationalCostSummary("Tomato", 80.0, 20.0, 100.0, 20.0, "kg", "INR", 5.0))
-        val harvest = listOf(HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 20.0, unit = "kg"))
+        val harvest = listOf(HarvestRecord(id = "h1", gardenId = "g", plantName = "Tomato", quantity = 20.0, unit = "kg"))
         val sales = listOf(
             HarvestSale(gardenId = "g", harvestRecordId = "h1", cropName = "Tomato", quantity = 4.0, unit = "kg", amount = 60.0),
             HarvestSale(gardenId = "g", harvestRecordId = "h2", cropName = "Tomato", quantity = 2.0, unit = "kg", amount = 35.0),

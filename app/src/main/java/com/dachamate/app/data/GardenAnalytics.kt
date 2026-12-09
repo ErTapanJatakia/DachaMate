@@ -92,8 +92,14 @@ data class SeedUsageSummary(
         sales: List<HarvestSale>, harvest: List<HarvestRecord>,
         operationalCosts: List<CropOperationalCostSummary>,
     ): List<CropRevenueSummary> {
+        val harvestById = harvest.map(HarvestRecordRules::normalize).associateBy { it.id }
         val grouped = sales.map(HarvestSaleRules::normalize)
-            .filter { it.quantity > 0.0 && it.amount > 0.0 && it.cropName.isNotBlank() }
+            .filter { sale ->
+                val source = harvestById[sale.harvestRecordId]
+                sale.quantity > 0.0 && sale.amount > 0.0 && sale.cropName.isNotBlank() &&
+                    source != null && source.gardenId == sale.gardenId &&
+                    source.plantName.equals(sale.cropName, ignoreCase = true) && source.unit == sale.unit
+            }
             .groupBy { it.cropName.trim().lowercase() }
         val costs = operationalCosts.associateBy { it.crop.trim().lowercase() }
         return grouped.keys.sorted().mapNotNull { key ->
