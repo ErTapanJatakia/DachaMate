@@ -411,4 +411,10 @@
 
     <string name="analytics_harvest_zone">Zone: %1$s</string>
     <string name="analytics_crop_economics_empty">Attribute an expense or purchase to a crop to calculate its cost per harvest unit.</string>
+
+    <string name="harvest_calendar_title">Monthly harvest calendar</string>
+    <string name="harvest_calendar_empty">No harvest records to show in the calendar yet.</string>
+    <string name="analytics_yield_by_bed">Harvest by bed</string>
+    <string name="analytics_bed_yield_line">%1$s · %2$s: %3$s %4$s</string>
+    <string name="analytics_harvest_bed">Bed: %1$s</string>
 </resources>
