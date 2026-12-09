@@ -200,7 +200,7 @@ class GardenReminderReceiver : BroadcastReceiver() {
                 val reminderId = intent.getStringExtra("reminderId").orEmpty()
                 if (reminderId.isNotBlank()) {
                     val reminder = GardenCareReminderStore.find(context, reminderId)
-                    if (reminder != null && reminder.enabled) {
+                    if (reminder != null && reminder.enabled && GardenNotificationPreferencesStore.load(context).isEnabled(reminder.type)) {
                         GardenReminderScheduler.showCareReminderForReceiver(context, reminder)
                         val updated = GardenCareReminderStore.advanceAfterTrigger(
                             context,
