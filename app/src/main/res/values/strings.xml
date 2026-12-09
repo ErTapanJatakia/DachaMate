@@ -264,4 +264,26 @@
     <string name="backup_failed">Ошибка резервного копирования: %1$s</string>
     <string name="backup_restore_confirm_title">Заменить данные приложения?</string>
     <string name="backup_restore_confirm_body">Текущие данные DachaMate будут заменены данными выбранной резервной копии. Перед продолжением убедитесь, что у вас есть актуальная копия текущих данных.</string>
+
+    <string name="care_reminders_title">Напоминания об уходе</string>
+    <string name="care_reminders_subtitle">Планируйте подкормку, обрезку и проверки растений. Напоминания работают локально.</string>
+    <string name="care_add_reminder">Добавить напоминание</string>
+    <string name="care_reminders_empty">Пока нет запланированных напоминаний.</string>
+    <string name="care_reminder_title">Название</string>
+    <string name="care_plant_optional">Растение или участок (необязательно)</string>
+    <string name="care_reminder_type">Тип ухода</string>
+    <string name="care_due_date">Дата (ГГГГ-ММ-ДД)</string>
+    <string name="care_repeat_interval">Повторять каждые N дней (0 — один раз)</string>
+    <string name="care_repeat_hint">Укажите 0 для разового напоминания или интервал от 1 до 365 дней.</string>
+    <string name="care_note_optional">Заметка (необязательно)</string>
+    <string name="care_repeat_days">Повтор: каждые %1$d дн.</string>
+    <string name="care_one_time">Один раз</string>
+    <string name="care_delete_reminder">Удалить</string>
+    <string name="care_type_fertilize">Подкормка</string>
+    <string name="care_type_prune">Обрезка</string>
+    <string name="care_type_pest">Проверка вредителей</string>
+    <string name="care_type_harvest">Проверка урожая</string>
+    <string name="care_type_custom">Другое</string>
+    <string name="notification_care_channel_name">Напоминания об уходе</string>
+    <string name="notification_care_default_text">Пора выполнить запланированный уход за садом.</string>
 </resources>
