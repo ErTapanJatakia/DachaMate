@@ -105,4 +105,20 @@
     <string name="seed_expiry">Годен до: %1$s</string>
     <string name="seed_update_germination">Обновить тест всхожести</string>
     <string name="seed_germination_hint">Введите число проросших семян из %1$d посеянных.</string>
+
+    <string name="garden_list_view">Список</string>
+    <string name="garden_planner_view">План сада</string>
+    <string name="garden_add_zone">Добавить зону</string>
+    <string name="garden_zone_label">Зона сада</string>
+    <string name="garden_position_x">Колонка 1–6</string>
+    <string name="garden_position_y">Ряд 1–6</string>
+    <string name="garden_planner_empty">Добавьте зону, чтобы построить план сада.</string>
+    <string name="garden_zone_type">Тип зоны: %1$s</string>
+    <string name="garden_zone_plants">Растений в зоне: %1$d</string>
+    <string name="garden_unassigned">Без назначенной зоны</string>
+    <string name="garden_zone_name">Название зоны</string>
+    <string name="garden_zone_type_label">Тип зоны</string>
+
+    <string name="garden_place_plant">Разместить</string>
+    <string name="garden_placement_title">Размещение: %1$s</string>
 </resources>
