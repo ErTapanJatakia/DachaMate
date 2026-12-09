@@ -1,6 +1,9 @@
 package com.dachamate.app.ui
 
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +55,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import com.dachamate.app.R
 import com.dachamate.app.data.GardenPlant
+import com.dachamate.app.data.PlantPhotoStore
 import com.dachamate.app.data.GardenCareEvent
 import com.dachamate.app.data.GardenCareEventRules
 import com.dachamate.app.data.GardenCareStore
@@ -100,10 +106,22 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var recoveryFailed by remember { mutableStateOf(false) }
     var plantPendingRemoval by remember { mutableStateOf<GardenPlant?>(null) }
     var plantPendingPlacement by remember { mutableStateOf<GardenPlant?>(null) }
+    var plantPendingPhoto by remember { mutableStateOf<GardenPlant?>(null) }
 
     fun updatePlants(updated: List<GardenPlant>) {
         plants = updated
         GardenStore.save(context, updated)
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val pendingPlant = plantPendingPhoto
+        if (uri != null && pendingPlant != null) {
+            val fileName = PlantPhotoStore.copyToAppStorage(context, uri, pendingPlant.id)
+            if (fileName != null) {
+                updatePlants(plants.map { if (it.id == pendingPlant.id) it.copy(photoFileName = fileName) else it })
+            }
+        }
+        plantPendingPhoto = null
     }
 
     val gardenPlants = plants.filter { it.gardenId == selectedGardenId }
@@ -272,6 +290,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     },
                                     onRemove = { plantPendingRemoval = plant },
                                     onPosition = { plantPendingPlacement = plant },
+                                    onPhoto = {
+                                        plantPendingPhoto = plant
+                                        photoPickerLauncher.launch("image/*")
+                                    },
                                 )
                             }
                             Button(onClick = { showAddDialog = true }, modifier = Modifier.fillMaxWidth()) {
@@ -579,6 +601,7 @@ private fun PlantRow(
     onWater: () -> Unit,
     onRemove: (() -> Unit)?,
     onPosition: (() -> Unit)? = null,
+    onPhoto: (() -> Unit)? = null,
 ) {
     val appLocale = LocalContext.current.resources.configuration.locales[0]
     val days = plant.nextWateringEpochDay - LocalDate.now().toEpochDay()
@@ -591,9 +614,18 @@ private fun PlantRow(
     val date = runCatching {
         LocalDate.ofEpochDay(plant.nextWateringEpochDay).format(DateTimeFormatter.ofPattern("d MMM", appLocale))
     }.getOrDefault("")
+    val photoBitmap = remember(plant.photoFileName) { PlantPhotoStore.loadBitmap(LocalContext.current, plant.photoFileName) }
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(plant.name, fontWeight = FontWeight.Bold, color = Forest)
+            if (photoBitmap != null) {
+                Image(
+                    bitmap = photoBitmap.asImageBitmap(),
+                    contentDescription = plant.name,
+                    modifier = Modifier.fillMaxWidth().height(160.dp),
+                    contentScale = ContentScale.Crop,
+                )
+            }
             Text(
                 stringResource(R.string.lifecycle_stage, plant.lifecycleStage.replace('_', ' ').lowercase()),
                 color = Muted,
@@ -609,6 +641,9 @@ private fun PlantRow(
                 }
                 if (onPosition != null) {
                     TextButton(onClick = onPosition) { Text(stringResource(R.string.garden_place_plant)) }
+                }
+                if (onPhoto != null) {
+                    TextButton(onClick = onPhoto) { Text(stringResource(R.string.plant_add_photo)) }
                 }
             }
         }
