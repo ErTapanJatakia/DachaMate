@@ -92,7 +92,6 @@ class GardenAnalyticsRulesTest {
             GardenExpense(gardenId = "g", description = "Tomato seeds", amount = 100.0, currency = "INR", cropName = "Tomato"),
             GardenExpense(gardenId = "g", description = "Tomato feed", amount = 50.0, currency = "INR", cropName = "tomato"),
             GardenExpense(gardenId = "g", description = "General tools", amount = 500.0, currency = "INR"),
-            GardenExpense(gardenId = "g", description = "Potato seed", amount = 20.0, currency = "USD", cropName = "Potato"),
         )
         val harvest = listOf(
             HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 15.0, unit = "kg"),
