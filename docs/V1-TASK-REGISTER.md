@@ -9,7 +9,7 @@
 | ID | Deliverable | State |
 |---|---|---|
 | DM-01 | Repository bootstrap and Android project scaffold | Complete |
-| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; PR #28 CI #83 and post-merge main CI #84 passed; PR #30 validation pending |
+| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; PR #30 CI #88 passed; post-merge main CI #89 running |
 | DM-03 | Permanent application ID and version 1.0.0 | Implemented |
 | DM-04 | Garden overview dashboard and summary metrics | Implemented |
 | DM-05 | Plant records, varieties and bed labels | Implemented; add/remove supported with confirmation before deletion |
@@ -19,8 +19,8 @@
 | DM-09 | Russian default localisation | Implemented |
 | DM-10 | English (India) localisation and language persistence | Implemented; language whitelist and fallback covered by unit tests |
 | DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and lifecycle hardened |
-| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–5, recurring care reminders, universal search, water supply, greenhouse, irrigation, resource analytics, cost/yield, greenhouse cold alerts and seasonal harvest comparisons; PR #28 CI #83 passed and merged; PR #30 validation pending |
-| DM-13 | CI, debug APK and release APK generation | PR #28 CI #83 passed tests, debug/release assembly, signing verification and artifact upload; post-merge main CI #84 passed; PR #30 validation pending |
+| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–5, recurring care reminders, universal search, water supply, greenhouse, irrigation, resource analytics, cost/yield, greenhouse cold alerts and seasonal harvest comparisons; PR #28 CI #83 and PR #30 CI #88 passed and merged |
+| DM-13 | CI, debug APK and release APK generation | PR #30 CI #88 passed tests, debug/release assembly, signing verification and artifact upload; post-merge main CI #89 running |
 | DM-14 | Dedicated release keystore, signed APK and certificate verification | PR #30 CI #88 verified APK signature and exact certificate match; post-merge main CI #89 running |
 | DM-15 | Manifest/permission review, accessibility and consolidated phone/tablet acceptance | User-confirmed physical acceptance complete; no network permission; Android backup disabled; labelled navigation, locale-aware dates, secondary-text contrast and destructive-action confirmation build-verified |
 | DM-16 | Store assets, listing metadata, GitVerse mirror and RuStore moderation submission | Logo uploaded and integrated into Android launcher; Russian and English (India) listing copy drafted; genuine screenshots, developer contact/Console declarations, GitVerse mirror and submission pending |
