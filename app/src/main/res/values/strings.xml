@@ -510,6 +510,9 @@
     <string name="analytics_preservation_batches">Сводка заготовок</string>
     <string name="analytics_preservation_empty">Партии заготовок пока не добавлены.</string>
     <string name="analytics_preservation_total">%1$s: %2$s %3$s</string>
-    <string name="dacha_task_recurrence_days">Повторять каждые (дней; 0 = никогда)</string>
-    <string name="dacha_task_repeats_every">Повтор каждые %1$d дн.</string>
+    <string name="analytics_resource_overview">Обзор использования ресурсов</string>
+    <string name="analytics_resource_seed_totals">Партии семян: %1$d · посеяно: %2$d · проросло: %3$d</string>
+    <string name="analytics_resource_water_total">Поливов в этом году: %1$d · расход воды: %2$s л</string>
+    <string name="analytics_resource_stock_total">Стоимость использованных запасов (%1$s): %2$s</string>
+    <string name="analytics_resource_preservation_count">Партий заготовок: %1$d</string>
 </resources>
