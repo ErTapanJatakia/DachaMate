@@ -106,3 +106,31 @@ class GardenCareEventRulesTest {
         assertEquals(0L, normalized.epochDay)
     }
 }
+
+
+class GardenZoneRulesTest {
+    @Test
+    fun normalizesZoneNamesAndTypes() {
+        val zone = GardenZoneRules.normalize(
+            GardenZone(gardenId = "", name = "  North beds  ", type = "invalid"),
+        )
+        assertEquals("garden-default", zone.gardenId)
+        assertEquals("North beds", zone.name)
+        assertEquals("OTHER", zone.type)
+    }
+
+    @Test
+    fun normalizesPlantGridCoordinates() {
+        val plant = GardenPlant(name = "Tomato", positionX = 0, positionY = 9).normalized()
+        assertEquals(1, plant.positionX)
+        assertEquals(6, plant.positionY)
+    }
+
+    @Test
+    fun preservesValidZoneAndPlantPosition() {
+        val zone = GardenZone(id = "zone-1", gardenId = "garden-default", name = "Greenhouse", type = "GREENHOUSE")
+        assertEquals(zone, GardenZoneRules.normalize(zone))
+        val plant = GardenPlant(name = "Cucumber", zoneId = "zone-1", positionX = 4, positionY = 2)
+        assertEquals(plant, plant.normalized())
+    }
+}
