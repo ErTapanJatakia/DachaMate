@@ -3116,7 +3116,10 @@ private fun GardenPurchaseCard(purchaseRecord: GardenPurchase, onUpdate: () -> U
             if (purchaseRecord.plantName.isNotBlank()) Text(stringResource(R.string.expense_crop_attribution) + ": ${purchaseRecord.plantName}", color = Muted)
             if (purchaseRecord.supplier.isNotBlank()) Text(purchaseRecord.supplier, color = Muted)
             Text(stringResource(R.string.purchase_cost_line, purchaseRecord.totalCost, purchaseRecord.currency), color = Muted)
-            TextButton(onClick = onUpdate) { Text(stringResource(R.string.purchase_update_stock)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onConsume, enabled = purchaseRecord.remainingQuantity > 0.0) { Text(stringResource(R.string.purchase_consume_stock)) }
+                TextButton(onClick = onUpdate) { Text(stringResource(R.string.purchase_update_stock)) }
+            }
         }
     }
 }
