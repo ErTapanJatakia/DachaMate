@@ -94,6 +94,10 @@ import com.dachamate.app.data.GardenSearchRules
 import com.dachamate.app.data.WaterSupplyRecord
 import com.dachamate.app.data.WaterSupplyRules
 import com.dachamate.app.data.WaterSupplyStore
+import com.dachamate.app.data.GreenhouseRecord
+import com.dachamate.app.data.GreenhouseClimateReading
+import com.dachamate.app.data.GreenhouseRules
+import com.dachamate.app.data.GreenhouseStore
 import com.dachamate.app.data.CropRotationRecord
 import com.dachamate.app.data.CropRotationRules
 import com.dachamate.app.data.CropRotationStore
@@ -151,6 +155,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var householdAssets by remember { mutableStateOf(HouseholdAssetStore.load(context)) }
     var utilityReadings by remember { mutableStateOf(UtilityReadingStore.load(context)) }
     var waterSupplyRecords by remember { mutableStateOf(WaterSupplyStore.load(context)) }
+    var greenhouses by remember { mutableStateOf(GreenhouseStore.loadGreenhouses(context)) }
+    var greenhouseReadings by remember { mutableStateOf(GreenhouseStore.loadReadings(context)) }
     var dachaVisits by remember { mutableStateOf(DachaVisitStore.load(context)) }
     var dachaTasks by remember { mutableStateOf(DachaTaskStore.load(context)) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
@@ -165,6 +171,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showUtilityDialog by remember { mutableStateOf(false) }
     var showWaterSupplyDialog by remember { mutableStateOf(false) }
     var waterSupplyPendingUpdate by remember { mutableStateOf<WaterSupplyRecord?>(null) }
+    var showGreenhouseDialog by remember { mutableStateOf(false) }
+    var greenhousePendingReading by remember { mutableStateOf<GreenhouseRecord?>(null) }
     var showVisitDialog by remember { mutableStateOf(false) }
     var showHarvestDialog by remember { mutableStateOf(false) }
     var harvestPendingUpdate by remember { mutableStateOf<HarvestRecord?>(null) }
@@ -362,6 +370,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 rotationRecords = cropRotationRecords,
                                 careReminders = careReminders,
                                 waterSupplies = waterSupplyRecords,
+                                greenhouses = greenhouses,
+                                climateReadings = greenhouseReadings,
                             )
                             Text(stringResource(R.string.search_results_count, results.size), color = Muted, style = MaterialTheme.typography.bodySmall)
                             if (results.isEmpty()) Text(stringResource(R.string.search_no_results), color = Muted)
@@ -523,6 +533,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             }
                             TextButton(onClick = { libraryMode = "ROTATION" }) {
                                 Text(stringResource(R.string.rotation_short), color = if (libraryMode == "ROTATION") Forest else Muted)
+                            }
+                            TextButton(onClick = { libraryMode = "GREENHOUSE" }) {
+                                Text(stringResource(R.string.greenhouse_short), color = if (libraryMode == "GREENHOUSE") Forest else Muted)
                             }
                             TextButton(onClick = { libraryMode = "ANALYTICS" }) {
                                 Text(stringResource(R.string.analytics_short), color = if (libraryMode == "ANALYTICS") Forest else Muted)
@@ -727,6 +740,22 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                             }
+                            "GREENHOUSE" -> {
+                                Text(stringResource(R.string.greenhouse_title), color = Muted)
+                                Text(stringResource(R.string.greenhouse_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                Button(onClick = { showGreenhouseDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.greenhouse_add))
+                                }
+                                val gardenHouses = greenhouses.filter { it.gardenId == selectedGardenId }
+                                if (gardenHouses.isEmpty()) Text(stringResource(R.string.greenhouse_empty), color = Muted)
+                                gardenHouses.forEach { house ->
+                                    GreenhouseCard(
+                                        greenhouse = house,
+                                        readings = GreenhouseRules.latestReadings(greenhouseReadings, house.id).take(3),
+                                        onAddReading = { greenhousePendingReading = house },
+                                    )
+                                }
+                            }
                             "ROTATION" -> {
                                 Text(stringResource(R.string.rotation_title), color = Muted)
                                 Text(stringResource(R.string.rotation_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -825,6 +854,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     expenses = gardenExpenses.filter { it.gardenId == selectedGardenId },
                                     rotationRecords = cropRotationRecords.filter { it.gardenId == selectedGardenId },
                                     waterSupplies = waterSupplyRecords.filter { it.gardenId == selectedGardenId },
+                                    greenhouses = greenhouses.filter { it.gardenId == selectedGardenId },
+                                    climateReadings = greenhouseReadings.filter { it.gardenId == selectedGardenId },
                                     completedSeasonalTaskIds = completedTaskIds,
                                 )
                                 shareGardenData(context, exportText)
@@ -1106,6 +1137,35 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         waterSupplyRecords = WaterSupplyStore.save(context, waterSupplyRecords.map { if (it.id == pending.id) updated else it })
                     }
                     waterSupplyPendingUpdate = null
+                },
+            )
+        }
+        if (showGreenhouseDialog) {
+            AddGreenhouseDialog(
+                zones = gardenZones.filter { it.type == "GREENHOUSE" },
+                onDismiss = { showGreenhouseDialog = false },
+                onSave = { name, zoneId, zoneName, covering, area, ventilation, heating, notes ->
+                    greenhouses = GreenhouseStore.saveGreenhouses(
+                        context,
+                        greenhouses + GreenhouseRules.normalizeGreenhouse(
+                            GreenhouseRecord(gardenId = selectedGardenId, name = name, zoneId = zoneId, zoneName = zoneName, coveringType = covering, areaSquareMetres = area, ventilation = ventilation, heating = heating, notes = notes),
+                        ),
+                    )
+                    showGreenhouseDialog = false
+                },
+            )
+        }
+        if (greenhousePendingReading != null) {
+            val pending = greenhousePendingReading!!
+            AddGreenhouseReadingDialog(
+                greenhouse = pending,
+                onDismiss = { greenhousePendingReading = null },
+                onSave = { temperature, humidity, notes ->
+                    val reading = GreenhouseRules.normalizeReading(
+                        GreenhouseClimateReading(gardenId = selectedGardenId, greenhouseId = pending.id, temperatureCelsius = temperature, humidityPercent = humidity, notes = notes),
+                    )
+                    if (reading != null) greenhouseReadings = GreenhouseStore.saveReadings(context, greenhouseReadings + reading)
+                    greenhousePendingReading = null
                 },
             )
         }
