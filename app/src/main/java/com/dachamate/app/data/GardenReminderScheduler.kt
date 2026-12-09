@@ -32,10 +32,12 @@ object GardenReminderScheduler {
 
     fun schedule(context: Context, plant: GardenPlant) {
         if (!canPostNotifications(context)) return
-        val dueAt = GardenReminderRules.triggerEpochMillis(
-            LocalDate.ofEpochDay(plant.nextWateringEpochDay),
-            java.time.ZoneId.systemDefault(),
-        )
+        val dueAt = runCatching {
+            GardenReminderRules.triggerEpochMillis(
+                LocalDate.ofEpochDay(plant.nextWateringEpochDay),
+                java.time.ZoneId.systemDefault(),
+            )
+        }.getOrNull() ?: return
         val pendingIntent = reminderPendingIntent(context, plant.id, plant.name)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (GardenReminderRules.shouldSchedule(dueAt, System.currentTimeMillis())) {
