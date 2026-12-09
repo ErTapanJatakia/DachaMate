@@ -39,22 +39,22 @@ object GardenSearchRules {
         }
 
         plants.filter { it.gardenId == gardenId }.forEach {
-            add(it.id, "PLANT", it.name, listOf(it.variety, it.bed, it.lifecycleStage).filter(String::isNotBlank).joinToString(" · "),
+            add(it.id, "PLANT", it.name, listOf(it.variety, it.bed, it.lifecycleStage).filter { it.isNotBlank() }.joinToString(" · "),
                 it.name, it.variety, it.bed, it.lifecycleStage)
         }
         zones.filter { it.gardenId == gardenId }.forEach {
             add(it.id, "ZONE", it.name, it.type, it.name, it.type)
         }
         careEvents.filter { it.gardenId == gardenId }.forEach {
-            add(it.id, "CARE", it.plantName, listOf(it.type, it.note).filter(String::isNotBlank).joinToString(" · "),
+            add(it.id, "CARE", it.plantName, listOf(it.type, it.note).filter { it.isNotBlank() }.joinToString(" · "),
                 it.plantName, it.type, it.note)
         }
         seeds.filter { it.gardenId == gardenId }.forEach {
-            add(it.id, "SEED", it.plantName, listOf(it.variety, it.supplier).filter(String::isNotBlank).joinToString(" · "),
+            add(it.id, "SEED", it.plantName, listOf(it.variety, it.supplier).filter { it.isNotBlank() }.joinToString(" · "),
                 it.plantName, it.variety, it.supplier)
         }
         soilProfiles.filter { it.gardenId == gardenId }.forEach {
-            add(it.id, "SOIL", it.zoneName, listOf(it.texture, it.notes).filter(String::isNotBlank).joinToString(" · "),
+            add(it.id, "SOIL", it.zoneName, listOf(it.texture, it.notes).filter { it.isNotBlank() }.joinToString(" · "),
                 it.zoneName, it.texture, it.organicMatter, it.notes)
         }
         harvestRecords.filter { it.gardenId == gardenId }.forEach {
@@ -62,11 +62,11 @@ object GardenSearchRules {
                 it.plantName, it.storageMethod, it.notes)
         }
         propertyRecords.filter { it.gardenId == gardenId }.forEach {
-            add(it.id, "PROPERTY", it.name, listOf(it.type, it.location, it.condition).filter(String::isNotBlank).joinToString(" · "),
+            add(it.id, "PROPERTY", it.name, listOf(it.type, it.location, it.condition).filter { it.isNotBlank() }.joinToString(" · "),
                 it.name, it.type, it.location, it.condition, it.notes)
         }
         householdAssets.filter { it.gardenId == gardenId }.forEach {
-            add(it.id, "INVENTORY", it.name, listOf(it.category, it.room, it.condition).filter(String::isNotBlank).joinToString(" · "),
+            add(it.id, "INVENTORY", it.name, listOf(it.category, it.room, it.condition).filter { it.isNotBlank() }.joinToString(" · "),
                 it.name, it.category, it.room, it.condition, it.notes)
         }
         utilityReadings.filter { it.gardenId == gardenId }.forEach {
@@ -74,11 +74,11 @@ object GardenSearchRules {
                 it.meterType, it.unit, it.notes, it.reading.toString())
         }
         visits.filter { it.gardenId == gardenId }.forEach {
-            add(it.id, "VISIT", date(it.visitEpochDay), listOf(it.activities, it.notes).filter(String::isNotBlank).joinToString(" · "),
+            add(it.id, "VISIT", date(it.visitEpochDay), listOf(it.activities, it.notes).filter { it.isNotBlank() }.joinToString(" · "),
                 it.activities, it.notes, date(it.visitEpochDay))
         }
         tasks.filter { it.gardenId == gardenId }.forEach {
-            add(it.id, "TASK", it.title, listOf(it.category, it.assignedTo, if (it.completed) "completed" else "open").filter(String::isNotBlank).joinToString(" · "),
+            add(it.id, "TASK", it.title, listOf(it.category, it.assignedTo, if (it.completed) "completed" else "open").filter { it.isNotBlank() }.joinToString(" · "),
                 it.title, it.category, it.assignedTo, it.notes, if (it.completed) "completed" else "open")
         }
         expenses.filter { it.gardenId == gardenId }.forEach {
@@ -90,7 +90,7 @@ object GardenSearchRules {
                 it.cropName, it.zoneName, it.cropFamily, it.year.toString())
         }
         careReminders.filter { it.gardenId == gardenId }.forEach {
-            add(it.id, "REMINDER", it.title, listOf(it.plantName, it.type, date(it.dueEpochDay)).filter(String::isNotBlank).joinToString(" · "),
+            add(it.id, "REMINDER", it.title, listOf(it.plantName, it.type, date(it.dueEpochDay)).filter { it.isNotBlank() }.joinToString(" · "),
                 it.title, it.plantName, it.type, it.note, date(it.dueEpochDay))
         }
 
