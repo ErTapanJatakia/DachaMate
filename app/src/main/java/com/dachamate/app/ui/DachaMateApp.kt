@@ -79,6 +79,9 @@ import com.dachamate.app.data.GardenFinanceStore
 import com.dachamate.app.data.GardenPurchase
 import com.dachamate.app.data.GardenPurchaseRules
 import com.dachamate.app.data.GardenPurchaseStore
+import com.dachamate.app.data.GardenStockMovement
+import com.dachamate.app.data.GardenStockMovementRules
+import com.dachamate.app.data.GardenStockMovementStore
 import com.dachamate.app.data.DachaRecordRules
 import com.dachamate.app.data.GardenReminderScheduler
 import com.dachamate.app.data.PlantPhotoStore
@@ -178,6 +181,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var dachaTasks by remember { mutableStateOf(DachaTaskStore.load(context)) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
     var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
+    var stockMovements by remember { mutableStateOf(GardenStockMovementStore.ensureOpeningBalances(context, gardenPurchases)) }
+    var purchasePendingConsumption by remember { mutableStateOf<GardenPurchase?>(null) }
     var cropRotationRecords by remember { mutableStateOf(CropRotationStore.load(context)) }
     var showCropRotationDialog by remember { mutableStateOf(false) }
     var showTaskDialog by remember { mutableStateOf(false) }
@@ -793,7 +798,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         }
                                         if (purchases.isEmpty()) Text(stringResource(R.string.purchase_empty), color = Muted)
                                         purchases.forEach { purchaseRecord ->
-                                            GardenPurchaseCard(purchaseRecord, onUpdate = { purchasePendingUpdate = purchaseRecord })
+                                            GardenPurchaseCard(
+                                                purchaseRecord,
+                                                onUpdate = { purchasePendingUpdate = purchaseRecord },
+                                                onConsume = { purchasePendingConsumption = purchaseRecord },
+                                            )
                                         }
                                         val year = LocalDate.now().year
                                         val expenses = gardenExpenses.filter { it.gardenId == selectedGardenId && LocalDate.ofEpochDay(it.spentEpochDay).year == year }
@@ -1049,6 +1058,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     irrigationRuns = irrigationRuns.filter { it.gardenId == selectedGardenId },
                                     completedSeasonalTaskIds = completedTaskIds,
                                     purchases = gardenPurchases.filter { it.gardenId == selectedGardenId },
+                                    stockMovements = stockMovements.filter { it.gardenId == selectedGardenId },
                                 )
                                 shareGardenData(context, exportText)
                             },
@@ -1297,6 +1307,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     )
                     if (purchaseRecord.name.isNotBlank() && purchaseRecord.quantity > 0.0) {
                         gardenPurchases = GardenPurchaseStore.save(context, gardenPurchases + purchaseRecord)
+                        stockMovements = GardenStockMovementStore.save(context, stockMovements + GardenStockMovementRules.purchaseEntry(purchaseRecord))
                         if (purchaseRecord.totalCost > 0.0) {
                             val expense = GardenExpenseRules.normalize(
                                 GardenExpense(
@@ -1325,6 +1336,21 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         gardenPurchases = GardenPurchaseStore.save(context, gardenPurchases.map { if (it.id == pending.id) updated else it })
                     }
                     purchasePendingUpdate = null
+                },
+            )
+        }
+        if (purchasePendingConsumption != null) {
+            val pending = purchasePendingConsumption!!
+            ConsumeGardenPurchaseDialog(
+                purchaseRecord = pending,
+                onDismiss = { purchasePendingConsumption = null },
+                onSave = { quantity, cropName, notes ->
+                    val result = GardenStockMovementRules.consume(pending, quantity, cropName, notes)
+                    if (result != null) {
+                        gardenPurchases = GardenPurchaseStore.save(context, gardenPurchases.map { if (it.id == pending.id) result.updatedPurchase else it })
+                        stockMovements = GardenStockMovementStore.save(context, stockMovements + result.movement)
+                    }
+                    purchasePendingConsumption = null
                 },
             )
         }
