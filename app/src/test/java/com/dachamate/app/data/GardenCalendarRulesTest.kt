@@ -75,7 +75,7 @@ class GardenCalendarRulesTest {
     @Test fun agendaFastForwardsOldRecurringSchedulesAndBuildsCategorySummary() {
         val start = LocalDate.of(2026, 12, 9).toEpochDay()
         val oldPlant = GardenPlant(name = "Old tomato", nextWateringEpochDay = start - 700, wateringIntervalDays = 7)
-        val oldReminder = GardenCareReminder(gardenId = "g", title = "Monthly feed", dueEpochDay = start - 730, repeatIntervalDays = 30)
+        val oldReminder = GardenCareReminder(gardenId = "g", title = "Monthly feed", dueEpochDay = start - 728, repeatIntervalDays = 7)
         val tasks = listOf(DachaTask(gardenId = "g", title = "Repair", dueEpochDay = start + 2))
         val agenda = GardenCalendarRules.agenda(
             plants = listOf(oldPlant),
@@ -88,6 +88,7 @@ class GardenCalendarRulesTest {
         assertTrue(agenda.filter { it.kind == "WATERING" }.all { it.epochDay >= start })
         assertTrue(agenda.filter { it.kind == "CARE" }.all { it.epochDay >= start })
         assertEquals(3, agenda.count { it.kind == "WATERING" })
+        assertEquals(3, agenda.count { it.kind == "CARE" })
         assertEquals(1, agenda.count { it.kind == "TASK" })
         val summary = GardenCalendarRules.agendaSummary(agenda)
         assertEquals(agenda.size, summary.total)
