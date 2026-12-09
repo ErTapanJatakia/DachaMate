@@ -1727,6 +1727,7 @@ private fun AddPlantDialog(
     var plantedDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var expectedHarvestDate by rememberSaveable { mutableStateOf("") }
     var showValidation by remember { mutableStateOf(false) }
+    var showDateValidation by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_add_title)) },
@@ -1757,14 +1758,18 @@ private fun AddPlantDialog(
                     OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(1) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
                 }
                 if (showValidation) Text(stringResource(R.string.validation_name), color = MaterialTheme.colorScheme.error)
+                if (showDateValidation) Text(stringResource(R.string.plant_dates_validation), color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
             Button(onClick = {
                 val planted = runCatching { LocalDate.parse(plantedDate).toEpochDay() }.getOrNull()
                 val expected = expectedHarvestDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
-                if (name.isBlank() || planted == null || (expectedHarvestDate.isNotBlank() && (expected == null || expected < planted))) showValidation = true
-                else onSave(name.trim(), variety.trim(), bed.trim(), interval.toIntOrNull()?.coerceIn(1, 60) ?: 7, stage.ifBlank { "SEEDLING" }, selectedZoneId, positionX.toIntOrNull()?.coerceIn(1, 6) ?: 1, positionY.toIntOrNull()?.coerceIn(1, 6) ?: 1, planted, expected)
+                showValidation = name.isBlank()
+                showDateValidation = planted == null || (expectedHarvestDate.isNotBlank() && (expected == null || expected < planted))
+                if (name.isNotBlank() && planted != null && (expectedHarvestDate.isBlank() || (expected != null && expected >= planted))) {
+                    onSave(name.trim(), variety.trim(), bed.trim(), interval.toIntOrNull()?.coerceIn(1, 60) ?: 7, stage.ifBlank { "SEEDLING" }, selectedZoneId, positionX.toIntOrNull()?.coerceIn(1, 6) ?: 1, positionY.toIntOrNull()?.coerceIn(1, 6) ?: 1, planted, expected)
+                }
             }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
