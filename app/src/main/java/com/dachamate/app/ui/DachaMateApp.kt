@@ -26,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -68,6 +69,10 @@ import com.dachamate.app.data.GardenProfileStore
 import com.dachamate.app.data.GardenStore
 import com.dachamate.app.data.PlantGuide
 import com.dachamate.app.data.PlantKnowledgeBase
+import com.dachamate.app.data.PlantProtectionGuide
+import com.dachamate.app.data.PlantProtectionKnowledgeBase
+import com.dachamate.app.data.SeasonalChecklistBase
+import com.dachamate.app.data.SeasonalChecklistStore
 import com.dachamate.app.data.SeedBatch
 import com.dachamate.app.data.SeedBatchRules
 import com.dachamate.app.data.SeedBatchStore
@@ -97,6 +102,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var libraryQuery by rememberSaveable { mutableStateOf("") }
     var libraryMode by rememberSaveable { mutableStateOf("GUIDE") }
+    var selectedSeason by rememberSaveable { mutableStateOf(SeasonalChecklistBase.currentSeason()) }
+    var completedTaskIds by remember(selectedGardenId) { mutableStateOf(SeasonalChecklistStore.loadCompleted(context, selectedGardenId)) }
     var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
     var showSeedBatchDialog by remember { mutableStateOf(false) }
     var batchPendingGermination by remember { mutableStateOf<SeedBatch?>(null) }
@@ -335,36 +342,99 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     }
                     4 -> {
                         val languageTag = if (context.resources.configuration.locales[0].language == "en") "en-IN" else "ru-RU"
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
                             TextButton(onClick = { libraryMode = "GUIDE" }) {
-                                Text(stringResource(R.string.library_title), color = if (libraryMode == "GUIDE") Forest else Muted)
+                                Text(stringResource(R.string.library_short), color = if (libraryMode == "GUIDE") Forest else Muted)
                             }
                             TextButton(onClick = { libraryMode = "SEEDS" }) {
-                                Text(stringResource(R.string.seed_bank_title), color = if (libraryMode == "SEEDS") Forest else Muted)
+                                Text(stringResource(R.string.seed_bank_short), color = if (libraryMode == "SEEDS") Forest else Muted)
+                            }
+                            TextButton(onClick = { libraryMode = "PROTECTION" }) {
+                                Text(stringResource(R.string.protection_short), color = if (libraryMode == "PROTECTION") Forest else Muted)
+                            }
+                            TextButton(onClick = { libraryMode = "SEASONAL" }) {
+                                Text(stringResource(R.string.seasonal_short), color = if (libraryMode == "SEASONAL") Forest else Muted)
                             }
                         }
-                        if (libraryMode == "GUIDE") {
-                            Text(stringResource(R.string.library_subtitle), color = Muted)
-                            OutlinedTextField(
-                                value = libraryQuery,
-                                onValueChange = { libraryQuery = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(stringResource(R.string.library_search)) },
-                                singleLine = true,
-                            )
-                            Text(stringResource(R.string.library_region_note), color = Muted, style = MaterialTheme.typography.bodySmall)
-                            PlantKnowledgeBase.search(libraryQuery, languageTag).forEach { guide ->
-                                PlantGuideCard(guide, languageTag)
+                        when (libraryMode) {
+                            "GUIDE" -> {
+                                Text(stringResource(R.string.library_subtitle), color = Muted)
+                                OutlinedTextField(
+                                    value = libraryQuery,
+                                    onValueChange = { libraryQuery = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.library_search)) },
+                                    singleLine = true,
+                                )
+                                Text(stringResource(R.string.library_region_note), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                PlantKnowledgeBase.search(libraryQuery, languageTag).forEach { guide ->
+                                    PlantGuideCard(guide, languageTag)
+                                }
                             }
-                        } else {
-                            Text(stringResource(R.string.seed_bank_subtitle), color = Muted)
-                            Button(onClick = { showSeedBatchDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                                Text(stringResource(R.string.seed_add_batch))
+                            "SEEDS" -> {
+                                Text(stringResource(R.string.seed_bank_subtitle), color = Muted)
+                                Button(onClick = { showSeedBatchDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.seed_add_batch))
+                                }
+                                val gardenSeeds = seedBatches.filter { it.gardenId == selectedGardenId }
+                                if (gardenSeeds.isEmpty()) Text(stringResource(R.string.seed_bank_empty), color = Muted)
+                                gardenSeeds.forEach { batch ->
+                                    SeedBatchCard(batch, onUpdate = { batchPendingGermination = batch })
+                                }
                             }
-                            val gardenSeeds = seedBatches.filter { it.gardenId == selectedGardenId }
-                            if (gardenSeeds.isEmpty()) Text(stringResource(R.string.seed_bank_empty), color = Muted)
-                            gardenSeeds.forEach { batch ->
-                                SeedBatchCard(batch, onUpdate = { batchPendingGermination = batch })
+                            "PROTECTION" -> {
+                                Text(stringResource(R.string.protection_title), color = Muted)
+                                OutlinedTextField(
+                                    value = libraryQuery,
+                                    onValueChange = { libraryQuery = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.library_search)) },
+                                    singleLine = true,
+                                )
+                                PlantProtectionKnowledgeBase.search(libraryQuery, languageTag).forEach { guide ->
+                                    PlantProtectionCard(guide, languageTag)
+                                }
+                            }
+                            else -> {
+                                Text(stringResource(R.string.seasonal_title), color = Muted)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    SeasonalChecklistBase.seasons.forEach { season ->
+                                        TextButton(onClick = { selectedSeason = season }) {
+                                            Text(
+                                                text = stringResource(seasonLabelResource(season)),
+                                                color = if (selectedSeason == season) Forest else Muted,
+                                            )
+                                        }
+                                    }
+                                }
+                                val tasks = SeasonalChecklistBase.tasks(selectedSeason)
+                                Text(stringResource(R.string.seasonal_progress, tasks.count { it.id in completedTaskIds }, tasks.size), color = Forest, fontWeight = FontWeight.SemiBold)
+                                tasks.forEach { task ->
+                                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Checkbox(
+                                                checked = task.id in completedTaskIds,
+                                                onCheckedChange = { checked ->
+                                                    completedTaskIds = SeasonalChecklistStore.setCompleted(context, selectedGardenId, task.id, checked)
+                                                },
+                                            )
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Text(if (languageTag == "en-IN") task.titleEn else task.titleRu, fontWeight = FontWeight.SemiBold, color = Forest)
+                                                Text(if (languageTag == "en-IN") task.detailEn else task.detailRu, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1177,4 +1247,26 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
         Text(stringResource(R.string.calendar_overdue), fontWeight = FontWeight.SemiBold, color = Forest)
         overdue.forEach { plant -> PlantRow(plant, onWater = { onWater(plant) }, onRemove = null) }
     }
+}
+
+
+@Composable
+private fun PlantProtectionCard(guide: PlantProtectionGuide, languageTag: String) {
+    val english = languageTag == "en-IN"
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(if (english) guide.nameEn else guide.nameRu, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(if (guide.category == "PEST") R.string.protection_pest else R.string.protection_disease), color = Muted, style = MaterialTheme.typography.labelSmall)
+            GuideLine(stringResource(R.string.protection_signs), if (english) guide.signsEn else guide.signsRu)
+            GuideLine(stringResource(R.string.protection_prevention), if (english) guide.preventionEn else guide.preventionRu)
+            GuideLine(stringResource(R.string.protection_response), if (english) guide.responseEn else guide.responseRu)
+        }
+    }
+}
+
+private fun seasonLabelResource(season: String): Int = when (season) {
+    "SPRING" -> R.string.season_spring
+    "SUMMER" -> R.string.season_summer
+    "AUTUMN" -> R.string.season_autumn
+    else -> R.string.season_winter
 }
