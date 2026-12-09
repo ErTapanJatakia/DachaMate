@@ -44,8 +44,10 @@ object WaterSupplyRules {
         return ((value.currentLitres / value.capacityLitres) * 100.0).toInt().coerceIn(0, 100)
     }
 
-    fun isLow(record: WaterSupplyRecord, thresholdPercent: Int = 20): Boolean =
-        remainingPercent(record) <= thresholdPercent.coerceIn(1, 99)
+    fun isLow(record: WaterSupplyRecord, thresholdPercent: Int = 20): Boolean {
+        val value = normalize(record)
+        return value.currentLitres / value.capacityLitres <= thresholdPercent.coerceIn(1, 99) / 100.0
+    }
 
     fun updateLevel(record: WaterSupplyRecord, litres: Double, todayEpochDay: Long): WaterSupplyRecord? {
         if (!litres.isFinite() || litres < 0.0 || litres > record.capacityLitres) return null
