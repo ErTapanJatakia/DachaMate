@@ -138,6 +138,23 @@ class GardenAnalyticsRulesTest {
     }
 
     @Test
+    fun harvestAnalyticsGroupsByBedAndCalendarMonthWithoutMixingUnits() {
+        val records = listOf(
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 2.0, unit = "kg", bedName = "North", harvestedEpochDay = LocalDate.of(2026, 7, 2).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 3.0, unit = "kg", bedName = "North", harvestedEpochDay = LocalDate.of(2026, 7, 18).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Carrot", quantity = 8.0, unit = "pcs", bedName = "South", harvestedEpochDay = LocalDate.of(2026, 8, 1).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Pepper", quantity = 1.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 4).toEpochDay()),
+        )
+        val beds = GardenAnalyticsRules.harvestByBed(records)
+        assertEquals(5.0, beds.single { it.bedName == "North" }.quantity, 0.001)
+        assertEquals("Unassigned", beds.single { it.crop == "Pepper" }.bedName)
+        val months = GardenAnalyticsRules.harvestByMonth(records)
+        assertEquals(2, months.count { it.yearMonth == YearMonth.of(2026, 7) })
+        assertEquals(5.0, months.single { it.crop == "Tomato" }.quantity, 0.001)
+        assertEquals(YearMonth.of(2026, 8), months.first().yearMonth)
+    }
+
+    @Test
     fun fertilizerSpendIsGroupedByCurrency() {
         val records = listOf(
             GardenExpense(gardenId = "g", description = "Compost", category = "FERTILIZER", amount = 20.0),
