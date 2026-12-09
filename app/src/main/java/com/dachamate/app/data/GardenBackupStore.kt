@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets
  */
 object GardenBackupRules {
     fun isSupportedBackup(format: String, schemaVersion: Int, applicationId: String): Boolean =
-        format == "dachamate-backup" && schemaVersion == 1 && applicationId == "com.dachamate.app"
+        format == "dachamate-backup" && schemaVersion in 1..2 && applicationId == "com.dachamate.app"
 
     fun isSafePhotoFileName(value: String): Boolean =
         PlantPhotoRules.normalizeFileName(value) == value && value.isNotBlank() && !value.endsWith(".restore-tmp")
@@ -24,9 +24,28 @@ object GardenBackupRules {
 
 object GardenBackupStore {
     private const val FORMAT = "dachamate-backup"
-    private const val SCHEMA_VERSION = 1
+    private const val SCHEMA_VERSION = 2
     private const val MAX_BACKUP_BYTES = 30L * 1024L * 1024L
     private const val PHOTO_DIRECTORY = "plant-photos"
+
+    private val legacyPreferenceFiles = listOf(
+        "dachamate_garden",
+        "dachamate_settings",
+        "dachamate_gardens",
+        "dachamate_care_journal",
+        "dachamate_zones",
+        "dachamate_seed_bank",
+        "dachamate_soil_profiles",
+        "dachamate_harvest",
+        "dachamate_property",
+        "dachamate_household_assets",
+        "dachamate_utility_readings",
+        "dachamate_visits",
+        "dachamate_tasks",
+        "dachamate_finance",
+        "dachamate_crop_rotation",
+        "dachamate_seasonal_checklists",
+    )
 
     private val preferenceFiles = listOf(
         "dachamate_garden",
@@ -123,6 +142,7 @@ object GardenBackupStore {
             root.optString("applicationId"),
         )) { "Unsupported or invalid DachaMate backup" }
 
+        val schemaVersion = root.optInt("schemaVersion", -1)
         val preferencesJson = root.optJSONObject("preferences")
             ?: throw IllegalArgumentException("Backup is missing application data")
         val stagedPreferences = linkedMapOf<String, Map<String, Any>>()
@@ -139,8 +159,13 @@ object GardenBackupStore {
             }
             stagedPreferences[fileName] = decoded
         }
-        require(stagedPreferences.keys.containsAll(preferenceFiles)) {
-            "Backup is incomplete and does not contain every V1 data store"
+        val requiredStores = if (schemaVersion == 1) legacyPreferenceFiles else preferenceFiles
+        require(stagedPreferences.keys.containsAll(requiredStores)) {
+            "Backup is incomplete and does not contain every data store required by its schema"
+        }
+        if (schemaVersion == 1 && "dachamate_care_reminders" !in stagedPreferences) {
+            // Schema 1 backups predate care reminders. Restore them with an empty schedule.
+            stagedPreferences["dachamate_care_reminders"] = emptyMap()
         }
 
         val stagedPhotos = mutableListOf<Pair<String, ByteArray>>()
