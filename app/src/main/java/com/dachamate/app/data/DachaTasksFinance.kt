@@ -1,0 +1,174 @@
+package com.dachamate.app.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.util.UUID
+
+data class DachaTask(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val title: String,
+    val category: String = "PROPERTY",
+    val assignedTo: String = "",
+    val dueEpochDay: Long? = null,
+    val priority: String = "NORMAL",
+    val completed: Boolean = false,
+    val completedEpochDay: Long? = null,
+    val notes: String = "",
+)
+
+object DachaTaskRules {
+    fun normalize(task: DachaTask): DachaTask = task.copy(
+        id = task.id.ifBlank { UUID.randomUUID().toString() },
+        gardenId = task.gardenId.ifBlank { "garden-default" },
+        title = task.title.trim().take(100),
+        category = task.category.trim().take(40).ifBlank { "PROPERTY" },
+        assignedTo = task.assignedTo.trim().take(60),
+        dueEpochDay = task.dueEpochDay?.coerceAtLeast(0L),
+        priority = task.priority.trim().uppercase().takeIf { it in listOf("LOW", "NORMAL", "HIGH") } ?: "NORMAL",
+        completedEpochDay = task.completedEpochDay?.coerceAtLeast(0L),
+        notes = task.notes.trim().take(1000),
+    )
+
+    fun setCompleted(task: DachaTask, completed: Boolean, todayEpochDay: Long): DachaTask =
+        normalize(task.copy(completed = completed, completedEpochDay = if (completed) todayEpochDay else null))
+}
+
+object DachaTaskStore {
+    private const val PREFS = "dachamate_tasks"
+    private const val KEY = "tasks"
+    fun load(context: Context): List<DachaTask> {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return emptyList()
+        return runCatching {
+            val json = JSONArray(raw)
+            buildList {
+                for (index in 0 until json.length()) {
+                    val item = json.getJSONObject(index)
+                    val due = item.optLong("dueEpochDay", -1L).takeIf { it >= 0L }
+                    val completedOn = item.optLong("completedEpochDay", -1L).takeIf { it >= 0L }
+                    val task = DachaTask(
+                        id = item.optString("id"), gardenId = item.optString("gardenId"),
+                        title = item.optString("title"), category = item.optString("category"),
+                        assignedTo = item.optString("assignedTo"), dueEpochDay = due,
+                        priority = item.optString("priority"), completed = item.optBoolean("completed"),
+                        completedEpochDay = completedOn, notes = item.optString("notes"),
+                    ).let(DachaTaskRules::normalize)
+                    if (task.title.isNotBlank()) add(task)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun save(context: Context, tasks: List<DachaTask>) {
+        val json = JSONArray()
+        tasks.forEach { raw ->
+            val task = DachaTaskRules.normalize(raw)
+            if (task.title.isNotBlank()) json.put(
+                JSONObject().put("id", task.id).put("gardenId", task.gardenId).put("title", task.title)
+                    .put("category", task.category).put("assignedTo", task.assignedTo)
+                    .put("dueEpochDay", task.dueEpochDay ?: -1L).put("priority", task.priority)
+                    .put("completed", task.completed).put("completedEpochDay", task.completedEpochDay ?: -1L)
+                    .put("notes", task.notes),
+            )
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json.toString()).apply()
+    }
+}
+
+data class GardenExpense(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val description: String,
+    val category: String = "SUPPLIES",
+    val amount: Double,
+    val currency: String = "INR",
+    val spentEpochDay: Long = LocalDate.now().toEpochDay(),
+    val notes: String = "",
+)
+
+data class GardenBudget(
+    val gardenId: String,
+    val year: Int,
+    val amount: Double,
+    val currency: String = "INR",
+)
+
+object GardenExpenseRules {
+    fun normalize(expense: GardenExpense): GardenExpense = expense.copy(
+        id = expense.id.ifBlank { UUID.randomUUID().toString() },
+        gardenId = expense.gardenId.ifBlank { "garden-default" },
+        description = expense.description.trim().take(100),
+        category = expense.category.trim().take(40).ifBlank { "SUPPLIES" },
+        amount = expense.amount.takeIf { it.isFinite() && it >= 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
+        currency = expense.currency.trim().take(3).uppercase().ifBlank { "INR" },
+        spentEpochDay = expense.spentEpochDay.coerceAtLeast(0L),
+        notes = expense.notes.trim().take(1000),
+    )
+
+    fun total(expenses: List<GardenExpense>): Double =
+        expenses.map(GardenExpenseRules::normalize).sumOf { it.amount }
+}
+
+object GardenFinanceStore {
+    private const val PREFS = "dachamate_finance"
+    private const val EXPENSES_KEY = "expenses"
+    private const val BUDGETS_KEY = "budgets"
+
+    fun loadExpenses(context: Context): List<GardenExpense> {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(EXPENSES_KEY, null) ?: return emptyList()
+        return runCatching {
+            val json = JSONArray(raw)
+            buildList {
+                for (index in 0 until json.length()) {
+                    val item = json.getJSONObject(index)
+                    val expense = GardenExpense(
+                        id = item.optString("id"), gardenId = item.optString("gardenId"),
+                        description = item.optString("description"), category = item.optString("category"),
+                        amount = item.optDouble("amount", 0.0), currency = item.optString("currency", "INR"),
+                        spentEpochDay = item.optLong("spentEpochDay", LocalDate.now().toEpochDay()),
+                        notes = item.optString("notes"),
+                    ).let(GardenExpenseRules::normalize)
+                    if (expense.description.isNotBlank() && expense.amount > 0.0) add(expense)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveExpenses(context: Context, expenses: List<GardenExpense>) {
+        val json = JSONArray()
+        expenses.forEach { raw ->
+            val expense = GardenExpenseRules.normalize(raw)
+            if (expense.description.isNotBlank() && expense.amount > 0.0) json.put(
+                JSONObject().put("id", expense.id).put("gardenId", expense.gardenId)
+                    .put("description", expense.description).put("category", expense.category)
+                    .put("amount", expense.amount).put("currency", expense.currency)
+                    .put("spentEpochDay", expense.spentEpochDay).put("notes", expense.notes),
+            )
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(EXPENSES_KEY, json.toString()).apply()
+    }
+
+    fun loadBudget(context: Context, gardenId: String, year: Int): GardenBudget? {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(BUDGETS_KEY, null) ?: return null
+        return runCatching {
+            val json = JSONArray(raw)
+            (0 until json.length()).map { json.getJSONObject(it) }
+                .firstOrNull { it.optString("gardenId") == gardenId && it.optInt("year") == year }
+                ?.let { GardenBudget(gardenId, year, it.optDouble("amount", 0.0), it.optString("currency", "INR")) }
+        }.getOrNull()
+    }
+
+    fun saveBudget(context: Context, budget: GardenBudget) {
+        val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val existing = runCatching { JSONArray(preferences.getString(BUDGETS_KEY, "[]")) }.getOrDefault(JSONArray())
+        val updated = JSONArray()
+        for (index in 0 until existing.length()) {
+            val item = existing.getJSONObject(index)
+            if (item.optString("gardenId") != budget.gardenId || item.optInt("year") != budget.year) updated.put(item)
+        }
+        updated.put(JSONObject().put("gardenId", budget.gardenId).put("year", budget.year).put("amount", budget.amount).put("currency", budget.currency))
+        preferences.edit().putString(BUDGETS_KEY, updated.toString()).apply()
+    }
+}
