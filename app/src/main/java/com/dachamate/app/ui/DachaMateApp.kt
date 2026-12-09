@@ -528,6 +528,29 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 )
                             },
                         )
+                        val agendaStart = LocalDate.now().toEpochDay()
+                        val agenda = GardenCalendarRules.agenda(
+                            gardenPlants,
+                            careReminders.filter { it.gardenId == selectedGardenId },
+                            dachaTasks.filter { it.gardenId == selectedGardenId },
+                            irrigationSystems.filter { it.gardenId == selectedGardenId },
+                            agendaStart, agendaStart + 30,
+                        )
+                        Text(stringResource(R.string.calendar_agenda_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
+                        if (agenda.isEmpty()) Text(stringResource(R.string.calendar_agenda_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                        agenda.groupBy { it.epochDay }.forEach { (day, entries) ->
+                            Text(LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern("EEE, d MMM", context.resources.configuration.locales[0])), fontWeight = FontWeight.SemiBold, color = Forest)
+                            entries.forEach { entry ->
+                                val kindLabel = when (entry.kind) {
+                                    "WATERING" -> stringResource(R.string.calendar_agenda_watering)
+                                    "HARVEST" -> stringResource(R.string.calendar_agenda_harvest)
+                                    "CARE" -> stringResource(R.string.calendar_agenda_care)
+                                    "TASK" -> stringResource(R.string.calendar_agenda_task)
+                                    else -> stringResource(R.string.calendar_agenda_irrigation)
+                                }
+                                Text(if (entry.detail.isBlank()) "$kindLabel · ${entry.title}" else "$kindLabel · ${entry.title} · ${entry.detail}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                         Text(stringResource(R.string.care_reminders_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
                         Text(stringResource(R.string.care_reminders_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
                         Button(onClick = { showCareReminderDialog = true }, modifier = Modifier.fillMaxWidth()) {

@@ -47,4 +47,29 @@ class GardenCalendarRulesTest {
         )
         assertEquals("Basil", GardenCalendarRules.plantsDueOn(plants, day).first().name)
     }
+    @Test fun agendaCombinesWateringHarvestCareTasksAndIrrigation() {
+        val start = LocalDate.of(2026, 6, 15).toEpochDay()
+        val plants = listOf(GardenPlant(name = "Tomato", nextWateringEpochDay = start, wateringIntervalDays = 7, expectedHarvestEpochDay = start + 5))
+        val reminders = listOf(GardenCareReminder(gardenId = "g", title = "Feed", dueEpochDay = start + 2))
+        val tasks = listOf(DachaTask(gardenId = "g", title = "Repair fence", dueEpochDay = start + 3), DachaTask(gardenId = "g", title = "Done", dueEpochDay = start + 1, completed = true))
+        val systems = listOf(IrrigationSystem(gardenId = "g", name = "Drip", scheduleDays = "MON,WED", startTime = "08:00"))
+        val agenda = GardenCalendarRules.agenda(plants, reminders, tasks, systems, start, start + 7)
+        assertTrue(agenda.any { it.kind == "WATERING" && it.epochDay == start })
+        assertTrue(agenda.any { it.kind == "HARVEST" && it.epochDay == start + 5 })
+        assertTrue(agenda.any { it.kind == "CARE" && it.title == "Feed" })
+        assertTrue(agenda.any { it.kind == "TASK" && it.title == "Repair fence" })
+        assertTrue(agenda.none { it.title == "Done" })
+        assertTrue(agenda.any { it.kind == "IRRIGATION" && it.epochDay == start + 2 })
+        assertEquals(agenda.sortedBy { it.epochDay }, agenda)
+    }
+
+    @Test fun agendaExpandsRepeatingCareRemindersAndSkipsDisabledOnes() {
+        val start = LocalDate.of(2026, 6, 15).toEpochDay()
+        val reminders = listOf(GardenCareReminder(gardenId = "g", title = "Weekly", dueEpochDay = start - 7, repeatIntervalDays = 7),
+            GardenCareReminder(gardenId = "g", title = "Disabled", dueEpochDay = start, enabled = false))
+        val agenda = GardenCalendarRules.agenda(emptyList(), reminders, emptyList(), emptyList(), start, start + 14)
+        assertEquals(listOf(start, start + 7, start + 14), agenda.map { it.epochDay })
+        assertTrue(agenda.all { it.title == "Weekly" })
+    }
+
 }
