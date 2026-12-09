@@ -1,0 +1,39 @@
+package com.dachamate.app.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class PlantProtectionAndSeasonalChecklistTest {
+    @Test
+    fun protectionGuideIncludesPestsAndDiseases() {
+        val entries = PlantProtectionKnowledgeBase.all("en-IN")
+        assertTrue(entries.size >= 8)
+        assertTrue(entries.any { it.category == "PEST" })
+        assertTrue(entries.any { it.category == "DISEASE" })
+    }
+
+    @Test
+    fun protectionSearchSupportsBothLocales() {
+        assertTrue(PlantProtectionKnowledgeBase.search("тля", "ru-RU").any { it.id == "aphids" })
+        assertTrue(PlantProtectionKnowledgeBase.search("powdery", "en-IN").any { it.id == "powdery-mildew" })
+    }
+
+    @Test
+    fun eachSeasonHasAUsefulChecklist() {
+        SeasonalChecklistBase.seasons.forEach { season ->
+            assertTrue(SeasonalChecklistBase.tasks(season).size >= 4)
+        }
+        val ids = SeasonalChecklistBase.seasons.flatMap { SeasonalChecklistBase.tasks(it) }.map { it.id }
+        assertEquals(ids.size, ids.distinct().size)
+    }
+
+    @Test
+    fun currentSeasonUsesNorthernHemisphereCalendar() {
+        assertEquals("SPRING", SeasonalChecklistBase.currentSeason(LocalDate.of(2026, 4, 15)))
+        assertEquals("SUMMER", SeasonalChecklistBase.currentSeason(LocalDate.of(2026, 7, 15)))
+        assertEquals("AUTUMN", SeasonalChecklistBase.currentSeason(LocalDate.of(2026, 10, 15)))
+        assertEquals("WINTER", SeasonalChecklistBase.currentSeason(LocalDate.of(2026, 1, 15)))
+    }
+}
