@@ -168,4 +168,21 @@
     <string name="soil_organic_input">Органическое вещество / компост</string>
     <string name="soil_organic_value">Органика: %1$s</string>
     <string name="soil_notes">Заметки и внесённые улучшения</string>
+
+    <string name="harvest_short">Урожай</string>
+    <string name="harvest_title">Урожай и запасы</string>
+    <string name="harvest_subtitle">Записывайте сбор, остатки и способы хранения урожая.</string>
+    <string name="harvest_add">Добавить сбор урожая</string>
+    <string name="harvest_empty">Записей об урожае пока нет.</string>
+    <string name="harvest_totals">Собрано по единицам измерения</string>
+    <string name="harvest_plant_name">Культура или растение</string>
+    <string name="harvest_quantity_input">Количество собрано</string>
+    <string name="harvest_quantity">Собрано: %1$.2f %2$s</string>
+    <string name="harvest_unit">Единица измерения (кг, шт., пучок)</string>
+    <string name="harvest_remaining">Остаток: %1$.2f %2$s</string>
+    <string name="harvest_storage_input">Способ хранения или переработки</string>
+    <string name="harvest_storage">Хранение: %1$s</string>
+    <string name="harvest_notes">Заметки</string>
+    <string name="harvest_update_remaining">Обновить остаток</string>
+    <string name="harvest_remaining_input">Остаток (%1$s), максимум %2$.2f</string>
 </resources>

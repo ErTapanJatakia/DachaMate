@@ -168,4 +168,21 @@
     <string name="soil_organic_input">Organic matter / compost</string>
     <string name="soil_organic_value">Organic matter: %1$s</string>
     <string name="soil_notes">Notes and amendments applied</string>
+
+    <string name="harvest_short">Harvest</string>
+    <string name="harvest_title">Harvest and produce</string>
+    <string name="harvest_subtitle">Record harvests, remaining stock and storage methods.</string>
+    <string name="harvest_add">Add harvest record</string>
+    <string name="harvest_empty">No harvest records yet.</string>
+    <string name="harvest_totals">Harvest totals by unit</string>
+    <string name="harvest_plant_name">Crop or plant</string>
+    <string name="harvest_quantity_input">Quantity harvested</string>
+    <string name="harvest_quantity">Harvested: %1$.2f %2$s</string>
+    <string name="harvest_unit">Unit (kg, pcs, bunch)</string>
+    <string name="harvest_remaining">Remaining: %1$.2f %2$s</string>
+    <string name="harvest_storage_input">Storage or preservation method</string>
+    <string name="harvest_storage">Storage: %1$s</string>
+    <string name="harvest_notes">Notes</string>
+    <string name="harvest_update_remaining">Update remaining stock</string>
+    <string name="harvest_remaining_input">Remaining (%1$s), maximum %2$.2f</string>
 </resources>
