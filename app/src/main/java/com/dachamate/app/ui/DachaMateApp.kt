@@ -1,5 +1,7 @@
 package com.dachamate.app.ui
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WaterDrop
@@ -45,6 +48,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import com.dachamate.app.R
 import com.dachamate.app.data.GardenPlant
+import com.dachamate.app.data.GardenCareEvent
+import com.dachamate.app.data.GardenCareEventRules
+import com.dachamate.app.data.GardenCareStore
 import com.dachamate.app.data.GardenProfile
 import com.dachamate.app.data.GardenProfileStore
 import com.dachamate.app.data.GardenStore
@@ -61,6 +67,8 @@ private val Muted = Color(0xFF626F66)
 fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     val context = LocalContext.current
     var plants by remember { mutableStateOf(GardenStore.load(context)) }
+    var careEvents by remember { mutableStateOf(GardenCareStore.load(context)) }
+    var showCareEventDialog by remember { mutableStateOf(false) }
     var gardens by remember { mutableStateOf(GardenProfileStore.load(context)) }
     var selectedGardenId by remember { mutableStateOf(GardenProfileStore.getSelectedGardenId(context, gardens)) }
     var showGardenManager by remember { mutableStateOf(false) }
@@ -95,11 +103,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         }
     }
 
-    val navigationIcons = listOf(Icons.Filled.Home, Icons.Filled.LocalFlorist, Icons.Filled.WaterDrop, Icons.Filled.Settings)
+    val navigationIcons = listOf(Icons.Filled.Home, Icons.Filled.LocalFlorist, Icons.Filled.WaterDrop, Icons.Filled.History, Icons.Filled.Settings)
     val labels = listOf(
         stringResource(R.string.nav_home),
         stringResource(R.string.nav_garden),
         stringResource(R.string.nav_calendar),
+        stringResource(R.string.nav_journal),
         stringResource(R.string.nav_settings),
     )
 
@@ -165,7 +174,18 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         gardenPlants.sortedBy { it.nextWateringEpochDay }.take(4).forEach { plant ->
                             PlantRow(
                                 plant = plant,
-                                onWater = { updatePlants(markWatered(plants, plant.id)) },
+                                onWater = {
+                                    updatePlants(markWatered(plants, plant.id))
+                                    careEvents = GardenCareStore.append(
+                                        context,
+                                        GardenCareEvent(
+                                            gardenId = selectedGardenId,
+                                            plantId = plant.id,
+                                            plantName = plant.name,
+                                            type = "WATERED",
+                                        ),
+                                    )
+                                },
                                 onRemove = null,
                             )
                         }
@@ -193,7 +213,18 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         visiblePlants.forEach { plant ->
                             PlantRow(
                                 plant = plant,
-                                onWater = { updatePlants(markWatered(plants, plant.id)) },
+                                onWater = {
+                                    updatePlants(markWatered(plants, plant.id))
+                                    careEvents = GardenCareStore.append(
+                                        context,
+                                        GardenCareEvent(
+                                            gardenId = selectedGardenId,
+                                            plantId = plant.id,
+                                            plantName = plant.name,
+                                            type = "WATERED",
+                                        ),
+                                    )
+                                },
                                 onRemove = { plantPendingRemoval = plant },
                             )
                         }
@@ -207,7 +238,31 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         val ordered = gardenPlants.sortedBy { it.nextWateringEpochDay }
                         if (ordered.isEmpty()) Text(stringResource(R.string.nothing_due), color = Muted)
                         ordered.forEach { plant ->
-                            PlantRow(plant, onWater = { updatePlants(markWatered(plants, plant.id)) }, onRemove = null)
+                            PlantRow(plant, onWater = {
+                                    updatePlants(markWatered(plants, plant.id))
+                                    careEvents = GardenCareStore.append(
+                                        context,
+                                        GardenCareEvent(
+                                            gardenId = selectedGardenId,
+                                            plantId = plant.id,
+                                            plantName = plant.name,
+                                            type = "WATERED",
+                                        ),
+                                    )
+                                }, onRemove = null)
+                        }
+                    }
+                    3 -> {
+                        Text(stringResource(R.string.nav_journal), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
+                        Text(stringResource(R.string.journal_subtitle), color = Muted)
+                        Button(onClick = { showCareEventDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.add_journal_entry))
+                        }
+                        val gardenEvents = careEvents.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.epochDay }
+                        if (gardenEvents.isEmpty()) {
+                            Text(stringResource(R.string.journal_empty), color = Muted)
+                        } else {
+                            gardenEvents.forEach { event -> CareEventRow(event) }
                         }
                     }
                     else -> {
@@ -222,6 +277,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         Text(stringResource(R.string.about_title), fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.about_body), color = Muted)
                         Text(stringResource(R.string.data_local), color = Forest)
+                        Button(
+                            onClick = { shareGardenData(context, gardenPlants, careEvents.filter { it.gardenId == selectedGardenId }) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.export_garden))
+                        }
                         if (GardenStore.hasRecoveryCopy(context)) {
                             Text(stringResource(R.string.recovery_available), color = Muted)
                             Button(
@@ -317,6 +378,24 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     )
                     showAddDialog = false
                     selectedTab = 1
+                },
+            )
+        }
+        if (showCareEventDialog) {
+            AddCareEventDialog(
+                onDismiss = { showCareEventDialog = false },
+                onSave = { plantName, type, note ->
+                    careEvents = GardenCareStore.append(
+                        context,
+                        GardenCareEvent(
+                            gardenId = selectedGardenId,
+                            plantName = plantName,
+                            type = type,
+                            note = note,
+                        ),
+                    )
+                    showCareEventDialog = false
+                    selectedTab = 3
                 },
             )
         }
@@ -488,4 +567,91 @@ private fun GardenManagerDialog(
         confirmButton = { Button(onClick = onAdd) { Text(stringResource(R.string.add_garden)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+
+@Composable
+private fun CareEventRow(event: GardenCareEvent) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val date = runCatching {
+        LocalDate.ofEpochDay(event.epochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
+    }.getOrDefault("")
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(event.plantName, fontWeight = FontWeight.Bold, color = Forest)
+            Text(stringResource(R.string.care_event_type, event.type.replace('_', ' ').lowercase()), color = Forest)
+            if (event.note.isNotBlank()) Text(event.note, color = Muted)
+            Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun AddCareEventDialog(
+    onDismiss: () -> Unit,
+    onSave: (String, String, String) -> Unit,
+) {
+    var plantName by rememberSaveable { mutableStateOf("") }
+    var selectedType by rememberSaveable { mutableStateOf("HEALTH_NOTE") }
+    var note by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.add_journal_entry)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = plantName,
+                    onValueChange = { plantName = it.take(80) },
+                    label = { Text(stringResource(R.string.journal_plant_name)) },
+                    singleLine = true,
+                )
+                Text(stringResource(R.string.journal_category), fontWeight = FontWeight.SemiBold)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    GardenCareEventRules.types.forEach { type ->
+                        TextButton(onClick = { selectedType = type }, modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = (if (selectedType == type) "✓ " else "") + type.replace('_', ' ').lowercase(),
+                                color = if (selectedType == type) Forest else Muted,
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(1000) },
+                    label = { Text(stringResource(R.string.journal_note)) },
+                    minLines = 2,
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { if (plantName.isNotBlank()) onSave(plantName.trim(), selectedType, note.trim()) }, enabled = plantName.isNotBlank()) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private fun shareGardenData(context: Context, plants: List<GardenPlant>, events: List<GardenCareEvent>) {
+    val report = buildString {
+        appendLine("DachaMate — Garden export")
+        appendLine("Generated: ${LocalDate.now()}")
+        appendLine()
+        appendLine("PLANTS")
+        plants.forEach { plant ->
+            appendLine("- ${plant.name} | ${plant.variety} | ${plant.bed} | ${plant.lifecycleStage} | watered ${plant.timesWatered} times")
+        }
+        appendLine()
+        appendLine("CARE JOURNAL")
+        events.sortedByDescending { it.epochDay }.forEach { event ->
+            appendLine("- ${LocalDate.ofEpochDay(event.epochDay)} | ${event.plantName} | ${event.type} | ${event.note}")
+        }
+    }
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, "DachaMate garden export")
+        putExtra(Intent.EXTRA_TEXT, report)
+    }
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.export_garden)))
 }
