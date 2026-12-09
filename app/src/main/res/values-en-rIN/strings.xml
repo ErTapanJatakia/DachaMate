@@ -235,8 +235,19 @@
     <string name="dacha_activities">Activities completed</string>
 
     <string name="dacha_tasks">Tasks</string>
+    <string name="dacha_members">Family</string>
     <string name="dacha_finance">Finance</string>
     <string name="dacha_tasks_subtitle">Household assignments, due dates and completion tracking.</string>
+    <string name="dacha_members_subtitle">Manage local household profiles for clear task ownership. Profiles stay on this device.</string>
+    <string name="dacha_add_member">Add household member</string>
+    <string name="dacha_members_empty">No household profiles yet.</string>
+    <string name="dacha_member_name">Name</string>
+    <string name="dacha_member_relationship">Relationship or role</string>
+    <string name="dacha_member_active">Active profile</string>
+    <string name="dacha_member_inactive">Inactive profile</string>
+    <string name="dacha_member_deactivate">Deactivate</string>
+    <string name="dacha_member_activate">Reactivate</string>
+    <string name="dacha_member_assignment_hint">When creating a task, enter an active household member’s name in the Assignee field. Existing free-text assignments remain compatible.</string>
     <string name="dacha_finance_subtitle">Garden and dacha expenses, annual budget and cost categories.</string>
     <string name="dacha_add_task">Add task</string>
     <string name="dacha_task_title">Task title</string>

@@ -37,7 +37,7 @@ object GardenBackupRules {
     private val schemaThreeStores = schemaTwoStores + WaterSupplyStore.PREFERENCES_NAME
     private val schemaFourStores = schemaThreeStores + GreenhouseStore.PREFERENCES_NAME
     private val schemaFiveStores = schemaFourStores + IrrigationStore.PREFERENCES_NAME
-    val currentPreferenceStores: List<String> = (schemaFiveStores + PreservationBatchStore.PREFERENCES_NAME).toList()
+    val currentPreferenceStores: List<String> = (schemaFiveStores + PreservationBatchStore.PREFERENCES_NAME + HouseholdMemberStore.PREFERENCES_NAME).toList()
 
     fun requiredStores(schemaVersion: Int): Set<String> = when (schemaVersion) {
         1 -> schemaOneStores
@@ -45,7 +45,8 @@ object GardenBackupRules {
         3 -> schemaThreeStores
         4 -> schemaFourStores
         5 -> schemaFiveStores.toSet()
-        6 -> currentPreferenceStores.toSet()
+        6 -> (currentPreferenceStores - HouseholdMemberStore.PREFERENCES_NAME).toSet()
+        7 -> currentPreferenceStores.toSet()
         else -> emptySet()
     }
 
@@ -53,7 +54,7 @@ object GardenBackupRules {
         requiredStores(schemaVersion) - supplied
 
     fun isSupportedBackup(format: String, schemaVersion: Int, applicationId: String): Boolean =
-        format == "dachamate-backup" && schemaVersion in 1..6 && applicationId == "com.dachamate.app"
+        format == "dachamate-backup" && schemaVersion in 1..7 && applicationId == "com.dachamate.app"
 
     fun isSafePhotoFileName(value: String): Boolean =
         PlantPhotoRules.normalizeFileName(value) == value && value.isNotBlank() && !value.endsWith(".restore-tmp")
@@ -61,7 +62,7 @@ object GardenBackupRules {
 
 object GardenBackupStore {
     private const val FORMAT = "dachamate-backup"
-    private const val SCHEMA_VERSION = 6
+    private const val SCHEMA_VERSION = 7
     private const val MAX_BACKUP_BYTES = 30L * 1024L * 1024L
     private const val PHOTO_DIRECTORY = "plant-photos"
 
@@ -182,6 +183,11 @@ object GardenBackupStore {
         if (schemaVersion < 6 && PreservationBatchStore.PREFERENCES_NAME !in stagedPreferences) {
             // Earlier schemas predate dated preservation batches.
             stagedPreferences[PreservationBatchStore.PREFERENCES_NAME] = emptyMap()
+        }
+
+        if (schemaVersion < 7 && HouseholdMemberStore.PREFERENCES_NAME !in stagedPreferences) {
+            // Earlier backups predate local household profiles; do not retain profiles from a newer install.
+            stagedPreferences[HouseholdMemberStore.PREFERENCES_NAME] = emptyMap()
         }
 
         val stagedPhotos = mutableListOf<Pair<String, ByteArray>>()
