@@ -38,7 +38,7 @@ object GardenExportFormatter {
 
         appendLine("PLANTS")
         plants.forEach {
-            appendLine("- ${it.name} | variety=${it.variety} | bed=${it.bed} | stage=${it.lifecycleStage} | planted=${date(it.plantedEpochDay)} | wateringIntervalDays=${it.wateringIntervalDays} | timesWatered=${it.timesWatered} | zone=${it.zoneId} | position=${it.positionX},${it.positionY} | photo=${it.photoFileName}")
+            appendLine("- ${it.name} | variety=${it.variety} | bed=${it.bed} | stage=${it.lifecycleStage} | planted=${date(it.plantedEpochDay)} | expectedHarvest=${it.expectedHarvestEpochDay?.let(::date) ?: "not set"} | wateringIntervalDays=${it.wateringIntervalDays} | timesWatered=${it.timesWatered} | zone=${it.zoneId} | position=${it.positionX},${it.positionY} | photo=${it.photoFileName}")
         }
         appendLine()
 
@@ -62,7 +62,7 @@ object GardenExportFormatter {
 
         appendLine("HARVEST AND PRODUCE")
         harvestRecords.forEach {
-            appendLine("- ${date(it.harvestedEpochDay)} | ${it.plantName} | zone=${it.zoneName.ifBlank { "unassigned" }} | harvested=${it.quantity} ${it.unit} | remaining=${it.remainingQuantity} ${it.unit} | storage=${it.storageMethod} | notes=${it.notes}")
+            appendLine("- ${date(it.harvestedEpochDay)} | ${it.plantName} | zone=${it.zoneName.ifBlank { "unassigned" }} | bed=${it.bedName.ifBlank { "unassigned" }} | harvested=${it.quantity} ${it.unit} | remaining=${it.remainingQuantity} ${it.unit} | storage=${it.storageMethod} | notes=${it.notes}")
         }
         appendLine()
 
