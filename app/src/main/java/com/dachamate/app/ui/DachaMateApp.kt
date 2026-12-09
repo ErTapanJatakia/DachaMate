@@ -443,7 +443,6 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             AddPlantDialog(
                 onDismiss = { showAddDialog = false },
                 zones = gardenZones,
-                zones = gardenZones,
                 onSave = { name, variety, bed, interval, stage, zoneId, positionX, positionY ->
                     updatePlants(
                         plants + GardenPlant(
