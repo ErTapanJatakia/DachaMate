@@ -257,6 +257,7 @@
     <string name="dacha_task_assignee">Ответственный</string>
     <string name="dacha_task_due_input">Срок (ГГГГ-ММ-ДД)</string>
     <string name="dacha_task_priority">Приоритет (LOW/NORMAL/HIGH)</string>
+    <string name="dacha_task_repeat_interval">Повторять каждые N дней (0 — один раз; варианты: 7, 14, 30, 60, 90, 180, 365)</string>
     <string name="dacha_assigned_to">Ответственный: %1$s</string>
     <string name="dacha_task_due">Срок: %1$s</string>
     <string name="dacha_task_completed">Выполнено</string>

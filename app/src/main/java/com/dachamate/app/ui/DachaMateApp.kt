@@ -972,8 +972,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         if (openRecords.isEmpty() && completedHistory.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
                                         openRecords.forEach { task ->
                                             DachaTaskCard(task, onCompleted = { checked ->
-                                                dachaTasks = dachaTasks.map { if (it.id == task.id) DachaTaskRules.setCompleted(it, checked, LocalDate.now().toEpochDay()) else it }
-                                                DachaTaskStore.save(context, dachaTasks)
+                                                val today = LocalDate.now().toEpochDay()
+                                                val completedTask = DachaTaskRules.setCompleted(task, checked, today)
+                                                val updatedTasks = dachaTasks.map { if (it.id == task.id) completedTask else it }.toMutableList()
+                                                if (checked) DachaTaskRules.nextOccurrence(completedTask, today)?.let(updatedTasks::add)
+                                                dachaTasks = updatedTasks
+                                                DachaTaskStore.save(context, updatedTasks)
                                             })
                                         }
                                         Text(stringResource(R.string.dacha_task_history_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
@@ -1609,10 +1613,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     taskDialogInitialNotes = ""
                 },
                 householdMembers = HouseholdMemberRules.activeForGarden(householdMembers, selectedGardenId),
-                onSave = { title, category, assignee, assigneeMemberId, dueDate, priority, notes ->
+                onSave = { title, category, assignee, assigneeMemberId, dueDate, priority, notes, recurrenceDays ->
                     val dueDay = dueDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
                     val task = DachaTask(gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee,
-                        assigneeMemberId = assigneeMemberId, dueEpochDay = dueDay, priority = priority, notes = notes)
+                        assigneeMemberId = assigneeMemberId, dueEpochDay = dueDay, priority = priority, notes = notes,
+                        recurrenceIntervalDays = recurrenceDays)
                     dachaTasks = dachaTasks + DachaTaskRules.normalize(DachaTaskRules.assignMember(task, assigneeMemberId, householdMembers))
                     DachaTaskStore.save(context, dachaTasks)
                     showTaskDialog = false
@@ -3552,7 +3557,7 @@ private fun DachaTaskDialog(
     initialNotes: String = "",
     onDismiss: () -> Unit,
     householdMembers: List<HouseholdMember>,
-    onSave: (String, String, String, String, String, String, String) -> Unit,
+    onSave: (String, String, String, String, String, String, String, Int) -> Unit,
 ) {
     var title by rememberSaveable(initialTitle) { mutableStateOf(initialTitle) }
     var category by rememberSaveable(initialCategory) { mutableStateOf(initialCategory) }
@@ -3562,6 +3567,9 @@ private fun DachaTaskDialog(
     var dueDate by rememberSaveable { mutableStateOf("") }
     var priority by rememberSaveable { mutableStateOf("NORMAL") }
     var notes by rememberSaveable(initialNotes) { mutableStateOf(initialNotes) }
+    var repeatDays by rememberSaveable { mutableStateOf("0") }
+    val parsedRepeatDays = repeatDays.toIntOrNull()?.takeIf { it in DachaTaskRules.recurrenceIntervalsDays }
+    val dueDateValid = dueDate.isBlank() || runCatching { LocalDate.parse(dueDate) }.isSuccess
     SimpleRecordDialog(
         title = stringResource(R.string.dacha_add_task),
         fields = listOf(
@@ -3570,11 +3578,13 @@ private fun DachaTaskDialog(
             RecordField(assignee, { assignee = it; assigneeMemberId = "" }, stringResource(R.string.dacha_task_assignee)),
             RecordField(dueDate, { dueDate = it.take(10) }, stringResource(R.string.dacha_task_due_input)),
             RecordField(priority, { priority = it.uppercase() }, stringResource(R.string.dacha_task_priority)),
+            RecordField(repeatDays, { repeatDays = it.filter(Char::isDigit).take(3) }, stringResource(R.string.dacha_task_repeat_interval)),
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
-        onSave = { onSave(title, category, assignee, assigneeMemberId, dueDate, priority, notes) },
-        enabled = title.isNotBlank(),
+        onSave = { parsedRepeatDays?.let { onSave(title, category, assignee, assigneeMemberId, dueDate, priority, notes, it) } },
+        enabled = title.isNotBlank() && parsedRepeatDays != null && dueDateValid &&
+            (parsedRepeatDays == 0 || dueDate.isNotBlank()),
         extraContent = {
             if (householdMembers.isNotEmpty()) {
                 Box {

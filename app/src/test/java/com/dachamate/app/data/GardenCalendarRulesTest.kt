@@ -99,6 +99,21 @@ class GardenCalendarRulesTest {
         assertEquals(agenda.minOf { it.epochDay }, summary.nextEpochDay)
     }
 
+    @Test fun agendaExpandsRecurringHouseholdTasksAndSkipsCompletedOrUnscheduledTasks() {
+        val start = LocalDate.of(2026, 12, 9).toEpochDay()
+        val tasks = listOf(
+            DachaTask(gardenId = "g", title = "Weekly inspection", dueEpochDay = start - 7, recurrenceIntervalDays = 7),
+            DachaTask(gardenId = "g", title = "One-time repair", dueEpochDay = start + 2),
+            DachaTask(gardenId = "g", title = "Completed", dueEpochDay = start, recurrenceIntervalDays = 7, completed = true),
+            DachaTask(gardenId = "g", title = "No date", recurrenceIntervalDays = 7),
+        )
+        val agenda = GardenCalendarRules.agenda(emptyList(), emptyList(), tasks, emptyList(), start, start + 14)
+        val recurring = agenda.filter { it.title == "Weekly inspection" }
+        assertEquals(listOf(start, start + 7, start + 14), recurring.map { it.epochDay })
+        assertEquals(1, agenda.count { it.title == "One-time repair" })
+        assertTrue(agenda.none { it.title == "Completed" || it.title == "No date" })
+    }
+
     @Test fun agendaSummaryHandlesEmptyAgenda() {
         val summary = GardenCalendarRules.agendaSummary(emptyList())
         assertEquals(0, summary.total)
