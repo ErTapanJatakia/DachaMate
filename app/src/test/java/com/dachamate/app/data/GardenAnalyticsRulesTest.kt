@@ -182,6 +182,38 @@ class GardenAnalyticsRulesTest {
     }
 
     @Test
+    fun produceInventorySeparatesRemainingAndUsedByCropAndUnit() {
+        val summaries = GardenAnalyticsRules.produceInventory(
+            listOf(
+                HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 10.0, remainingQuantity = 6.0, unit = "kg"),
+                HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 5.0, remainingQuantity = 2.0, unit = "kg"),
+                HarvestRecord(gardenId = "g", plantName = "Carrot", quantity = 8.0, remainingQuantity = 3.0, unit = "pcs"),
+            ),
+        )
+        val tomato = summaries.single { it.crop == "Tomato" }
+        assertEquals(15.0, tomato.harvested, 0.001)
+        assertEquals(8.0, tomato.remaining, 0.001)
+        assertEquals(7.0, tomato.used, 0.001)
+        assertEquals("pcs", summaries.single { it.crop == "Carrot" }.unit)
+    }
+
+    @Test
+    fun preservationAnalyticsGroupsByMethodAndUnitWithoutMixing() {
+        val summaries = GardenAnalyticsRules.preservationByMethod(
+            listOf(
+                HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 4.0, unit = "kg", storageMethod = "Canning"),
+                HarvestRecord(gardenId = "g", plantName = "Pepper", quantity = 2.0, unit = "kg", storageMethod = "Canning"),
+                HarvestRecord(gardenId = "g", plantName = "Carrot", quantity = 10.0, unit = "pcs", storageMethod = "Canning"),
+                HarvestRecord(gardenId = "g", plantName = "Potato", quantity = 3.0, unit = "kg"),
+            ),
+        )
+        assertEquals(2, summaries.size)
+        assertEquals(6.0, summaries.single { it.unit == "kg" }.quantity, 0.001)
+        assertEquals(2, summaries.single { it.unit == "kg" }.records)
+        assertEquals(10.0, summaries.single { it.unit == "pcs" }.quantity, 0.001)
+    }
+
+    @Test
     fun seasonalFilterUsesCalendarMonthRanges() {
         val spring = LocalDate.of(2026, 4, 15).toEpochDay()
         val summer = LocalDate.of(2026, 7, 15).toEpochDay()
