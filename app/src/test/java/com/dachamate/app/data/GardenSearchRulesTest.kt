@@ -48,6 +48,7 @@ class GardenSearchRulesTest {
             householdAssets = emptyList(), utilityReadings = emptyList(), visits = emptyList(), tasks = emptyList(),
             expenses = emptyList(), rotationRecords = emptyList(), careReminders = emptyList(), waterSupplies = water,
             greenhouses = emptyList(), climateReadings = emptyList(),
+            irrigationSystems = emptyList(), irrigationRuns = emptyList(),
         )
         assertEquals("WATER", waterResults.single().category)
         val greenhouseResults = GardenSearchRules.search(
