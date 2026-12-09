@@ -81,6 +81,9 @@ import com.dachamate.app.data.DachaVisitStore
 import com.dachamate.app.data.DachaTask
 import com.dachamate.app.data.DachaTaskRules
 import com.dachamate.app.data.DachaTaskStore
+import com.dachamate.app.data.HouseholdMember
+import com.dachamate.app.data.HouseholdMemberRules
+import com.dachamate.app.data.HouseholdMemberStore
 import com.dachamate.app.data.GardenExpense
 import com.dachamate.app.data.GardenExpenseRules
 import com.dachamate.app.data.GardenBudget
