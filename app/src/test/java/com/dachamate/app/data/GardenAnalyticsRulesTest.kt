@@ -347,6 +347,21 @@ class GardenAnalyticsRulesTest {
         assertFalse(snapshot.revenueByCurrency.containsKey("USD"))
         assertEquals(125.5, snapshot.irrigationLitres, 0.001)
         assertEquals(4, snapshot.completedTasks)
+        assertEquals(66, snapshot.taskCompletionPercent)
+        assertEquals(-10.0, snapshot.netByCurrency["INR"]!!, 0.001)
+        assertEquals(-10.0, snapshot.netByCurrency["USD"]!!, 0.001)
+    }
+
+    @Test
+    fun dashboardSnapshotHandlesEmptyTasksAndRevenueOnlyCurrencies() {
+        val snapshot = GardenAnalyticsRules.dashboardSnapshot(
+            plantCount = -2, zoneCount = 0, harvest = emptyList(), completedTasks = 0, totalTasks = 0,
+            irrigationLitres = Double.NaN, expenses = emptyList(),
+            sales = emptyList(),
+        )
+        assertEquals(0, snapshot.taskCompletionPercent)
+        assertTrue(snapshot.netByCurrency.isEmpty())
+        assertEquals(0.0, snapshot.irrigationLitres, 0.001)
     }
 
 }

@@ -1057,12 +1057,23 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 Text(stringResource(R.string.analytics_dashboard_title), fontWeight = FontWeight.SemiBold, color = Forest)
                                 Text(stringResource(R.string.analytics_dashboard_counts, dashboardSnapshot.plantCount, dashboardSnapshot.zoneCount, dashboardSnapshot.harvestRecordCount, dashboardSnapshot.cropCount), color = Muted)
                                 Text(stringResource(R.string.analytics_dashboard_tasks, dashboardSnapshot.completedTasks, dashboardSnapshot.totalTasks), color = Muted)
+                                Text(stringResource(R.string.analytics_dashboard_task_rate, dashboardSnapshot.taskCompletionPercent), color = Muted)
                                 Text(stringResource(R.string.analytics_dashboard_water, "%.1f".format(dashboardSnapshot.irrigationLitres)), color = Muted)
                                 dashboardSnapshot.expensesByCurrency.forEach { (currency, amount) ->
                                     Text(stringResource(R.string.analytics_dashboard_expenses, currency, "%.2f".format(amount)), color = Muted)
                                 }
                                 dashboardSnapshot.revenueByCurrency.forEach { (currency, amount) ->
                                     Text(stringResource(R.string.analytics_dashboard_revenue, currency, "%.2f".format(amount)), color = Muted)
+                                }
+                                dashboardSnapshot.netByCurrency.forEach { (currency, amount) ->
+                                    Text(stringResource(R.string.analytics_dashboard_net, currency, "%.2f".format(amount)), color = Muted)
+                                }
+                                val recentHarvestYears = GardenAnalyticsRules.harvestByYear(gardenHarvest).entries.toList().takeLast(3)
+                                if (recentHarvestYears.isNotEmpty()) {
+                                    Text(stringResource(R.string.analytics_dashboard_yearly_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                    recentHarvestYears.forEach { (year, totals) ->
+                                        Text(stringResource(R.string.analytics_dashboard_yearly, year, totals.entries.joinToString { "${it.key}: ${"%.1f".format(it.value)}" }), color = Muted)
+                                    }
                                 }
                                 val climateAlerts = GardenClimateRules.frostAlerts(
                                     gardenPlants,

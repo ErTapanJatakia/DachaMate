@@ -550,6 +550,10 @@
     <string name="analytics_dashboard_title">Сводка эффективности сада</string>
     <string name="analytics_dashboard_counts">Растений: %1$d · зон: %2$d · записей об урожае: %3$d · культур: %4$d</string>
     <string name="analytics_dashboard_tasks">Выполнено задач: %1$d / %2$d</string>
+    <string name="analytics_dashboard_task_rate">Доля выполненных задач: %1$d%%</string>
+    <string name="analytics_dashboard_net">Учтённый финансовый итог — %1$s: %2$s</string>
+    <string name="analytics_dashboard_yearly_title">Последние годы урожая</string>
+    <string name="analytics_dashboard_yearly">%1$d: %2$s</string>
     <string name="analytics_dashboard_water">Учтённый полив: %1$s л</string>
     <string name="analytics_dashboard_expenses">Расходы — %1$s: %2$s</string>
     <string name="analytics_dashboard_revenue">Выручка от урожая — %1$s: %2$s</string>

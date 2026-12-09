@@ -60,7 +60,7 @@ Status reflects code merged to `main` through PR #43. Plant-protection journalin
 | DM-148 | Household inventory | Record household possessions and equipment. | Implemented |
 | DM-149 | Dacha activity journal | Maintain a diary of visits, activities and observations. | Implemented |
 | DM-150 | Family task management | Assign gardening and household tasks to family members. | Implemented — named assignees; no account-based multi-user sync. |
-| DM-151 | Garden analytics dashboard | Visualise plant health, activities, tasks and production. | Partially implemented — core dashboard metrics and separate harvest/expense summaries. |
+| DM-151 | Garden analytics dashboard | Visualise plant health, activities, tasks and production. | Implemented — consolidated snapshot includes garden counts, task completion rate, irrigation, harvest by crop/year and currency-safe expense, revenue and net-position summaries. |
 | DM-152 | Seasonal reports | Generate seasonal garden performance reports. | Implemented — shareable reports include season-filtered harvest, expenses and care entries plus task overview. |
 | DM-153 | Smart recommendations | Provide contextual gardening recommendations. | Partially implemented — bundled offline growing, feeding and protection guidance. |
 | DM-154 | Offline plant knowledgebase | Access comprehensive gardening reference information offline. | Partially implemented — bundled plant and protection knowledgebases with limited entries. |

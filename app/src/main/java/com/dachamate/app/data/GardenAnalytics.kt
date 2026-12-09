@@ -81,7 +81,17 @@ data class GardenDashboardSnapshot(
     val expensesByCurrency: Map<String, Double>,
     val revenueByCurrency: Map<String, Double>,
     val irrigationLitres: Double,
-)
+) {
+    val taskCompletionPercent: Int
+        get() = if (totalTasks <= 0) 0 else (completedTasks * 100 / totalTasks).coerceIn(0, 100)
+
+    /** Net position is reported only within the same currency; currencies are never converted or combined. */
+    val netByCurrency: Map<String, Double>
+        get() = (expensesByCurrency.keys + revenueByCurrency.keys).toSortedSet().associateWith { currency ->
+            (revenueByCurrency[currency] ?: 0.0) - (expensesByCurrency[currency] ?: 0.0)
+        }
+}
+
 
 data class ResourceUsageSnapshot(
     val seedLots: Int, val seedsSown: Int, val seedsGerminated: Int,

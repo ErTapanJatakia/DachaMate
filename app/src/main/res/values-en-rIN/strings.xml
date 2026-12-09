@@ -550,6 +550,10 @@
     <string name="analytics_dashboard_title">Garden performance snapshot</string>
     <string name="analytics_dashboard_counts">%1$d plants · %2$d zones · %3$d harvest records · %4$d crops</string>
     <string name="analytics_dashboard_tasks">Tasks completed: %1$d / %2$d</string>
+    <string name="analytics_dashboard_task_rate">Task completion rate: %1$d%%</string>
+    <string name="analytics_dashboard_net">Recorded net position — %1$s: %2$s</string>
+    <string name="analytics_dashboard_yearly_title">Recent harvest by year</string>
+    <string name="analytics_dashboard_yearly">%1$d: %2$s</string>
     <string name="analytics_dashboard_water">Recorded irrigation: %1$s L</string>
     <string name="analytics_dashboard_expenses">Recorded expenses — %1$s: %2$s</string>
     <string name="analytics_dashboard_revenue">Produce revenue — %1$s: %2$s</string>
