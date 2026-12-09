@@ -374,4 +374,10 @@
     <string name="irrigation_estimated_litres">Water used (litres)</string>
     <string name="search_category_irrigation">Irrigation system</string>
     <string name="search_category_irrigation_run">Irrigation run</string>
+    <string name="climate_frost_title">Cold-stress alerts for plants</string>
+    <string name="climate_frost_alert">%1$s · %2$s: %3$s °C (minimum guide %4$s °C)</string>
+    <string name="analytics_season_comparison">This season's harvest versus last year</string>
+    <string name="analytics_season_comparison_empty">No harvest records are available for this season yet.</string>
+    <string name="analytics_season_comparison_line">%1$s: current %2$.1f, previous %3$.1f %4$s · %5$s</string>
+    <string name="analytics_new_harvest">new record</string>
 </resources>
