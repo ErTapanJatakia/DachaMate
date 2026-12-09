@@ -319,4 +319,5 @@
     <string name="dacha_water_update_level">Update level</string>
     <string name="dacha_water_capacity_hint">Maximum capacity: %.1f L</string>
     <string name="search_category_water">Water source</string>
+    <string name="dacha_water_updated">Last updated: %1$s</string>
 </resources>
