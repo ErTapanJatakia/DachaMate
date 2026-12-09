@@ -247,7 +247,9 @@
     <string name="dacha_member_inactive">Inactive profile</string>
     <string name="dacha_member_deactivate">Deactivate</string>
     <string name="dacha_member_activate">Reactivate</string>
-    <string name="dacha_member_assignment_hint">When creating a task, enter an active household member’s name in the Assignee field. Existing free-text assignments remain compatible.</string>
+    <string name="dacha_member_assignment_hint">Choose an active household member for a task, or keep a manual assignee. Existing assignments remain compatible.</string>
+    <string name="dacha_choose_member">Choose household member</string>
+    <string name="dacha_manual_assignee">Manual / free-text assignee</string>
     <string name="dacha_finance_subtitle">Garden and dacha expenses, annual budget and cost categories.</string>
     <string name="dacha_add_task">Add task</string>
     <string name="dacha_task_title">Task title</string>
