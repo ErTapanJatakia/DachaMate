@@ -498,4 +498,8 @@
     <string name="harvest_preservation_title">Storage and preservation summary</string>
     <string name="harvest_preservation_empty">No storage or preservation methods recorded yet.</string>
     <string name="harvest_preservation_line">%1$s: %2$s %3$s · %4$d records</string>
+
+    <string name="dacha_asset_schedule_maintenance">Schedule maintenance</string>
+    <string name="dacha_task_maintenance_summary">Overdue: %1$d · due within 7 days: %2$d</string>
+    <string name="dacha_task_overdue">Overdue — attention required</string>
 </resources>

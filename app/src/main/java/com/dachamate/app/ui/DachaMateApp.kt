@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -166,7 +167,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var libraryMode by rememberSaveable { mutableStateOf("GUIDE") }
     var plantingRegion by rememberSaveable { mutableStateOf(PlantingRegion.CENTRAL_RUSSIA.name) }
     var selectedSeason by rememberSaveable { mutableStateOf(SeasonalChecklistBase.currentSeason()) }
-    var completedTaskIds by remember(selectedGardenId) { mutableStateOf(SeasonalChecklistStore.loadCompleted(context, selectedGardenId)) }
+    val checklistYear = LocalDate.now().year
+    var completedTaskIds by remember(selectedGardenId, checklistYear) { mutableStateOf(SeasonalChecklistStore.loadCompleted(context, selectedGardenId, checklistYear)) }
     var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
     var soilProfiles by remember { mutableStateOf(SoilProfileStore.load(context)) }
     var harvestRecords by remember { mutableStateOf(HarvestRecordStore.load(context)) }
@@ -187,6 +189,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var cropRotationRecords by remember { mutableStateOf(CropRotationStore.load(context)) }
     var showCropRotationDialog by remember { mutableStateOf(false) }
     var showTaskDialog by remember { mutableStateOf(false) }
+    var taskDialogInitialTitle by remember { mutableStateOf("") }
+    var taskDialogInitialCategory by remember { mutableStateOf("PROPERTY") }
+    var taskDialogInitialNotes by remember { mutableStateOf("") }
     var showExpenseDialog by remember { mutableStateOf(false) }
     var showPurchaseDialog by remember { mutableStateOf(false) }
     var purchasePendingUpdate by remember { mutableStateOf<GardenPurchase?>(null) }
@@ -683,7 +688,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             Checkbox(
                                                 checked = task.id in completedTaskIds,
                                                 onCheckedChange = { checked ->
-                                                    completedTaskIds = SeasonalChecklistStore.setCompleted(context, selectedGardenId, task.id, checked)
+                                                    completedTaskIds = SeasonalChecklistStore.setCompleted(context, selectedGardenId, task.id, checked, checklistYear)
                                                 },
                                             )
                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -777,7 +782,15 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         Button(onClick = { showAssetDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_asset)) }
                                         val records = householdAssets.filter { it.gardenId == selectedGardenId }
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
-                                        records.forEach { asset -> HouseholdAssetCard(asset) }
+                                        records.forEach { asset ->
+                                            HouseholdAssetCard(asset, onScheduleMaintenance = {
+                                                taskDialogInitialTitle = "Maintain ${asset.name}"
+                                                taskDialogInitialCategory = "EQUIPMENT"
+                                                taskDialogInitialNotes = "Asset: ${asset.name}; category: ${asset.category}; room: ${asset.room}. Record service performed and parts used."
+                                                dachaMode = "TASKS"
+                                                showTaskDialog = true
+                                            })
+                                        }
                                     }
                                     "UTILITIES" -> {
                                         Text(stringResource(R.string.dacha_utilities_subtitle), color = Muted)
@@ -826,7 +839,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     "TASKS" -> {
                                         Text(stringResource(R.string.dacha_tasks_subtitle), color = Muted)
                                         Button(onClick = { showTaskDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_task)) }
+                                        val todayEpochDay = LocalDate.now().toEpochDay()
                                         val records = dachaTasks.filter { it.gardenId == selectedGardenId }.sortedWith(compareBy<DachaTask> { it.completed }.thenBy { it.dueEpochDay ?: Long.MAX_VALUE })
+                                        val overdueCount = DachaTaskRules.overdueTasks(records, todayEpochDay).size
+                                        val dueSoonCount = DachaTaskRules.dueWithinTasks(records, todayEpochDay).size
+                                        Text(stringResource(R.string.dacha_task_maintenance_summary, overdueCount, dueSoonCount), color = if (overdueCount > 0) MaterialTheme.colorScheme.error else Forest, style = MaterialTheme.typography.bodySmall)
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
                                         records.forEach { task ->
                                             DachaTaskCard(task, onCompleted = { checked ->
@@ -1350,12 +1367,23 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         }
         if (showTaskDialog) {
             DachaTaskDialog(
-                onDismiss = { showTaskDialog = false },
+                initialTitle = taskDialogInitialTitle,
+                initialCategory = taskDialogInitialCategory,
+                initialNotes = taskDialogInitialNotes,
+                onDismiss = {
+                    showTaskDialog = false
+                    taskDialogInitialTitle = ""
+                    taskDialogInitialCategory = "PROPERTY"
+                    taskDialogInitialNotes = ""
+                },
                 onSave = { title, category, assignee, dueDate, priority, notes ->
                     val dueDay = dueDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
                     dachaTasks = dachaTasks + DachaTaskRules.normalize(DachaTask(gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee, dueEpochDay = dueDay, priority = priority, notes = notes))
                     DachaTaskStore.save(context, dachaTasks)
                     showTaskDialog = false
+                    taskDialogInitialTitle = ""
+                    taskDialogInitialCategory = "PROPERTY"
+                    taskDialogInitialNotes = ""
                 },
             )
         }
@@ -2948,12 +2976,15 @@ private fun DachaPropertyCard(record: DachaPropertyRecord) {
 }
 
 @Composable
-private fun HouseholdAssetCard(asset: HouseholdAsset) {
+private fun HouseholdAssetCard(asset: HouseholdAsset, onScheduleMaintenance: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(asset.name, fontWeight = FontWeight.Bold, color = Forest)
             Text(listOf(asset.category, asset.room, asset.condition).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
             if (asset.notes.isNotBlank()) Text(asset.notes, color = Muted)
+            OutlinedButton(onClick = onScheduleMaintenance, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.dacha_asset_schedule_maintenance))
+            }
         }
     }
 }
@@ -3108,6 +3139,9 @@ private fun DachaTaskCard(task: DachaTask, onCompleted: (Boolean) -> Unit) {
                 Text("${task.category} · ${task.priority}", color = Muted, style = MaterialTheme.typography.labelSmall)
                 if (task.assignedTo.isNotBlank()) Text(stringResource(R.string.dacha_assigned_to, task.assignedTo), color = Muted)
                 if (due != null) Text(stringResource(R.string.dacha_task_due, due), color = Muted)
+                if (DachaTaskRules.isOverdue(task, LocalDate.now().toEpochDay())) {
+                    Text(stringResource(R.string.dacha_task_overdue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                }
                 if (task.completed) Text(stringResource(R.string.dacha_task_completed), color = Forest, style = MaterialTheme.typography.labelSmall)
             }
         }
@@ -3131,13 +3165,19 @@ private fun GardenExpenseCard(expense: GardenExpense) {
 }
 
 @Composable
-private fun DachaTaskDialog(onDismiss: () -> Unit, onSave: (String, String, String, String, String, String) -> Unit) {
-    var title by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf("PROPERTY") }
+private fun DachaTaskDialog(
+    initialTitle: String = "",
+    initialCategory: String = "PROPERTY",
+    initialNotes: String = "",
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String, String, String) -> Unit,
+) {
+    var title by rememberSaveable(initialTitle) { mutableStateOf(initialTitle) }
+    var category by rememberSaveable(initialCategory) { mutableStateOf(initialCategory) }
     var assignee by rememberSaveable { mutableStateOf("") }
     var dueDate by rememberSaveable { mutableStateOf("") }
     var priority by rememberSaveable { mutableStateOf("NORMAL") }
-    var notes by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable(initialNotes) { mutableStateOf(initialNotes) }
     SimpleRecordDialog(
         title = stringResource(R.string.dacha_add_task),
         fields = listOf(
