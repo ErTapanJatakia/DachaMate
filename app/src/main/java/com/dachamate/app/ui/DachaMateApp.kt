@@ -3569,6 +3569,7 @@ private fun DachaTaskDialog(
     var notes by rememberSaveable(initialNotes) { mutableStateOf(initialNotes) }
     var repeatDays by rememberSaveable { mutableStateOf("0") }
     val parsedRepeatDays = repeatDays.toIntOrNull()?.takeIf { it in DachaTaskRules.recurrenceIntervalsDays }
+    val dueDateValid = dueDate.isBlank() || runCatching { LocalDate.parse(dueDate) }.isSuccess
     SimpleRecordDialog(
         title = stringResource(R.string.dacha_add_task),
         fields = listOf(
@@ -3582,7 +3583,8 @@ private fun DachaTaskDialog(
         ),
         onDismiss = onDismiss,
         onSave = { parsedRepeatDays?.let { onSave(title, category, assignee, assigneeMemberId, dueDate, priority, notes, it) } },
-        enabled = title.isNotBlank() && parsedRepeatDays != null,
+        enabled = title.isNotBlank() && parsedRepeatDays != null && dueDateValid &&
+            (parsedRepeatDays == 0 || dueDate.isNotBlank()),
         extraContent = {
             if (householdMembers.isNotEmpty()) {
                 Box {
