@@ -1,0 +1,81 @@
+# DachaMate V1 — Master Feature Register
+
+**Application ID:** `com.dachamate.app`  
+**Application version:** `1.0.0` (retained under the user's V1-only instruction)  
+**Release identity:** V1 remains V1 until the user explicitly confirms RuStore upload.  
+**Storage model:** Offline-first, local Android storage.  
+**Locales:** Russian (default) and English (India).
+
+Status reflects code merged to `main` through PR #14. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+
+| ID | Proposed Feature | What it will do? | Implementation Status |
+|---|---|---|---|
+| DM-101 | Multiple gardens | Manage multiple dachas and gardens independently. | Implemented |
+| DM-102 | Garden zones | Divide gardens into structured zones and sections. | Implemented |
+| DM-103 | Visual garden planner | Arrange beds and plants on a visual 6×6 zone grid. | Partially implemented — grid planner exists; no drag-and-drop or drawn structures. |
+| DM-104 | Plant positioning | Record plant position within a garden zone. | Implemented |
+| DM-105 | Plant companions | Identify plants that grow well together. | Partially implemented — companion guidance is included for 12 crops. |
+| DM-106 | Crop rotation planner | Track planting history and warn about repeated crop families. | Partially implemented — manual zone/year history and three-year family warnings for known crops. |
+| DM-107 | Plant lifecycle tracking | Track sowing, germination, flowering and harvesting. | Partially implemented — planting date and lifecycle stage are stored; no dated stage timeline. |
+| DM-108 | Plant photographs | Maintain photographic histories of plants. | Implemented — app-private offline photo storage and plant-card display. |
+| DM-109 | Plant encyclopedia | Provide a searchable database of garden plants. | Partially implemented — 12 curated crops; not yet comprehensive. |
+| DM-110 | Growing instructions | Provide soil, sunlight, temperature and watering requirements. | Partially implemented — growing guidance for the bundled crop library. |
+| DM-111 | Planting calendar | Recommend planting periods according to region and season. | Partially implemented — indicative temperate-climate windows; no regional calibration. |
+| DM-112 | Seed management | Record seed varieties, suppliers and expiry dates. | Implemented |
+| DM-113 | Germination tracker | Monitor seed germination and success rates. | Implemented |
+| DM-114 | Fertilizer recommendations | Recommend appropriate fertilizers and application schedules. | Partially implemented — crop-specific general feeding guidance; no soil-test-driven dosing. |
+| DM-115 | Companion planting guide | Identify beneficial and incompatible plant combinations. | Partially implemented — bundled companion/caution notes for known crops. |
+| DM-116 | Plant health journal | Record symptoms, observations and treatments. | Partially implemented — dated care journal supports health notes and treatment categories. |
+| DM-117 | Intelligent care calendar | Consolidate watering and other gardening activities into a calendar. | Partially implemented — monthly watering calendar; other care types are not yet scheduled. |
+| DM-118 | Fertilizing reminders | Schedule fertilizer applications and reminders. | Not implemented |
+| DM-119 | Pruning reminders | Schedule seasonal pruning activities. | Not implemented |
+| DM-120 | Pest management | Record pest infestations and treatments. | Partially implemented — offline pest reference and manual treatment journal entries. |
+| DM-121 | Disease management | Maintain plant disease references and treatment records. | Partially implemented — offline disease reference and manual health journal entries. |
+| DM-122 | Frost protection alerts | Alert users about frost-sensitive plants and conditions. | Not implemented |
+| DM-123 | Seasonal maintenance | Track spring, summer, autumn and winter gardening activities. | Implemented — persistent garden-specific seasonal checklist. |
+| DM-124 | Task completion history | Maintain a detailed record of completed gardening tasks. | Partially implemented — watering event journal and household task completion dates. |
+| DM-125 | Harvest tracker | Record harvested produce and quantities. | Implemented |
+| DM-126 | Yield analytics | Calculate production by plant, bed and season. | Partially implemented — harvest totals grouped by unit; no bed/season analytics. |
+| DM-127 | Harvest calendar | Estimate and track harvesting periods. | Partially implemented — dated harvest history; no predictive calendar. |
+| DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | Partially implemented — harvested and remaining quantities with storage notes. |
+| DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage/preservation method and notes on harvest records. |
+| DM-130 | Production comparison | Compare yields across different seasons. | Not implemented |
+| DM-131 | Greenhouse management | Manage greenhouse structures, plants and growing conditions. | Not implemented |
+| DM-132 | Irrigation management | Manage irrigation zones, watering equipment and systems. | Not implemented |
+| DM-133 | Tool inventory | Track gardening tools and equipment. | Partially implemented — household inventory can record equipment. |
+| DM-134 | Equipment maintenance | Schedule equipment repairs and maintenance. | Partially implemented — seasonal checklist covers inspections; no asset-specific schedule. |
+| DM-135 | Garden infrastructure | Track fences, sheds, paths and other structures. | Partially implemented — dacha property register supports structures and condition notes. |
+| DM-136 | Soil management | Maintain soil composition, pH and amendment records. | Partially implemented — zone-linked pH, texture, organic matter and amendment notes. |
+| DM-137 | Garden expenditure tracker | Record gardening expenses and purchases. | Implemented |
+| DM-138 | Budget planner | Set seasonal and annual gardening budgets. | Implemented — annual per-garden budget and year-to-date spend. |
+| DM-139 | Purchase inventory | Track seeds, fertilizers and gardening supplies. | Partially implemented — seed bank and household inventory; no purchase-order workflow. |
+| DM-140 | Cost versus yield | Calculate approximate production costs and returns. | Partially implemented — expenses and harvest quantities recorded separately; no cost-per-yield analysis. |
+| DM-141 | Water consumption tracker | Record estimated irrigation water consumption. | Partially implemented — manual water-meter readings; no irrigation-specific usage model. |
+| DM-142 | Resource usage analytics | Analyse seed, fertilizer and other resource consumption. | Not implemented |
+| DM-143 | Dacha property register | Maintain records of dacha property and structures. | Implemented |
+| DM-144 | Household maintenance | Schedule household and property maintenance activities. | Partially implemented — household tasks and seasonal property checklists. |
+| DM-145 | Seasonal property checklist | Prepare and close the dacha for different seasons. | Partially implemented — seasonal checklists include property opening/closing tasks. |
+| DM-146 | Electricity and utilities log | Record utility meter readings and consumption. | Implemented — electricity, water, gas and other manual meter readings. |
+| DM-147 | Water supply management | Track wells, tanks and water storage. | Not implemented |
+| DM-148 | Household inventory | Record household possessions and equipment. | Implemented |
+| DM-149 | Dacha activity journal | Maintain a diary of visits, activities and observations. | Implemented |
+| DM-150 | Family task management | Assign gardening and household tasks to family members. | Implemented — named assignees; no account-based multi-user sync. |
+| DM-151 | Garden analytics dashboard | Visualise plant health, activities, tasks and production. | Partially implemented — core dashboard metrics and separate harvest/expense summaries. |
+| DM-152 | Seasonal reports | Generate seasonal garden performance reports. | Not implemented |
+| DM-153 | Smart recommendations | Provide contextual gardening recommendations. | Partially implemented — bundled offline growing, feeding and protection guidance. |
+| DM-154 | Offline plant knowledgebase | Access comprehensive gardening reference information offline. | Partially implemented — bundled plant and protection knowledgebases with limited entries. |
+| DM-155 | Data export | Export garden records and reports. | Partially implemented — share-sheet text export currently covers plants and care journal. |
+| DM-156 | Backup and restore | Allow users to create, export and restore backups. | Partially implemented — plant-record recovery support; no full-app backup/export yet. |
+| DM-157 | Home-screen widgets | Display upcoming watering and gardening tasks. | Not implemented |
+| DM-158 | Advanced notifications | Customise reminders and notification categories. | Partially implemented — local scheduled watering notifications; no configurable categories. |
+| DM-159 | Search and filtering | Search and filter plants, activities and inventory. | Partially implemented — plant and plant-guide search; not yet universal. |
+| DM-160 | Multiple profiles | Support household members with individual profiles. | Not implemented — named task assignees exist, but no separate user profiles. |
+
+## Engineering controls
+
+- Keep all ongoing work under the V1 release identity until the user confirms RuStore upload.
+- Preserve package ID `com.dachamate.app`.
+- Preserve existing local data and add backward-compatible defaults for new fields.
+- Keep core functionality offline-first and free of paid APIs/services.
+- Russian remains the default locale; English (India) remains supported.
+- Every merged feature batch must pass the full GitHub Actions workflow, including unit tests, debug/release APK assembly, signing-certificate verification and artifact upload.
