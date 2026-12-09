@@ -245,4 +245,13 @@
     <string name="rotation_year">Год посадки</string>
     <string name="rotation_family_detected">Определённое семейство: %1$s</string>
     <string name="rotation_warning">В этой зоне недавно выращивалась культура того же семейства. Рассмотрите смену места или перерыв.</string>
+
+    <string name="analytics_short">Аналитика</string>
+    <string name="analytics_title">Аналитика сада</string>
+    <string name="analytics_subtitle">Сводка по растениям, урожаю, расходам и выполненным задачам.</string>
+    <string name="analytics_overview">Растений: %1$d · Зон: %2$d · Задач выполнено: %3$d из %4$d</string>
+    <string name="analytics_yield">Урожай по культурам</string>
+    <string name="analytics_year_comparison">Сравнение урожая по годам</string>
+    <string name="analytics_expenses">Расходы по категориям</string>
+    <string name="analytics_export_report">Поделиться сезонным отчётом</string>
 </resources>

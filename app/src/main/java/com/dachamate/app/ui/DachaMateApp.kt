@@ -85,6 +85,8 @@ import com.dachamate.app.data.GardenCareStore
 import com.dachamate.app.data.GardenCalendarRules
 import com.dachamate.app.data.GardenProfile
 import com.dachamate.app.data.GardenExportFormatter
+import com.dachamate.app.data.GardenAnalyticsRules
+import com.dachamate.app.data.GardenAnalyticsFormatter
 import com.dachamate.app.data.CropRotationRecord
 import com.dachamate.app.data.CropRotationRules
 import com.dachamate.app.data.CropRotationStore
@@ -432,6 +434,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             TextButton(onClick = { libraryMode = "ROTATION" }) {
                                 Text(stringResource(R.string.rotation_short), color = if (libraryMode == "ROTATION") Forest else Muted)
                             }
+                            TextButton(onClick = { libraryMode = "ANALYTICS" }) {
+                                Text(stringResource(R.string.analytics_short), color = if (libraryMode == "ANALYTICS") Forest else Muted)
+                            }
                         }
                         when (libraryMode) {
                             "GUIDE" -> {
@@ -623,7 +628,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                             }
-                            else -> {
+                            "ROTATION" -> {
                                 Text(stringResource(R.string.rotation_title), color = Muted)
                                 Text(stringResource(R.string.rotation_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 Button(onClick = { showCropRotationDialog = true }, modifier = Modifier.fillMaxWidth()) {
@@ -633,6 +638,46 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 if (records.isEmpty()) Text(stringResource(R.string.rotation_empty), color = Muted)
                                 records.forEach { record ->
                                     CropRotationCard(record, CropRotationRules.hasRecentSameFamily(record, records))
+                                }
+                            }
+                            else -> {
+                                Text(stringResource(R.string.analytics_title), color = Muted)
+                                Text(stringResource(R.string.analytics_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                val gardenHarvest = harvestRecords.filter { it.gardenId == selectedGardenId }
+                                val gardenExpensesForReport = gardenExpenses.filter { it.gardenId == selectedGardenId }
+                                val gardenTasksForReport = dachaTasks.filter { it.gardenId == selectedGardenId }
+                                val gardenEventsForReport = careEvents.filter { it.gardenId == selectedGardenId }
+                                Text(stringResource(R.string.analytics_overview, gardenPlants.size, gardenZones.size, GardenAnalyticsRules.completedTaskCount(gardenTasksForReport), gardenTasksForReport.size), color = Forest, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.analytics_yield), fontWeight = FontWeight.SemiBold, color = Forest)
+                                GardenAnalyticsRules.harvestByCrop(gardenHarvest).forEach { (crop, totals) ->
+                                    totals.forEach { (unit, quantity) -> Text("$crop: $quantity $unit", color = Muted) }
+                                }
+                                Text(stringResource(R.string.analytics_year_comparison), fontWeight = FontWeight.SemiBold, color = Forest)
+                                GardenAnalyticsRules.harvestByYear(gardenHarvest).forEach { (year, totals) ->
+                                    totals.forEach { (unit, quantity) -> Text("$year: $quantity $unit", color = Muted) }
+                                }
+                                Text(stringResource(R.string.analytics_expenses), fontWeight = FontWeight.SemiBold, color = Forest)
+                                GardenAnalyticsRules.expensesByCategory(gardenExpensesForReport).forEach { (category, amount) ->
+                                    Text("$category: ₹${"%.2f".format(amount)}", color = Muted)
+                                }
+                                Button(
+                                    onClick = {
+                                        shareGardenData(
+                                            context,
+                                            GardenAnalyticsFormatter.seasonalReport(
+                                                gardenName = gardens.firstOrNull { it.id == selectedGardenId }?.name.orEmpty(),
+                                                year = LocalDate.now().year,
+                                                season = SeasonalChecklistBase.currentSeason(),
+                                                harvest = gardenHarvest,
+                                                expenses = gardenExpensesForReport,
+                                                tasks = gardenTasksForReport,
+                                                careEvents = gardenEventsForReport,
+                                            ),
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringResource(R.string.analytics_export_report))
                                 }
                             }
                         }
