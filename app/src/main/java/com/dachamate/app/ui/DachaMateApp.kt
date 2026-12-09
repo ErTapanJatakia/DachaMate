@@ -97,6 +97,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showRecoveryDialog by remember { mutableStateOf(false) }
     var recoveryFailed by remember { mutableStateOf(false) }
     var plantPendingRemoval by remember { mutableStateOf<GardenPlant?>(null) }
+    var plantPendingPlacement by remember { mutableStateOf<GardenPlant?>(null) }
 
     fun updatePlants(updated: List<GardenPlant>) {
         plants = updated
@@ -268,6 +269,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         )
                                     },
                                     onRemove = { plantPendingRemoval = plant },
+                                    onPosition = { plantPendingPlacement = plant },
                                 )
                             }
                             Button(onClick = { showAddDialog = true }, modifier = Modifier.fillMaxWidth()) {
@@ -380,6 +382,20 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             }
         }
 
+        if (plantPendingPlacement != null) {
+            val pendingPlant = plantPendingPlacement!!
+            PlantPlacementDialog(
+                plant = pendingPlant,
+                zones = gardenZones,
+                onDismiss = { plantPendingPlacement = null },
+                onSave = { zoneId, positionX, positionY ->
+                    updatePlants(plants.map {
+                        if (it.id == pendingPlant.id) it.copy(zoneId = zoneId, positionX = positionX, positionY = positionY) else it
+                    })
+                    plantPendingPlacement = null
+                },
+            )
+        }
         if (plantPendingRemoval != null) {
             val pendingPlant = plantPendingRemoval!!
             AlertDialog(
@@ -557,7 +573,12 @@ private fun MetricCard(modifier: Modifier, label: String, value: String) {
 }
 
 @Composable
-private fun PlantRow(plant: GardenPlant, onWater: () -> Unit, onRemove: (() -> Unit)?) {
+private fun PlantRow(
+    plant: GardenPlant,
+    onWater: () -> Unit,
+    onRemove: (() -> Unit)?,
+    onPosition: (() -> Unit)? = null,
+) {
     val appLocale = LocalContext.current.resources.configuration.locales[0]
     val days = plant.nextWateringEpochDay - LocalDate.now().toEpochDay()
     val status = when {
@@ -584,6 +605,9 @@ private fun PlantRow(plant: GardenPlant, onWater: () -> Unit, onRemove: (() -> U
                 Button(onClick = onWater) { Text(stringResource(R.string.mark_watered)) }
                 if (onRemove != null) {
                     TextButton(onClick = onRemove) { Text(stringResource(R.string.remove)) }
+                }
+                if (onPosition != null) {
+                    TextButton(onClick = onPosition) { Text(stringResource(R.string.garden_place_plant)) }
                 }
             }
         }
@@ -997,6 +1021,42 @@ private fun AddZoneDialog(onDismiss: () -> Unit, onSave: (String, String) -> Uni
             Button(onClick = { if (name.isNotBlank()) onSave(name.trim(), type) }, enabled = name.isNotBlank()) {
                 Text(stringResource(R.string.save))
             }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+
+@Composable
+private fun PlantPlacementDialog(
+    plant: GardenPlant,
+    zones: List<GardenZone>,
+    onDismiss: () -> Unit,
+    onSave: (String, Int, Int) -> Unit,
+) {
+    var selectedZoneId by rememberSaveable(plant.id) { mutableStateOf(plant.zoneId) }
+    var positionX by rememberSaveable(plant.id) { mutableStateOf(plant.positionX.toString()) }
+    var positionY by rememberSaveable(plant.id) { mutableStateOf(plant.positionY.toString()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.garden_placement_title, plant.name)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                zones.forEach { zone ->
+                    TextButton(onClick = { selectedZoneId = zone.id }, modifier = Modifier.fillMaxWidth()) {
+                        Text((if (selectedZoneId == zone.id) "✓ " else "") + zone.name, color = if (selectedZoneId == zone.id) Forest else Muted)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(positionX, { positionX = it.filter(Char::isDigit).take(1) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
+                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(1) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                onSave(selectedZoneId, positionX.toIntOrNull()?.coerceIn(1, 6) ?: 1, positionY.toIntOrNull()?.coerceIn(1, 6) ?: 1)
+            }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
