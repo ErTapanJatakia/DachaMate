@@ -88,6 +88,8 @@ import com.dachamate.app.data.GardenExportFormatter
 import com.dachamate.app.data.GardenAnalyticsRules
 import com.dachamate.app.data.GardenAnalyticsFormatter
 import com.dachamate.app.data.GardenBackupStore
+import com.dachamate.app.data.GardenCareReminder
+import com.dachamate.app.data.GardenCareReminderStore
 import com.dachamate.app.data.CropRotationRecord
 import com.dachamate.app.data.CropRotationRules
 import com.dachamate.app.data.CropRotationStore
@@ -167,6 +169,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var recoveryFailed by remember { mutableStateOf(false) }
     var showBackupRestoreConfirm by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
+    var careReminders by remember { mutableStateOf(GardenCareReminderStore.load(context)) }
+    var showCareReminderDialog by remember { mutableStateOf(false) }
     var plantPendingRemoval by remember { mutableStateOf<GardenPlant?>(null) }
     var plantPendingPlacement by remember { mutableStateOf<GardenPlant?>(null) }
     var plantPendingPhoto by remember { mutableStateOf<GardenPlant?>(null) }
@@ -423,6 +427,19 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 )
                             },
                         )
+                        Text(stringResource(R.string.care_reminders_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
+                        Text(stringResource(R.string.care_reminders_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = { showCareReminderDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.care_add_reminder))
+                        }
+                        val gardenReminders = careReminders.filter { it.gardenId == selectedGardenId }.sortedBy { it.dueEpochDay }
+                        if (gardenReminders.isEmpty()) Text(stringResource(R.string.care_reminders_empty), color = Muted)
+                        gardenReminders.forEach { reminder ->
+                            CareReminderRow(reminder) {
+                                GardenReminderScheduler.cancelCareReminder(context, reminder.id)
+                                careReminders = GardenCareReminderStore.save(context, careReminders.filterNot { it.id == reminder.id })
+                            }
+                        }
                     }
                     3 -> {
                         Text(stringResource(R.string.nav_journal), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
@@ -834,6 +851,30 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     TextButton(onClick = { plantPendingRemoval = null }) {
                         Text(stringResource(R.string.cancel))
                     }
+                },
+            )
+        }
+
+        if (showCareReminderDialog) {
+            CareReminderDialog(
+                onDismiss = { showCareReminderDialog = false },
+                onSave = { title, plantName, type, dueEpochDay, repeatDays, note ->
+                    val reminder = GardenCareReminder(
+                        gardenId = selectedGardenId,
+                        title = title,
+                        plantName = plantName,
+                        type = type,
+                        dueEpochDay = dueEpochDay,
+                        repeatIntervalDays = repeatDays,
+                        note = note,
+                    )
+                    careReminders = GardenCareReminderStore.save(context, careReminders + reminder)
+                    if (!GardenReminderScheduler.canPostNotifications(context)) {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        GardenReminderScheduler.scheduleCareReminder(context, reminder)
+                    }
+                    showCareReminderDialog = false
                 },
             )
         }

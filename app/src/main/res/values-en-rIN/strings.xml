@@ -145,8 +145,8 @@
     <string name="season_winter">Winter</string>
     <string name="seasonal_progress">Completed: %1$d of %2$d</string>
 
-    <string name="enable_watering_reminders">Enable watering reminders</string>
-    <string name="watering_reminder_explainer">DachaMate will remind you about upcoming watering at 9:00 AM on the scheduled day. Android notification permission is required.</string>
+    <string name="enable_watering_reminders">Enable reminders</string>
+    <string name="watering_reminder_explainer">DachaMate will remind you about watering and scheduled garden care at 9:00 AM on the due day. Android notification permission is required.</string>
     <string name="notification_channel_name">Watering reminders</string>
     <string name="notification_watering_title">Time to check your plant</string>
     <string name="notification_watering_text">Check whether watering is needed: %1$s.</string>
@@ -264,4 +264,26 @@
     <string name="backup_failed">Backup operation failed: %1$s</string>
     <string name="backup_restore_confirm_title">Replace application data?</string>
     <string name="backup_restore_confirm_body">Current DachaMate data will be replaced with the selected backup. Make sure you have a recent backup of your current data before continuing.</string>
+
+    <string name="care_reminders_title">Care reminders</string>
+    <string name="care_reminders_subtitle">Schedule feeding, pruning and plant checks. Reminders run locally on this device.</string>
+    <string name="care_add_reminder">Add reminder</string>
+    <string name="care_reminders_empty">No care reminders scheduled yet.</string>
+    <string name="care_reminder_title">Title</string>
+    <string name="care_plant_optional">Plant or area (optional)</string>
+    <string name="care_reminder_type">Care type</string>
+    <string name="care_due_date">Date (YYYY-MM-DD)</string>
+    <string name="care_repeat_interval">Repeat every N days (0 = once)</string>
+    <string name="care_repeat_hint">Enter 0 for a one-time reminder or an interval from 1 to 365 days.</string>
+    <string name="care_note_optional">Note (optional)</string>
+    <string name="care_repeat_days">Repeats every %1$d days</string>
+    <string name="care_one_time">One-time</string>
+    <string name="care_delete_reminder">Delete</string>
+    <string name="care_type_fertilize">Fertilising</string>
+    <string name="care_type_prune">Pruning</string>
+    <string name="care_type_pest">Pest check</string>
+    <string name="care_type_harvest">Harvest check</string>
+    <string name="care_type_custom">Custom</string>
+    <string name="notification_care_channel_name">Garden care reminders</string>
+    <string name="notification_care_default_text">It is time for your scheduled garden care task.</string>
 </resources>
