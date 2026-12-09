@@ -121,4 +121,8 @@
 
     <string name="garden_place_plant">Set position</string>
     <string name="garden_placement_title">Position: %1$s</string>
+
+    <string name="calendar_selected_date">Selected: %1$s</string>
+    <string name="calendar_no_tasks">No watering tasks on this date.</string>
+    <string name="calendar_overdue">Overdue watering</string>
 </resources>
