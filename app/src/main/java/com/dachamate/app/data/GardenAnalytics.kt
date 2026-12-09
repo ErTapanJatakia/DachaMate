@@ -11,6 +11,22 @@ data class CostYieldSummary(
     val costPerUnit: Double,
 )
 
+data class CropCostYieldSummary(
+    val crop: String,
+    val totalCost: Double,
+    val totalHarvest: Double,
+    val harvestUnit: String,
+    val currency: String,
+    val costPerUnit: Double,
+)
+
+data class ZoneYieldSummary(
+    val zoneName: String,
+    val crop: String,
+    val unit: String,
+    val quantity: Double,
+)
+
 data class SeedUsageSummary(
     val crop: String,
     val batches: Int,
@@ -35,6 +51,40 @@ object GardenAnalyticsRules {
             .mapValues { (_, cropRecords) ->
                 cropRecords.groupBy { it.unit }.mapValues { (_, unitRecords) -> unitRecords.sumOf { it.quantity } }
             }
+
+    fun harvestByZone(records: List<HarvestRecord>): List<ZoneYieldSummary> =
+        records.map(HarvestRecordRules::normalize)
+            .filter { it.quantity > 0.0 }
+            .groupBy { Triple(it.zoneName.ifBlank { "Unassigned" }, it.plantName, it.unit) }
+            .map { (key, items) -> ZoneYieldSummary(key.first, key.second, key.third, items.sumOf { it.quantity }) }
+            .sortedWith(compareBy<ZoneYieldSummary> { it.zoneName.lowercase() }.thenBy { it.crop.lowercase() }.thenBy { it.unit })
+
+    fun cropCostPerHarvestUnit(expenses: List<GardenExpense>, harvest: List<HarvestRecord>): List<CropCostYieldSummary> {
+        val cropExpenses = expenses.map(GardenExpenseRules::normalize)
+            .filter { it.amount > 0.0 && it.cropName.isNotBlank() }
+            .groupBy { it.cropName.trim().lowercase() }
+        val cropHarvest = harvest.map(HarvestRecordRules::normalize)
+            .filter { it.quantity > 0.0 }
+            .groupBy { it.plantName.trim().lowercase() }
+        return cropExpenses.keys.intersect(cropHarvest.keys).sorted().mapNotNull { key ->
+            val costs = cropExpenses[key].orEmpty()
+            val yields = cropHarvest[key].orEmpty()
+            val currencies = costs.map { it.currency }.distinct()
+            val units = yields.map { it.unit }.distinct()
+            if (currencies.size != 1 || units.size != 1) return@mapNotNull null
+            val totalCost = costs.sumOf { it.amount }
+            val totalHarvest = yields.sumOf { it.quantity }
+            if (totalCost <= 0.0 || totalHarvest <= 0.0) return@mapNotNull null
+            CropCostYieldSummary(
+                crop = yields.first().plantName,
+                totalCost = totalCost,
+                totalHarvest = totalHarvest,
+                harvestUnit = units.single(),
+                currency = currencies.single(),
+                costPerUnit = totalCost / totalHarvest,
+            )
+        }
+    }
 
     fun expensesByCategory(records: List<GardenExpense>): Map<String, Double> =
         records.groupBy { it.category.ifBlank { "OTHER" } }.toSortedMap()
