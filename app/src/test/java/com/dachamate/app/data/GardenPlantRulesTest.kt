@@ -19,6 +19,13 @@ class GardenPlantRulesTest {
     }
 
     @Test
+    fun expectedHarvestDateCannotPrecedePlantingDate() {
+        assertEquals(null, GardenPlant(name = "Tomato").normalized().expectedHarvestEpochDay)
+        val plant = GardenPlant(name = "Tomato", plantedEpochDay = 20, expectedHarvestEpochDay = 10).normalized()
+        assertEquals(20L, plant.expectedHarvestEpochDay)
+    }
+
+    @Test
     fun replacesBlankRecordIdentifier() {
         val normalized = GardenPlant(name = "Carrot", id = "").normalized()
         assertTrue(normalized.id.isNotBlank())
