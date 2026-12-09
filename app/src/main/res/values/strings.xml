@@ -461,6 +461,10 @@
     <string name="purchase_movement_history">История движения запасов</string>
     <string name="purchase_movement_empty">Операций со складскими запасами пока нет.</string>
     <string name="purchase_movement_line">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="stock_movement_purchase">Поступление</string>
+    <string name="stock_movement_opening">Начальный остаток</string>
+    <string name="stock_movement_consumption">Списание</string>
+    <string name="stock_movement_adjustment">Корректировка</string>
     <string name="analytics_stock_consumption">Использование запасов по культурам</string>
     <string name="analytics_stock_consumption_empty">Списания запасов с привязкой к культурам появятся здесь.</string>
     <string name="analytics_stock_consumption_line">%1$s: %2$s %3$.2f · операций: %4$d</string>
