@@ -27,6 +27,10 @@ data class ZoneYieldSummary(
     val quantity: Double,
 )
 
+data class BedYieldSummary(val bedName: String, val crop: String, val unit: String, val quantity: Double)
+
+data class MonthlyHarvestSummary(val yearMonth: YearMonth, val crop: String, val unit: String, val quantity: Double)
+
 data class SeedUsageSummary(
     val crop: String,
     val batches: Int,
@@ -58,6 +62,24 @@ object GardenAnalyticsRules {
             .groupBy { Triple(it.zoneName.ifBlank { "Unassigned" }, it.plantName, it.unit) }
             .map { (key, items) -> ZoneYieldSummary(key.first, key.second, key.third, items.sumOf { it.quantity }) }
             .sortedWith(compareBy<ZoneYieldSummary> { it.zoneName.lowercase() }.thenBy { it.crop.lowercase() }.thenBy { it.unit })
+
+    /** Bed-level totals. Legacy harvest records are retained as Unassigned. */
+    fun harvestByBed(records: List<HarvestRecord>): List<BedYieldSummary> =
+        records.map(HarvestRecordRules::normalize).filter { it.quantity > 0.0 }
+            .groupBy { Triple(it.bedName.ifBlank { "Unassigned" }, it.plantName, it.unit) }
+            .map { (key, items) -> BedYieldSummary(key.first, key.second, key.third, items.sumOf { it.quantity }) }
+            .sortedWith(compareBy<BedYieldSummary> { it.bedName.lowercase() }.thenBy { it.crop.lowercase() }.thenBy { it.unit })
+
+    /** Monthly harvest calendar; never combines quantities across crops or units. */
+    fun harvestByMonth(records: List<HarvestRecord>): List<MonthlyHarvestSummary> =
+        records.mapNotNull { record ->
+            val normalized = HarvestRecordRules.normalize(record)
+            if (normalized.quantity <= 0.0) return@mapNotNull null
+            val date = runCatching { LocalDate.ofEpochDay(normalized.harvestedEpochDay) }.getOrNull() ?: return@mapNotNull null
+            Triple(YearMonth.from(date), normalized.plantName, normalized.unit) to normalized.quantity
+        }.groupBy { it.first }
+            .map { (key, entries) -> MonthlyHarvestSummary(key.first, key.second, key.third, entries.sumOf { it.second }) }
+            .sortedWith(compareByDescending<MonthlyHarvestSummary> { it.yearMonth }.thenBy { it.crop.lowercase() }.thenBy { it.unit })
 
     fun cropCostPerHarvestUnit(expenses: List<GardenExpense>, harvest: List<HarvestRecord>): List<CropCostYieldSummary> {
         val cropExpenses = expenses.map(GardenExpenseRules::normalize)
