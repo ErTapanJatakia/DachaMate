@@ -286,4 +286,23 @@
     <string name="care_type_custom">Custom</string>
     <string name="notification_care_channel_name">Garden care reminders</string>
     <string name="notification_care_default_text">It is time for your scheduled garden care task.</string>
+
+    <string name="search_all_records_title">Search garden records</string>
+    <string name="search_all_records_hint">Plants, seeds, tasks, harvest, property…</string>
+    <string name="search_results_count">Records found: %1$d</string>
+    <string name="search_no_results">No matches found in the selected garden.</string>
+    <string name="search_category_plant">Plant</string>
+    <string name="search_category_zone">Zone</string>
+    <string name="search_category_care">Care journal</string>
+    <string name="search_category_seed">Seed bank</string>
+    <string name="search_category_soil">Soil</string>
+    <string name="search_category_harvest">Harvest</string>
+    <string name="search_category_property">Property</string>
+    <string name="search_category_inventory">Inventory</string>
+    <string name="search_category_utility">Utility reading</string>
+    <string name="search_category_visit">Visit</string>
+    <string name="search_category_task">Task</string>
+    <string name="search_category_expense">Expense</string>
+    <string name="search_category_rotation">Crop rotation</string>
+    <string name="search_category_reminder">Reminder</string>
 </resources>
