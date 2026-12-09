@@ -17,6 +17,7 @@ data class HarvestRecord(
     val storageMethod: String = "",
     val notes: String = "",
     val harvestedEpochDay: Long = LocalDate.now().toEpochDay(),
+    val zoneName: String = "",
 )
 
 object HarvestRecordRules {
@@ -32,6 +33,7 @@ object HarvestRecordRules {
             storageMethod = record.storageMethod.trim().take(80),
             notes = record.notes.trim().take(1000),
             harvestedEpochDay = record.harvestedEpochDay.coerceAtLeast(0L),
+            zoneName = record.zoneName.trim().take(80),
         )
     }
 
@@ -65,6 +67,7 @@ object HarvestRecordStore {
                         storageMethod = item.optString("storageMethod"),
                         notes = item.optString("notes"),
                         harvestedEpochDay = item.optLong("harvestedEpochDay", LocalDate.now().toEpochDay()),
+                        zoneName = item.optString("zoneName"),
                     ).let(HarvestRecordRules::normalize)
                     if (record.plantName.isNotBlank() && record.quantity > 0.0) add(record)
                 }
@@ -88,7 +91,8 @@ object HarvestRecordStore {
                         .put("remainingQuantity", record.remainingQuantity)
                         .put("storageMethod", record.storageMethod)
                         .put("notes", record.notes)
-                        .put("harvestedEpochDay", record.harvestedEpochDay),
+                        .put("harvestedEpochDay", record.harvestedEpochDay)
+                        .put("zoneName", record.zoneName),
                 )
             }
         }
