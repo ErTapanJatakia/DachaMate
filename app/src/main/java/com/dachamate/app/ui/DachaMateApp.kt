@@ -3488,7 +3488,6 @@ private fun SimpleRecordDialog(
 
 
 @Composable
-@Composable
 private fun DachaTaskHistoryRow(task: DachaTask) {
     val locale = LocalContext.current.resources.configuration.locales[0]
     val completedDate = task.completedEpochDay?.let {
@@ -3509,6 +3508,7 @@ private fun DachaTaskHistoryRow(task: DachaTask) {
     }
 }
 
+@Composable
 private fun DachaTaskCard(task: DachaTask, onCompleted: (Boolean) -> Unit) {
     val locale = LocalContext.current.resources.configuration.locales[0]
     val due = task.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrNull() }
