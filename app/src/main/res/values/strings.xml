@@ -454,4 +454,16 @@
     <string name="widget_next_watering">Ближайший полив: %1$s · %2$s</string>
     <string name="widget_empty">Добавьте растения, чтобы увидеть график полива.</string>
 
+
+    <string name="purchase_consume_stock">Списать со склада</string>
+    <string name="purchase_consume_available">Доступно: %1$.2f %2$s</string>
+    <string name="purchase_consume_quantity">Количество</string>
+    <string name="purchase_movement_history">История движения запасов</string>
+    <string name="purchase_movement_empty">Операций со складскими запасами пока нет.</string>
+    <string name="purchase_movement_line">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="analytics_stock_consumption">Использование запасов по культурам</string>
+    <string name="analytics_stock_consumption_empty">Списания запасов с привязкой к культурам появятся здесь.</string>
+    <string name="analytics_stock_consumption_line">%1$s: %2$s %3$.2f · операций: %4$d</string>
+    <string name="analytics_stock_consumption_note">Оценка по закупочной цене. Это стоимость использованных запасов, а не дополнительный денежный расход; закупка не учитывается повторно.</string>
+
 </resources>
