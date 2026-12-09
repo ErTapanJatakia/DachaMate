@@ -603,7 +603,8 @@ private fun PlantRow(
     onPosition: (() -> Unit)? = null,
     onPhoto: (() -> Unit)? = null,
 ) {
-    val appLocale = LocalContext.current.resources.configuration.locales[0]
+    val context = LocalContext.current
+    val appLocale = context.resources.configuration.locales[0]
     val days = plant.nextWateringEpochDay - LocalDate.now().toEpochDay()
     val status = when {
         days < 0 -> stringResource(R.string.overdue, -days)
@@ -614,7 +615,7 @@ private fun PlantRow(
     val date = runCatching {
         LocalDate.ofEpochDay(plant.nextWateringEpochDay).format(DateTimeFormatter.ofPattern("d MMM", appLocale))
     }.getOrDefault("")
-    val photoBitmap = remember(plant.photoFileName) { PlantPhotoStore.loadBitmap(LocalContext.current, plant.photoFileName) }
+    val photoBitmap = remember(plant.photoFileName) { PlantPhotoStore.loadBitmap(context, plant.photoFileName) }
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(plant.name, fontWeight = FontWeight.Bold, color = Forest)
