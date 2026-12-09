@@ -382,4 +382,33 @@
     <string name="analytics_new_harvest">new record</string>
     <string name="guide_calendar">Planting calendar</string>
 
+
+    <string name="purchase_add">Add purchase</string>
+    <string name="purchase_inventory">Purchases and supply stock</string>
+    <string name="purchase_empty">No purchases have been recorded yet.</string>
+    <string name="purchase_stock_total">Remaining stock: %1$s %2$s</string>
+    <string name="purchase_name">Supply or item name</string>
+    <string name="purchase_category">Category</string>
+    <string name="purchase_quantity">Quantity purchased</string>
+    <string name="purchase_unit">Unit</string>
+    <string name="purchase_total_cost">Total purchase cost</string>
+    <string name="purchase_currency">Currency (for example, INR)</string>
+    <string name="purchase_supplier">Supplier</string>
+    <string name="purchase_expiry">Expiry date (YYYY-MM-DD, optional)</string>
+    <string name="purchase_status_expired">Expired</string>
+    <string name="purchase_status_depleted">Depleted</string>
+    <string name="purchase_status_low">Low stock</string>
+    <string name="purchase_status_available">In stock</string>
+    <string name="purchase_stock_line">Remaining: %1$.2f of %2$.2f %3$s</string>
+    <string name="purchase_cost_line">Purchase cost: %1$.2f %2$s</string>
+    <string name="purchase_update_stock">Update remaining stock</string>
+    <string name="purchase_remaining">Remaining quantity (%1$s; maximum %2$.2f)</string>
+    <string name="expense_crop_attribution">Associated crop (optional)</string>
+    <string name="analytics_yield_by_zone">Harvest by garden zone</string>
+    <string name="analytics_zone_yield_line">%1$s · %2$s: %3$s %4$s</string>
+    <string name="analytics_crop_economics">Crop-level cost per harvest unit</string>
+    <string name="analytics_crop_cost_line">%1$s: %2$s %3$s per %4$s</string>
+
+    <string name="analytics_harvest_zone">Zone: %1$s</string>
+    <string name="analytics_crop_economics_empty">Attribute an expense or purchase to a crop to calculate its cost per harvest unit.</string>
 </resources>

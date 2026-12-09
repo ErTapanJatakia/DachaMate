@@ -47,6 +47,7 @@ class GardenBackupRulesTest {
         val schemaFive = GardenBackupRules.requiredStores(5)
         assertEquals(20, schemaFive.size)
         assertTrue(IrrigationStore.PREFERENCES_NAME in schemaFive)
+        assertTrue("dachamate_finance" in schemaFive) // Purchase inventory is stored in the existing finance store.
         assertTrue(GardenBackupRules.missingRequiredStores(5, schemaFive).isEmpty())
     }
 

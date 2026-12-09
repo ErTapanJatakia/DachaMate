@@ -39,9 +39,10 @@ class GardenSearchRulesTest {
             climateReadings = listOf(GreenhouseClimateReading(gardenId = "north", greenhouseId = "gh-1", temperatureCelsius = 21.0, humidityPercent = 60)),
             irrigationSystems = listOf(IrrigationSystem(gardenId = "north", name = "Drip line", method = "DRIP")),
             irrigationRuns = listOf(IrrigationRun(gardenId = "north", systemId = "ir-1", durationMinutes = 15, estimatedLitres = 20.0)),
+            purchases = listOf(GardenPurchase(gardenId = "north", name = "Tomato seeds", plantName = "Tomato", quantity = 20.0, unit = "pcs", supplier = "Local shop")),
         )
 
-        assertEquals(setOf("PLANT", "SEED", "HARVEST", "TASK", "REMINDER"), results.map { it.category }.toSet())
+        assertEquals(setOf("PLANT", "SEED", "HARVEST", "TASK", "REMINDER", "PURCHASE"), results.map { it.category }.toSet())
         val waterResults = GardenSearchRules.search(
             query = "rainwater", gardenId = "north", plants = emptyList(), zones = emptyList(), careEvents = emptyList(),
             seeds = emptyList(), soilProfiles = emptyList(), harvestRecords = emptyList(), propertyRecords = emptyList(),

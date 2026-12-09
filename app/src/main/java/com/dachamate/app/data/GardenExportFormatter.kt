@@ -24,6 +24,7 @@ object GardenExportFormatter {
         irrigationSystems: List<IrrigationSystem> = emptyList(),
         irrigationRuns: List<IrrigationRun> = emptyList(),
         completedSeasonalTaskIds: Set<String>,
+        purchases: List<GardenPurchase> = emptyList(),
     ): String = buildString {
         appendLine("DachaMate — Complete garden and dacha export")
         appendLine("Garden: $gardenName")
@@ -61,7 +62,7 @@ object GardenExportFormatter {
 
         appendLine("HARVEST AND PRODUCE")
         harvestRecords.forEach {
-            appendLine("- ${date(it.harvestedEpochDay)} | ${it.plantName} | harvested=${it.quantity} ${it.unit} | remaining=${it.remainingQuantity} ${it.unit} | storage=${it.storageMethod} | notes=${it.notes}")
+            appendLine("- ${date(it.harvestedEpochDay)} | ${it.plantName} | zone=${it.zoneName.ifBlank { "unassigned" }} | harvested=${it.quantity} ${it.unit} | remaining=${it.remainingQuantity} ${it.unit} | storage=${it.storageMethod} | notes=${it.notes}")
         }
         appendLine()
 
@@ -130,9 +131,15 @@ object GardenExportFormatter {
 
         appendLine("EXPENSES")
         expenses.forEach {
-            appendLine("- ${date(it.spentEpochDay)} | ${it.description} | ${it.amount} ${it.currency} | category=${it.category} | notes=${it.notes}")
+            appendLine("- ${date(it.spentEpochDay)} | ${it.description} | ${it.amount} ${it.currency} | category=${it.category} | crop=${it.cropName} | purchaseId=${it.purchaseId} | notes=${it.notes}")
         }
-        appendLine("Total expenses: ${GardenExpenseRules.total(expenses)} INR")
+        appendLine("Total expenses by currency: ${GardenAnalyticsRules.expensesByCurrency(expenses)}")
+        appendLine()
+
+        appendLine("PURCHASE AND SUPPLY STOCK")
+        purchases.forEach {
+            appendLine("- ${it.name} | category=${it.category} | crop=${it.plantName} | stock=${it.remainingQuantity}/${it.quantity} ${it.unit} | cost=${it.totalCost} ${it.currency} | supplier=${it.supplier} | purchased=${date(it.purchasedEpochDay)} | expiry=${it.expiryEpochDay?.let(::date) ?: "not set"} | notes=${it.notes}")
+        }
         appendLine()
 
         appendLine("CROP ROTATION")

@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #30. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects merged code through PR #31. PR #32 CI #94 passed with purchase stock, crop-specific cost attribution and zone-level harvest analytics; merge is pending. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -35,7 +35,7 @@ Status reflects code merged to `main` through PR #30. Cold alerts use recorded g
 | DM-123 | Seasonal maintenance | Track spring, summer, autumn and winter gardening activities. | Implemented — persistent garden-specific seasonal checklist. |
 | DM-124 | Task completion history | Maintain a detailed record of completed gardening tasks. | Partially implemented — watering event journal and household task completion dates. |
 | DM-125 | Harvest tracker | Record harvested produce and quantities. | Implemented |
-| DM-126 | Yield analytics | Calculate production by plant, bed and season. | Partially implemented — crop/unit totals and same-season adjacent-year comparisons; no bed-level analytics. |
+| DM-126 | Yield analytics | Calculate production by plant, bed and season. | Partially implemented — crop/unit totals, adjacent-year comparisons and zone/crop/unit summaries for harvests recorded with zone attribution; legacy unassigned harvests remain unassigned. |
 | DM-127 | Harvest calendar | Estimate and track harvesting periods. | Partially implemented — dated harvest history; no predictive calendar. |
 | DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | Partially implemented — harvested and remaining quantities with storage notes. |
 | DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage/preservation method and notes on harvest records. |
@@ -48,10 +48,10 @@ Status reflects code merged to `main` through PR #30. Cold alerts use recorded g
 | DM-136 | Soil management | Maintain soil composition, pH and amendment records. | Partially implemented — zone-linked pH, texture, organic matter and amendment notes. |
 | DM-137 | Garden expenditure tracker | Record gardening expenses and purchases. | Implemented |
 | DM-138 | Budget planner | Set seasonal and annual gardening budgets. | Implemented — annual per-garden budget and year-to-date spend. |
-| DM-139 | Purchase inventory | Track seeds, fertilizers and gardening supplies. | Partially implemented — seed bank and household inventory; no purchase-order workflow. |
-| DM-140 | Cost versus yield | Calculate approximate production costs and returns. | Partially implemented — garden-level cost per harvest unit when currencies and units are compatible; not crop-specific profitability. |
+| DM-139 | Purchase inventory | Track seeds, fertilizers and gardening supplies. | Partially implemented — purchase records track category, crop, supplier, quantity, remaining stock, unit, cost/currency and optional expiry; search/export and low/depleted/expired status included. No purchase-order workflow or automatic stock deduction. |
+| DM-140 | Cost versus yield | Calculate approximate production costs and returns. | Partially implemented — crop-attributed expenses and purchases produce per-crop cost per harvest unit when each crop has one currency and one harvest unit; no revenue/profit calculation or shared-cost allocation. |
 | DM-141 | Water consumption tracker | Record estimated irrigation water consumption. | Partially implemented — manual water-meter readings; no irrigation-specific usage model. |
-| DM-142 | Resource usage analytics | Analyse seed, fertilizer and other resource consumption. | Partially implemented — monthly irrigation-water totals, seed sowing/germination summaries and fertilizer spend by currency are available offline; actual fertilizer quantities and stock depletion remain outstanding. |
+| DM-142 | Resource usage analytics | Analyse seed, fertilizer and other resource consumption. | Partially implemented — monthly irrigation-water totals, seed sowing/germination, fertilizer spend by currency and purchase-stock balances are available offline; stock consumption is manually updated. |
 | DM-143 | Dacha property register | Maintain records of dacha property and structures. | Implemented |
 | DM-144 | Household maintenance | Schedule household and property maintenance activities. | Partially implemented — household tasks and seasonal property checklists. |
 | DM-145 | Seasonal property checklist | Prepare and close the dacha for different seasons. | Partially implemented — seasonal checklists include property opening/closing tasks. |

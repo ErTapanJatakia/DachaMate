@@ -13,7 +13,7 @@ class GardenExportFormatterTest {
             careEvents = listOf(GardenCareEvent(gardenId = "garden-default", plantName = "Tomato", type = "WATERED")),
             seeds = listOf(SeedBatch(gardenId = "garden-default", plantName = "Tomato")),
             soilProfiles = listOf(SoilProfile(gardenId = "garden-default", zoneName = "North bed")),
-            harvestRecords = listOf(HarvestRecord(gardenId = "garden-default", plantName = "Tomato", quantity = 1.0, unit = "kg")),
+            harvestRecords = listOf(HarvestRecord(gardenId = "garden-default", plantName = "Tomato", quantity = 1.0, unit = "kg", zoneName = "North bed")),
             propertyRecords = listOf(DachaPropertyRecord(gardenId = "garden-default", name = "Shed")),
             householdAssets = listOf(HouseholdAsset(gardenId = "garden-default", name = "Mower")),
             utilityReadings = listOf(UtilityReading(gardenId = "garden-default", meterType = "WATER", reading = 12.0, unit = "m3")),
@@ -27,9 +27,10 @@ class GardenExportFormatterTest {
             irrigationSystems = listOf(IrrigationSystem(gardenId = "garden-default", name = "Drip line", method = "DRIP")),
             irrigationRuns = listOf(IrrigationRun(gardenId = "garden-default", systemId = "ir-1", durationMinutes = 15, estimatedLitres = 20.0)),
             completedSeasonalTaskIds = setOf("spring-soil"),
+            purchases = listOf(GardenPurchase(gardenId = "garden-default", name = "Compost", plantName = "Tomato", quantity = 10.0, remainingQuantity = 6.0, unit = "kg", totalCost = 250.0, currency = "INR", supplier = "Local nursery")),
         )
         listOf(
-            "North garden", "GARDEN ZONES", "PLANTS", "CARE JOURNAL", "SEED BANK",
+            "North garden", "GARDEN ZONES", "PLANTS", "CARE JOURNAL", "SEED BANK", "PURCHASE AND SUPPLY STOCK", "Compost", "North bed", "crop=Tomato",
             "SOIL PROFILES", "HARVEST AND PRODUCE", "PROPERTY REGISTER", "HOUSEHOLD INVENTORY",
             "UTILITY READINGS", "WATER SUPPLY", "Rain tank", "GREENHOUSES", "Glasshouse", "GREENHOUSE CLIMATE LOG", "IRRIGATION SYSTEMS", "Drip line", "IRRIGATION RUN LOG", "DACHA VISITS", "HOUSEHOLD TASKS", "EXPENSES", "CROP ROTATION",
             "spring-soil",

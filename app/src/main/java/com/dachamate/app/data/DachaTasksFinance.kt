@@ -86,6 +86,8 @@ data class GardenExpense(
     val currency: String = "INR",
     val spentEpochDay: Long = LocalDate.now().toEpochDay(),
     val notes: String = "",
+    val cropName: String = "",
+    val purchaseId: String = "",
 )
 
 data class GardenBudget(
@@ -105,6 +107,8 @@ object GardenExpenseRules {
         currency = expense.currency.trim().take(3).uppercase().ifBlank { "INR" },
         spentEpochDay = expense.spentEpochDay.coerceAtLeast(0L),
         notes = expense.notes.trim().take(1000),
+        cropName = expense.cropName.trim().take(80),
+        purchaseId = expense.purchaseId.trim().take(80),
     )
 
     fun total(expenses: List<GardenExpense>): Double =
@@ -128,7 +132,8 @@ object GardenFinanceStore {
                         description = item.optString("description"), category = item.optString("category"),
                         amount = item.optDouble("amount", 0.0), currency = item.optString("currency", "INR"),
                         spentEpochDay = item.optLong("spentEpochDay", LocalDate.now().toEpochDay()),
-                        notes = item.optString("notes"),
+                        notes = item.optString("notes"), cropName = item.optString("cropName"),
+                        purchaseId = item.optString("purchaseId"),
                     ).let(GardenExpenseRules::normalize)
                     if (expense.description.isNotBlank() && expense.amount > 0.0) add(expense)
                 }
@@ -144,7 +149,8 @@ object GardenFinanceStore {
                 JSONObject().put("id", expense.id).put("gardenId", expense.gardenId)
                     .put("description", expense.description).put("category", expense.category)
                     .put("amount", expense.amount).put("currency", expense.currency)
-                    .put("spentEpochDay", expense.spentEpochDay).put("notes", expense.notes),
+                    .put("spentEpochDay", expense.spentEpochDay).put("notes", expense.notes)
+                    .put("cropName", expense.cropName).put("purchaseId", expense.purchaseId),
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(EXPENSES_KEY, json.toString()).apply()

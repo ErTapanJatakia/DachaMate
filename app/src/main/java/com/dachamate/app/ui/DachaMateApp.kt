@@ -76,6 +76,9 @@ import com.dachamate.app.data.GardenExpense
 import com.dachamate.app.data.GardenExpenseRules
 import com.dachamate.app.data.GardenBudget
 import com.dachamate.app.data.GardenFinanceStore
+import com.dachamate.app.data.GardenPurchase
+import com.dachamate.app.data.GardenPurchaseRules
+import com.dachamate.app.data.GardenPurchaseStore
 import com.dachamate.app.data.DachaRecordRules
 import com.dachamate.app.data.GardenReminderScheduler
 import com.dachamate.app.data.PlantPhotoStore
@@ -171,10 +174,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var dachaVisits by remember { mutableStateOf(DachaVisitStore.load(context)) }
     var dachaTasks by remember { mutableStateOf(DachaTaskStore.load(context)) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
+    var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
     var cropRotationRecords by remember { mutableStateOf(CropRotationStore.load(context)) }
     var showCropRotationDialog by remember { mutableStateOf(false) }
     var showTaskDialog by remember { mutableStateOf(false) }
     var showExpenseDialog by remember { mutableStateOf(false) }
+    var showPurchaseDialog by remember { mutableStateOf(false) }
+    var purchasePendingUpdate by remember { mutableStateOf<GardenPurchase?>(null) }
     var showBudgetDialog by remember { mutableStateOf(false) }
     var dachaMode by rememberSaveable { mutableStateOf("PROPERTY") }
     var showPropertyDialog by remember { mutableStateOf(false) }
@@ -387,6 +393,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 climateReadings = greenhouseReadings,
                                 irrigationSystems = irrigationSystems,
                                 irrigationRuns = irrigationRuns,
+                                purchases = gardenPurchases,
                             )
                             Text(stringResource(R.string.search_results_count, results.size), color = Muted, style = MaterialTheme.typography.bodySmall)
                             if (results.isEmpty()) Text(stringResource(R.string.search_no_results), color = Muted)
@@ -759,6 +766,18 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             Button(onClick = { showExpenseDialog = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.dacha_add_expense)) }
                                             TextButton(onClick = { showBudgetDialog = true }) { Text(stringResource(R.string.dacha_set_budget)) }
                                         }
+                                        Button(onClick = { showPurchaseDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                            Text(stringResource(R.string.purchase_add))
+                                        }
+                                        val purchases = gardenPurchases.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.purchasedEpochDay }
+                                        Text(stringResource(R.string.purchase_inventory), fontWeight = FontWeight.SemiBold, color = Forest)
+                                        GardenPurchaseRules.totalRemaining(purchases).forEach { (unit, remaining) ->
+                                            Text(stringResource(R.string.purchase_stock_total, "%.2f".format(remaining), unit), color = Muted)
+                                        }
+                                        if (purchases.isEmpty()) Text(stringResource(R.string.purchase_empty), color = Muted)
+                                        purchases.forEach { purchaseRecord ->
+                                            GardenPurchaseCard(purchaseRecord, onUpdate = { purchasePendingUpdate = purchaseRecord })
+                                        }
                                         val year = LocalDate.now().year
                                         val expenses = gardenExpenses.filter { it.gardenId == selectedGardenId && LocalDate.ofEpochDay(it.spentEpochDay).year == year }
                                         val total = GardenExpenseRules.total(expenses)
@@ -851,6 +870,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 GardenAnalyticsRules.harvestByCrop(gardenHarvest).forEach { (crop, totals) ->
                                     totals.forEach { (unit, quantity) -> Text("$crop: $quantity $unit", color = Muted) }
                                 }
+                                Text(stringResource(R.string.analytics_yield_by_zone), fontWeight = FontWeight.SemiBold, color = Forest)
+                                GardenAnalyticsRules.harvestByZone(gardenHarvest).forEach { summary ->
+                                    Text(stringResource(R.string.analytics_zone_yield_line, summary.zoneName, summary.crop, "%.2f".format(summary.quantity), summary.unit), color = Muted)
+                                }
                                 Text(stringResource(R.string.analytics_year_comparison), fontWeight = FontWeight.SemiBold, color = Forest)
                                 GardenAnalyticsRules.harvestByYear(gardenHarvest).forEach { (year, totals) ->
                                     totals.forEach { (unit, quantity) -> Text("$year: $quantity $unit", color = Muted) }
@@ -885,6 +908,15 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 val gardenRunsForAnalytics = irrigationRuns.filter { it.gardenId == selectedGardenId }
                                 GardenAnalyticsRules.irrigationWaterByMonth(gardenRunsForAnalytics, LocalDate.now().year).forEach { (month, litres) ->
                                     Text(stringResource(R.string.analytics_water_usage, month, "%.1f".format(litres)), color = Muted)
+                                }
+                                Text(stringResource(R.string.analytics_crop_economics), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val cropEconomics = GardenAnalyticsRules.cropCostPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
+                                if (cropEconomics.isEmpty()) {
+                                    Text(stringResource(R.string.analytics_crop_economics_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    cropEconomics.forEach { summary ->
+                                        Text(stringResource(R.string.analytics_crop_cost_line, summary.crop, summary.currency, "%.2f".format(summary.costPerUnit), summary.harvestUnit), color = Muted)
+                                    }
                                 }
                                 Text(stringResource(R.string.analytics_unit_economics), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val costYield = GardenAnalyticsRules.costPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
@@ -964,6 +996,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     irrigationSystems = irrigationSystems.filter { it.gardenId == selectedGardenId },
                                     irrigationRuns = irrigationRuns.filter { it.gardenId == selectedGardenId },
                                     completedSeasonalTaskIds = completedTaskIds,
+                                    purchases = gardenPurchases.filter { it.gardenId == selectedGardenId },
                                 )
                                 shareGardenData(context, exportText)
                             },
@@ -1173,10 +1206,55 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         if (showExpenseDialog) {
             GardenExpenseDialog(
                 onDismiss = { showExpenseDialog = false },
-                onSave = { description, category, amount, notes ->
-                    gardenExpenses = gardenExpenses + GardenExpenseRules.normalize(GardenExpense(gardenId = selectedGardenId, description = description, category = category, amount = amount, notes = notes))
+                onSave = { description, category, amount, cropName, notes ->
+                    gardenExpenses = gardenExpenses + GardenExpenseRules.normalize(GardenExpense(gardenId = selectedGardenId, description = description, category = category, amount = amount, cropName = cropName, notes = notes))
                     GardenFinanceStore.saveExpenses(context, gardenExpenses)
                     showExpenseDialog = false
+                },
+            )
+        }
+        if (showPurchaseDialog) {
+            GardenPurchaseDialog(
+                onDismiss = { showPurchaseDialog = false },
+                onSave = { name, category, plantName, quantity, unit, totalCost, currency, supplier, expiryDate, notes ->
+                    val expiryDay = expiryDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
+                    val purchaseRecord = GardenPurchaseRules.normalize(
+                        GardenPurchase(
+                            gardenId = selectedGardenId, name = name, category = category, plantName = plantName,
+                            quantity = quantity, unit = unit, totalCost = totalCost, currency = currency,
+                            supplier = supplier, expiryEpochDay = expiryDay, notes = notes,
+                        ),
+                    )
+                    if (purchaseRecord.name.isNotBlank() && purchaseRecord.quantity > 0.0) {
+                        gardenPurchases = GardenPurchaseStore.save(context, gardenPurchases + purchaseRecord)
+                        if (purchaseRecord.totalCost > 0.0) {
+                            val expense = GardenExpenseRules.normalize(
+                                GardenExpense(
+                                    gardenId = selectedGardenId, description = "Purchase: ${purchaseRecord.name}",
+                                    category = "SUPPLIES", amount = purchaseRecord.totalCost, currency = purchaseRecord.currency,
+                                    spentEpochDay = purchaseRecord.purchasedEpochDay, notes = purchaseRecord.notes,
+                                    cropName = purchaseRecord.plantName, purchaseId = purchaseRecord.id,
+                                ),
+                            )
+                            gardenExpenses = gardenExpenses + expense
+                            GardenFinanceStore.saveExpenses(context, gardenExpenses)
+                        }
+                    }
+                    showPurchaseDialog = false
+                },
+            )
+        }
+        if (purchasePendingUpdate != null) {
+            val pending = purchasePendingUpdate!!
+            UpdateGardenPurchaseDialog(
+                purchaseRecord = pending,
+                onDismiss = { purchasePendingUpdate = null },
+                onSave = { remaining ->
+                    val updated = GardenPurchaseRules.updateRemaining(pending, remaining)
+                    if (updated != null) {
+                        gardenPurchases = GardenPurchaseStore.save(context, gardenPurchases.map { if (it.id == pending.id) updated else it })
+                    }
+                    purchasePendingUpdate = null
                 },
             )
         }
@@ -1330,6 +1408,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 onDismiss = { showHarvestDialog = false },
                 onSave = { plantName, quantity, unit, storage, notes ->
                     val linkedPlant = gardenPlants.firstOrNull { it.name.equals(plantName, ignoreCase = true) }
+                    val linkedZoneName = linkedPlant?.zoneId?.let { zoneId ->
+                        gardenZones.firstOrNull { it.id == zoneId }?.name
+                    }.orEmpty().ifBlank { linkedPlant?.bed.orEmpty() }
                     val record = HarvestRecordRules.normalize(
                         HarvestRecord(
                             gardenId = selectedGardenId,
@@ -1339,6 +1420,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             unit = unit,
                             storageMethod = storage,
                             notes = notes,
+                            zoneName = linkedZoneName,
                         ),
                     )
                     if (record.quantity > 0.0) {
@@ -2151,6 +2233,7 @@ private fun HarvestRecordCard(record: HarvestRecord, onUpdate: () -> Unit) {
             Text(record.plantName, fontWeight = FontWeight.Bold, color = Forest)
             Text(stringResource(R.string.harvest_quantity, record.quantity, record.unit), color = Forest)
             Text(stringResource(R.string.harvest_remaining, record.remainingQuantity, record.unit), color = Muted)
+            if (record.zoneName.isNotBlank()) Text(stringResource(R.string.analytics_harvest_zone, record.zoneName), color = Muted)
             if (record.storageMethod.isNotBlank()) Text(stringResource(R.string.harvest_storage, record.storageMethod), color = Muted)
             if (record.notes.isNotBlank()) Text(record.notes, color = Muted)
             Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
@@ -2727,6 +2810,7 @@ private fun GardenExpenseCard(expense: GardenExpense) {
             Text(expense.description, fontWeight = FontWeight.Bold, color = Forest)
             Text(stringResource(R.string.dacha_expense_amount, expense.amount, expense.currency), color = Forest)
             Text(expense.category, color = Muted)
+            if (expense.cropName.isNotBlank()) Text(stringResource(R.string.expense_crop_attribution) + ": ${expense.cropName}", color = Muted)
             if (expense.notes.isNotBlank()) Text(expense.notes, color = Muted)
             Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
         }
@@ -2758,10 +2842,11 @@ private fun DachaTaskDialog(onDismiss: () -> Unit, onSave: (String, String, Stri
 }
 
 @Composable
-private fun GardenExpenseDialog(onDismiss: () -> Unit, onSave: (String, String, Double, String) -> Unit) {
+private fun GardenExpenseDialog(onDismiss: () -> Unit, onSave: (String, String, Double, String, String) -> Unit) {
     var description by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("SUPPLIES") }
     var amount by rememberSaveable { mutableStateOf("") }
+    var cropName by rememberSaveable { mutableStateOf("") }
     var notes by rememberSaveable { mutableStateOf("") }
     SimpleRecordDialog(
         title = stringResource(R.string.dacha_add_expense),
@@ -2769,11 +2854,97 @@ private fun GardenExpenseDialog(onDismiss: () -> Unit, onSave: (String, String, 
             RecordField(description, { description = it }, stringResource(R.string.dacha_expense_description)),
             RecordField(category, { category = it }, stringResource(R.string.dacha_expense_category)),
             RecordField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, stringResource(R.string.dacha_expense_amount_input)),
+            RecordField(cropName, { cropName = it.take(80) }, stringResource(R.string.expense_crop_attribution)),
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
-        onSave = { amount.toDoubleOrNull()?.let { value -> onSave(description, category, value, notes) } },
+        onSave = { amount.toDoubleOrNull()?.let { value -> onSave(description, category, value, cropName, notes) } },
         enabled = description.isNotBlank() && (amount.toDoubleOrNull() ?: 0.0) > 0.0,
+    )
+}
+
+@Composable
+private fun GardenPurchaseDialog(
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, Double, String, Double, String, String, String, String) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("SUPPLIES") }
+    var crop by rememberSaveable { mutableStateOf("") }
+    var quantity by rememberSaveable { mutableStateOf("") }
+    var unit by rememberSaveable { mutableStateOf("pcs") }
+    var totalCost by rememberSaveable { mutableStateOf("") }
+    var currency by rememberSaveable { mutableStateOf("INR") }
+    var supplier by rememberSaveable { mutableStateOf("") }
+    var expiry by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    SimpleRecordDialog(
+        title = stringResource(R.string.purchase_add),
+        fields = listOf(
+            RecordField(name, { name = it.take(100) }, stringResource(R.string.purchase_name)),
+            RecordField(category, { category = it.take(40) }, stringResource(R.string.purchase_category)),
+            RecordField(crop, { crop = it.take(80) }, stringResource(R.string.expense_crop_attribution)),
+            RecordField(quantity, { quantity = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) }, stringResource(R.string.purchase_quantity)),
+            RecordField(unit, { unit = it.take(20) }, stringResource(R.string.purchase_unit)),
+            RecordField(totalCost, { totalCost = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) }, stringResource(R.string.purchase_total_cost)),
+            RecordField(currency, { currency = it.uppercase().take(3) }, stringResource(R.string.purchase_currency)),
+            RecordField(supplier, { supplier = it.take(100) }, stringResource(R.string.purchase_supplier)),
+            RecordField(expiry, { expiry = it.take(10) }, stringResource(R.string.purchase_expiry)),
+            RecordField(notes, { notes = it.take(1000) }, stringResource(R.string.dacha_notes)),
+        ),
+        onDismiss = onDismiss,
+        onSave = {
+            val count = quantity.toDoubleOrNull()
+            val cost = totalCost.toDoubleOrNull()
+            if (count != null && cost != null) onSave(name, category, crop, count, unit, cost, currency, supplier, expiry, notes)
+        },
+        enabled = name.isNotBlank() && (quantity.toDoubleOrNull() ?: 0.0) > 0.0 && (totalCost.toDoubleOrNull() ?: -1.0) >= 0.0 && currency.length == 3,
+    )
+}
+
+@Composable
+private fun GardenPurchaseCard(purchaseRecord: GardenPurchase, onUpdate: () -> Unit) {
+    val status = GardenPurchaseRules.stockStatus(purchaseRecord, LocalDate.now().toEpochDay())
+    val statusText = when (status) {
+        "EXPIRED" -> stringResource(R.string.purchase_status_expired)
+        "DEPLETED" -> stringResource(R.string.purchase_status_depleted)
+        "LOW" -> stringResource(R.string.purchase_status_low)
+        else -> stringResource(R.string.purchase_status_available)
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(purchaseRecord.name, fontWeight = FontWeight.Bold, color = Forest)
+            Text(stringResource(R.string.purchase_stock_line, purchaseRecord.remainingQuantity, purchaseRecord.quantity, purchaseRecord.unit), color = Forest)
+            Text("$statusText · ${purchaseRecord.category}", color = Muted)
+            if (purchaseRecord.plantName.isNotBlank()) Text(stringResource(R.string.expense_crop_attribution) + ": ${purchaseRecord.plantName}", color = Muted)
+            if (purchaseRecord.supplier.isNotBlank()) Text(purchaseRecord.supplier, color = Muted)
+            Text(stringResource(R.string.purchase_cost_line, purchaseRecord.totalCost, purchaseRecord.currency), color = Muted)
+            TextButton(onClick = onUpdate) { Text(stringResource(R.string.purchase_update_stock)) }
+        }
+    }
+}
+
+@Composable
+private fun UpdateGardenPurchaseDialog(purchaseRecord: GardenPurchase, onDismiss: () -> Unit, onSave: (Double) -> Unit) {
+    var remaining by rememberSaveable(purchaseRecord.id) { mutableStateOf(purchaseRecord.remainingQuantity.toString()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.purchase_update_stock)) },
+        text = {
+            OutlinedTextField(
+                value = remaining,
+                onValueChange = { remaining = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
+                label = { Text(stringResource(R.string.purchase_remaining, purchaseRecord.unit, purchaseRecord.quantity)) },
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = { remaining.toDoubleOrNull()?.let(onSave) },
+                enabled = remaining.toDoubleOrNull()?.let { it >= 0.0 && it <= purchaseRecord.quantity } == true,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

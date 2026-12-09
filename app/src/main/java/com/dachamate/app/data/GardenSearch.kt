@@ -32,6 +32,7 @@ object GardenSearchRules {
         climateReadings: List<GreenhouseClimateReading>,
         irrigationSystems: List<IrrigationSystem>,
         irrigationRuns: List<IrrigationRun>,
+        purchases: List<GardenPurchase> = emptyList(),
     ): List<GardenSearchResult> {
         val term = query.trim()
         if (term.isBlank()) return emptyList()
@@ -88,7 +89,11 @@ object GardenSearchRules {
         }
         expenses.filter { it.gardenId == gardenId }.forEach {
             add(it.id, "EXPENSE", it.description, "${it.amount} ${it.currency} · ${it.category}",
-                it.description, it.category, it.notes, it.amount.toString())
+                it.description, it.category, it.notes, it.amount.toString(), it.cropName)
+        }
+        purchases.filter { it.gardenId == gardenId }.forEach {
+            add(it.id, "PURCHASE", it.name, "${it.remainingQuantity}/${it.quantity} ${it.unit} · ${it.totalCost} ${it.currency} · ${it.supplier}",
+                it.name, it.category, it.plantName, it.supplier, it.notes, it.currency)
         }
         rotationRecords.filter { it.gardenId == gardenId }.forEach {
             add(it.id, "ROTATION", it.cropName, "${it.zoneName} · ${it.cropFamily} · ${it.year}",
