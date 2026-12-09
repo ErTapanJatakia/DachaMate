@@ -313,7 +313,7 @@
     <string name="dacha_water_capacity">Capacity (litres)</string>
     <string name="dacha_water_current">Current volume (litres)</string>
     <string name="dacha_water_totals">Available: %.1f L of %.1f L</string>
-    <string name="dacha_water_level">Stock: %.1f / %.1f L (%1$d%%)</string>
+    <string name="dacha_water_level">Stock: %1$.1f / %2$.1f L (%3$d%%)</string>
     <string name="dacha_water_low">Low reserve — check this water source.</string>
     <string name="dacha_water_available">Water reserve recorded.</string>
     <string name="dacha_water_update_level">Update level</string>
