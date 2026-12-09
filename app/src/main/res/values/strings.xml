@@ -438,4 +438,20 @@
     <string name="plant_stage_dormant">Покой</string>
     <string name="plant_dates_validation">Проверьте даты: ожидаемый сбор не может быть раньше посадки.</string>
     <string name="plant_harvest_recorded">Урожай записан</string>
+
+    <string name="notification_categories_title">Категории уведомлений</string>
+    <string name="notification_categories_hint">Отключённые категории не будут создавать новые напоминания. Настройки каналов Android также остаются доступны в системе.</string>
+    <string name="notification_category_watering">Полив растений</string>
+    <string name="notification_category_fertilizing">Подкормка</string>
+    <string name="notification_category_pruning">Обрезка</string>
+    <string name="notification_category_pests">Проверка вредителей</string>
+    <string name="notification_category_harvest">Проверка урожая</string>
+    <string name="notification_category_custom">Другие задачи по уходу</string>
+    <string name="widget_title">DachaMate — сад</string>
+    <string name="widget_default_garden">Мой сад</string>
+    <string name="widget_watering_due">Полив сегодня или просрочен: %1$d</string>
+    <string name="widget_care_due">Задачи по уходу на сегодня: %1$d</string>
+    <string name="widget_next_watering">Ближайший полив: %1$s · %2$s</string>
+    <string name="widget_empty">Добавьте растения, чтобы увидеть график полива.</string>
+
 </resources>
