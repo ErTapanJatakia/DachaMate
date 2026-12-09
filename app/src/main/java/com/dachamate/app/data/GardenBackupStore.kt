@@ -1,0 +1,228 @@
+package com.dachamate.app.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.InputStream
+import java.nio.charset.StandardCharsets
+
+/**
+ * Portable, offline V1 backup for every persistent DachaMate data store.
+ * The allowlist is explicit so unrelated Android preferences are never exported or overwritten.
+ */
+object GardenBackupStore {
+    private const val FORMAT = "dachamate-backup"
+    private const val SCHEMA_VERSION = 1
+    private const val MAX_BACKUP_BYTES = 30L * 1024L * 1024L
+    private const val PHOTO_DIRECTORY = "plant-photos"
+
+    private val preferenceFiles = listOf(
+        "dachamate_garden",
+        "dachamate_settings",
+        "dachamate_gardens",
+        "dachamate_care_journal",
+        "dachamate_zones",
+        "dachamate_seed_bank",
+        "dachamate_soil_profiles",
+        "dachamate_harvest",
+        "dachamate_property",
+        "dachamate_household_assets",
+        "dachamate_utility_readings",
+        "dachamate_visits",
+        "dachamate_tasks",
+        "dachamate_finance",
+        "dachamate_crop_rotation",
+        "dachamate_seasonal_checklists",
+    )
+
+    fun createBackup(context: Context): ByteArray {
+        val root = JSONObject()
+            .put("format", FORMAT)
+            .put("schemaVersion", SCHEMA_VERSION)
+            .put("applicationId", "com.dachamate.app")
+            .put("createdAtEpochMillis", System.currentTimeMillis())
+
+        val preferences = JSONObject()
+        preferenceFiles.forEach { fileName ->
+            val values = context.getSharedPreferences(fileName, Context.MODE_PRIVATE).all
+            val encoded = JSONObject()
+            values.toSortedMap().forEach { (key, value) ->
+                encoded.put(key, encodePreference(value))
+            }
+            preferences.put(fileName, encoded)
+        }
+        root.put("preferences", preferences)
+
+        val photos = JSONArray()
+        val directory = File(context.filesDir, PHOTO_DIRECTORY)
+        if (directory.exists()) {
+            require(directory.isDirectory) { "Photo storage is not a directory" }
+            directory.listFiles()?.filter { it.isFile }?.sortedBy { it.name }?.forEach { file ->
+                val safeName = PlantPhotoRules.normalizeFileName(file.name)
+                if (safeName.isNotBlank()) {
+                    require(file.length() <= 10L * 1024L * 1024L) { "A plant photo exceeds the 10 MB limit" }
+                    photos.put(
+                        JSONObject()
+                            .put("name", safeName)
+                            .put("data", Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)),
+                    )
+                }
+            }
+        }
+        root.put("plantPhotos", photos)
+
+        val result = root.toString().toByteArray(StandardCharsets.UTF_8)
+        require(result.size.toLong() <= MAX_BACKUP_BYTES) { "Backup exceeds the 30 MB limit" }
+        return result
+    }
+
+    fun restoreBackup(context: Context, input: InputStream): Int {
+        val bytes = input.use { stream ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0L
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= MAX_BACKUP_BYTES) { "Backup exceeds the 30 MB limit" }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        }
+        return restoreBackup(context, bytes)
+    }
+
+    fun restoreBackup(context: Context, bytes: ByteArray): Int {
+        require(bytes.isNotEmpty() && bytes.size.toLong() <= MAX_BACKUP_BYTES) { "Invalid backup size" }
+        val root = JSONObject(String(bytes, StandardCharsets.UTF_8))
+        require(root.optString("format") == FORMAT) { "This is not a DachaMate backup" }
+        require(root.optInt("schemaVersion", -1) == SCHEMA_VERSION) { "Unsupported backup version" }
+        require(root.optString("applicationId") == "com.dachamate.app") { "Backup belongs to another application" }
+
+        val preferencesJson = root.optJSONObject("preferences")
+            ?: throw IllegalArgumentException("Backup is missing application data")
+        val stagedPreferences = linkedMapOf<String, Map<String, Any>>()
+        val keys = preferencesJson.keys()
+        while (keys.hasNext()) {
+            val fileName = keys.next()
+            require(fileName in preferenceFiles) { "Backup contains an unknown preference store" }
+            val valuesJson = preferencesJson.getJSONObject(fileName)
+            val decoded = linkedMapOf<String, Any>()
+            val valueKeys = valuesJson.keys()
+            while (valueKeys.hasNext()) {
+                val key = valueKeys.next()
+                decoded[key] = decodePreference(valuesJson.getJSONObject(key))
+            }
+            stagedPreferences[fileName] = decoded
+        }
+        require(stagedPreferences.containsKey("dachamate_garden")) {
+            "Backup does not contain the primary garden store"
+        }
+
+        val stagedPhotos = mutableListOf<Pair<String, ByteArray>>()
+        val photos = root.optJSONArray("plantPhotos") ?: JSONArray()
+        for (index in 0 until photos.length()) {
+            val item = photos.getJSONObject(index)
+            val name = PlantPhotoRules.normalizeFileName(item.optString("name"))
+            require(name.isNotBlank() && name == item.optString("name")) { "Backup contains an unsafe photo name" }
+            val data = Base64.decode(item.getString("data"), Base64.DEFAULT)
+            require(data.size <= 10 * 1024 * 1024) { "A restored plant photo exceeds the 10 MB limit" }
+            require(stagedPhotos.none { it.first == name }) { "Backup contains duplicate photo names" }
+            stagedPhotos += name to data
+        }
+
+        // Validate all content before touching existing application data.
+        val original = stagedPreferences.keys.associateWith { name ->
+            context.getSharedPreferences(name, Context.MODE_PRIVATE).all.toMap()
+        }
+        val photoDirectory = File(context.filesDir, PHOTO_DIRECTORY)
+        if (stagedPhotos.isNotEmpty()) {
+            require((photoDirectory.exists() || photoDirectory.mkdirs()) && photoDirectory.isDirectory) {
+                "Unable to prepare plant photo storage"
+            }
+        }
+        val createdPhotos = mutableListOf<File>()
+        try {
+            stagedPhotos.forEach { (name, data) ->
+                val target = File(photoDirectory, name).canonicalFile
+                require(target.parentFile == photoDirectory.canonicalFile) { "Unsafe photo destination" }
+                if (!target.exists()) {
+                    val temporary = File(photoDirectory, "$name.restore-tmp")
+                    temporary.writeBytes(data)
+                    if (!temporary.renameTo(target)) {
+                        temporary.delete()
+                        throw IllegalStateException("Unable to restore a plant photo")
+                    }
+                    createdPhotos += target
+                }
+            }
+
+            val committed = mutableListOf<String>()
+            stagedPreferences.forEach { (name, values) ->
+                val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+                val success = replacePreferences(prefs, values)
+                if (!success) throw IllegalStateException("Unable to restore preference store: $name")
+                committed += name
+            }
+        } catch (failure: Exception) {
+            stagedPreferences.keys.forEach { name ->
+                val oldValues = original[name] ?: return@forEach
+                replacePreferences(context.getSharedPreferences(name, Context.MODE_PRIVATE), oldValues)
+            }
+            createdPhotos.forEach(File::delete)
+            throw failure
+        }
+
+        return stagedPreferences.size + stagedPhotos.size
+    }
+
+    private fun encodePreference(value: Any): JSONObject = when (value) {
+        is String -> JSONObject().put("type", "string").put("value", value)
+        is Boolean -> JSONObject().put("type", "boolean").put("value", value)
+        is Int -> JSONObject().put("type", "int").put("value", value)
+        is Long -> JSONObject().put("type", "long").put("value", value)
+        is Float -> JSONObject().put("type", "float").put("value", value.toDouble())
+        is Set<*> -> {
+            val values = JSONArray()
+            value.filterIsInstance<String>().sorted().forEach(values::put)
+            JSONObject().put("type", "string-set").put("value", values)
+        }
+        else -> throw IllegalArgumentException("Unsupported preference value type")
+    }
+
+    private fun decodePreference(value: JSONObject): Any = when (value.optString("type")) {
+        "string" -> value.getString("value")
+        "boolean" -> value.getBoolean("value")
+        "int" -> value.getInt("value")
+        "long" -> value.getLong("value")
+        "float" -> value.getDouble("value").toFloat().also { require(it.isFinite()) }
+        "string-set" -> {
+            val values = value.getJSONArray("value")
+            buildSet {
+                for (index in 0 until values.length()) add(values.getString(index))
+            }
+        }
+        else -> throw IllegalArgumentException("Backup contains an unsupported preference type")
+    }
+
+    private fun replacePreferences(preferences: SharedPreferences, values: Map<String, Any>): Boolean {
+        val editor = preferences.edit().clear()
+        values.forEach { (key, value) ->
+            when (value) {
+                is String -> editor.putString(key, value)
+                is Boolean -> editor.putBoolean(key, value)
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is Float -> editor.putFloat(key, value)
+                is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+                else -> throw IllegalArgumentException("Unsupported preference value type")
+            }
+        }
+        return editor.commit()
+    }
+}
