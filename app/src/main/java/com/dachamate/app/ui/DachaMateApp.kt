@@ -1,5 +1,6 @@
 package com.dachamate.app.ui
 
+import android.Manifest
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +58,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import com.dachamate.app.R
 import com.dachamate.app.data.GardenPlant
+import com.dachamate.app.data.GardenReminderScheduler
 import com.dachamate.app.data.PlantPhotoStore
 import com.dachamate.app.data.GardenCareEvent
 import com.dachamate.app.data.GardenCareEventRules
@@ -116,8 +119,19 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var plantPendingPhoto by remember { mutableStateOf<GardenPlant?>(null) }
 
     fun updatePlants(updated: List<GardenPlant>) {
+        val updatedIds = updated.map { it.id }.toSet()
+        plants.filter { it.id !in updatedIds }.forEach { GardenReminderScheduler.cancel(context, it.id) }
         plants = updated
         GardenStore.save(context, updated)
+        GardenReminderScheduler.scheduleAll(context, updated)
+    }
+
+    LaunchedEffect(Unit) {
+        GardenReminderScheduler.scheduleAll(context, plants)
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) GardenReminderScheduler.scheduleAll(context, plants)
     }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -447,6 +461,20 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         Button(onClick = { onLanguageSelected("en-IN") }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.language_en))
                         }
+                        Button(
+                            onClick = {
+                                if (!GardenReminderScheduler.canPostNotifications(context)) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    GardenReminderScheduler.ensureChannel(context)
+                                    GardenReminderScheduler.scheduleAll(context, plants)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.enable_watering_reminders))
+                        }
+                        Text(stringResource(R.string.watering_reminder_explainer), color = Muted, style = MaterialTheme.typography.bodySmall)
                         Text(stringResource(R.string.about_title), fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.about_body), color = Muted)
                         Text(stringResource(R.string.data_local), color = Forest)
