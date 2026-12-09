@@ -41,6 +41,8 @@ class WaterSupplyRulesTest {
         assertEquals(200L, updated?.updatedEpochDay)
         assertTrue(WaterSupplyRules.isLow(updated!!))
         assertFalse(WaterSupplyRules.isLow(source))
+        val justAboveThreshold = source.copy(currentLitres = 209.0)
+        assertFalse(WaterSupplyRules.isLow(justAboveThreshold))
     }
 
     @Test
