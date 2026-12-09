@@ -36,9 +36,10 @@ object GardenCareReminderRules {
     }
 
     fun nextDueEpochDay(reminder: GardenCareReminder, todayEpochDay: Long): Long? {
-        if (!reminder.enabled || reminder.repeatIntervalDays == 0) return null
-        var next = reminder.dueEpochDay + reminder.repeatIntervalDays
-        while (next <= todayEpochDay) next += reminder.repeatIntervalDays
+        val interval = reminder.repeatIntervalDays.coerceIn(0, 365)
+        if (!reminder.enabled || interval == 0) return null
+        var next = reminder.dueEpochDay.coerceAtLeast(0L) + interval
+        while (next <= todayEpochDay) next += interval
         return next
     }
 
