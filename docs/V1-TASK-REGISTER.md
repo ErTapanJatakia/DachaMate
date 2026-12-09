@@ -27,10 +27,13 @@
 | DM-17 | Full V1 application backup and restore | Complete offline JSON backup of 18 stores and plant photos; schema 1, 2 and 3 restoration supported | Complete; CI #72 and #73 passed |
 | DM-18 | Scheduled garden care reminders | One-time and recurring local reminders for fertilising, pruning, pest checks, harvest checks and custom care | Complete; CI #61 passed |
 | DM-20 | Greenhouse structures and climate journal | Manage greenhouse structures, link greenhouse zones, record temperature/humidity, and flag frost/high-humidity conditions | Complete; CI #74 and #75 passed |
-| DM-21 | Irrigation systems and water usage log | Configure irrigation methods, zones, days/times, duration/flow rates; log runs and deduct estimated use from linked water reserves | Complete; PR #26 CI #77 passed and merged |\n| DM-22 | Resource consumption and cost/yield analytics | Summarise monthly irrigation use, seed sowing/germination, fertilizer spend and defensible garden-level cost per harvest unit | Complete; PR #27 CI #79 passed and merged |
+| DM-21 | Irrigation systems and water usage log | Configure irrigation methods, zones, days/times, duration/flow rates; log runs and deduct estimated use from linked water reserves | Complete; PR #26 CI #77 passed and merged |
+| DM-22 | Resource consumption and cost/yield analytics | Summarise monthly irrigation use, seed sowing/germination, fertilizer spend and defensible garden-level cost per harvest unit | Complete; PR #27 CI #79 passed and merged |
 | DM-19 | Dacha water supply register | Garden-scoped wells, tanks, rainwater, mains and pond sources; capacity, available volume, low-reserve indication and last-updated date | Complete; CI #72 and #73 passed |
 
-| DM-23 | Greenhouse cold alerts and seasonal harvest comparison | Derive plant-specific cold-stress alerts from linked greenhouse readings and compare same-season crop yields across adjacent years | Implemented in active PR #28; validation pending |\n\n## Active V1 feature expansion
+| DM-23 | Greenhouse cold alerts and seasonal harvest comparison | Derive plant-specific cold-stress alerts from linked greenhouse readings and compare same-season crop yields across adjacent years | Implemented in active PR #28; validation pending |
+
+## Active V1 feature expansion
 
 - The application source is actively evolving under the user's instruction to expand DachaMate before RuStore publication.
 - All new functionality remains part of V1. Do not label upcoming work V2 or change the release identity.
@@ -47,7 +50,10 @@
 - [Build Android APK #67](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48238615938) — successful signed main-branch build after PR #23 (universal search).
 - [Build Android APK #73](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242148493) — successful signed main-branch build after PR #24 (water supply management).
 - [PR validation #74](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242964031) — successful greenhouse structures/climate, schema-4 backup, search and export validation; signed release APK verified and uploaded.
-- [Build Android APK #75](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48243241054) — successful signed main-branch build after PR #25 (greenhouse management).\n- [PR validation #77](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48244952439) — successful irrigation validation including tests, debug/release APK assembly, release-certificate verification and artifact upload; PR #26 merged.\n- [PR validation #79](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48250952416) — successful resource/economics tests, debug/release APK assembly, signing verification and artifact upload; PR #27 merged.\n- Main-branch validation after PR #27: [Build Android APK #80](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48255203034) — running.
+- [Build Android APK #75](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48243241054) — successful signed main-branch build after PR #25 (greenhouse management).
+- [PR validation #77](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48244952439) — successful irrigation validation including tests, debug/release APK assembly, release-certificate verification and artifact upload; PR #26 merged.
+- [PR validation #79](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48250952416) — successful resource/economics tests, debug/release APK assembly, signing verification and artifact upload; PR #27 merged.
+- Main-branch validation after PR #27: [Build Android APK #80](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48255203034) — running.
 - [Build Android APK #73](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242148493) — successful signed main-branch build after PR #24 (water supply management).
 - Artifact: `DachaMate-Android-65` (26,771,685 bytes); digest: `sha256:eb109b29dcc7890f4d049a5a8b6cb7cfe17f2b0a22b128a16d3343e3751e40fb`.
 - CI #56 nullable SharedPreferences compilation errors were corrected; subsequent PR and main builds passed.
