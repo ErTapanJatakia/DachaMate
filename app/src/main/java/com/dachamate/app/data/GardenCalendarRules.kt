@@ -13,4 +13,11 @@ object GardenCalendarRules {
 
     fun overduePlants(plants: List<GardenPlant>, todayEpochDay: Long): List<GardenPlant> =
         plants.filter { it.nextWateringEpochDay < todayEpochDay }.sortedBy { it.nextWateringEpochDay }
+
+    fun plantsExpectedHarvestOn(plants: List<GardenPlant>, epochDay: Long): List<GardenPlant> =
+        plants.filter { it.expectedHarvestEpochDay == epochDay }.sortedBy { it.name.lowercase() }
+
+    fun upcomingHarvests(plants: List<GardenPlant>, fromEpochDay: Long, throughEpochDay: Long): List<GardenPlant> =
+        plants.filter { it.expectedHarvestEpochDay?.let { day -> day in fromEpochDay..throughEpochDay } == true }
+            .sortedWith(compareBy<GardenPlant> { it.expectedHarvestEpochDay }.thenBy { it.name.lowercase() })
 }
