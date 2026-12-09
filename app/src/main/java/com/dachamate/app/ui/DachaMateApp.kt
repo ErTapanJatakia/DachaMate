@@ -889,8 +889,6 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     climateReadings = greenhouseReadings.filter { it.gardenId == selectedGardenId },
                                     irrigationSystems = irrigationSystems.filter { it.gardenId == selectedGardenId },
                                     irrigationRuns = irrigationRuns.filter { it.gardenId == selectedGardenId },
-                                    irrigationSystems = irrigationSystems.filter { it.gardenId == selectedGardenId },
-                                    irrigationRuns = irrigationRuns.filter { it.gardenId == selectedGardenId },
                                     completedSeasonalTaskIds = completedTaskIds,
                                 )
                                 shareGardenData(context, exportText)
