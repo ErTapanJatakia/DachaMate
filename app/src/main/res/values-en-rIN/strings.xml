@@ -254,4 +254,14 @@
     <string name="analytics_year_comparison">Harvest comparison by year</string>
     <string name="analytics_expenses">Expenses by category</string>
     <string name="analytics_export_report">Share seasonal report</string>
+
+    <string name="backup_title">Backup and restore</string>
+    <string name="backup_explainer">Create an offline backup of all gardens, records, settings and plant photos. Restoring replaces the current DachaMate data.</string>
+    <string name="backup_create">Create backup</string>
+    <string name="backup_restore">Restore from backup</string>
+    <string name="backup_created">Backup created (%1$d KB).</string>
+    <string name="backup_restored">Restore completed. Items processed: %1$d.</string>
+    <string name="backup_failed">Backup operation failed: %1$s</string>
+    <string name="backup_restore_confirm_title">Replace application data?</string>
+    <string name="backup_restore_confirm_body">Current DachaMate data will be replaced with the selected backup. Make sure you have a recent backup of your current data before continuing.</string>
 </resources>
