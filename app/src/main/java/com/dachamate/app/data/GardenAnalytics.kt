@@ -1,6 +1,26 @@
 package com.dachamate.app.data
 
 import java.time.LocalDate
+import java.time.YearMonth
+
+data class CostYieldSummary(
+    val totalCost: Double,
+    val totalHarvest: Double,
+    val harvestUnit: String,
+    val currency: String,
+    val costPerUnit: Double,
+)
+
+data class SeedUsageSummary(
+    val crop: String,
+    val batches: Int,
+    val seedCount: Int,
+    val sownCount: Int,
+    val germinatedCount: Int,
+) {
+    val germinationPercent: Int
+        get() = if (sownCount <= 0) 0 else (germinatedCount * 100 / sownCount).coerceIn(0, 100)
+}
 
 object GardenAnalyticsRules {
     fun harvestByYear(records: List<HarvestRecord>): Map<Int, Map<String, Double>> =
@@ -18,7 +38,59 @@ object GardenAnalyticsRules {
 
     fun expensesByCategory(records: List<GardenExpense>): Map<String, Double> =
         records.groupBy { it.category.ifBlank { "OTHER" } }.toSortedMap()
+            .mapValues { (_, items) -> items.sumOf { GardenExpenseRules.normalize(it).amount } }
+
+    fun expensesByCurrency(records: List<GardenExpense>): Map<String, Double> =
+        records.map(GardenExpenseRules::normalize)
+            .groupBy { it.currency }
+            .toSortedMap()
             .mapValues { (_, items) -> items.sumOf { it.amount } }
+
+    fun fertilizerSpend(records: List<GardenExpense>): Map<String, Double> =
+        records.map(GardenExpenseRules::normalize)
+            .filter { it.category.uppercase() in setOf("FERTILIZER", "FERTILISER", "FEEDING") }
+            .groupBy { it.currency }
+            .toSortedMap()
+            .mapValues { (_, items) -> items.sumOf { it.amount } }
+
+    fun seedUsageByCrop(batches: List<SeedBatch>): List<SeedUsageSummary> =
+        batches.map(SeedBatchRules::normalize)
+            .filter { it.plantName.isNotBlank() }
+            .groupBy { it.plantName }
+            .toSortedMap()
+            .map { (crop, items) ->
+                SeedUsageSummary(
+                    crop = crop,
+                    batches = items.size,
+                    seedCount = items.sumOf { it.quantity },
+                    sownCount = items.sumOf { it.sownCount },
+                    germinatedCount = items.sumOf { it.germinatedCount },
+                )
+            }
+
+    fun irrigationWaterByMonth(runs: List<IrrigationRun>, year: Int): Map<YearMonth, Double> =
+        runs.mapNotNull(IrrigationRules::normalizeRun)
+            .filter { runCatching { LocalDate.ofEpochDay(it.recordedEpochDay).year == year }.getOrDefault(false) }
+            .groupBy { YearMonth.from(LocalDate.ofEpochDay(it.recordedEpochDay)) }
+            .toSortedMap()
+            .mapValues { (_, entries) -> entries.sumOf { it.estimatedLitres } }
+
+    /**
+     * Returns a defensible garden-level cost per harvest unit only when all included
+     * expenses use one currency and all harvest records use one compatible unit.
+     * This is an allocation indicator, not crop-specific profitability.
+     */
+    fun costPerHarvestUnit(expenses: List<GardenExpense>, harvest: List<HarvestRecord>): CostYieldSummary? {
+        val normalizedExpenses = expenses.map(GardenExpenseRules::normalize).filter { it.amount > 0.0 }
+        val normalizedHarvest = harvest.map(HarvestRecordRules::normalize).filter { it.quantity > 0.0 }
+        val currencies = normalizedExpenses.map { it.currency }.distinct()
+        val units = normalizedHarvest.map { it.unit }.distinct()
+        if (normalizedExpenses.isEmpty() || normalizedHarvest.isEmpty() || currencies.size != 1 || units.size != 1) return null
+        val cost = normalizedExpenses.sumOf { it.amount }
+        val quantity = normalizedHarvest.sumOf { it.quantity }
+        if (quantity <= 0.0) return null
+        return CostYieldSummary(cost, quantity, units.single(), currencies.single(), cost / quantity)
+    }
 
     fun completedTaskCount(tasks: List<DachaTask>): Int = tasks.count { it.completed }
 
@@ -60,10 +132,12 @@ object GardenAnalyticsFormatter {
         }
         appendLine()
         appendLine("EXPENSES")
-        GardenAnalyticsRules.expensesByCategory(seasonalExpenses).forEach { (category, amount) ->
-            appendLine("- $category: $amount INR")
+        GardenAnalyticsRules.expensesByCurrency(seasonalExpenses).forEach { (currency, amount) ->
+            appendLine("- $currency: $amount")
         }
-        appendLine("Total: ${GardenExpenseRules.total(seasonalExpenses)} INR")
+        GardenAnalyticsRules.expensesByCategory(seasonalExpenses).forEach { (category, amount) ->
+            appendLine("- $category: $amount (mixed currencies, see currency totals above)")
+        }
         appendLine()
         appendLine("TASKS")
         appendLine("Completed: ${GardenAnalyticsRules.completedTaskCount(tasks)} / ${tasks.size}")
