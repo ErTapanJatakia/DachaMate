@@ -35,13 +35,15 @@ object GardenBackupRules {
     )
     private val schemaTwoStores = schemaOneStores + "dachamate_care_reminders"
     private val schemaThreeStores = schemaTwoStores + WaterSupplyStore.PREFERENCES_NAME
-    val currentPreferenceStores: List<String> = (schemaThreeStores + GreenhouseStore.PREFERENCES_NAME).toList()
+    private val schemaFourStores = schemaThreeStores + GreenhouseStore.PREFERENCES_NAME
+    val currentPreferenceStores: List<String> = (schemaFourStores + IrrigationStore.PREFERENCES_NAME).toList()
 
     fun requiredStores(schemaVersion: Int): Set<String> = when (schemaVersion) {
         1 -> schemaOneStores
         2 -> schemaTwoStores
         3 -> schemaThreeStores
-        4 -> currentPreferenceStores.toSet()
+        4 -> schemaFourStores
+        5 -> currentPreferenceStores.toSet()
         else -> emptySet()
     }
 
@@ -49,7 +51,7 @@ object GardenBackupRules {
         requiredStores(schemaVersion) - supplied
 
     fun isSupportedBackup(format: String, schemaVersion: Int, applicationId: String): Boolean =
-        format == "dachamate-backup" && schemaVersion in 1..4 && applicationId == "com.dachamate.app"
+        format == "dachamate-backup" && schemaVersion in 1..5 && applicationId == "com.dachamate.app"
 
     fun isSafePhotoFileName(value: String): Boolean =
         PlantPhotoRules.normalizeFileName(value) == value && value.isNotBlank() && !value.endsWith(".restore-tmp")
@@ -57,7 +59,7 @@ object GardenBackupRules {
 
 object GardenBackupStore {
     private const val FORMAT = "dachamate-backup"
-    private const val SCHEMA_VERSION = 4
+    private const val SCHEMA_VERSION = 5
     private const val MAX_BACKUP_BYTES = 30L * 1024L * 1024L
     private const val PHOTO_DIRECTORY = "plant-photos"
 
@@ -169,6 +171,10 @@ object GardenBackupStore {
         if (schemaVersion < 4 && GreenhouseStore.PREFERENCES_NAME !in stagedPreferences) {
             // Earlier schemas predate greenhouse structures and climate readings.
             stagedPreferences[GreenhouseStore.PREFERENCES_NAME] = emptyMap()
+        }
+        if (schemaVersion < 5 && IrrigationStore.PREFERENCES_NAME !in stagedPreferences) {
+            // Earlier schemas predate irrigation systems and run history.
+            stagedPreferences[IrrigationStore.PREFERENCES_NAME] = emptyMap()
         }
 
         val stagedPhotos = mutableListOf<Pair<String, ByteArray>>()
