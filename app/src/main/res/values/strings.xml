@@ -382,4 +382,31 @@
     <string name="analytics_new_harvest">новая запись</string>
     <string name="guide_calendar">Календарь посадки</string>
 
+
+    <string name="purchase_add">Добавить закупку</string>
+    <string name="purchase_inventory">Запасы и закупки</string>
+    <string name="purchase_empty">Закупки пока не добавлены.</string>
+    <string name="purchase_stock_total">Остаток: %1$s %2$s</string>
+    <string name="purchase_name">Название материала или товара</string>
+    <string name="purchase_category">Категория</string>
+    <string name="purchase_quantity">Количество</string>
+    <string name="purchase_unit">Единица измерения</string>
+    <string name="purchase_total_cost">Общая стоимость</string>
+    <string name="purchase_currency">Валюта (например, INR)</string>
+    <string name="purchase_supplier">Поставщик</string>
+    <string name="purchase_expiry">Срок годности (ГГГГ-ММ-ДД, необязательно)</string>
+    <string name="purchase_status_expired">Срок годности истёк</string>
+    <string name="purchase_status_depleted">Запас исчерпан</string>
+    <string name="purchase_status_low">Низкий остаток</string>
+    <string name="purchase_status_available">В наличии</string>
+    <string name="purchase_stock_line">Остаток: %1$.2f из %2$.2f %3$s</string>
+    <string name="purchase_cost_line">Стоимость закупки: %1$.2f %2$s</string>
+    <string name="purchase_update_stock">Обновить остаток</string>
+    <string name="purchase_remaining">Остаток (%1$s; максимум %2$.2f)</string>
+    <string name="expense_crop_attribution">Связанная культура (необязательно)</string>
+    <string name="analytics_yield_by_zone">Урожай по зонам</string>
+    <string name="analytics_zone_yield_line">%1$s · %2$s: %3$s %4$s</string>
+    <string name="analytics_crop_economics">Затраты на единицу урожая по культурам</string>
+    <string name="analytics_crop_cost_line">%1$s: %2$s %3$s за %4$s</string>
+
 </resources>
