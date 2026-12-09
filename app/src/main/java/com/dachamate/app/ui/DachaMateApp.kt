@@ -716,6 +716,18 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     Text(stringResource(R.string.harvest_totals), fontWeight = FontWeight.SemiBold, color = Forest)
                                     totals.forEach { (unit, total) -> Text("${"%.2f".format(total)} $unit", color = Muted) }
                                 }
+                                Text(stringResource(R.string.harvest_inventory_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val produceInventory = GardenAnalyticsRules.produceInventory(gardenHarvests)
+                                if (produceInventory.isEmpty()) Text(stringResource(R.string.harvest_inventory_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                produceInventory.forEach { item ->
+                                    Text(stringResource(R.string.harvest_inventory_line, item.crop, "%.2f".format(item.remaining), item.unit, "%.2f".format(item.used)), color = Muted)
+                                }
+                                Text(stringResource(R.string.harvest_preservation_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val preservationSummary = GardenAnalyticsRules.preservationByMethod(gardenHarvests)
+                                if (preservationSummary.isEmpty()) Text(stringResource(R.string.harvest_preservation_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                preservationSummary.forEach { item ->
+                                    Text(stringResource(R.string.harvest_preservation_line, item.method, "%.2f".format(item.quantity), item.unit, item.records), color = Muted)
+                                }
                                 Text(stringResource(R.string.harvest_calendar_title), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val monthlyHarvest = GardenAnalyticsRules.harvestByMonth(gardenHarvests)
                                 if (monthlyHarvest.isEmpty()) Text(stringResource(R.string.harvest_calendar_empty), color = Muted, style = MaterialTheme.typography.bodySmall)

@@ -492,4 +492,10 @@
     <string name="analytics_stock_consumption_line">%1$s: %2$s %3$.2f · операций: %4$d</string>
     <string name="analytics_stock_consumption_note">Оценка по закупочной цене. Это стоимость использованных запасов, а не дополнительный денежный расход; закупка не учитывается повторно.</string>
 
+    <string name="harvest_inventory_title">Остатки урожая</string>
+    <string name="harvest_inventory_empty">Нет доступных остатков.</string>
+    <string name="harvest_inventory_line">%1$s: осталось %2$s %3$s · использовано %4$s</string>
+    <string name="harvest_preservation_title">Хранение и переработка</string>
+    <string name="harvest_preservation_empty">Способы хранения пока не указаны.</string>
+    <string name="harvest_preservation_line">%1$s: %2$s %3$s · записей: %4$d</string>
 </resources>

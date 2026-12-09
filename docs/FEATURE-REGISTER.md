@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #40; the utility-meter consumption analytics batch is under review in its own pull request. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #43. Plant-protection journaling is implemented; harvest inventory and preservation analytics are being expanded in PR #44. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -35,9 +35,9 @@ Status reflects code merged to `main` through PR #40; the utility-meter consumpt
 | DM-123 | Seasonal maintenance | Track spring, summer, autumn and winter gardening activities. | Implemented — persistent garden-specific seasonal checklist. |
 | DM-124 | Task completion history | Maintain a detailed record of completed gardening tasks. | Partially implemented — watering event journal and household task completion dates. |
 | DM-125 | Harvest tracker | Record harvested produce and quantities. | Implemented |
-| DM-126 | Yield analytics | Calculate production by crop, bed and season. | Partially implemented — crop/unit totals, zone/bed summaries and bed-level seasonal comparisons; no bed-level cost allocation. |
+| DM-126 | Yield analytics | Calculate production by crop, bed and season. | Partially implemented — crop/unit, zone/bed, monthly and seasonal comparisons; bed-level cost allocation remains future work. |
 | DM-127 | Harvest calendar | Estimate and track harvesting periods. | Partially implemented — manually entered expected harvest dates appear on the offline calendar and 30-day agenda; no predictive crop-maturity model. |
-| DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | Partially implemented — harvested and remaining quantities with storage notes. |
+| DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | In review — PR #44 adds a live remaining-stock summary by crop and unit, separating harvested, remaining and used quantities. |
 | DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage/preservation method and notes on harvest records. |
 | DM-130 | Production comparison | Compare yields across different seasons. | Partially implemented — adjacent-year seasonal comparisons by crop, bed and unit; no arbitrary multi-year/custom-period analysis. |
 | DM-131 | Greenhouse management | Manage greenhouse structures, plants and growing conditions. | Implemented — garden-scoped structures, covering/area/ventilation/heating details, optional greenhouse-zone links, dated temperature/humidity readings and frost/high-humidity flags. |
