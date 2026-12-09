@@ -1,0 +1,112 @@
+package com.dachamate.app.data
+
+import java.time.LocalDate
+
+object GardenExportFormatter {
+    fun build(
+        gardenName: String,
+        plants: List<GardenPlant>,
+        zones: List<GardenZone>,
+        careEvents: List<GardenCareEvent>,
+        seeds: List<SeedBatch>,
+        soilProfiles: List<SoilProfile>,
+        harvestRecords: List<HarvestRecord>,
+        propertyRecords: List<DachaPropertyRecord>,
+        householdAssets: List<HouseholdAsset>,
+        utilityReadings: List<UtilityReading>,
+        visits: List<DachaVisit>,
+        tasks: List<DachaTask>,
+        expenses: List<GardenExpense>,
+        rotationRecords: List<CropRotationRecord>,
+        completedSeasonalTaskIds: Set<String>,
+    ): String = buildString {
+        appendLine("DachaMate — Complete garden and dacha export")
+        appendLine("Garden: $gardenName")
+        appendLine("Export date: ${LocalDate.now()}")
+        appendLine("Format: UTF-8 plain text")
+        appendLine()
+
+        appendLine("GARDEN ZONES")
+        zones.forEach { appendLine("- ${it.name} | ${it.type}") }
+        appendLine()
+
+        appendLine("PLANTS")
+        plants.forEach {
+            appendLine("- ${it.name} | variety=${it.variety} | bed=${it.bed} | stage=${it.lifecycleStage} | planted=${date(it.plantedEpochDay)} | wateringIntervalDays=${it.wateringIntervalDays} | timesWatered=${it.timesWatered} | zone=${it.zoneId} | position=${it.positionX},${it.positionY} | photo=${it.photoFileName}")
+        }
+        appendLine()
+
+        appendLine("CARE JOURNAL")
+        careEvents.sortedBy { it.epochDay }.forEach {
+            appendLine("- ${date(it.epochDay)} | ${it.plantName} | ${it.type} | ${it.note}")
+        }
+        appendLine()
+
+        appendLine("SEED BANK")
+        seeds.forEach {
+            appendLine("- ${it.plantName} | variety=${it.variety} | supplier=${it.supplier} | quantity=${it.quantity} | sown=${it.sownCount} | germinated=${it.germinatedCount} | expiry=${it.expiryEpochDay?.let(::date) ?: "not set"}")
+        }
+        appendLine()
+
+        appendLine("SOIL PROFILES")
+        soilProfiles.forEach {
+            appendLine("- ${it.zoneName} | pH=${it.ph ?: "not tested"} | texture=${it.texture} | organicMatter=${it.organicMatter} | notes=${it.notes} | tested=${date(it.testedEpochDay)}")
+        }
+        appendLine()
+
+        appendLine("HARVEST AND PRODUCE")
+        harvestRecords.forEach {
+            appendLine("- ${date(it.harvestedEpochDay)} | ${it.plantName} | harvested=${it.quantity} ${it.unit} | remaining=${it.remainingQuantity} ${it.unit} | storage=${it.storageMethod} | notes=${it.notes}")
+        }
+        appendLine()
+
+        appendLine("PROPERTY REGISTER")
+        propertyRecords.forEach {
+            appendLine("- ${it.name} | type=${it.type} | location=${it.location} | condition=${it.condition} | notes=${it.notes}")
+        }
+        appendLine()
+
+        appendLine("HOUSEHOLD INVENTORY")
+        householdAssets.forEach {
+            appendLine("- ${it.name} | category=${it.category} | room=${it.room} | condition=${it.condition} | notes=${it.notes}")
+        }
+        appendLine()
+
+        appendLine("UTILITY READINGS")
+        utilityReadings.forEach {
+            appendLine("- ${date(it.recordedEpochDay)} | ${it.meterType} | ${it.reading} ${it.unit} | ${it.notes}")
+        }
+        appendLine()
+
+        appendLine("DACHA VISITS")
+        visits.forEach {
+            appendLine("- ${date(it.visitEpochDay)} | activities=${it.activities} | notes=${it.notes}")
+        }
+        appendLine()
+
+        appendLine("HOUSEHOLD TASKS")
+        tasks.forEach {
+            appendLine("- ${it.title} | category=${it.category} | assignedTo=${it.assignedTo} | due=${it.dueEpochDay?.let(::date) ?: "not set"} | priority=${it.priority} | completed=${it.completed} | completedOn=${it.completedEpochDay?.let(::date) ?: "not completed"} | notes=${it.notes}")
+        }
+        appendLine()
+
+        appendLine("EXPENSES")
+        expenses.forEach {
+            appendLine("- ${date(it.spentEpochDay)} | ${it.description} | ${it.amount} ${it.currency} | category=${it.category} | notes=${it.notes}")
+        }
+        appendLine("Total expenses: ${GardenExpenseRules.total(expenses)} INR")
+        appendLine()
+
+        appendLine("CROP ROTATION")
+        rotationRecords.forEach {
+            appendLine("- ${it.year} | ${it.zoneName} | ${it.cropName} | family=${it.cropFamily}")
+        }
+        appendLine()
+
+        appendLine("COMPLETED SEASONAL CHECKLIST ITEMS")
+        completedSeasonalTaskIds.sorted().forEach { appendLine("- $it") }
+    }
+
+    private fun date(epochDay: Long): String =
+        runCatching { LocalDate.ofEpochDay(epochDay).toString() }.getOrDefault("invalid-date")
+}

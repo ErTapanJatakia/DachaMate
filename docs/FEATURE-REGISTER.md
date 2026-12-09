@@ -64,7 +64,7 @@ Status reflects code merged to `main` through PR #14. A feature is marked implem
 | DM-152 | Seasonal reports | Generate seasonal garden performance reports. | Not implemented |
 | DM-153 | Smart recommendations | Provide contextual gardening recommendations. | Partially implemented — bundled offline growing, feeding and protection guidance. |
 | DM-154 | Offline plant knowledgebase | Access comprehensive gardening reference information offline. | Partially implemented — bundled plant and protection knowledgebases with limited entries. |
-| DM-155 | Data export | Export garden records and reports. | Partially implemented — share-sheet text export currently covers plants and care journal. |
+| DM-155 | Data export | Export garden records and reports. | Implemented — share-sheet export covers the selected garden's plants, zones, care journal, seeds, soil, harvest, property, inventory, utilities, visits, tasks, expenses and crop rotation. |
 | DM-156 | Backup and restore | Allow users to create, export and restore backups. | Partially implemented — plant-record recovery support; no full-app backup/export yet. |
 | DM-157 | Home-screen widgets | Display upcoming watering and gardening tasks. | Not implemented |
 | DM-158 | Advanced notifications | Customise reminders and notification categories. | Partially implemented — local scheduled watering notifications; no configurable categories. |

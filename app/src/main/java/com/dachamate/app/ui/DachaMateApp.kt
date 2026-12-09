@@ -84,6 +84,7 @@ import com.dachamate.app.data.GardenCareEventRules
 import com.dachamate.app.data.GardenCareStore
 import com.dachamate.app.data.GardenCalendarRules
 import com.dachamate.app.data.GardenProfile
+import com.dachamate.app.data.GardenExportFormatter
 import com.dachamate.app.data.CropRotationRecord
 import com.dachamate.app.data.CropRotationRules
 import com.dachamate.app.data.CropRotationStore
@@ -663,7 +664,26 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         Text(stringResource(R.string.about_body), color = Muted)
                         Text(stringResource(R.string.data_local), color = Forest)
                         Button(
-                            onClick = { shareGardenData(context, gardenPlants, careEvents.filter { it.gardenId == selectedGardenId }) },
+                            onClick = {
+                                val exportText = GardenExportFormatter.build(
+                                    gardenName = gardens.firstOrNull { it.id == selectedGardenId }?.name.orEmpty(),
+                                    plants = gardenPlants,
+                                    zones = gardenZones,
+                                    careEvents = careEvents.filter { it.gardenId == selectedGardenId },
+                                    seeds = seedBatches.filter { it.gardenId == selectedGardenId },
+                                    soilProfiles = soilProfiles.filter { it.gardenId == selectedGardenId },
+                                    harvestRecords = harvestRecords.filter { it.gardenId == selectedGardenId },
+                                    propertyRecords = propertyRecords.filter { it.gardenId == selectedGardenId },
+                                    householdAssets = householdAssets.filter { it.gardenId == selectedGardenId },
+                                    utilityReadings = utilityReadings.filter { it.gardenId == selectedGardenId },
+                                    visits = dachaVisits.filter { it.gardenId == selectedGardenId },
+                                    tasks = dachaTasks.filter { it.gardenId == selectedGardenId },
+                                    expenses = gardenExpenses.filter { it.gardenId == selectedGardenId },
+                                    rotationRecords = cropRotationRecords.filter { it.gardenId == selectedGardenId },
+                                    completedSeasonalTaskIds = completedTaskIds,
+                                )
+                                shareGardenData(context, exportText)
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(stringResource(R.string.export_garden))
@@ -1273,29 +1293,14 @@ private fun AddCareEventDialog(
     )
 }
 
-private fun shareGardenData(context: Context, plants: List<GardenPlant>, events: List<GardenCareEvent>) {
-    val report = buildString {
-        appendLine("DachaMate — Garden export")
-        appendLine("Generated: ${LocalDate.now()}")
-        appendLine()
-        appendLine("PLANTS")
-        plants.forEach { plant ->
-            appendLine("- ${plant.name} | ${plant.variety} | ${plant.bed} | ${plant.lifecycleStage} | watered ${plant.timesWatered} times")
-        }
-        appendLine()
-        appendLine("CARE JOURNAL")
-        events.sortedByDescending { it.epochDay }.forEach { event ->
-            appendLine("- ${LocalDate.ofEpochDay(event.epochDay)} | ${event.plantName} | ${event.type} | ${event.note}")
-        }
-    }
+private fun shareGardenData(context: Context, report: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "DachaMate garden export")
+        putExtra(Intent.EXTRA_SUBJECT, "DachaMate complete garden and dacha export")
         putExtra(Intent.EXTRA_TEXT, report)
     }
     context.startActivity(Intent.createChooser(intent, context.getString(R.string.export_garden)))
 }
-
 
 @Composable
 private fun PlantGuideCard(guide: PlantGuide, languageTag: String) {
