@@ -93,6 +93,7 @@ class GardenSearchRulesTest {
             expenses = emptyList(),
             rotationRecords = emptyList(),
             careReminders = emptyList(),
+            waterSupplies = emptyList(),
         )
         assertTrue(blank.isEmpty())
     }
