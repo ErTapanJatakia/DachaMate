@@ -74,7 +74,19 @@ object GardenCalendarRules {
             }
         }
         tasks.filter { !it.completed }.forEach { task ->
-            task.dueEpochDay?.takeIf { it in fromEpochDay..throughEpochDay }?.let { items += GardenAgendaItem(it, "TASK", task.title, task.category) }
+            val dueEpochDay = task.dueEpochDay ?: return@forEach
+            val interval = task.recurrenceIntervalDays.coerceIn(0, 365).toLong()
+            if (interval == 0L) {
+                if (dueEpochDay in fromEpochDay..throughEpochDay) {
+                    items += GardenAgendaItem(dueEpochDay, "TASK", task.title, task.category)
+                }
+            } else {
+                var due = firstOccurrenceOnOrAfter(dueEpochDay, interval, fromEpochDay)
+                while (due <= throughEpochDay) {
+                    items += GardenAgendaItem(due, "TASK", task.title, task.category)
+                    due += interval
+                }
+            }
         }
         val codes = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
         irrigationSystems.filter { it.enabled }.forEach { system ->

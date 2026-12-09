@@ -257,6 +257,7 @@
     <string name="dacha_task_assignee">Assigned to</string>
     <string name="dacha_task_due_input">Due date (YYYY-MM-DD)</string>
     <string name="dacha_task_priority">Priority (LOW/NORMAL/HIGH)</string>
+    <string name="dacha_task_repeat_interval">Repeat every N days (0 = one-time; options: 7, 14, 30, 60, 90, 180, 365)</string>
     <string name="dacha_assigned_to">Assigned to: %1$s</string>
     <string name="dacha_task_due">Due: %1$s</string>
     <string name="dacha_task_completed">Completed</string>

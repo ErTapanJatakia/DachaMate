@@ -22,6 +22,8 @@ data class DachaTask(
 )
 
 object DachaTaskRules {
+    val recurrenceIntervalsDays = listOf(0, 7, 14, 30, 60, 90, 180, 365)
+
     fun normalize(task: DachaTask): DachaTask = task.copy(
         id = task.id.ifBlank { UUID.randomUUID().toString() },
         gardenId = task.gardenId.ifBlank { "garden-default" },
@@ -33,7 +35,7 @@ object DachaTaskRules {
         priority = task.priority.trim().uppercase().takeIf { it in listOf("LOW", "NORMAL", "HIGH") } ?: "NORMAL",
         completedEpochDay = task.completedEpochDay?.coerceAtLeast(0L),
         notes = task.notes.trim().take(1000),
-        recurrenceIntervalDays = task.recurrenceIntervalDays.takeIf { it in listOf(0, 7, 14, 30, 60, 90, 180, 365) } ?: 0,
+        recurrenceIntervalDays = task.recurrenceIntervalDays.takeIf { it in recurrenceIntervalsDays } ?: 0,
     )
 
     fun assignMember(task: DachaTask, memberId: String, members: List<HouseholdMember>): DachaTask {

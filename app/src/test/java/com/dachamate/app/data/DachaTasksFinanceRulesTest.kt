@@ -36,6 +36,18 @@ class DachaTasksFinanceRulesTest {
     }
 
     @Test
+    fun recurringIntervalsExposeSupportedValuesAndPreserveNextOccurrenceSchedule() {
+        assertEquals(listOf(0, 7, 14, 30, 60, 90, 180, 365), DachaTaskRules.recurrenceIntervalsDays)
+        val today = LocalDate.of(2026, 12, 9).toEpochDay()
+        val task = DachaTask(gardenId = "g", title = "Inspect greenhouse", dueEpochDay = today, recurrenceIntervalDays = 30)
+        val completed = DachaTaskRules.setCompleted(task, true, today)
+        val next = DachaTaskRules.nextOccurrence(completed, today)!!
+        assertEquals(today + 30, next.dueEpochDay)
+        assertEquals(30, next.recurrenceIntervalDays)
+        assertEquals(false, next.completed)
+    }
+
+    @Test
     fun taskPriorityAndFieldsAreNormalized() {
         val task = DachaTaskRules.normalize(DachaTask(gardenId = "", title = "  Fix gate ", priority = "urgent", notes = "N".repeat(1200)))
         assertEquals("garden-default", task.gardenId)
