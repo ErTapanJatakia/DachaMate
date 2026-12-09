@@ -57,7 +57,9 @@
 - [PR validation #79](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48250952416) — successful resource/economics tests, debug/release APK assembly, signing verification and artifact upload; PR #27 merged.
 - [Build Android APK #80](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48255203034) — successful signed main build after PR #27.
 - [PR validation #83](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48256166568) — successful climate-alert and harvest-comparison validation; PR #28 merged.
-- [Build Android APK #84](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48256533476) — successful signed main build after PR #28.\n- [PR validation #88](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257227690) — successful regional planting calendar and 22-crop encyclopedia validation; PR #30 merged.\n- Main-branch validation after PR #30: [Build Android APK #89](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257492335) — running.
+- [Build Android APK #84](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48256533476) — successful signed main build after PR #28.
+- [PR validation #88](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257227690) — successful regional planting calendar and 22-crop encyclopedia validation; PR #30 merged.
+- Main-branch validation after PR #30: [Build Android APK #89](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257492335) — running.
 - [Build Android APK #73](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242148493) — successful signed main-branch build after PR #24 (water supply management).
 - Artifact: `DachaMate-Android-65` (26,771,685 bytes); digest: `sha256:eb109b29dcc7890f4d049a5a8b6cb7cfe17f2b0a22b128a16d3343e3751e40fb`.
 - CI #56 nullable SharedPreferences compilation errors were corrected; subsequent PR and main builds passed.
