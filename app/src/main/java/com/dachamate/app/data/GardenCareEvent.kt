@@ -18,7 +18,7 @@ data class GardenCareEvent(
 )
 
 object GardenCareEventRules {
-    val types = listOf("WATERED", "HEALTH_NOTE", "FERTILIZED", "PRUNED", "PEST_TREATMENT", "HARVESTED", "OTHER")
+    val types = listOf("WATERED", "HEALTH_NOTE", "FERTILIZED", "PRUNED", "PEST_TREATMENT", "HARVESTED", "LIFECYCLE_STAGE", "OTHER")
 
     fun normalizeType(value: String): String {
         val normalized = value.trim().uppercase().replace(' ', '_')
