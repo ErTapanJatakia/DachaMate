@@ -1,0 +1,47 @@
+package com.dachamate.app.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HarvestRecordRulesTest {
+    @Test
+    fun clampsRemainingProduceToHarvestQuantity() {
+        val record = HarvestRecordRules.normalize(
+            HarvestRecord(gardenId = "garden-default", plantName = "Tomato", quantity = 10.0, unit = "kg", remainingQuantity = 15.0),
+        )
+        assertEquals(10.0, record.remainingQuantity, 0.001)
+    }
+
+    @Test
+    fun rejectsInvalidOrNonPositiveHarvestQuantities() {
+        val zero = HarvestRecordRules.normalize(HarvestRecord(gardenId = "garden-default", plantName = "Carrot", quantity = 0.0, unit = "kg"))
+        val negative = HarvestRecordRules.normalize(HarvestRecord(gardenId = "garden-default", plantName = "Carrot", quantity = -3.0, unit = "kg"))
+        assertEquals(0.0, zero.quantity, 0.001)
+        assertEquals(0.0, negative.quantity, 0.001)
+    }
+
+    @Test
+    fun calculatesTotalsSeparatelyForEachUnit() {
+        val records = listOf(
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 2.5, unit = "kg"),
+            HarvestRecord(gardenId = "g", plantName = "Potato", quantity = 4.0, unit = "kg"),
+            HarvestRecord(gardenId = "g", plantName = "Carrot", quantity = 12.0, unit = "pcs"),
+        )
+        val totals = HarvestRecordRules.totalsByUnit(records)
+        assertEquals(6.5, totals["kg"]!!, 0.001)
+        assertEquals(12.0, totals["pcs"]!!, 0.001)
+    }
+
+    @Test
+    fun boundsNotesAndDefaultsUnit() {
+        val record = HarvestRecordRules.normalize(
+            HarvestRecord(gardenId = "", plantName = "  Basil ", quantity = 1.0, unit = "", notes = "N".repeat(1200)),
+        )
+        assertEquals("garden-default", record.gardenId)
+        assertEquals("Basil", record.plantName)
+        assertEquals("pcs", record.unit)
+        assertEquals(1000, record.notes.length)
+        assertTrue(record.id.isNotBlank())
+    }
+}
