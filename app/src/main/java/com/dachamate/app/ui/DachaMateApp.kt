@@ -76,6 +76,9 @@ import com.dachamate.app.data.GardenExpense
 import com.dachamate.app.data.GardenExpenseRules
 import com.dachamate.app.data.GardenBudget
 import com.dachamate.app.data.GardenFinanceStore
+import com.dachamate.app.data.GardenPurchase
+import com.dachamate.app.data.GardenPurchaseRules
+import com.dachamate.app.data.GardenPurchaseStore
 import com.dachamate.app.data.DachaRecordRules
 import com.dachamate.app.data.GardenReminderScheduler
 import com.dachamate.app.data.PlantPhotoStore
