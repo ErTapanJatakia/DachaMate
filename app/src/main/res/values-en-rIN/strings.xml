@@ -461,6 +461,10 @@
     <string name="purchase_movement_history">Stock movement history</string>
     <string name="purchase_movement_empty">No stock movements recorded yet.</string>
     <string name="purchase_movement_line">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="stock_movement_purchase">Purchase</string>
+    <string name="stock_movement_opening">Opening balance</string>
+    <string name="stock_movement_consumption">Consumption</string>
+    <string name="stock_movement_adjustment">Adjustment</string>
     <string name="analytics_stock_consumption">Consumed stock by crop</string>
     <string name="analytics_stock_consumption_empty">Crop-attributed stock consumption will appear here.</string>
     <string name="analytics_stock_consumption_line">%1$s: %2$s %3$.2f · movements: %4$d</string>
