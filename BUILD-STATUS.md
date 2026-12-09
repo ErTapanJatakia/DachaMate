@@ -4,41 +4,48 @@
 
 - GitHub repository: `ErTapanJatakia/DachaMate`
 - Default branch: `main`
-- Latest main commit: `241441e38e2afe6450efb42999d8b977c0d58ff5`
+- Latest main commit: `e0dbaa5d5264f9f7c97fcf141d014aca40cd1b92`
 - Application ID: `com.dachamate.app`
 - Release version: `1.0.0` (V1; do not advance until the user confirms RuStore upload)
 - Supported locales: Russian (`ru-RU`, default) and English (India) (`en-IN`)
 - Product model: offline-first; no network permission, paid APIs or paid runtime services.
-- Physical acceptance for the pre-widget app baseline: user-confirmed complete. The new launcher widget has automated build/unit-test coverage but has not received a separate physical launcher-placement check.
+- Existing physical acceptance for the pre-widget app baseline is user-confirmed complete. The launcher widget and new stock ledger have automated build/unit-test coverage; stock ledger UI has not received separate physical-device acceptance.
 
 ## Latest verified GitHub Actions builds
 
-- [PR #38 validation — Build Android APK #122](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48284548587) — successful unit tests, debug/release APK assembly, release-certificate verification, APK output verification and artifact upload.
-- [Main — Build Android APK #123](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48284963740) — successful post-merge validation of the same stages on commit `241441e38e2afe6450efb42999d8b977c0d58ff5`.
-- Main artifact: `DachaMate-Android-123`, 27,146,318 bytes.
-- GitHub artifact archive digest: `sha256:22f088606829daa8de7e281c2dec0b4bed24b3a25572fc14e18a987a7efd79f5`.
-- Artifact expiry: 2026-12-16.
-- The workflow also runs temporary signing-key cleanup after validation. No keystore, private key or signing password is committed.
+- [PR #40 validation — Build Android APK #126](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48288693564) — successful unit tests, debug/release APK assembly, release-certificate verification, APK output verification and artifact upload.
+- [Main — Build Android APK #127](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48289146808) — successful post-merge validation on commit `e0dbaa5d5264f9f7c97fcf141d014aca40cd1b92`, including tests, debug/release assembly, release-certificate verification and artifact upload.
+- PR artifact: `DachaMate-Android-126`, 27,179,111 bytes; digest `sha256:7e8e19d0dcafa415b6cc03f47e556ff0ec1b3220eaf3665f26a49a8d3b32920f`.
+- Main artifact: `DachaMate-Android-127`, 27,179,113 bytes.
+- Main artifact archive digest: `sha256:d97ab041626012cc9c6de07513ea5896da094f46a1d84f8a2f26e04cfd374011`.
+- Both artifacts expire 2026-12-16.
+- CI #126 and #127 passed all steps, including release-certificate matching, artifact upload and temporary signing-key cleanup.
 
-## V1 feature additions in the latest batch
+## V1 feature additions
 
-PR #38 added:
-- A resizable Android home-screen widget for the selected garden.
-- Watering due/overdue count, care reminders due/overdue count, and next watering plant/date.
-- Widget refresh on app resume, selected-garden changes, plant saves and care-reminder saves, plus the Android widget host's 30-minute refresh interval.
-- Six independent notification categories: watering, fertilising, pruning, pest checks, harvest checks and custom care.
-- Persisted category preferences in the existing `dachamate_settings` store. Existing installations default to all categories enabled.
-- Disabled categories cancel their pending alarms; receiver-side checks prevent a disabled care reminder from posting or advancing if an alarm races with a preference change.
-- Russian and English (India) strings and unit tests for notification preferences and garden-scoped widget summaries.
+PR #38:
+- Resizable offline home-screen widget for selected-garden watering and care status.
+- Six independently configurable notification categories, persisted in the existing settings store.
 
-Compatibility:
+PR #40:
+- Auditable stock ledger for purchases, legacy opening balances, consumption and manual signed adjustments.
+- Explicit stock consumption validates available quantity, reduces stock and records date, crop attribution and notes.
+- Recent stock movement history appears in the finance screen and is included in garden export.
+- Crop-level consumed-stock valuation is calculated at purchase unit cost and grouped by currency.
+- Consumption valuation is kept separate from acquisition cash expenses to prevent double-counting.
+
+## Storage and compatibility
+
+- Movement history uses the existing `dachamate_finance` SharedPreferences store, already included in backup schema 5.
+- No new preference store, schema bump or migration is required.
+- Existing purchases receive a one-time opening-balance entry based on their current saved remaining stock; no historical consumption dates are invented.
+- New purchases receive a purchase movement entry.
 - Package remains `com.dachamate.app`; version remains `1.0.0`.
-- Backup schema remains 5. Notification settings reuse the existing settings preference store, which is already included in the backup.
-- No new runtime dependency, network capability, server, paid API or paid infrastructure.
+- No new runtime dependencies, network permissions, paid APIs, servers or paid infrastructure.
 
 ## Signing and build configuration
 
-- The release workflow uses the configured GitHub Actions signing secrets and a temporary keystore file on the runner.
+- The release workflow uses configured GitHub Actions signing secrets and a temporary keystore file on the runner.
 - CI verifies the APK signature and matches the release signer certificate against the configured keystore certificate.
 - Signing identity details are maintained in [docs/SIGNING.md](docs/SIGNING.md). Never commit signing material.
 
@@ -54,7 +61,7 @@ Compatibility:
 
 ## Release controls
 
-- Keep the V1 version designation at `1.0.0` until the user explicitly confirms the upload to RuStore.
+- Keep the V1 version designation at `1.0.0` until the user explicitly confirms upload to RuStore.
 - Keep the permanent package ID `com.dachamate.app`.
 - Preserve offline-first operation and existing user records.
 - Do not merge future feature PRs until the complete GitHub Actions workflow passes.
