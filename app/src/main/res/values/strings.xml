@@ -286,4 +286,23 @@
     <string name="care_type_custom">Другое</string>
     <string name="notification_care_channel_name">Напоминания об уходе</string>
     <string name="notification_care_default_text">Пора выполнить запланированный уход за садом.</string>
+
+    <string name="search_all_records_title">Поиск по записям сада</string>
+    <string name="search_all_records_hint">Растения, семена, задачи, урожай, имущество…</string>
+    <string name="search_results_count">Найдено записей: %1$d</string>
+    <string name="search_no_results">Ничего не найдено в выбранном саду.</string>
+    <string name="search_category_plant">Растение</string>
+    <string name="search_category_zone">Зона</string>
+    <string name="search_category_care">Дневник ухода</string>
+    <string name="search_category_seed">Семена</string>
+    <string name="search_category_soil">Почва</string>
+    <string name="search_category_harvest">Урожай</string>
+    <string name="search_category_property">Имущество</string>
+    <string name="search_category_inventory">Инвентарь</string>
+    <string name="search_category_utility">Коммунальные показания</string>
+    <string name="search_category_visit">Посещение</string>
+    <string name="search_category_task">Задача</string>
+    <string name="search_category_expense">Расход</string>
+    <string name="search_category_rotation">Севооборот</string>
+    <string name="search_category_reminder">Напоминание</string>
 </resources>
