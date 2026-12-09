@@ -79,7 +79,7 @@
     <string name="library_title">Plant growing guide</string>
     <string name="library_subtitle">Offline growing notes and companion-planting guidance.</string>
     <string name="library_search">Search plant guide</string>
-    <string name="library_region_note">Planting windows are indicative for temperate climates. Adjust for your region, variety, forecast and local frost dates.</string>
+    <string name="library_region_note">Indicative windows for four broad Russian regions. Adjust for your microclimate, variety, forecast and local frost dates.</string>
     <string name="guide_season">Sowing and season</string>
     <string name="guide_light">Light</string>
     <string name="guide_soil">Soil</string>
@@ -380,4 +380,6 @@
     <string name="analytics_season_comparison_empty">No harvest records are available for this season yet.</string>
     <string name="analytics_season_comparison_line">%1$s: current %2$.1f, previous %3$.1f %4$s · %5$s</string>
     <string name="analytics_new_harvest">new record</string>
+    <string name="guide_calendar">Planting calendar</string>
+
 </resources>

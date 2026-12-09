@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #27. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #28. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -18,9 +18,9 @@ Status reflects code merged to `main` through PR #27. Cold alerts use recorded g
 | DM-106 | Crop rotation planner | Track planting history and warn about repeated crop families. | Partially implemented — manual zone/year history and three-year family warnings for known crops. |
 | DM-107 | Plant lifecycle tracking | Track sowing, germination, flowering and harvesting. | Partially implemented — planting date and lifecycle stage are stored; no dated stage timeline. |
 | DM-108 | Plant photographs | Maintain photographic histories of plants. | Implemented — app-private offline photo storage and plant-card display. |
-| DM-109 | Plant encyclopedia | Provide a searchable database of garden plants. | Partially implemented — 12 curated crops; not yet comprehensive. |
+| DM-109 | Plant encyclopedia | Provide a searchable database of garden plants. | Partially implemented — 22 curated crops with localized growing, companion, soil, light and watering guidance. |
 | DM-110 | Growing instructions | Provide soil, sunlight, temperature and watering requirements. | Partially implemented — growing guidance for the bundled crop library. |
-| DM-111 | Planting calendar | Recommend planting periods according to region and season. | Partially implemented — indicative temperate-climate windows; no regional calibration. |
+| DM-111 | Planting calendar | Recommend planting periods according to region and season. | Partially implemented — indicative sowing/outdoor windows for four Russian macro-regions; user microclimate and local frost forecasts still take precedence. |
 | DM-112 | Seed management | Record seed varieties, suppliers and expiry dates. | Implemented |
 | DM-113 | Germination tracker | Monitor seed germination and success rates. | Implemented |
 | DM-114 | Fertilizer recommendations | Recommend appropriate fertilizers and application schedules. | Partially implemented — crop-specific general feeding guidance; no soil-test-driven dosing. |
