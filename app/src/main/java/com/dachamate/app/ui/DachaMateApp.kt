@@ -95,6 +95,9 @@ import com.dachamate.app.data.GardenAnalyticsFormatter
 import com.dachamate.app.data.GardenBackupStore
 import com.dachamate.app.data.GardenCareReminder
 import com.dachamate.app.data.GardenCareReminderStore
+import com.dachamate.app.data.GardenNotificationPreferences
+import com.dachamate.app.data.GardenNotificationPreferencesRules
+import com.dachamate.app.data.GardenNotificationPreferencesStore
 import com.dachamate.app.data.GardenSearchRules
 import com.dachamate.app.data.WaterSupplyRecord
 import com.dachamate.app.data.WaterSupplyRules
@@ -205,6 +208,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showBackupRestoreConfirm by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
     var careReminders by remember { mutableStateOf(GardenCareReminderStore.load(context)) }
+    var notificationPreferences by remember { mutableStateOf(GardenNotificationPreferencesStore.load(context)) }
     var showCareReminderDialog by remember { mutableStateOf(false) }
     var plantPendingRemoval by remember { mutableStateOf<GardenPlant?>(null) }
     var plantPendingPlacement by remember { mutableStateOf<GardenPlant?>(null) }
@@ -217,6 +221,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         plants = updated
         GardenStore.save(context, updated)
         GardenReminderScheduler.scheduleAll(context, updated)
+    }
+
+    fun updateNotificationPreferences(updated: GardenNotificationPreferences) {
+        notificationPreferences = GardenNotificationPreferencesStore.save(context, updated)
+        GardenReminderScheduler.scheduleAll(context, plants)
     }
 
     LaunchedEffect(Unit) {
@@ -987,6 +996,32 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             Text(stringResource(R.string.enable_watering_reminders))
                         }
                         Text(stringResource(R.string.watering_reminder_explainer), color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.notification_categories_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                        NotificationPreferenceRow(
+                            stringResource(R.string.notification_category_watering),
+                            notificationPreferences.watering,
+                        ) { updateNotificationPreferences(GardenNotificationPreferencesRules.update(notificationPreferences, "WATERING", it)) }
+                        NotificationPreferenceRow(
+                            stringResource(R.string.notification_category_fertilizing),
+                            notificationPreferences.fertilizing,
+                        ) { updateNotificationPreferences(GardenNotificationPreferencesRules.update(notificationPreferences, "FERTILIZE", it)) }
+                        NotificationPreferenceRow(
+                            stringResource(R.string.notification_category_pruning),
+                            notificationPreferences.pruning,
+                        ) { updateNotificationPreferences(GardenNotificationPreferencesRules.update(notificationPreferences, "PRUNE", it)) }
+                        NotificationPreferenceRow(
+                            stringResource(R.string.notification_category_pests),
+                            notificationPreferences.pestChecks,
+                        ) { updateNotificationPreferences(GardenNotificationPreferencesRules.update(notificationPreferences, "PEST_CHECK", it)) }
+                        NotificationPreferenceRow(
+                            stringResource(R.string.notification_category_harvest),
+                            notificationPreferences.harvestChecks,
+                        ) { updateNotificationPreferences(GardenNotificationPreferencesRules.update(notificationPreferences, "HARVEST_CHECK", it)) }
+                        NotificationPreferenceRow(
+                            stringResource(R.string.notification_category_custom),
+                            notificationPreferences.customCare,
+                        ) { updateNotificationPreferences(GardenNotificationPreferencesRules.update(notificationPreferences, "CUSTOM", it)) }
+                        Text(stringResource(R.string.notification_categories_hint), color = Muted, style = MaterialTheme.typography.bodySmall)
                         Text(stringResource(R.string.about_title), fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.about_body), color = Muted)
                         Text(stringResource(R.string.data_local), color = Forest)

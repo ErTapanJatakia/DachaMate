@@ -438,4 +438,20 @@
     <string name="plant_stage_dormant">Dormant</string>
     <string name="plant_dates_validation">Check the dates: expected harvest cannot be earlier than planting.</string>
     <string name="plant_harvest_recorded">Harvest recorded</string>
+
+    <string name="notification_categories_title">Notification categories</string>
+    <string name="notification_categories_hint">Disabled categories will not schedule new reminders. Android notification-channel controls remain available in system settings.</string>
+    <string name="notification_category_watering">Plant watering</string>
+    <string name="notification_category_fertilizing">Fertilising</string>
+    <string name="notification_category_pruning">Pruning</string>
+    <string name="notification_category_pests">Pest checks</string>
+    <string name="notification_category_harvest">Harvest checks</string>
+    <string name="notification_category_custom">Other care tasks</string>
+    <string name="widget_title">DachaMate garden</string>
+    <string name="widget_default_garden">My garden</string>
+    <string name="widget_watering_due">Watering due or overdue: %1$d</string>
+    <string name="widget_care_due">Care tasks due or overdue: %1$d</string>
+    <string name="widget_next_watering">Next watering: %1$s · %2$s</string>
+    <string name="widget_empty">Add plants to see your watering schedule.</string>
+
 </resources>

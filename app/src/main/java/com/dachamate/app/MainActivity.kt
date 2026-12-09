@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.dachamate.app.data.LanguageStore
+import com.dachamate.app.data.GardenOverviewWidgetProvider
 import com.dachamate.app.ui.DachaMateApp
 import java.util.Locale
 
@@ -19,6 +20,11 @@ class MainActivity : ComponentActivity() {
             setLocale(locale)
         }
         super.attachBaseContext(newBase.createConfigurationContext(configuration))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        GardenOverviewWidgetProvider.refresh(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

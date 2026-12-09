@@ -96,6 +96,7 @@ object GardenCareReminderStore {
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json.toString()).apply()
+        GardenOverviewWidgetProvider.refresh(context)
         return normalized
     }
 
