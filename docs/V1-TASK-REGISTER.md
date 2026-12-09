@@ -9,7 +9,7 @@
 | ID | Deliverable | State |
 |---|---|---|
 | DM-01 | Repository bootstrap and Android project scaffold | Complete |
-| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; CI #73 successful after PR #24 water supply merge |
+| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; CI #75 successful after PR #25 greenhouse merge |
 | DM-03 | Permanent application ID and version 1.0.0 | Implemented |
 | DM-04 | Garden overview dashboard and summary metrics | Implemented |
 | DM-05 | Plant records, varieties and bed labels | Implemented; add/remove supported with confirmation before deletion |
@@ -20,13 +20,13 @@
 | DM-10 | English (India) localisation and language persistence | Implemented; language whitelist and fallback covered by unit tests |
 | DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and lifecycle hardened |
 | DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–5, recurring care reminders, universal search, water supply, greenhouse and irrigation rules; active PR validation pending |
-| DM-13 | CI, debug APK and release APK generation | CI #73 passed tests, debug/release assembly, signed-certificate verification, output verification and artifact upload |
-| DM-14 | Dedicated release keystore, signed APK and certificate verification | CI #72 PR validation and CI #73 main build verified APK signature and exact certificate match |
+| DM-13 | CI, debug APK and release APK generation | CI #75 passed tests, debug/release assembly, signed-certificate verification, output verification and artifact upload |
+| DM-14 | Dedicated release keystore, signed APK and certificate verification | CI #74 PR validation and CI #75 main build verified APK signature and exact certificate match |
 | DM-15 | Manifest/permission review, accessibility and consolidated phone/tablet acceptance | User-confirmed physical acceptance complete; no network permission; Android backup disabled; labelled navigation, locale-aware dates, secondary-text contrast and destructive-action confirmation build-verified |
 | DM-16 | Store assets, listing metadata, GitVerse mirror and RuStore moderation submission | Logo uploaded and integrated into Android launcher; Russian and English (India) listing copy drafted; genuine screenshots, developer contact/Console declarations, GitVerse mirror and submission pending |
 | DM-17 | Full V1 application backup and restore | Complete offline JSON backup of 18 stores and plant photos; schema 1, 2 and 3 restoration supported | Complete; CI #72 and #73 passed |
 | DM-18 | Scheduled garden care reminders | One-time and recurring local reminders for fertilising, pruning, pest checks, harvest checks and custom care | Complete; CI #61 passed |
-| DM-20 | Greenhouse structures and climate journal | Manage greenhouse structures, link greenhouse zones, record temperature/humidity, and flag frost/high-humidity conditions | Complete; CI #74 passed; main CI #75 pending |
+| DM-20 | Greenhouse structures and climate journal | Manage greenhouse structures, link greenhouse zones, record temperature/humidity, and flag frost/high-humidity conditions | Complete; CI #74 and #75 passed |
 | DM-21 | Irrigation systems and water usage log | Configure irrigation methods, zones, days/times, duration/flow rates; log runs and deduct estimated use from linked water reserves | Implementation complete in active PR; validation pending |
 | DM-19 | Dacha water supply register | Garden-scoped wells, tanks, rainwater, mains and pond sources; capacity, available volume, low-reserve indication and last-updated date | Complete; CI #72 and #73 passed |
 
@@ -47,7 +47,7 @@
 - [Build Android APK #67](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48238615938) — successful signed main-branch build after PR #23 (universal search).
 - [Build Android APK #73](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242148493) — successful signed main-branch build after PR #24 (water supply management).
 - [PR validation #74](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242964031) — successful greenhouse structures/climate, schema-4 backup, search and export validation; signed release APK verified and uploaded.
-- [Build Android APK #75](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48243241054) — main-branch build triggered by PR #25 merge; pending at register update.
+- [Build Android APK #75](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48243241054) — successful signed main-branch build after PR #25 (greenhouse management).
 - [Build Android APK #73](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242148493) — successful signed main-branch build after PR #24 (water supply management).
 - Artifact: `DachaMate-Android-65` (26,771,685 bytes); digest: `sha256:eb109b29dcc7890f4d049a5a8b6cb7cfe17f2b0a22b128a16d3343e3751e40fb`.
 - CI #56 nullable SharedPreferences compilation errors were corrected; subsequent PR and main builds passed.
