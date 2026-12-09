@@ -318,7 +318,7 @@
     <string name="dacha_water_type">Type: WELL, TANK, RAINWATER, MAINS, POND or OTHER</string>
     <string name="dacha_water_capacity">Capacity (litres)</string>
     <string name="dacha_water_current">Current volume (litres)</string>
-    <string name="dacha_water_totals">Available: %.1f L of %.1f L</string>
+    <string name="dacha_water_totals">Available: %1$.1f L of %2$.1f L</string>
     <string name="dacha_water_level">Stock: %1$.1f / %2$.1f L (%3$d%%)</string>
     <string name="dacha_water_low">Low reserve — check this water source.</string>
     <string name="dacha_water_available">Water reserve recorded.</string>
@@ -376,7 +376,7 @@
     <string name="search_category_irrigation_run">Irrigation run</string>
     <string name="climate_frost_title">Cold-stress alerts for plants</string>
     <string name="climate_frost_alert">%1$s · %2$s: %3$s °C (minimum guide %4$s °C)</string>
-    <string name="analytics_season_comparison">This season's harvest versus last year</string>
+    <string name="analytics_season_comparison">Harvest this season versus last year</string>
     <string name="analytics_season_comparison_empty">No harvest records are available for this season yet.</string>
     <string name="analytics_season_comparison_line">%1$s: current %2$.1f, previous %3$.1f %4$s · %5$s</string>
     <string name="analytics_new_harvest">new record</string>
