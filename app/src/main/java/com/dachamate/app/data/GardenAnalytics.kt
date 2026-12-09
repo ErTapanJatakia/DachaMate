@@ -135,9 +135,6 @@ object GardenAnalyticsFormatter {
         GardenAnalyticsRules.expensesByCurrency(seasonalExpenses).forEach { (currency, amount) ->
             appendLine("- $currency: $amount")
         }
-        GardenAnalyticsRules.expensesByCategory(seasonalExpenses).forEach { (category, amount) ->
-            appendLine("- $category: $amount (mixed currencies, see currency totals above)")
-        }
         appendLine()
         appendLine("TASKS")
         appendLine("Completed: ${GardenAnalyticsRules.completedTaskCount(tasks)} / ${tasks.size}")
