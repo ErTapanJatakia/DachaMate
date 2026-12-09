@@ -808,7 +808,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         if (recentMovements.isEmpty()) Text(stringResource(R.string.purchase_movement_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                                         recentMovements.forEach { movement ->
                                             val sign = if (movement.quantityChange > 0.0) "+" else ""
-                                            Text(stringResource(R.string.purchase_movement_line, LocalDate.ofEpochDay(movement.occurredEpochDay), movement.itemName, movement.movementType, "$sign${"%.2f".format(movement.quantityChange)} ${movement.unit}"), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            val movementLabel = when (movement.movementType) {
+                                                "PURCHASE" -> stringResource(R.string.stock_movement_purchase)
+                                                "OPENING_BALANCE" -> stringResource(R.string.stock_movement_opening)
+                                                "CONSUMPTION" -> stringResource(R.string.stock_movement_consumption)
+                                                else -> stringResource(R.string.stock_movement_adjustment)
+                                            }
+                                            Text(stringResource(R.string.purchase_movement_line, LocalDate.ofEpochDay(movement.occurredEpochDay), movement.itemName, movementLabel, "$sign${"%.2f".format(movement.quantityChange)} ${movement.unit}"), color = Muted, style = MaterialTheme.typography.bodySmall)
                                         }
                                         val year = LocalDate.now().year
                                         val expenses = gardenExpenses.filter { it.gardenId == selectedGardenId && LocalDate.ofEpochDay(it.spentEpochDay).year == year }
