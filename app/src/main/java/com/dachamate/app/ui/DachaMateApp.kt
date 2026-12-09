@@ -804,6 +804,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 onConsume = { purchasePendingConsumption = purchaseRecord },
                                             )
                                         }
+                                        val recentMovements = stockMovements.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.occurredEpochDay }.take(6)
+                                        Text(stringResource(R.string.purchase_movement_history), fontWeight = FontWeight.SemiBold, color = Forest)
+                                        if (recentMovements.isEmpty()) Text(stringResource(R.string.purchase_movement_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                        recentMovements.forEach { movement ->
+                                            val sign = if (movement.quantityChange > 0.0) "+" else ""
+                                            Text(stringResource(R.string.purchase_movement_line, LocalDate.ofEpochDay(movement.occurredEpochDay), movement.itemName, movement.movementType, "$sign${"%.2f".format(movement.quantityChange)} ${movement.unit}"), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                        }
                                         val year = LocalDate.now().year
                                         val expenses = gardenExpenses.filter { it.gardenId == selectedGardenId && LocalDate.ofEpochDay(it.spentEpochDay).year == year }
                                         val total = GardenExpenseRules.total(expenses)
@@ -952,6 +959,16 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     cropEconomics.forEach { summary ->
                                         Text(stringResource(R.string.analytics_crop_cost_line, summary.crop, summary.currency, "%.2f".format(summary.costPerUnit), summary.harvestUnit), color = Muted)
                                     }
+                                }
+                                Text(stringResource(R.string.analytics_stock_consumption), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val stockConsumption = GardenAnalyticsRules.stockConsumptionByCrop(stockMovements.filter { it.gardenId == selectedGardenId })
+                                if (stockConsumption.isEmpty()) {
+                                    Text(stringResource(R.string.analytics_stock_consumption_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    stockConsumption.forEach { summary ->
+                                        Text(stringResource(R.string.analytics_stock_consumption_line, summary.crop, summary.currency, "%.2f".format(summary.consumedValue), summary.movementCount), color = Muted)
+                                    }
+                                    Text(stringResource(R.string.analytics_stock_consumption_note), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 }
                                 Text(stringResource(R.string.analytics_unit_economics), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val costYield = GardenAnalyticsRules.costPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
@@ -1334,6 +1351,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     val updated = GardenPurchaseRules.updateRemaining(pending, remaining)
                     if (updated != null) {
                         gardenPurchases = GardenPurchaseStore.save(context, gardenPurchases.map { if (it.id == pending.id) updated else it })
+                        GardenStockMovementRules.adjustment(pending, updated)?.let { movement ->
+                            stockMovements = GardenStockMovementStore.save(context, stockMovements + movement)
+                        }
                     }
                     purchasePendingUpdate = null
                 },
