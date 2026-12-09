@@ -15,6 +15,7 @@ class GardenSearchRulesTest {
         val harvest = listOf(HarvestRecord(gardenId = "north", plantName = "Tomato", quantity = 4.0, unit = "kg"))
         val tasks = listOf(DachaTask(gardenId = "north", title = "Feed tomato beds", assignedTo = "Alex"))
         val reminders = listOf(GardenCareReminder(gardenId = "north", title = "Prune tomato vines", plantName = "Tomato", dueEpochDay = 100))
+        val water = listOf(WaterSupplyRecord(gardenId = "north", name = "Rainwater tank", sourceType = "RAINWATER", capacityLitres = 500.0, currentLitres = 250.0))
 
         val results = GardenSearchRules.search(
             query = "tomato",
@@ -33,9 +34,17 @@ class GardenSearchRulesTest {
             expenses = emptyList(),
             rotationRecords = emptyList(),
             careReminders = reminders,
+            waterSupplies = water,
         )
 
         assertEquals(setOf("PLANT", "SEED", "HARVEST", "TASK", "REMINDER"), results.map { it.category }.toSet())
+        val waterResults = GardenSearchRules.search(
+            query = "rainwater", gardenId = "north", plants = emptyList(), zones = emptyList(), careEvents = emptyList(),
+            seeds = emptyList(), soilProfiles = emptyList(), harvestRecords = emptyList(), propertyRecords = emptyList(),
+            householdAssets = emptyList(), utilityReadings = emptyList(), visits = emptyList(), tasks = emptyList(),
+            expenses = emptyList(), rotationRecords = emptyList(), careReminders = emptyList(), waterSupplies = water,
+        )
+        assertEquals("WATER", waterResults.single().category)
         assertTrue(results.all { it.title.isNotBlank() })
     }
 
@@ -62,6 +71,7 @@ class GardenSearchRulesTest {
             expenses = emptyList(),
             rotationRecords = emptyList(),
             careReminders = emptyList(),
+            waterSupplies = emptyList(),
         )
         assertEquals(1, results.size)
         assertEquals("north", plants.first { it.id == results.single().id }.gardenId)
