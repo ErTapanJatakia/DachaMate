@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
@@ -40,7 +41,7 @@ fun CareReminderRow(reminder: GardenCareReminder, onDelete: () -> Unit) {
         val details = listOf(
             typeLabel,
             reminder.plantName,
-            LocalDate.ofEpochDay(reminder.dueEpochDay).toString(),
+            runCatching { LocalDate.ofEpochDay(reminder.dueEpochDay).toString() }.getOrDefault(reminder.dueEpochDay.toString()),
             if (reminder.repeatIntervalDays > 0) stringResource(R.string.care_repeat_days, reminder.repeatIntervalDays) else stringResource(R.string.care_one_time),
         ).filter { it.isNotBlank() }
         Text(details.joinToString(" · "), color = CareMuted)
@@ -74,7 +75,7 @@ fun CareReminderDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.care_add_reminder)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { title = it.take(80) }, label = { Text(stringResource(R.string.care_reminder_title)) }, singleLine = true)
                 OutlinedTextField(plantName, { plantName = it.take(80) }, label = { Text(stringResource(R.string.care_plant_optional)) }, singleLine = true)
                 Text(stringResource(R.string.care_reminder_type), fontWeight = FontWeight.SemiBold)
