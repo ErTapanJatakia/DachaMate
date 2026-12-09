@@ -98,6 +98,10 @@ import com.dachamate.app.data.GreenhouseRecord
 import com.dachamate.app.data.GreenhouseClimateReading
 import com.dachamate.app.data.GreenhouseRules
 import com.dachamate.app.data.GreenhouseStore
+import com.dachamate.app.data.IrrigationSystem
+import com.dachamate.app.data.IrrigationRun
+import com.dachamate.app.data.IrrigationRules
+import com.dachamate.app.data.IrrigationStore
 import com.dachamate.app.data.CropRotationRecord
 import com.dachamate.app.data.CropRotationRules
 import com.dachamate.app.data.CropRotationStore
@@ -157,6 +161,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var waterSupplyRecords by remember { mutableStateOf(WaterSupplyStore.load(context)) }
     var greenhouses by remember { mutableStateOf(GreenhouseStore.loadGreenhouses(context)) }
     var greenhouseReadings by remember { mutableStateOf(GreenhouseStore.loadReadings(context)) }
+    var irrigationSystems by remember { mutableStateOf(IrrigationStore.loadSystems(context)) }
+    var irrigationRuns by remember { mutableStateOf(IrrigationStore.loadRuns(context)) }
     var dachaVisits by remember { mutableStateOf(DachaVisitStore.load(context)) }
     var dachaTasks by remember { mutableStateOf(DachaTaskStore.load(context)) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
@@ -173,6 +179,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var waterSupplyPendingUpdate by remember { mutableStateOf<WaterSupplyRecord?>(null) }
     var showGreenhouseDialog by remember { mutableStateOf(false) }
     var greenhousePendingReading by remember { mutableStateOf<GreenhouseRecord?>(null) }
+    var showIrrigationSystemDialog by remember { mutableStateOf(false) }
+    var irrigationPendingRun by remember { mutableStateOf<IrrigationSystem?>(null) }
     var showVisitDialog by remember { mutableStateOf(false) }
     var showHarvestDialog by remember { mutableStateOf(false) }
     var harvestPendingUpdate by remember { mutableStateOf<HarvestRecord?>(null) }
@@ -372,6 +380,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 waterSupplies = waterSupplyRecords,
                                 greenhouses = greenhouses,
                                 climateReadings = greenhouseReadings,
+                                irrigationSystems = irrigationSystems,
+                                irrigationRuns = irrigationRuns,
                             )
                             Text(stringResource(R.string.search_results_count, results.size), color = Muted, style = MaterialTheme.typography.bodySmall)
                             if (results.isEmpty()) Text(stringResource(R.string.search_no_results), color = Muted)
@@ -536,6 +546,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             }
                             TextButton(onClick = { libraryMode = "GREENHOUSE" }) {
                                 Text(stringResource(R.string.greenhouse_short), color = if (libraryMode == "GREENHOUSE") Forest else Muted)
+                            }
+                            TextButton(onClick = { libraryMode = "IRRIGATION" }) {
+                                Text(stringResource(R.string.irrigation_short), color = if (libraryMode == "IRRIGATION") Forest else Muted)
                             }
                             TextButton(onClick = { libraryMode = "ANALYTICS" }) {
                                 Text(stringResource(R.string.analytics_short), color = if (libraryMode == "ANALYTICS") Forest else Muted)
@@ -740,6 +753,24 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                             }
+                            "IRRIGATION" -> {
+                                Text(stringResource(R.string.irrigation_title), color = Muted)
+                                Text(stringResource(R.string.irrigation_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                val gardenSystems = irrigationSystems.filter { it.gardenId == selectedGardenId }
+                                val gardenRuns = irrigationRuns.filter { it.gardenId == selectedGardenId }
+                                Text(stringResource(R.string.irrigation_total_usage, IrrigationRules.totalWaterUsed(gardenRuns)), color = Forest, fontWeight = FontWeight.SemiBold)
+                                Button(onClick = { showIrrigationSystemDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.irrigation_add_system))
+                                }
+                                if (gardenSystems.isEmpty()) Text(stringResource(R.string.irrigation_empty), color = Muted)
+                                gardenSystems.forEach { system ->
+                                    IrrigationSystemCard(
+                                        system = system,
+                                        runs = IrrigationRules.runsForSystem(gardenRuns, system.id).take(3),
+                                        onLogRun = { irrigationPendingRun = system },
+                                    )
+                                }
+                            }
                             "GREENHOUSE" -> {
                                 Text(stringResource(R.string.greenhouse_title), color = Muted)
                                 Text(stringResource(R.string.greenhouse_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -856,6 +887,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     waterSupplies = waterSupplyRecords.filter { it.gardenId == selectedGardenId },
                                     greenhouses = greenhouses.filter { it.gardenId == selectedGardenId },
                                     climateReadings = greenhouseReadings.filter { it.gardenId == selectedGardenId },
+                                    irrigationSystems = irrigationSystems.filter { it.gardenId == selectedGardenId },
+                                    irrigationRuns = irrigationRuns.filter { it.gardenId == selectedGardenId },
                                     completedSeasonalTaskIds = completedTaskIds,
                                 )
                                 shareGardenData(context, exportText)
@@ -1137,6 +1170,36 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         waterSupplyRecords = WaterSupplyStore.save(context, waterSupplyRecords.map { if (it.id == pending.id) updated else it })
                     }
                     waterSupplyPendingUpdate = null
+                },
+            )
+        }
+        if (showIrrigationSystemDialog) {
+            AddIrrigationSystemDialog(
+                zones = gardenZones,
+                waterSources = waterSupplyRecords.filter { it.gardenId == selectedGardenId },
+                onDismiss = { showIrrigationSystemDialog = false },
+                onSave = { name, zoneId, zoneName, sourceId, sourceName, method, days, time, duration, flowRate, notes ->
+                    irrigationSystems = IrrigationStore.saveSystems(
+                        context,
+                        irrigationSystems + IrrigationRules.normalizeSystem(
+                            IrrigationSystem(gardenId = selectedGardenId, name = name, zoneId = zoneId, zoneName = zoneName, waterSourceId = sourceId, waterSourceName = sourceName, method = method, scheduleDays = days, startTime = time, durationMinutes = duration, flowRateLitresPerMinute = flowRate, notes = notes),
+                        ),
+                    )
+                    showIrrigationSystemDialog = false
+                },
+            )
+        }
+        if (irrigationPendingRun != null) {
+            val pending = irrigationPendingRun!!
+            AddIrrigationRunDialog(
+                system = pending,
+                onDismiss = { irrigationPendingRun = null },
+                onSave = { duration, litres, notes ->
+                    val run = IrrigationRules.normalizeRun(
+                        IrrigationRun(gardenId = selectedGardenId, systemId = pending.id, durationMinutes = duration, estimatedLitres = litres, notes = notes),
+                    )
+                    if (run != null) irrigationRuns = IrrigationStore.saveRuns(context, irrigationRuns + run)
+                    irrigationPendingRun = null
                 },
             )
         }
