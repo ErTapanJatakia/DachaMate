@@ -9,6 +9,17 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <receiver
+            android:name=".data.GardenOverviewWidgetProvider"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dachamate_widget_info" />
+        </receiver>
+        <receiver
             android:name=".data.GardenReminderReceiver"
             android:enabled="true"
             android:exported="false">
