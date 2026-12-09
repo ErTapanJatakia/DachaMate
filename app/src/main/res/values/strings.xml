@@ -125,4 +125,6 @@
     <string name="calendar_selected_date">Выбрано: %1$s</string>
     <string name="calendar_no_tasks">На эту дату задач по поливу нет.</string>
     <string name="calendar_overdue">Просроченный полив</string>
+
+    <string name="plant_add_photo">Добавить фото</string>
 </resources>
