@@ -64,4 +64,14 @@
     <string name="search_plants">Поиск растений</string>
     <string name="lifecycle_stage">Этап: %1$s</string>
     <string name="lifecycle_stage_input">Этап развития</string>
+
+    <string name="nav_journal">Журнал</string>
+    <string name="journal_subtitle">История ухода и наблюдения за растениями.</string>
+    <string name="add_journal_entry">Добавить запись</string>
+    <string name="journal_empty">Записей пока нет. Отметки о поливе будут добавляться автоматически.</string>
+    <string name="journal_plant_name">Название растения</string>
+    <string name="journal_category">Категория</string>
+    <string name="journal_note">Заметка</string>
+    <string name="care_event_type">Событие: %1$s</string>
+    <string name="export_garden">Экспортировать данные сада</string>
 </resources>

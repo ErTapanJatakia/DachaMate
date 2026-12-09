@@ -72,3 +72,37 @@ class GardenExpansionRulesTest {
         assertEquals(40, GardenProfileRules.normalizeName("A".repeat(60)).length)
     }
 }
+
+
+class GardenCareEventRulesTest {
+    @Test
+    fun normalizesKnownEventTypes() {
+        assertEquals("HEALTH_NOTE", GardenCareEventRules.normalizeType("health note"))
+        assertEquals("PEST_TREATMENT", GardenCareEventRules.normalizeType("pest_treatment"))
+    }
+
+    @Test
+    fun unknownEventTypesBecomeOther() {
+        assertEquals("OTHER", GardenCareEventRules.normalizeType("unknown"))
+    }
+
+    @Test
+    fun normalizesAndBoundsCareEventFields() {
+        val normalized = GardenCareEventRules.normalize(
+            GardenCareEvent(
+                id = "",
+                gardenId = "",
+                plantName = "  Tomato  ",
+                type = "unknown",
+                note = "N".repeat(1200),
+                epochDay = -10,
+            ),
+        )
+        assertTrue(normalized.id.isNotBlank())
+        assertEquals("garden-default", normalized.gardenId)
+        assertEquals("Tomato", normalized.plantName)
+        assertEquals("OTHER", normalized.type)
+        assertEquals(1000, normalized.note.length)
+        assertEquals(0L, normalized.epochDay)
+    }
+}
