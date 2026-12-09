@@ -58,6 +58,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import com.dachamate.app.R
 import com.dachamate.app.data.GardenPlant
+import com.dachamate.app.data.HarvestRecord
+import com.dachamate.app.data.HarvestRecordRules
+import com.dachamate.app.data.HarvestRecordStore
 import com.dachamate.app.data.GardenReminderScheduler
 import com.dachamate.app.data.PlantPhotoStore
 import com.dachamate.app.data.GardenCareEvent
@@ -113,6 +116,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var completedTaskIds by remember(selectedGardenId) { mutableStateOf(SeasonalChecklistStore.loadCompleted(context, selectedGardenId)) }
     var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
     var soilProfiles by remember { mutableStateOf(SoilProfileStore.load(context)) }
+    var harvestRecords by remember { mutableStateOf(HarvestRecordStore.load(context)) }
+    var showHarvestDialog by remember { mutableStateOf(false) }
+    var harvestPendingUpdate by remember { mutableStateOf<HarvestRecord?>(null) }
     var showSoilProfileDialog by remember { mutableStateOf(false) }
     var showSeedBatchDialog by remember { mutableStateOf(false) }
     var batchPendingGermination by remember { mutableStateOf<SeedBatch?>(null) }
@@ -381,6 +387,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             TextButton(onClick = { libraryMode = "SOIL" }) {
                                 Text(stringResource(R.string.soil_short), color = if (libraryMode == "SOIL") Forest else Muted)
                             }
+                            TextButton(onClick = { libraryMode = "HARVEST" }) {
+                                Text(stringResource(R.string.harvest_short), color = if (libraryMode == "HARVEST") Forest else Muted)
+                            }
                         }
                         when (libraryMode) {
                             "GUIDE" -> {
@@ -459,7 +468,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                             }
-                            else -> {
+                            "SOIL" -> {
                                 Text(stringResource(R.string.soil_title), color = Muted)
                                 Text(stringResource(R.string.soil_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 Button(onClick = { showSoilProfileDialog = true }, modifier = Modifier.fillMaxWidth()) {
@@ -468,6 +477,25 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 val gardenSoilProfiles = soilProfiles.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.testedEpochDay }
                                 if (gardenSoilProfiles.isEmpty()) Text(stringResource(R.string.soil_empty), color = Muted)
                                 gardenSoilProfiles.forEach { profile -> SoilProfileCard(profile) }
+                            }
+                            else -> {
+                                Text(stringResource(R.string.harvest_title), color = Muted)
+                                Text(stringResource(R.string.harvest_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                Button(onClick = { showHarvestDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.harvest_add))
+                                }
+                                val gardenHarvests = harvestRecords.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.harvestedEpochDay }
+                                val totals = HarvestRecordRules.totalsByUnit(gardenHarvests)
+                                if (totals.isNotEmpty()) {
+                                    Text(stringResource(R.string.harvest_totals), fontWeight = FontWeight.SemiBold, color = Forest)
+                                    totals.forEach { (unit, total) ->
+                                        Text("${"%.2f".format(total)} $unit", color = Muted)
+                                    }
+                                }
+                                if (gardenHarvests.isEmpty()) Text(stringResource(R.string.harvest_empty), color = Muted)
+                                gardenHarvests.forEach { record ->
+                                    HarvestRecordCard(record, onUpdate = { harvestPendingUpdate = record })
+                                }
                             }
                         }
                     }
@@ -616,6 +644,44 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     )
                     showAddDialog = false
                     selectedTab = 1
+                },
+            )
+        }
+        if (showHarvestDialog) {
+            AddHarvestDialog(
+                onDismiss = { showHarvestDialog = false },
+                onSave = { plantName, quantity, unit, storage, notes ->
+                    val linkedPlant = gardenPlants.firstOrNull { it.name.equals(plantName, ignoreCase = true) }
+                    val record = HarvestRecordRules.normalize(
+                        HarvestRecord(
+                            gardenId = selectedGardenId,
+                            plantId = linkedPlant?.id.orEmpty(),
+                            plantName = plantName,
+                            quantity = quantity,
+                            unit = unit,
+                            storageMethod = storage,
+                            notes = notes,
+                        ),
+                    )
+                    if (record.quantity > 0.0) {
+                        harvestRecords = harvestRecords + record
+                        HarvestRecordStore.save(context, harvestRecords)
+                    }
+                    showHarvestDialog = false
+                },
+            )
+        }
+        if (harvestPendingUpdate != null) {
+            val pending = harvestPendingUpdate!!
+            UpdateHarvestRemainingDialog(
+                record = pending,
+                onDismiss = { harvestPendingUpdate = null },
+                onSave = { remaining ->
+                    harvestRecords = harvestRecords.map {
+                        if (it.id == pending.id) HarvestRecordRules.normalize(it.copy(remainingQuantity = remaining)) else it
+                    }
+                    HarvestRecordStore.save(context, harvestRecords)
+                    harvestPendingUpdate = null
                 },
             )
         }
@@ -1402,6 +1468,81 @@ private fun AddSoilProfileDialog(
                 val zone = zones.firstOrNull { it.id == selectedZoneId }
                 onSave(selectedZoneId, zone?.name ?: customZoneName.trim(), ph.toDoubleOrNull(), texture.trim(), organicMatter.trim(), notes.trim())
             }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+
+@Composable
+private fun HarvestRecordCard(record: HarvestRecord, onUpdate: () -> Unit) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val date = runCatching {
+        LocalDate.ofEpochDay(record.harvestedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
+    }.getOrDefault("")
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(record.plantName, fontWeight = FontWeight.Bold, color = Forest)
+            Text(stringResource(R.string.harvest_quantity, record.quantity, record.unit), color = Forest)
+            Text(stringResource(R.string.harvest_remaining, record.remainingQuantity, record.unit), color = Muted)
+            if (record.storageMethod.isNotBlank()) Text(stringResource(R.string.harvest_storage, record.storageMethod), color = Muted)
+            if (record.notes.isNotBlank()) Text(record.notes, color = Muted)
+            Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
+            TextButton(onClick = onUpdate) { Text(stringResource(R.string.harvest_update_remaining)) }
+        }
+    }
+}
+
+@Composable
+private fun AddHarvestDialog(
+    onDismiss: () -> Unit,
+    onSave: (String, Double, String, String, String) -> Unit,
+) {
+    var plantName by rememberSaveable { mutableStateOf("") }
+    var quantity by rememberSaveable { mutableStateOf("") }
+    var unit by rememberSaveable { mutableStateOf("kg") }
+    var storage by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.harvest_add)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(plantName, { plantName = it.take(80) }, label = { Text(stringResource(R.string.harvest_plant_name)) }, singleLine = true)
+                OutlinedTextField(quantity, { quantity = it.filter { ch -> ch.isDigit() || ch == '.' }.take(12) }, label = { Text(stringResource(R.string.harvest_quantity_input)) }, singleLine = true)
+                OutlinedTextField(unit, { unit = it.take(20) }, label = { Text(stringResource(R.string.harvest_unit)) }, singleLine = true)
+                OutlinedTextField(storage, { storage = it.take(80) }, label = { Text(stringResource(R.string.harvest_storage_input)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it.take(1000) }, label = { Text(stringResource(R.string.harvest_notes)) }, minLines = 2)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { quantity.toDoubleOrNull()?.let { amount -> if (plantName.isNotBlank() && amount > 0.0) onSave(plantName.trim(), amount, unit.trim(), storage.trim(), notes.trim()) } },
+                enabled = plantName.isNotBlank() && (quantity.toDoubleOrNull() ?: 0.0) > 0.0,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun UpdateHarvestRemainingDialog(record: HarvestRecord, onDismiss: () -> Unit, onSave: (Double) -> Unit) {
+    var remaining by rememberSaveable(record.id) { mutableStateOf(record.remainingQuantity.toString()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.harvest_update_remaining)) },
+        text = {
+            OutlinedTextField(
+                value = remaining,
+                onValueChange = { remaining = it.filter { ch -> ch.isDigit() || ch == '.' }.take(12) },
+                label = { Text(stringResource(R.string.harvest_remaining_input, record.unit, record.quantity)) },
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            Button(onClick = { onSave((remaining.toDoubleOrNull() ?: 0.0).coerceIn(0.0, record.quantity)) }) {
+                Text(stringResource(R.string.save))
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
