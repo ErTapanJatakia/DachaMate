@@ -245,4 +245,13 @@
     <string name="rotation_year">Planting year</string>
     <string name="rotation_family_detected">Detected family: %1$s</string>
     <string name="rotation_warning">The same plant family was grown in this zone recently. Consider rotating the crop or allowing a break.</string>
+
+    <string name="analytics_short">Analytics</string>
+    <string name="analytics_title">Garden analytics</string>
+    <string name="analytics_subtitle">Overview of plants, harvests, expenses and completed tasks.</string>
+    <string name="analytics_overview">Plants: %1$d · Zones: %2$d · Tasks completed: %3$d of %4$d</string>
+    <string name="analytics_yield">Harvest by crop</string>
+    <string name="analytics_year_comparison">Harvest comparison by year</string>
+    <string name="analytics_expenses">Expenses by category</string>
+    <string name="analytics_export_report">Share seasonal report</string>
 </resources>
