@@ -9,7 +9,7 @@
 | ID | Deliverable | State |
 |---|---|---|
 | DM-01 | Repository bootstrap and Android project scaffold | Complete |
-| DM-02 | Android SDK, Gradle and Kotlin build configuration | CI #55 successful; CI #56 failed on nullable SharedPreferences values; type handling corrected in active PR |
+| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; CI #61 successful after nullable SharedPreferences correction |
 | DM-03 | Permanent application ID and version 1.0.0 | Implemented |
 | DM-04 | Garden overview dashboard and summary metrics | Implemented |
 | DM-05 | Plant records, varieties and bed labels | Implemented; add/remove supported with confirmation before deletion |
@@ -19,9 +19,9 @@
 | DM-09 | Russian default localisation | Implemented |
 | DM-10 | English (India) localisation and language persistence | Implemented; language whitelist and fallback covered by unit tests |
 | DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and lifecycle hardened |
-| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup validation and recurring care reminders; CI #56 compilation failure under repair |
-| DM-13 | CI, debug APK and release APK generation | CI #55 passed tests, debug/release assembly and signing verification; CI #56 failed at Kotlin compilation; corrected source awaiting next main-branch CI |
-| DM-14 | Dedicated release keystore, signed APK and certificate verification | CI #54 verified APK signature and exact certificate match using owner-configured secrets |
+| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup validation and recurring care reminders; CI #60 and #61 passed |
+| DM-13 | CI, debug APK and release APK generation | CI #61 passed tests, debug/release assembly, signed-certificate verification, output verification and artifact upload |
+| DM-14 | Dedicated release keystore, signed APK and certificate verification | CI #61 verified APK signature and exact certificate match using owner-configured secrets |
 | DM-15 | Manifest/permission review, accessibility and consolidated phone/tablet acceptance | User-confirmed physical acceptance complete; no network permission; Android backup disabled; labelled navigation, locale-aware dates, secondary-text contrast and destructive-action confirmation build-verified |
 | DM-16 | Store assets, listing metadata, GitVerse mirror and RuStore moderation submission | Logo uploaded and integrated into Android launcher; Russian and English (India) listing copy drafted; genuine screenshots, developer contact/Console declarations, GitVerse mirror and submission pending |
 
@@ -35,12 +35,13 @@
 
 ## Latest verified CI milestone
 
-- [Build Android APK #55](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48235406119) — latest fully successful signed release build before the full backup/restore merge.
-- CI #55 completed unit tests, debug/release assembly, release-certificate verification, APK output verification and artifact upload.
-- [Build Android APK #56](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48236204983) — failed during Kotlin compilation in `GardenBackupStore.kt`.
-- Root cause: nullable values from `SharedPreferences.all` were passed to non-null encoder/snapshot map types.
-- Remediation: skip impossible null preference values during encoding and build a non-null rollback snapshot; fix is included in the active care-reminder branch.
-- Next merged batch must trigger a fresh full workflow. Do not treat CI #56 as a passing build.
+- [Build Android APK #61](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48237099174) — successful signed release build after PR #21.
+- CI #61 completed unit tests, debug and release APK assembly, release-certificate verification, APK output verification and artifact upload.
+- Artifact: `DachaMate-Android-61` (26,771,364 bytes); digest: `sha256:4cd49d1fabecb8be011286b9da028ea66c2a2b58d608693a2cea6c7ebf428054`.
+- CI #61 head commit: `c9f82355a6bb8fd2c4537f1decad9f3f45401a0d`.
+- [PR validation #60](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48237090640) — successful on the final care-reminder branch commit; tests, APK assembly and signing verification all passed.
+- CI #56's nullable SharedPreferences compile errors were corrected; subsequent PR and main builds passed.
+- A further compatibility patch is in progress to keep schema-1 backup files restorable after the backup format advances to schema 2.
 
 ## Release controls
 
