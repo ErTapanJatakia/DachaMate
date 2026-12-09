@@ -19,6 +19,8 @@ object GardenExportFormatter {
         expenses: List<GardenExpense>,
         rotationRecords: List<CropRotationRecord>,
         waterSupplies: List<WaterSupplyRecord> = emptyList(),
+        greenhouses: List<GreenhouseRecord> = emptyList(),
+        climateReadings: List<GreenhouseClimateReading> = emptyList(),
         completedSeasonalTaskIds: Set<String>,
     ): String = buildString {
         appendLine("DachaMate — Complete garden and dacha export")
@@ -82,6 +84,19 @@ object GardenExportFormatter {
         appendLine("WATER SUPPLY")
         waterSupplies.forEach {
             appendLine("- ${it.name} | type=${it.sourceType} | available=${it.currentLitres} L | capacity=${it.capacityLitres} L | location=${it.location} | notes=${it.notes} | updated=${date(it.updatedEpochDay)}")
+        }
+        appendLine()
+
+        appendLine("GREENHOUSES")
+        greenhouses.forEach {
+            appendLine("- ${it.name} | zone=${it.zoneName} | covering=${it.coveringType} | area=${it.areaSquareMetres} m² | ventilation=${it.ventilation} | heating=${it.heating} | notes=${it.notes}")
+        }
+        appendLine()
+
+        appendLine("GREENHOUSE CLIMATE LOG")
+        climateReadings.sortedBy { it.recordedEpochDay }.forEach {
+            val house = greenhouses.firstOrNull { greenhouse -> greenhouse.id == it.greenhouseId }?.name.orEmpty()
+            appendLine("- ${date(it.recordedEpochDay)} | ${house} | temperature=${it.temperatureCelsius} °C | humidity=${it.humidityPercent}% | notes=${it.notes}")
         }
         appendLine()
 
