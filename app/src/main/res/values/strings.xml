@@ -515,4 +515,11 @@
     <string name="analytics_resource_water_total">Поливов в этом году: %1$d · расход воды: %2$s л</string>
     <string name="analytics_resource_stock_total">Стоимость использованных запасов (%1$s): %2$s</string>
     <string name="analytics_resource_preservation_count">Партий заготовок: %1$d</string>
+    <string name="calendar_agenda_title">План сада · ближайшие 30 дней</string>
+    <string name="calendar_agenda_empty">На ближайшие 30 дней мероприятий нет.</string>
+    <string name="calendar_agenda_watering">Полив</string>
+    <string name="calendar_agenda_harvest">Ожидаемый урожай</string>
+    <string name="calendar_agenda_care">Напоминание об уходе</string>
+    <string name="calendar_agenda_task">Хозяйственная задача</string>
+    <string name="calendar_agenda_irrigation">Орошение</string>
 </resources>

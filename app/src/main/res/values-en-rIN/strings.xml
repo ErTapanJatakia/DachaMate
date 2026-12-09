@@ -515,4 +515,11 @@
     <string name="analytics_resource_water_total">Irrigation runs this year: %1$d · estimated water: %2$s L</string>
     <string name="analytics_resource_stock_total">Consumed stock value (%1$s): %2$s</string>
     <string name="analytics_resource_preservation_count">Preservation batches: %1$d</string>
+    <string name="calendar_agenda_title">Upcoming garden agenda · next 30 days</string>
+    <string name="calendar_agenda_empty">No upcoming activities in the next 30 days.</string>
+    <string name="calendar_agenda_watering">Watering</string>
+    <string name="calendar_agenda_harvest">Expected harvest</string>
+    <string name="calendar_agenda_care">Care reminder</string>
+    <string name="calendar_agenda_task">Household task</string>
+    <string name="calendar_agenda_irrigation">Irrigation</string>
 </resources>
