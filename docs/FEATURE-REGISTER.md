@@ -39,7 +39,7 @@ Status reflects code merged to `main` through PR #14. A feature is marked implem
 | DM-127 | Harvest calendar | Estimate and track harvesting periods. | Partially implemented — dated harvest history; no predictive calendar. |
 | DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | Partially implemented — harvested and remaining quantities with storage notes. |
 | DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage/preservation method and notes on harvest records. |
-| DM-130 | Production comparison | Compare yields across different seasons. | Not implemented |
+| DM-130 | Production comparison | Compare yields across different seasons. | Implemented — harvest totals can be compared by crop, year and unit; seasonal filtering is available. |
 | DM-131 | Greenhouse management | Manage greenhouse structures, plants and growing conditions. | Not implemented |
 | DM-132 | Irrigation management | Manage irrigation zones, watering equipment and systems. | Not implemented |
 | DM-133 | Tool inventory | Track gardening tools and equipment. | Partially implemented — household inventory can record equipment. |
@@ -61,7 +61,7 @@ Status reflects code merged to `main` through PR #14. A feature is marked implem
 | DM-149 | Dacha activity journal | Maintain a diary of visits, activities and observations. | Implemented |
 | DM-150 | Family task management | Assign gardening and household tasks to family members. | Implemented — named assignees; no account-based multi-user sync. |
 | DM-151 | Garden analytics dashboard | Visualise plant health, activities, tasks and production. | Partially implemented — core dashboard metrics and separate harvest/expense summaries. |
-| DM-152 | Seasonal reports | Generate seasonal garden performance reports. | Not implemented |
+| DM-152 | Seasonal reports | Generate seasonal garden performance reports. | Implemented — shareable reports include season-filtered harvest, expenses and care entries plus task overview. |
 | DM-153 | Smart recommendations | Provide contextual gardening recommendations. | Partially implemented — bundled offline growing, feeding and protection guidance. |
 | DM-154 | Offline plant knowledgebase | Access comprehensive gardening reference information offline. | Partially implemented — bundled plant and protection knowledgebases with limited entries. |
 | DM-155 | Data export | Export garden records and reports. | Implemented — share-sheet export covers the selected garden's plants, zones, care journal, seeds, soil, harvest, property, inventory, utilities, visits, tasks, expenses and crop rotation. |
