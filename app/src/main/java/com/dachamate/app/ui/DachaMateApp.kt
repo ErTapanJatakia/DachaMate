@@ -53,6 +53,7 @@ import com.dachamate.app.data.GardenPlant
 import com.dachamate.app.data.GardenCareEvent
 import com.dachamate.app.data.GardenCareEventRules
 import com.dachamate.app.data.GardenCareStore
+import com.dachamate.app.data.GardenCalendarRules
 import com.dachamate.app.data.GardenProfile
 import com.dachamate.app.data.GardenZone
 import com.dachamate.app.data.GardenZoneRules
@@ -1099,16 +1100,15 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
             }
         }
     }
-    val leading = month.atDay(1).dayOfWeek.value - 1
-    val cellCount = leading + month.lengthOfMonth()
-    val weekCount = (cellCount + 6) / 7
+    val leading = GardenCalendarRules.leadingBlankCells(month)
+    val weekCount = GardenCalendarRules.weekCount(month)
     repeat(weekCount) { week ->
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
             repeat(7) { column ->
                 val day = week * 7 + column - leading + 1
                 if (day in 1..month.lengthOfMonth()) {
                     val date = month.atDay(day)
-                    val dueCount = plants.count { it.nextWateringEpochDay == date.toEpochDay() }
+                    val dueCount = GardenCalendarRules.plantsDueOn(plants, date.toEpochDay()).size
                     val selected = date == selectedDate
                     TextButton(
                         onClick = { selectedDateValue = date.toString() },
@@ -1130,14 +1130,13 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
         fontWeight = FontWeight.SemiBold,
         color = Forest,
     )
-    val selectedTasks = plants.filter { it.nextWateringEpochDay == selectedDate.toEpochDay() }
+    val selectedTasks = GardenCalendarRules.plantsDueOn(plants, selectedDate.toEpochDay())
     if (selectedTasks.isEmpty()) {
         Text(stringResource(R.string.calendar_no_tasks), color = Muted)
     } else {
         selectedTasks.forEach { plant -> PlantRow(plant, onWater = { onWater(plant) }, onRemove = null) }
     }
-    val overdue = plants.filter { it.nextWateringEpochDay < LocalDate.now().toEpochDay() }
-        .sortedBy { it.nextWateringEpochDay }
+    val overdue = GardenCalendarRules.overduePlants(plants, LocalDate.now().toEpochDay())
     if (overdue.isNotEmpty()) {
         Text(stringResource(R.string.calendar_overdue), fontWeight = FontWeight.SemiBold, color = Forest)
         overdue.forEach { plant -> PlantRow(plant, onWater = { onWater(plant) }, onRemove = null) }
