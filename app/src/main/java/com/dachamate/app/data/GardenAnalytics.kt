@@ -66,6 +66,10 @@ data class StockConsumptionCropSummary(
     val movementCount: Int,
 )
 
+data class CropRevenueSummary(
+    val crop: String, val soldQuantity: Double, val unit: String, val revenue: Double,
+    val currency: String, val estimatedCost: Double?, val grossProfit: Double?,
+)
 data class ResourceUsageSnapshot(
     val seedLots: Int, val seedsSown: Int, val seedsGerminated: Int,
     val irrigationRuns: Int, val irrigationLitres: Double,
@@ -83,6 +87,29 @@ data class SeedUsageSummary(
 ) {
     val germinationPercent: Int
         get() = if (sownCount <= 0) 0 else (germinatedCount * 100 / sownCount).coerceIn(0, 100)
+
+    fun cropRevenueAndProfit(
+        sales: List<HarvestSale>, harvest: List<HarvestRecord>,
+        operationalCosts: List<CropOperationalCostSummary>,
+    ): List<CropRevenueSummary> {
+        val grouped = sales.map(HarvestSaleRules::normalize)
+            .filter { it.quantity > 0.0 && it.amount > 0.0 && it.cropName.isNotBlank() }
+            .groupBy { it.cropName.trim().lowercase() }
+        val costs = operationalCosts.associateBy { it.crop.trim().lowercase() }
+        return grouped.keys.sorted().mapNotNull { key ->
+            val records = grouped[key].orEmpty()
+            val units = records.map { it.unit }.distinct()
+            val currencies = records.map { it.currency }.distinct()
+            if (units.size != 1 || currencies.size != 1) return@mapNotNull null
+            val sold = records.sumOf { it.quantity }
+            val revenue = records.sumOf { it.amount }
+            val cost = costs[key]?.takeIf { it.harvestUnit == units.single() && it.currency == currencies.single() }
+            val allocatedCost = cost?.let { it.costPerUnit * sold }
+            CropRevenueSummary(records.first().cropName, sold, units.single(), revenue, currencies.single(),
+                allocatedCost, allocatedCost?.let { revenue - it })
+        }
+    }
+
 }
 
 object GardenAnalyticsRules {

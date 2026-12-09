@@ -104,3 +104,68 @@ object HarvestRecordStore {
             .edit().putString(HARVEST_KEY, json.toString()).apply()
     }
 }
+
+
+data class HarvestSale(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val harvestRecordId: String,
+    val cropName: String,
+    val quantity: Double,
+    val unit: String,
+    val amount: Double,
+    val currency: String = "INR",
+    val soldEpochDay: Long = LocalDate.now().toEpochDay(),
+    val notes: String = "",
+)
+object HarvestSaleRules {
+    fun normalize(sale: HarvestSale): HarvestSale = sale.copy(
+        id = sale.id.ifBlank { UUID.randomUUID().toString() },
+        gardenId = sale.gardenId.ifBlank { "garden-default" },
+        harvestRecordId = sale.harvestRecordId.trim().take(80),
+        cropName = sale.cropName.trim().take(80),
+        quantity = sale.quantity.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000.0) ?: 0.0,
+        unit = sale.unit.trim().take(20).ifBlank { "pcs" },
+        amount = sale.amount.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
+        currency = sale.currency.trim().uppercase().take(3).ifBlank { "INR" },
+        soldEpochDay = sale.soldEpochDay.coerceAtLeast(0L),
+        notes = sale.notes.trim().take(500),
+    )
+}
+object HarvestSaleStore {
+    private const val PREFS_NAME = "dachamate_harvest"
+    private const val SALES_KEY = "harvest_sales"
+    fun load(context: Context): List<HarvestSale> {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(SALES_KEY, null) ?: return emptyList()
+        return runCatching {
+            val json = JSONArray(raw)
+            buildList {
+                for (index in 0 until json.length()) {
+                    val item = json.getJSONObject(index)
+                    val sale = HarvestSale(
+                        id = item.optString("id"), gardenId = item.optString("gardenId"),
+                        harvestRecordId = item.optString("harvestRecordId"), cropName = item.optString("cropName"),
+                        quantity = item.optDouble("quantity", 0.0), unit = item.optString("unit", "pcs"),
+                        amount = item.optDouble("amount", 0.0), currency = item.optString("currency", "INR"),
+                        soldEpochDay = item.optLong("soldEpochDay", LocalDate.now().toEpochDay()),
+                        notes = item.optString("notes"),
+                    ).let(HarvestSaleRules::normalize)
+                    if (sale.cropName.isNotBlank() && sale.harvestRecordId.isNotBlank() && sale.quantity > 0.0 && sale.amount > 0.0) add(sale)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+    fun save(context: Context, sales: List<HarvestSale>) {
+        val json = JSONArray()
+        sales.forEach { raw ->
+            val sale = HarvestSaleRules.normalize(raw)
+            if (sale.cropName.isNotBlank() && sale.harvestRecordId.isNotBlank() && sale.quantity > 0.0 && sale.amount > 0.0) {
+                json.put(JSONObject().put("id", sale.id).put("gardenId", sale.gardenId)
+                    .put("harvestRecordId", sale.harvestRecordId).put("cropName", sale.cropName)
+                    .put("quantity", sale.quantity).put("unit", sale.unit).put("amount", sale.amount)
+                    .put("currency", sale.currency).put("soldEpochDay", sale.soldEpochDay).put("notes", sale.notes))
+            }
+        }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(SALES_KEY, json.toString()).apply()
+    }
+}
