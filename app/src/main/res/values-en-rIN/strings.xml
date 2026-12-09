@@ -64,4 +64,14 @@
     <string name="search_plants">Search plants</string>
     <string name="lifecycle_stage">Stage: %1$s</string>
     <string name="lifecycle_stage_input">Growth stage</string>
+
+    <string name="nav_journal">Journal</string>
+    <string name="journal_subtitle">Care history and plant observations.</string>
+    <string name="add_journal_entry">Add journal entry</string>
+    <string name="journal_empty">No entries yet. Watering actions will be recorded here automatically.</string>
+    <string name="journal_plant_name">Plant name</string>
+    <string name="journal_category">Category</string>
+    <string name="journal_note">Note</string>
+    <string name="care_event_type">Event: %1$s</string>
+    <string name="export_garden">Export garden data</string>
 </resources>
