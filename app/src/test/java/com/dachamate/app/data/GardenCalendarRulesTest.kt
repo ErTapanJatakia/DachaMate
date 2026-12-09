@@ -11,7 +11,7 @@ class GardenCalendarRulesTest {
     fun monthGridStartsOnMondayAndCalculatesWeeks() {
         val february2026 = YearMonth.of(2026, 2)
         assertEquals(6, GardenCalendarRules.leadingBlankCells(february2026))
-        assertEquals(4, GardenCalendarRules.weekCount(february2026))
+        assertEquals(5, GardenCalendarRules.weekCount(february2026))
     }
 
     @Test
