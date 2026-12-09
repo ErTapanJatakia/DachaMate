@@ -475,7 +475,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         plantPendingPhoto = plant
                                         photoPickerLauncher.launch("image/*")
                                     },
-                                    careHistory = careEvents.filter { it.plantId == plant.id && it.type == "LIFECYCLE_STAGE" }.sortedByDescending { it.epochDay }.take(5),
+                                    careHistory = careEvents.filter { it.plantId == plant.id && it.type in setOf("LIFECYCLE_STAGE", "HARVESTED") }.sortedByDescending { it.epochDay }.take(5),
                                     onStageChange = { plantPendingLifecycle = plant },
                                 )
                             }
@@ -1462,6 +1462,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     if (record.quantity > 0.0) {
                         harvestRecords = harvestRecords + record
                         HarvestRecordStore.save(context, harvestRecords)
+                        if (linkedPlant != null) {
+                            careEvents = GardenCareStore.append(context, GardenCareEvent(
+                                gardenId = selectedGardenId, plantId = linkedPlant.id, plantName = linkedPlant.name,
+                                type = "HARVESTED", note = "${record.quantity} ${record.unit}",
+                            ))
+                        }
                     }
                     showHarvestDialog = false
                 },
@@ -1646,7 +1652,7 @@ private fun PlantRow(
                 Text(stringResource(R.string.plant_lifecycle_history), color = Forest, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
                 careHistory.forEach { event ->
                     val eventDate = runCatching { LocalDate.ofEpochDay(event.epochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", appLocale)) }.getOrDefault("")
-                    Text(stringResource(R.string.plant_lifecycle_event, eventDate, lifecycleStageLabel(event.note)), color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.plant_lifecycle_event, eventDate, if (event.type == "HARVESTED") stringResource(R.string.plant_harvest_recorded) else lifecycleStageLabel(event.note)), color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
