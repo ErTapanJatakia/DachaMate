@@ -678,9 +678,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 val totals = HarvestRecordRules.totalsByUnit(gardenHarvests)
                                 if (totals.isNotEmpty()) {
                                     Text(stringResource(R.string.harvest_totals), fontWeight = FontWeight.SemiBold, color = Forest)
-                                    totals.forEach { (unit, total) ->
-                                        Text("${"%.2f".format(total)} $unit", color = Muted)
-                                    }
+                                    totals.forEach { (unit, total) -> Text("${"%.2f".format(total)} $unit", color = Muted) }
+                                }
+                                Text(stringResource(R.string.harvest_calendar_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val monthlyHarvest = GardenAnalyticsRules.harvestByMonth(gardenHarvests)
+                                if (monthlyHarvest.isEmpty()) Text(stringResource(R.string.harvest_calendar_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                else monthlyHarvest.groupBy { it.yearMonth }.forEach { (month, entries) ->
+                                    Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.getDefault())), fontWeight = FontWeight.SemiBold, color = Forest)
+                                    entries.forEach { entry -> Text("${entry.crop}: ${"%.2f".format(entry.quantity)} ${entry.unit}", color = Muted) }
                                 }
                                 if (gardenHarvests.isEmpty()) Text(stringResource(R.string.harvest_empty), color = Muted)
                                 gardenHarvests.forEach { record ->
@@ -873,6 +878,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 Text(stringResource(R.string.analytics_yield_by_zone), fontWeight = FontWeight.SemiBold, color = Forest)
                                 GardenAnalyticsRules.harvestByZone(gardenHarvest).forEach { summary ->
                                     Text(stringResource(R.string.analytics_zone_yield_line, summary.zoneName, summary.crop, "%.2f".format(summary.quantity), summary.unit), color = Muted)
+                                }
+                                Text(stringResource(R.string.analytics_yield_by_bed), fontWeight = FontWeight.SemiBold, color = Forest)
+                                GardenAnalyticsRules.harvestByBed(gardenHarvest).forEach { summary ->
+                                    Text(stringResource(R.string.analytics_bed_yield_line, summary.bedName, summary.crop, "%.2f".format(summary.quantity), summary.unit), color = Muted)
                                 }
                                 Text(stringResource(R.string.analytics_year_comparison), fontWeight = FontWeight.SemiBold, color = Forest)
                                 GardenAnalyticsRules.harvestByYear(gardenHarvest).forEach { (year, totals) ->
@@ -1421,6 +1430,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             storageMethod = storage,
                             notes = notes,
                             zoneName = linkedZoneName,
+                            bedName = linkedPlant?.bed.orEmpty(),
                         ),
                     )
                     if (record.quantity > 0.0) {
@@ -2234,6 +2244,7 @@ private fun HarvestRecordCard(record: HarvestRecord, onUpdate: () -> Unit) {
             Text(stringResource(R.string.harvest_quantity, record.quantity, record.unit), color = Forest)
             Text(stringResource(R.string.harvest_remaining, record.remainingQuantity, record.unit), color = Muted)
             if (record.zoneName.isNotBlank()) Text(stringResource(R.string.analytics_harvest_zone, record.zoneName), color = Muted)
+            if (record.bedName.isNotBlank()) Text(stringResource(R.string.analytics_harvest_bed, record.bedName), color = Muted)
             if (record.storageMethod.isNotBlank()) Text(stringResource(R.string.harvest_storage, record.storageMethod), color = Muted)
             if (record.notes.isNotBlank()) Text(record.notes, color = Muted)
             Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
