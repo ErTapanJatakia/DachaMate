@@ -32,6 +32,13 @@ class GardenCalendarRulesTest {
     }
 
     @Test
+    fun expectedHarvestCalendarFiltersAndSortsWithinDateRange() {
+        val plants = listOf(GardenPlant(name = "Later", expectedHarvestEpochDay = 30), GardenPlant(name = "Tomato", expectedHarvestEpochDay = 20), GardenPlant(name = "Basil", expectedHarvestEpochDay = 20), GardenPlant(name = "Unscheduled"))
+        assertEquals(listOf("Basil", "Tomato"), GardenCalendarRules.plantsExpectedHarvestOn(plants, 20).map { it.name })
+        assertEquals(listOf("Basil", "Tomato", "Later"), GardenCalendarRules.upcomingHarvests(plants, 20, 30).map { it.name })
+    }
+
+    @Test
     fun duePlantsAreSortedByName() {
         val day = 21000L
         val plants = listOf(
