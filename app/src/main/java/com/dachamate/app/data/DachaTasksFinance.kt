@@ -104,6 +104,61 @@ object DachaTaskStore {
     }
 }
 
+data class HouseholdMember(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val name: String,
+    val relationship: String = "",
+    val notes: String = "",
+    val active: Boolean = true,
+)
+
+object HouseholdMemberRules {
+    fun normalize(member: HouseholdMember): HouseholdMember = member.copy(
+        id = member.id.ifBlank { UUID.randomUUID().toString() },
+        gardenId = member.gardenId.ifBlank { "garden-default" },
+        name = member.name.trim().take(60),
+        relationship = member.relationship.trim().take(40),
+        notes = member.notes.trim().take(500),
+    )
+
+    fun activeForGarden(members: List<HouseholdMember>, gardenId: String): List<HouseholdMember> =
+        members.map(::normalize).filter { it.gardenId == gardenId && it.active }.sortedBy { it.name.lowercase() }
+}
+
+object HouseholdMemberStore {
+    const val PREFERENCES_NAME = "dachamate_household_profiles"
+    private const val KEY = "members"
+
+    fun load(context: Context): List<HouseholdMember> {
+        val raw = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).getString(KEY, null) ?: return emptyList()
+        return runCatching {
+            val json = JSONArray(raw)
+            buildList {
+                for (index in 0 until json.length()) {
+                    val item = json.getJSONObject(index)
+                    val member = HouseholdMember(
+                        id = item.optString("id"), gardenId = item.optString("gardenId"),
+                        name = item.optString("name"), relationship = item.optString("relationship"),
+                        notes = item.optString("notes"), active = item.optBoolean("active", true),
+                    ).let(HouseholdMemberRules::normalize)
+                    if (member.name.isNotBlank()) add(member)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun save(context: Context, members: List<HouseholdMember>) {
+        val json = JSONArray()
+        members.map(HouseholdMemberRules::normalize).filter { it.name.isNotBlank() }.forEach { member ->
+            json.put(JSONObject().put("id", member.id).put("gardenId", member.gardenId)
+                .put("name", member.name).put("relationship", member.relationship)
+                .put("notes", member.notes).put("active", member.active))
+        }
+        context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).edit().putString(KEY, json.toString()).apply()
+    }
+}
+
 data class GardenExpense(
     val id: String = UUID.randomUUID().toString(),
     val gardenId: String,

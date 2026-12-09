@@ -81,6 +81,9 @@ import com.dachamate.app.data.DachaVisitStore
 import com.dachamate.app.data.DachaTask
 import com.dachamate.app.data.DachaTaskRules
 import com.dachamate.app.data.DachaTaskStore
+import com.dachamate.app.data.HouseholdMember
+import com.dachamate.app.data.HouseholdMemberRules
+import com.dachamate.app.data.HouseholdMemberStore
 import com.dachamate.app.data.GardenExpense
 import com.dachamate.app.data.GardenExpenseRules
 import com.dachamate.app.data.GardenBudget
@@ -191,6 +194,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var irrigationRuns by remember { mutableStateOf(IrrigationStore.loadRuns(context)) }
     var dachaVisits by remember { mutableStateOf(DachaVisitStore.load(context)) }
     var dachaTasks by remember { mutableStateOf(DachaTaskStore.load(context)) }
+    var householdMembers by remember { mutableStateOf(HouseholdMemberStore.load(context)) }
+    var showHouseholdMemberDialog by remember { mutableStateOf(false) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
     var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
     var stockMovements by remember { mutableStateOf(GardenStockMovementStore.ensureOpeningBalances(context, gardenPurchases)) }
@@ -808,7 +813,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
-                                    listOf("PROPERTY", "ASSETS", "UTILITIES", "WATER", "VISITS", "TASKS", "FINANCE").forEach { mode ->
+                                    listOf("PROPERTY", "ASSETS", "UTILITIES", "WATER", "VISITS", "TASKS", "MEMBERS", "FINANCE").forEach { mode ->
                                         TextButton(onClick = { dachaMode = mode }) {
                                             Text(
                                                 stringResource(
@@ -819,6 +824,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                         "WATER" -> R.string.dacha_water_supply
                                                         "VISITS" -> R.string.dacha_visits
                                                         "TASKS" -> R.string.dacha_tasks
+                                                        "MEMBERS" -> R.string.dacha_members
                                                         else -> R.string.dacha_finance
                                                     },
                                                 ),
@@ -893,6 +899,29 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         val records = dachaVisits.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.visitEpochDay }
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
                                         records.forEach { visit -> DachaVisitCard(visit) }
+                                    }
+                                    "MEMBERS" -> {
+                                        Text(stringResource(R.string.dacha_members_subtitle), color = Muted)
+                                        Button(onClick = { showHouseholdMemberDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                            Text(stringResource(R.string.dacha_add_member))
+                                        }
+                                        val members = householdMembers.filter { it.gardenId == selectedGardenId }.sortedBy { it.name.lowercase() }
+                                        if (members.isEmpty()) Text(stringResource(R.string.dacha_members_empty), color = Muted)
+                                        members.forEach { member ->
+                                            Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text(member.name, fontWeight = FontWeight.Bold, color = Forest)
+                                                    if (member.relationship.isNotBlank()) Text(member.relationship, color = Muted)
+                                                    Text(if (member.active) stringResource(R.string.dacha_member_active) else stringResource(R.string.dacha_member_inactive), color = Muted, style = MaterialTheme.typography.labelSmall)
+                                                    if (member.notes.isNotBlank()) Text(member.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                                    TextButton(onClick = {
+                                                        householdMembers = householdMembers.map { if (it.id == member.id) it.copy(active = !it.active) else it }
+                                                        HouseholdMemberStore.save(context, householdMembers)
+                                                    }) { Text(stringResource(if (member.active) R.string.dacha_member_deactivate else R.string.dacha_member_activate)) }
+                                                }
+                                            }
+                                        }
+                                        Text(stringResource(R.string.dacha_member_assignment_hint), color = Muted, style = MaterialTheme.typography.bodySmall)
                                     }
                                     "TASKS" -> {
                                         Text(stringResource(R.string.dacha_tasks_subtitle), color = Muted)
@@ -1260,6 +1289,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     utilityReadings = utilityReadings.filter { it.gardenId == selectedGardenId },
                                     visits = dachaVisits.filter { it.gardenId == selectedGardenId },
                                     tasks = dachaTasks.filter { it.gardenId == selectedGardenId },
+                                    householdMembers = householdMembers.filter { it.gardenId == selectedGardenId },
                                     expenses = gardenExpenses.filter { it.gardenId == selectedGardenId },
                                     rotationRecords = cropRotationRecords.filter { it.gardenId == selectedGardenId },
                                     waterSupplies = waterSupplyRecords.filter { it.gardenId == selectedGardenId },
@@ -1481,6 +1511,34 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     )
                     CropRotationStore.save(context, cropRotationRecords)
                     showCropRotationDialog = false
+                },
+            )
+        }
+        if (showHouseholdMemberDialog) {
+            var memberName by rememberSaveable { mutableStateOf("") }
+            var memberRelationship by rememberSaveable { mutableStateOf("") }
+            var memberNotes by rememberSaveable { mutableStateOf("") }
+            SimpleRecordDialog(
+                title = stringResource(R.string.dacha_add_member),
+                fields = listOf(
+                    RecordField(memberName, { memberName = it.take(60) }, stringResource(R.string.dacha_member_name)),
+                    RecordField(memberRelationship, { memberRelationship = it.take(40) }, stringResource(R.string.dacha_member_relationship)),
+                    RecordField(memberNotes, { memberNotes = it.take(500) }, stringResource(R.string.dacha_notes)),
+                ),
+                onDismiss = { showHouseholdMemberDialog = false },
+                onSave = {
+                    val member = HouseholdMemberRules.normalize(HouseholdMember(
+                        gardenId = selectedGardenId, name = memberName,
+                        relationship = memberRelationship, notes = memberNotes,
+                    ))
+                    if (member.name.isNotBlank()) {
+                        householdMembers = householdMembers + member
+                        HouseholdMemberStore.save(context, householdMembers)
+                    }
+                    showHouseholdMemberDialog = false
+                },
+                enabled = memberName.isNotBlank() && householdMembers.none {
+                    it.gardenId == selectedGardenId && it.name.equals(memberName.trim(), ignoreCase = true)
                 },
             )
         }

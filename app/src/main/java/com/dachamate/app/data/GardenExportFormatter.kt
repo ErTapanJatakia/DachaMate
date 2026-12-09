@@ -17,6 +17,7 @@ object GardenExportFormatter {
         utilityReadings: List<UtilityReading>,
         visits: List<DachaVisit>,
         tasks: List<DachaTask>,
+        householdMembers: List<HouseholdMember> = emptyList(),
         expenses: List<GardenExpense>,
         rotationRecords: List<CropRotationRecord>,
         waterSupplies: List<WaterSupplyRecord> = emptyList(),
@@ -136,6 +137,10 @@ object GardenExportFormatter {
         tasks.forEach {
             appendLine("- ${it.title} | category=${it.category} | assignedTo=${it.assignedTo} | due=${it.dueEpochDay?.let(::date) ?: "not set"} | priority=${it.priority} | completed=${it.completed} | completedOn=${it.completedEpochDay?.let(::date) ?: "not completed"} | notes=${it.notes}")
         }
+        appendLine()
+
+        appendLine("HOUSEHOLD PROFILES")
+        householdMembers.forEach { appendLine("- ${it.name} | relationship=${it.relationship} | active=${it.active} | notes=${it.notes}") }
         appendLine()
 
         appendLine("EXPENSES")

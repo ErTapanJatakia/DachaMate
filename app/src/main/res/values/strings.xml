@@ -235,8 +235,19 @@
     <string name="dacha_activities">Выполненные работы и занятия</string>
 
     <string name="dacha_tasks">Задачи</string>
+    <string name="dacha_members">Семья</string>
     <string name="dacha_finance">Финансы</string>
     <string name="dacha_tasks_subtitle">Поручения, сроки и отметки о выполнении для семьи.</string>
+    <string name="dacha_members_subtitle">Управление локальными профилями членов семьи для распределения задач. Данные хранятся на этом устройстве.</string>
+    <string name="dacha_add_member">Добавить члена семьи</string>
+    <string name="dacha_members_empty">Профили членов семьи пока не добавлены.</string>
+    <string name="dacha_member_name">Имя</string>
+    <string name="dacha_member_relationship">Родство или роль</string>
+    <string name="dacha_member_active">Активный профиль</string>
+    <string name="dacha_member_inactive">Неактивный профиль</string>
+    <string name="dacha_member_deactivate">Деактивировать</string>
+    <string name="dacha_member_activate">Повторно активировать</string>
+    <string name="dacha_member_assignment_hint">При создании задачи укажите имя активного члена семьи в поле «Ответственный». Существующие текстовые назначения сохраняются.</string>
     <string name="dacha_finance_subtitle">Расходы сада и дачи, годовой бюджет и категории затрат.</string>
     <string name="dacha_add_task">Добавить задачу</string>
     <string name="dacha_task_title">Название задачи</string>

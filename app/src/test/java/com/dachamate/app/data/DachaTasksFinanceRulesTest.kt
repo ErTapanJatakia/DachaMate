@@ -70,6 +70,20 @@ class DachaTasksFinanceRulesTest {
     }
 
     @Test
+    fun householdProfilesNormalizeAndFilterByGardenAndActiveStatus() {
+        val members = listOf(
+            HouseholdMember(gardenId = "g1", name = " Alex ", relationship = "Parent"),
+            HouseholdMember(gardenId = "g1", name = "Inactive", active = false),
+            HouseholdMember(gardenId = "g2", name = "Other garden"),
+        )
+        val normalized = HouseholdMemberRules.normalize(members.first())
+        assertEquals("Alex", normalized.name)
+        assertEquals("g1", normalized.gardenId)
+        assertEquals(listOf("Alex"), HouseholdMemberRules.activeForGarden(members, "g1").map { it.name })
+        assertEquals(emptyList<HouseholdMember>(), HouseholdMemberRules.activeForGarden(members, "missing"))
+    }
+
+    @Test
     fun expenseTotalsAreCalculatedAndInvalidAmountsAreRejected() {
         val expenses = listOf(
             GardenExpense(gardenId = "g", description = "Seeds", amount = 120.0),
