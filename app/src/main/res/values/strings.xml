@@ -260,6 +260,10 @@
     <string name="dacha_assigned_to">Ответственный: %1$s</string>
     <string name="dacha_task_due">Срок: %1$s</string>
     <string name="dacha_task_completed">Выполнено</string>
+    <string name="dacha_task_history_title">История выполненных задач</string>
+    <string name="dacha_task_history_empty">Пока нет выполненных задач.</string>
+    <string name="dacha_task_completed_on">Выполнено: %1$s</string>
+    <string name="dacha_task_completion_date_unknown">Дата выполнения не записана</string>
     <string name="dacha_add_expense">Добавить расход</string>
     <string name="dacha_expense_description">Описание расхода</string>
     <string name="dacha_expense_category">Категория расхода</string>

@@ -46,6 +46,19 @@ object DachaTaskRules {
     fun setCompleted(task: DachaTask, completed: Boolean, todayEpochDay: Long): DachaTask =
         normalize(task.copy(completed = completed, completedEpochDay = if (completed) todayEpochDay else null))
 
+    fun completedHistory(tasks: List<DachaTask>, gardenId: String, limit: Int = 20): List<DachaTask> =
+        if (limit <= 0) emptyList()
+        else tasks.asSequence()
+            .map(::normalize)
+            .filter { it.gardenId == gardenId && it.completed }
+            .sortedWith(
+                compareByDescending<DachaTask> { it.completedEpochDay ?: Long.MIN_VALUE }
+                    .thenByDescending { it.dueEpochDay ?: Long.MIN_VALUE }
+                    .thenBy { it.title.lowercase() },
+            )
+            .take(limit.coerceAtMost(100))
+            .toList()
+
     fun nextOccurrence(task: DachaTask, todayEpochDay: Long): DachaTask? {
         val normalized = normalize(task)
         val interval = normalized.recurrenceIntervalDays

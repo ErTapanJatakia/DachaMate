@@ -33,7 +33,7 @@ Status reflects code merged to `main` through PR #43. Plant-protection journalin
 | DM-121 | Disease management | Identify common diseases and record symptoms, treatments and follow-ups. | Implemented — expanded offline disease guide plus structured disease observations, severity, action history and optional local follow-up reminders. |
 | DM-122 | Frost protection alerts | Surface cold-stress risks for sensitive plants. | Partially implemented — alerts surfaced in Plant Protection using latest linked greenhouse sensor readings with recommended actions; outdoor forecast alerts remain unavailable offline. |
 | DM-123 | Seasonal maintenance | Track spring, summer, autumn and winter gardening activities. | Implemented — persistent garden-specific seasonal checklist. |
-| DM-124 | Task completion history | Maintain a detailed record of completed gardening tasks. | Partially implemented — watering event journal and household task completion dates. |
+| DM-124 | Task completion history | Maintain a detailed record of completed gardening tasks. | Expanded — garden-scoped completed-task history sorted newest-first, with completion date, category and assignee; legacy records without dates remain visible. |
 | DM-125 | Harvest tracker | Record harvested produce and quantities. | Implemented |
 | DM-126 | Yield analytics | Calculate production by crop, bed and season. | Partially implemented — crop/unit, zone/bed, monthly and seasonal comparisons; bed-level cost allocation remains future work. |
 | DM-127 | Harvest calendar | Estimate and track harvesting periods. | Partially implemented — manually entered expected harvest dates appear on the offline calendar and 30-day agenda; no predictive crop-maturity model. |
