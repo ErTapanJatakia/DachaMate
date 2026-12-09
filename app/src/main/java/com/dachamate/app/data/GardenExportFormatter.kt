@@ -11,6 +11,7 @@ object GardenExportFormatter {
         seeds: List<SeedBatch>,
         soilProfiles: List<SoilProfile>,
         harvestRecords: List<HarvestRecord>,
+        harvestSales: List<HarvestSale> = emptyList(),
         propertyRecords: List<DachaPropertyRecord>,
         householdAssets: List<HouseholdAsset>,
         utilityReadings: List<UtilityReading>,
@@ -65,6 +66,12 @@ object GardenExportFormatter {
         appendLine("HARVEST AND PRODUCE")
         harvestRecords.forEach {
             appendLine("- ${date(it.harvestedEpochDay)} | ${it.plantName} | zone=${it.zoneName.ifBlank { "unassigned" }} | bed=${it.bedName.ifBlank { "unassigned" }} | harvested=${it.quantity} ${it.unit} | remaining=${it.remainingQuantity} ${it.unit} | storage=${it.storageMethod} | notes=${it.notes}")
+        }
+        appendLine()
+
+        appendLine("RECORDED PRODUCE SALES")
+        harvestSales.sortedBy { it.soldEpochDay }.forEach {
+            appendLine("- ${date(it.soldEpochDay)} | ${it.cropName} | sold=${it.quantity} ${it.unit} | revenue=${it.amount} ${it.currency} | harvestRecordId=${it.harvestRecordId} | notes=${it.notes}")
         }
         appendLine()
 

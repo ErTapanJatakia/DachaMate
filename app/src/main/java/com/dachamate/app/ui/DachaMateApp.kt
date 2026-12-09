@@ -1217,6 +1217,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     seeds = seedBatches.filter { it.gardenId == selectedGardenId },
                                     soilProfiles = soilProfiles.filter { it.gardenId == selectedGardenId },
                                     harvestRecords = harvestRecords.filter { it.gardenId == selectedGardenId },
+                                    harvestSales = harvestSales.filter { it.gardenId == selectedGardenId },
                                     propertyRecords = propertyRecords.filter { it.gardenId == selectedGardenId },
                                     householdAssets = householdAssets.filter { it.gardenId == selectedGardenId },
                                     utilityReadings = utilityReadings.filter { it.gardenId == selectedGardenId },

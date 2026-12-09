@@ -38,4 +38,23 @@ class GardenExportFormatterTest {
             "spring-soil", "STOCK MOVEMENT HISTORY", "CONSUMPTION", "Bed feeding", "Consumed stock value by crop",
         ).forEach { assertTrue("Missing export section/value: $it", text.contains(it)) }
     }
+    @Test
+    fun exportIncludesRecordedHarvestSalesAndCurrency() {
+        val export = GardenExportFormatter.build(
+            gardenName = "North Garden",
+            plants = emptyList(), zones = emptyList(), careEvents = emptyList(), seeds = emptyList(),
+            soilProfiles = emptyList(), harvestRecords = emptyList(),
+            harvestSales = listOf(HarvestSale(
+                gardenId = "g", harvestRecordId = "h1", cropName = "Tomato",
+                quantity = 2.5, unit = "kg", amount = 125.0, currency = "INR",
+            )),
+            propertyRecords = emptyList(), householdAssets = emptyList(), utilityReadings = emptyList(),
+            visits = emptyList(), tasks = emptyList(), expenses = emptyList(), rotationRecords = emptyList(),
+            completedSeasonalTaskIds = emptySet(),
+        )
+        assertTrue(export.contains("RECORDED PRODUCE SALES"))
+        assertTrue(export.contains("Tomato"))
+        assertTrue(export.contains("125.0 INR"))
+    }
+
 }
