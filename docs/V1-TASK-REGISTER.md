@@ -39,7 +39,8 @@
 | DM-26 | Crop-specific cost per harvest unit | Complete — calculate per-crop cost only when currency and harvest unit are consistent; PR #32 CI #97 and main CI #98 passed. |
 | DM-27 | Zone-level harvest analytics | Complete — harvest by zone, crop and unit; legacy records without zone remain unassigned; PR #32 CI #97 and main CI #98 passed. |
 | DM-28 | Plant lifecycle and harvest planning | Complete — dated lifecycle/harvest journal, optional expected harvest dates, offline calendar and 30-day agenda, bed-level seasonal comparisons and export; PR #36 CI #113 passed. |
-| DM-29 | Home-screen garden widget and notification controls | Implemented in PR branch; pending CI validation — resizable offline widget, selected-garden watering/care summary, refresh hooks, six independently configurable notification categories, persisted defaults and alarm cancellation/rescheduling. |
+| DM-29 | Home-screen garden widget and notification controls | Complete — resizable offline widget for selected-garden watering/care status, six independently configurable notification categories, persisted defaults and alarm cancellation/rescheduling; PR #38 CI #122 and main CI #123 passed. |
+| DM-30 | Auditable stock movements and consumption economics | Implemented in current PR branch; pending CI validation — purchase/opening balance, consumption and signed adjustment ledger in the existing backed-up finance store; explicit stock issue reduces balance, records crop/date/notes, supports export, and reports crop-attributed consumed-stock value separately from cash expenses to prevent double-counting. |
 
 ## Active V1 feature expansion
 
