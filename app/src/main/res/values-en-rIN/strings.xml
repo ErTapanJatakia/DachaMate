@@ -127,4 +127,21 @@
     <string name="calendar_overdue">Overdue watering</string>
 
     <string name="plant_add_photo">Add photo</string>
+
+    <string name="library_short">Plants</string>
+    <string name="seed_bank_short">Seeds</string>
+    <string name="protection_short">Protection</string>
+    <string name="seasonal_short">Seasonal</string>
+    <string name="protection_title">Plant pests and diseases</string>
+    <string name="protection_pest">Pest</string>
+    <string name="protection_disease">Disease</string>
+    <string name="protection_signs">Signs</string>
+    <string name="protection_prevention">Prevention</string>
+    <string name="protection_response">What to do</string>
+    <string name="seasonal_title">Seasonal task checklist</string>
+    <string name="season_spring">Spring</string>
+    <string name="season_summer">Summer</string>
+    <string name="season_autumn">Autumn</string>
+    <string name="season_winter">Winter</string>
+    <string name="seasonal_progress">Completed: %1$d of %2$d</string>
 </resources>
