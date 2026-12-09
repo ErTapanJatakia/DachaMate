@@ -155,6 +155,23 @@ class GardenAnalyticsRulesTest {
     }
 
     @Test
+    fun stockConsumptionAnalyticsShowsValuationWithoutCombiningCurrencies() {
+        val summaries = GardenAnalyticsRules.stockConsumptionByCrop(
+            listOf(
+                GardenStockMovement(gardenId = "g", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 15.0, currency = "INR"),
+                GardenStockMovement(gardenId = "g", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -1.0, unit = "kg", cropName = "Tomato", unitCost = 15.0, currency = "INR"),
+                GardenStockMovement(gardenId = "g", purchaseId = "p2", itemName = "Seed", movementType = "CONSUMPTION", quantityChange = -5.0, unit = "pcs", cropName = "Carrot", unitCost = 2.0, currency = "USD"),
+                GardenStockMovement(gardenId = "g", purchaseId = "p3", itemName = "Tool", movementType = "ADJUSTMENT", quantityChange = -1.0, unit = "pcs", cropName = "Tomato", unitCost = 99.0, currency = "INR"),
+                GardenStockMovement(gardenId = "g", purchaseId = "p4", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -1.0, unit = "kg", unitCost = 15.0, currency = "INR"),
+            ),
+        )
+        assertEquals(2, summaries.size)
+        assertEquals(45.0, summaries.single { it.crop == "Tomato" }.consumedValue, 0.001)
+        assertEquals("USD", summaries.single { it.crop == "Carrot" }.currency)
+        assertEquals(10.0, summaries.single { it.crop == "Carrot" }.consumedValue, 0.001)
+    }
+
+    @Test
     fun fertilizerSpendIsGroupedByCurrency() {
         val records = listOf(
             GardenExpense(gardenId = "g", description = "Compost", category = "FERTILIZER", amount = 20.0),

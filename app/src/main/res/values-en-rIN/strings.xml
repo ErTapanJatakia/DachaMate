@@ -454,4 +454,20 @@
     <string name="widget_next_watering">Next watering: %1$s · %2$s</string>
     <string name="widget_empty">Add plants to see your watering schedule.</string>
 
+
+    <string name="purchase_consume_stock">Record consumption</string>
+    <string name="purchase_consume_available">Available: %1$.2f %2$s</string>
+    <string name="purchase_consume_quantity">Quantity used</string>
+    <string name="purchase_movement_history">Stock movement history</string>
+    <string name="purchase_movement_empty">No stock movements recorded yet.</string>
+    <string name="purchase_movement_line">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="stock_movement_purchase">Purchase</string>
+    <string name="stock_movement_opening">Opening balance</string>
+    <string name="stock_movement_consumption">Consumption</string>
+    <string name="stock_movement_adjustment">Adjustment</string>
+    <string name="analytics_stock_consumption">Consumed stock by crop</string>
+    <string name="analytics_stock_consumption_empty">Crop-attributed stock consumption will appear here.</string>
+    <string name="analytics_stock_consumption_line">%1$s: %2$s %3$.2f · movements: %4$d</string>
+    <string name="analytics_stock_consumption_note">Valued at purchase unit cost. This is inventory usage value, not an additional cash expense; the purchase is not counted again.</string>
+
 </resources>

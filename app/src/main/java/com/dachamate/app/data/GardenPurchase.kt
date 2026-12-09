@@ -125,3 +125,215 @@ object GardenPurchaseStore {
         return normalized
     }
 }
+
+
+data class GardenStockMovement(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val purchaseId: String,
+    val itemName: String,
+    val movementType: String,
+    /** Positive adds stock; negative removes stock. */
+    val quantityChange: Double,
+    val unit: String,
+    val occurredEpochDay: Long = LocalDate.now().toEpochDay(),
+    val cropName: String = "",
+    val unitCost: Double = 0.0,
+    val currency: String = "INR",
+    val notes: String = "",
+)
+
+data class GardenStockConsumptionResult(
+    val updatedPurchase: GardenPurchase,
+    val movement: GardenStockMovement,
+)
+
+data class GardenStockConsumptionSummary(
+    val crop: String,
+    val currency: String,
+    val consumedValue: Double,
+    val movementCount: Int,
+)
+
+object GardenStockMovementRules {
+    fun normalize(movement: GardenStockMovement): GardenStockMovement? {
+        if (!movement.quantityChange.isFinite() || movement.quantityChange == 0.0) return null
+        return movement.copy(
+            id = movement.id.ifBlank { UUID.randomUUID().toString() },
+            gardenId = movement.gardenId.ifBlank { "garden-default" },
+            purchaseId = movement.purchaseId.trim().take(80),
+            itemName = movement.itemName.trim().take(100),
+            movementType = movement.movementType.trim().uppercase().take(30).ifBlank { "ADJUSTMENT" },
+            quantityChange = movement.quantityChange.coerceIn(-1_000_000_000.0, 1_000_000_000.0),
+            unit = movement.unit.trim().take(20).ifBlank { "pcs" },
+            occurredEpochDay = movement.occurredEpochDay.coerceAtLeast(0L),
+            cropName = movement.cropName.trim().take(80),
+            unitCost = movement.unitCost.takeIf { it.isFinite() && it >= 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
+            currency = movement.currency.trim().uppercase().take(3).ifBlank { "INR" },
+            notes = movement.notes.trim().take(1000),
+        ).takeIf { it.itemName.isNotBlank() && it.purchaseId.isNotBlank() }
+    }
+
+    fun purchaseEntry(purchase: GardenPurchase): GardenStockMovement = GardenStockMovement(
+        gardenId = purchase.gardenId,
+        purchaseId = purchase.id,
+        itemName = purchase.name,
+        movementType = "PURCHASE",
+        quantityChange = purchase.quantity,
+        unit = purchase.unit,
+        occurredEpochDay = purchase.purchasedEpochDay,
+        cropName = purchase.plantName,
+        unitCost = if (purchase.quantity > 0.0) purchase.totalCost / purchase.quantity else 0.0,
+        currency = purchase.currency,
+        notes = "Initial purchase",
+    )
+
+    fun openingBalance(purchase: GardenPurchase): GardenStockMovement? =
+        purchase.remainingQuantity.takeIf { it > 0.0 }?.let { remaining ->
+            GardenStockMovement(
+                gardenId = purchase.gardenId,
+                purchaseId = purchase.id,
+                itemName = purchase.name,
+                movementType = "OPENING_BALANCE",
+                quantityChange = remaining,
+                unit = purchase.unit,
+                occurredEpochDay = LocalDate.now().toEpochDay(),
+                cropName = purchase.plantName,
+                unitCost = if (purchase.quantity > 0.0) purchase.totalCost / purchase.quantity else 0.0,
+                currency = purchase.currency,
+                notes = "Opening balance when stock history was introduced",
+            )
+        }
+
+    fun consume(
+        purchase: GardenPurchase,
+        quantity: Double,
+        cropName: String = purchase.plantName,
+        notes: String = "",
+        occurredEpochDay: Long = LocalDate.now().toEpochDay(),
+    ): GardenStockConsumptionResult? {
+        val current = GardenPurchaseRules.normalize(purchase)
+        if (!quantity.isFinite() || quantity <= 0.0 || quantity > current.remainingQuantity) return null
+        val updated = GardenPurchaseRules.updateRemaining(current, current.remainingQuantity - quantity) ?: return null
+        val movement = normalize(
+            GardenStockMovement(
+                gardenId = current.gardenId,
+                purchaseId = current.id,
+                itemName = current.name,
+                movementType = "CONSUMPTION",
+                quantityChange = -quantity,
+                unit = current.unit,
+                occurredEpochDay = occurredEpochDay,
+                cropName = cropName.ifBlank { current.plantName },
+                unitCost = if (current.quantity > 0.0) current.totalCost / current.quantity else 0.0,
+                currency = current.currency,
+                notes = notes,
+            ),
+        ) ?: return null
+        return GardenStockConsumptionResult(updated, movement)
+    }
+
+    fun adjustment(purchase: GardenPurchase, updated: GardenPurchase, notes: String = ""): GardenStockMovement? {
+        val delta = updated.remainingQuantity - purchase.remainingQuantity
+        if (delta == 0.0) return null
+        return normalize(
+            GardenStockMovement(
+                gardenId = purchase.gardenId,
+                purchaseId = purchase.id,
+                itemName = purchase.name,
+                movementType = "ADJUSTMENT",
+                quantityChange = delta,
+                unit = purchase.unit,
+                cropName = purchase.plantName,
+                unitCost = if (purchase.quantity > 0.0) purchase.totalCost / purchase.quantity else 0.0,
+                currency = purchase.currency,
+                notes = notes.ifBlank { "Manual stock balance adjustment" },
+            ),
+        )
+    }
+
+    fun consumptionByCrop(movements: List<GardenStockMovement>): List<GardenStockConsumptionSummary> =
+        movements.mapNotNull(::normalize)
+            .filter { it.movementType == "CONSUMPTION" && it.quantityChange < 0.0 && it.cropName.isNotBlank() && it.unitCost > 0.0 }
+            .groupBy { it.cropName.trim().lowercase() to it.currency }
+            .map { (key, entries) ->
+                GardenStockConsumptionSummary(
+                    crop = entries.first().cropName.trim(),
+                    currency = key.second,
+                    consumedValue = entries.sumOf { -it.quantityChange * it.unitCost },
+                    movementCount = entries.size,
+                )
+            }
+            .sortedWith(compareBy<GardenStockConsumptionSummary> { it.crop.lowercase() }.thenBy { it.currency })
+}
+
+/**
+ * Movement history shares the existing finance preference store, already covered by
+ * backup schema 5. No new preference store or backup migration is required.
+ */
+object GardenStockMovementStore {
+    private const val PREFERENCES = "dachamate_finance"
+    private const val KEY = "stock_movements"
+
+    fun load(context: Context): List<GardenStockMovement> {
+        val raw = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY, null) ?: return emptyList()
+        return runCatching {
+            val json = JSONArray(raw)
+            buildList {
+                for (index in 0 until json.length()) {
+                    val item = json.getJSONObject(index)
+                    GardenStockMovementRules.normalize(
+                        GardenStockMovement(
+                            id = item.optString("id"),
+                            gardenId = item.optString("gardenId"),
+                            purchaseId = item.optString("purchaseId"),
+                            itemName = item.optString("itemName"),
+                            movementType = item.optString("movementType"),
+                            quantityChange = item.optDouble("quantityChange", 0.0),
+                            unit = item.optString("unit", "pcs"),
+                            occurredEpochDay = item.optLong("occurredEpochDay", LocalDate.now().toEpochDay()),
+                            cropName = item.optString("cropName"),
+                            unitCost = item.optDouble("unitCost", 0.0),
+                            currency = item.optString("currency", "INR"),
+                            notes = item.optString("notes"),
+                        ),
+                    )?.let(::add)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun save(context: Context, movements: List<GardenStockMovement>): List<GardenStockMovement> {
+        val normalized = movements.mapNotNull(GardenStockMovementRules::normalize)
+            .distinctBy { it.id }
+            .takeLast(10_000)
+        val json = JSONArray()
+        normalized.forEach { item ->
+            json.put(
+                JSONObject()
+                    .put("id", item.id)
+                    .put("gardenId", item.gardenId)
+                    .put("purchaseId", item.purchaseId)
+                    .put("itemName", item.itemName)
+                    .put("movementType", item.movementType)
+                    .put("quantityChange", item.quantityChange)
+                    .put("unit", item.unit)
+                    .put("occurredEpochDay", item.occurredEpochDay)
+                    .put("cropName", item.cropName)
+                    .put("unitCost", item.unitCost)
+                    .put("currency", item.currency)
+                    .put("notes", item.notes),
+            )
+        }
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putString(KEY, json.toString()).apply()
+        return normalized
+    }
+
+    fun ensureOpeningBalances(context: Context, purchases: List<GardenPurchase>): List<GardenStockMovement> {
+        val existing = load(context)
+        val knownPurchaseIds = existing.map { it.purchaseId }.toSet()
+        val openingEntries = purchases.filter { it.id !in knownPurchaseIds }
+            .mapNotNull(GardenStockMovementRules::openingBalance)
+        return if (openingEntries.isEmpty()) existing else save(context, existing + openingEntries)
+    }
+}

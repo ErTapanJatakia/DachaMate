@@ -25,6 +25,7 @@ object GardenExportFormatter {
         irrigationRuns: List<IrrigationRun> = emptyList(),
         completedSeasonalTaskIds: Set<String>,
         purchases: List<GardenPurchase> = emptyList(),
+        stockMovements: List<GardenStockMovement> = emptyList(),
     ): String = buildString {
         appendLine("DachaMate — Complete garden and dacha export")
         appendLine("Garden: $gardenName")
@@ -140,6 +141,13 @@ object GardenExportFormatter {
         purchases.forEach {
             appendLine("- ${it.name} | category=${it.category} | crop=${it.plantName} | stock=${it.remainingQuantity}/${it.quantity} ${it.unit} | cost=${it.totalCost} ${it.currency} | supplier=${it.supplier} | purchased=${date(it.purchasedEpochDay)} | expiry=${it.expiryEpochDay?.let(::date) ?: "not set"} | notes=${it.notes}")
         }
+        appendLine()
+        appendLine("STOCK MOVEMENT HISTORY")
+        stockMovements.sortedByDescending { it.occurredEpochDay }.forEach {
+            val sign = if (it.quantityChange > 0.0) "+" else ""
+            appendLine("- ${date(it.occurredEpochDay)} | ${it.itemName} | ${it.movementType} | ${sign}${it.quantityChange} ${it.unit} | crop=${it.cropName} | unitCost=${it.unitCost} ${it.currency} | notes=${it.notes}")
+        }
+        appendLine("Consumed stock value by crop: ${GardenStockMovementRules.consumptionByCrop(stockMovements)}")
         appendLine()
 
         appendLine("CROP ROTATION")

@@ -33,6 +33,13 @@ data class MonthlyHarvestSummary(val yearMonth: YearMonth, val crop: String, val
 
 data class BedSeasonalHarvestComparison(val bedName: String, val crop: String, val unit: String, val previousYearQuantity: Double, val currentYearQuantity: Double, val changePercent: Double?)
 
+data class StockConsumptionCropSummary(
+    val crop: String,
+    val currency: String,
+    val consumedValue: Double,
+    val movementCount: Int,
+)
+
 data class SeedUsageSummary(
     val crop: String,
     val batches: Int,
@@ -109,6 +116,16 @@ object GardenAnalyticsRules {
             )
         }
     }
+
+    /**
+     * Values inventory issued to crops at the purchase's unit cost. This is an
+     * operational consumption valuation, not a new cash expense; purchase expenses
+     * remain recorded at acquisition and must not be added a second time.
+     */
+    fun stockConsumptionByCrop(movements: List<GardenStockMovement>): List<StockConsumptionCropSummary> =
+        GardenStockMovementRules.consumptionByCrop(movements).map {
+            StockConsumptionCropSummary(it.crop, it.currency, it.consumedValue, it.movementCount)
+        }
 
     fun expensesByCategory(records: List<GardenExpense>): Map<String, Double> =
         records.groupBy { it.category.ifBlank { "OTHER" } }.toSortedMap()

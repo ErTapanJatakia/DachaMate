@@ -52,6 +52,52 @@ class GardenPurchaseRulesTest {
     }
 
     @Test
+    fun consumptionCreatesNegativeMovementAndUpdatesOnlyAvailableStock() {
+        val purchase = GardenPurchase(
+            gardenId = "g", name = "Tomato feed", plantName = "Tomato",
+            quantity = 10.0, remainingQuantity = 8.0, unit = "kg",
+            totalCost = 500.0, currency = "INR",
+        )
+        val result = GardenStockMovementRules.consume(purchase, 2.5, notes = "Used on north bed")!!
+        assertEquals(5.5, result.updatedPurchase.remainingQuantity, 0.001)
+        assertEquals("CONSUMPTION", result.movement.movementType)
+        assertEquals(-2.5, result.movement.quantityChange, 0.001)
+        assertEquals("Tomato", result.movement.cropName)
+        assertEquals(50.0, result.movement.unitCost, 0.001)
+        assertEquals("INR", result.movement.currency)
+        assertTrue(GardenStockMovementRules.consume(purchase, 9.0) == null)
+        assertTrue(GardenStockMovementRules.consume(purchase, 0.0) == null)
+    }
+
+    @Test
+    fun manualStockCorrectionsCreateSignedAdjustmentMovements() {
+        val before = GardenPurchase(gardenId = "g", name = "Compost", quantity = 20.0, remainingQuantity = 12.0)
+        val after = GardenPurchaseRules.updateRemaining(before, 15.0)!!
+        val increase = GardenStockMovementRules.adjustment(before, after)!!
+        assertEquals("ADJUSTMENT", increase.movementType)
+        assertEquals(3.0, increase.quantityChange, 0.001)
+        val decrease = GardenStockMovementRules.adjustment(after, GardenPurchaseRules.updateRemaining(after, 10.0)!!)!!
+        assertEquals(-5.0, decrease.quantityChange, 0.001)
+        assertTrue(GardenStockMovementRules.adjustment(after, after) == null)
+    }
+
+    @Test
+    fun stockConsumptionValuationGroupsByCropAndCurrencyWithoutDoubleCountingExpenses() {
+        val movements = listOf(
+            GardenStockMovement(gardenId = "g", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 10.0, currency = "INR"),
+            GardenStockMovement(gardenId = "g", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -3.0, unit = "kg", cropName = "Tomato", unitCost = 10.0, currency = "INR"),
+            GardenStockMovement(gardenId = "g", purchaseId = "p2", itemName = "Seed", movementType = "CONSUMPTION", quantityChange = -4.0, unit = "pcs", cropName = "Carrot", unitCost = 2.0, currency = "INR"),
+            GardenStockMovement(gardenId = "g", purchaseId = "p3", itemName = "Tool", movementType = "ADJUSTMENT", quantityChange = -1.0, unit = "pcs", cropName = "Tomato", unitCost = 100.0, currency = "INR"),
+            GardenStockMovement(gardenId = "g", purchaseId = "p4", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -1.0, unit = "kg", cropName = "Tomato", unitCost = 10.0, currency = "USD"),
+        )
+        val result = GardenStockMovementRules.consumptionByCrop(movements)
+        assertEquals(3, result.size)
+        assertEquals(50.0, result.single { it.crop == "Tomato" && it.currency == "INR" }.consumedValue, 0.001)
+        assertEquals(8.0, result.single { it.crop == "Carrot" }.consumedValue, 0.001)
+        assertEquals(10.0, result.single { it.currency == "USD" }.consumedValue, 0.001)
+    }
+
+    @Test
     fun stockTotalsStaySeparatedByUnitAndIgnoreDepletedRecords() {
         val totals = GardenPurchaseRules.totalRemaining(
             listOf(
