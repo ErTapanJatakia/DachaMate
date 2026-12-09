@@ -9,7 +9,7 @@
 | ID | Deliverable | State |
 |---|---|---|
 | DM-01 | Repository bootstrap and Android project scaffold | Complete |
-| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; PR #27 CI #79 passed; post-merge CI #80 running |
+| DM-02 | Android SDK, Gradle and Kotlin build configuration | Verified; PR #28 CI #83 and post-merge main CI #84 passed; PR #30 validation pending |
 | DM-03 | Permanent application ID and version 1.0.0 | Implemented |
 | DM-04 | Garden overview dashboard and summary metrics | Implemented |
 | DM-05 | Plant records, varieties and bed labels | Implemented; add/remove supported with confirmation before deletion |
@@ -19,9 +19,9 @@
 | DM-09 | Russian default localisation | Implemented |
 | DM-10 | English (India) localisation and language persistence | Implemented; language whitelist and fallback covered by unit tests |
 | DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and lifecycle hardened |
-| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–5, recurring care reminders, universal search, water supply, greenhouse, irrigation, resource analytics, cost/yield, greenhouse cold alerts and seasonal harvest comparisons; PR #28 validation pending |
+| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–5, recurring care reminders, universal search, water supply, greenhouse, irrigation, resource analytics, cost/yield, greenhouse cold alerts and seasonal harvest comparisons; PR #28 CI #83 passed and merged; PR #30 validation pending |
 | DM-13 | CI, debug APK and release APK generation | PR #27 CI #79 passed tests, debug/release assembly, signing verification and artifact upload; post-merge main CI #80 running; PR #28 validation pending |
-| DM-14 | Dedicated release keystore, signed APK and certificate verification | PR #27 CI #79 verified APK signature and exact certificate match; post-merge main CI #80 running |
+| DM-14 | Dedicated release keystore, signed APK and certificate verification | PR #28 CI #83 verified APK signature and exact certificate match; post-merge main CI #84 passed |
 | DM-15 | Manifest/permission review, accessibility and consolidated phone/tablet acceptance | User-confirmed physical acceptance complete; no network permission; Android backup disabled; labelled navigation, locale-aware dates, secondary-text contrast and destructive-action confirmation build-verified |
 | DM-16 | Store assets, listing metadata, GitVerse mirror and RuStore moderation submission | Logo uploaded and integrated into Android launcher; Russian and English (India) listing copy drafted; genuine screenshots, developer contact/Console declarations, GitVerse mirror and submission pending |
 | DM-17 | Full V1 application backup and restore | Complete offline JSON backup of 18 stores and plant photos; schema 1, 2 and 3 restoration supported | Complete; CI #72 and #73 passed |
@@ -55,7 +55,7 @@
 - [Build Android APK #75](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48243241054) — successful signed main-branch build after PR #25 (greenhouse management).
 - [PR validation #77](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48244952439) — successful irrigation validation including tests, debug/release APK assembly, release-certificate verification and artifact upload; PR #26 merged.
 - [PR validation #79](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48250952416) — successful resource/economics tests, debug/release APK assembly, signing verification and artifact upload; PR #27 merged.
-- Main-branch validation after PR #27: [Build Android APK #80](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48255203034) — running.
+- [Build Android APK #80](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48255203034) — successful signed main build after PR #27.\n- [PR validation #83](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48256166568) — successful climate-alert and harvest-comparison validation; PR #28 merged.\n- [Build Android APK #84](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48256533476) — successful signed main build after PR #28.
 - [Build Android APK #73](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242148493) — successful signed main-branch build after PR #24 (water supply management).
 - Artifact: `DachaMate-Android-65` (26,771,685 bytes); digest: `sha256:eb109b29dcc7890f4d049a5a8b6cb7cfe17f2b0a22b128a16d3343e3751e40fb`.
 - CI #56 nullable SharedPreferences compilation errors were corrected; subsequent PR and main builds passed.
