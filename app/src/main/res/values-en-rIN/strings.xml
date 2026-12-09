@@ -260,6 +260,10 @@
     <string name="dacha_assigned_to">Assigned to: %1$s</string>
     <string name="dacha_task_due">Due: %1$s</string>
     <string name="dacha_task_completed">Completed</string>
+    <string name="dacha_task_history_title">Completed task history</string>
+    <string name="dacha_task_history_empty">No completed tasks yet.</string>
+    <string name="dacha_task_completed_on">Completed: %1$s</string>
+    <string name="dacha_task_completion_date_unknown">Completion date not recorded</string>
     <string name="dacha_add_expense">Add expense</string>
     <string name="dacha_expense_description">Expense description</string>
     <string name="dacha_expense_category">Expense category</string>

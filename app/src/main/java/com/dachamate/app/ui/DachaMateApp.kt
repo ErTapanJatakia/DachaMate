@@ -963,16 +963,24 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         Text(stringResource(R.string.dacha_tasks_subtitle), color = Muted)
                                         Button(onClick = { showTaskDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_task)) }
                                         val todayEpochDay = LocalDate.now().toEpochDay()
-                                        val records = dachaTasks.filter { it.gardenId == selectedGardenId }.sortedWith(compareBy<DachaTask> { it.completed }.thenBy { it.dueEpochDay ?: Long.MAX_VALUE })
-                                        val overdueCount = DachaTaskRules.overdueTasks(records, todayEpochDay).size
-                                        val dueSoonCount = DachaTaskRules.dueWithinTasks(records, todayEpochDay).size
+                                        val records = dachaTasks.filter { it.gardenId == selectedGardenId }
+                                        val openRecords = records.filterNot { it.completed }.sortedWith(compareBy<DachaTask> { it.dueEpochDay ?: Long.MAX_VALUE }.thenBy { it.title.lowercase() })
+                                        val completedHistory = DachaTaskRules.completedHistory(records, selectedGardenId)
+                                        val overdueCount = DachaTaskRules.overdueTasks(openRecords, todayEpochDay).size
+                                        val dueSoonCount = DachaTaskRules.dueWithinTasks(openRecords, todayEpochDay).size
                                         Text(stringResource(R.string.dacha_task_maintenance_summary, overdueCount, dueSoonCount), color = if (overdueCount > 0) MaterialTheme.colorScheme.error else Forest, style = MaterialTheme.typography.bodySmall)
-                                        if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
-                                        records.forEach { task ->
+                                        if (openRecords.isEmpty() && completedHistory.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
+                                        openRecords.forEach { task ->
                                             DachaTaskCard(task, onCompleted = { checked ->
                                                 dachaTasks = dachaTasks.map { if (it.id == task.id) DachaTaskRules.setCompleted(it, checked, LocalDate.now().toEpochDay()) else it }
                                                 DachaTaskStore.save(context, dachaTasks)
                                             })
+                                        }
+                                        Text(stringResource(R.string.dacha_task_history_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
+                                        if (completedHistory.isEmpty()) {
+                                            Text(stringResource(R.string.dacha_task_history_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                        } else {
+                                            completedHistory.forEach { task -> DachaTaskHistoryRow(task) }
                                         }
                                     }
                                     else -> {
@@ -3478,6 +3486,27 @@ private fun SimpleRecordDialog(
     )
 }
 
+
+@Composable
+private fun DachaTaskHistoryRow(task: DachaTask) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val completedDate = task.completedEpochDay?.let {
+        runCatching { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrNull()
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(task.title, fontWeight = FontWeight.SemiBold, color = Forest)
+            Text(task.category, color = Muted, style = MaterialTheme.typography.labelSmall)
+            if (task.assignedTo.isNotBlank()) Text(stringResource(R.string.dacha_assigned_to, task.assignedTo), color = Muted, style = MaterialTheme.typography.bodySmall)
+            Text(
+                completedDate?.let { stringResource(R.string.dacha_task_completed_on, it) }
+                    ?: stringResource(R.string.dacha_task_completion_date_unknown),
+                color = Muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
 
 @Composable
 private fun DachaTaskCard(task: DachaTask, onCompleted: (Boolean) -> Unit) {

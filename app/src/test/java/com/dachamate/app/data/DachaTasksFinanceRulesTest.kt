@@ -19,6 +19,23 @@ class DachaTasksFinanceRulesTest {
     }
 
     @Test
+    fun completedHistoryIsGardenScopedNewestFirstAndBounded() {
+        val today = LocalDate.of(2026, 12, 9).toEpochDay()
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "Older", completed = true, completedEpochDay = today - 4),
+            DachaTask(gardenId = "north", title = "Newest", completed = true, completedEpochDay = today),
+            DachaTask(gardenId = "south", title = "Other garden", completed = true, completedEpochDay = today + 1),
+            DachaTask(gardenId = "north", title = "Still open", completed = false, completedEpochDay = today + 2),
+            DachaTask(gardenId = "north", title = "Legacy completion", completed = true),
+        )
+        assertEquals(listOf("Newest", "Older", "Legacy completion"),
+            DachaTaskRules.completedHistory(tasks, "north").map { it.title })
+        assertEquals(listOf("Newest"),
+            DachaTaskRules.completedHistory(tasks, "north", limit = 1).map { it.title })
+        assertEquals(emptyList<DachaTask>(), DachaTaskRules.completedHistory(tasks, "north", limit = 0))
+    }
+
+    @Test
     fun taskPriorityAndFieldsAreNormalized() {
         val task = DachaTaskRules.normalize(DachaTask(gardenId = "", title = "  Fix gate ", priority = "urgent", notes = "N".repeat(1200)))
         assertEquals("garden-default", task.gardenId)
