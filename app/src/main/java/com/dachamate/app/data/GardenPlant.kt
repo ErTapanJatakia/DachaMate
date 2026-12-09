@@ -171,8 +171,8 @@ internal fun GardenPlant.normalized(): GardenPlant = copy(
     plantedEpochDay = plantedEpochDay.coerceAtLeast(0L),
     expectedHarvestEpochDay = expectedHarvestEpochDay?.coerceAtLeast(plantedEpochDay.coerceAtLeast(0L)),
     zoneId = zoneId.trim(),
-    positionX = positionX.coerceIn(1, 6),
-    positionY = positionY.coerceIn(1, 6),
+    positionX = positionX.coerceIn(1, 10),
+    positionY = positionY.coerceIn(1, 10),
     photoFileName = PlantPhotoRules.normalizeFileName(photoFileName),
 )
 

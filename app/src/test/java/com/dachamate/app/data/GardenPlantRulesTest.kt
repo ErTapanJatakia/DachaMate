@@ -131,7 +131,17 @@ class GardenZoneRulesTest {
     fun normalizesPlantGridCoordinates() {
         val plant = GardenPlant(name = "Tomato", positionX = 0, positionY = 9).normalized()
         assertEquals(1, plant.positionX)
-        assertEquals(6, plant.positionY)
+        assertEquals(9, plant.positionY)
+    }
+
+    @Test
+    fun gardenPlannerSupportsTenByTenCoordinatesAndClampsOutsideGrid() {
+        val edge = GardenPlant(name = "Tomato", positionX = 10, positionY = 10).normalized()
+        assertEquals(10, edge.positionX)
+        assertEquals(10, edge.positionY)
+        val outside = GardenPlant(name = "Carrot", positionX = 99, positionY = 0).normalized()
+        assertEquals(10, outside.positionX)
+        assertEquals(1, outside.positionY)
     }
 
     @Test
