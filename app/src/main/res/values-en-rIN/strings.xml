@@ -409,4 +409,6 @@
     <string name="analytics_crop_economics">Crop-level cost per harvest unit</string>
     <string name="analytics_crop_cost_line">%1$s: %2$s %3$s per %4$s</string>
 
+    <string name="analytics_harvest_zone">Zone: %1$s</string>
+    <string name="analytics_crop_economics_empty">Attribute an expense or purchase to a crop to calculate its cost per harvest unit.</string>
 </resources>
