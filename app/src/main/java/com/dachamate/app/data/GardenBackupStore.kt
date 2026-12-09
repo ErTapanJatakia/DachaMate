@@ -15,6 +15,35 @@ import java.nio.charset.StandardCharsets
  * The allowlist is explicit so unrelated Android preferences are never exported or overwritten.
  */
 object GardenBackupRules {
+    private val schemaOneStores = setOf(
+        "dachamate_garden",
+        "dachamate_settings",
+        "dachamate_gardens",
+        "dachamate_care_journal",
+        "dachamate_zones",
+        "dachamate_seed_bank",
+        "dachamate_soil_profiles",
+        "dachamate_harvest",
+        "dachamate_property",
+        "dachamate_household_assets",
+        "dachamate_utility_readings",
+        "dachamate_visits",
+        "dachamate_tasks",
+        "dachamate_finance",
+        "dachamate_crop_rotation",
+        "dachamate_seasonal_checklists",
+    )
+    val currentPreferenceStores: List<String> = (schemaOneStores + "dachamate_care_reminders").toList()
+
+    fun requiredStores(schemaVersion: Int): Set<String> = when (schemaVersion) {
+        1 -> schemaOneStores
+        2 -> currentPreferenceStores.toSet()
+        else -> emptySet()
+    }
+
+    fun missingRequiredStores(schemaVersion: Int, supplied: Set<String>): Set<String> =
+        requiredStores(schemaVersion) - supplied
+
     fun isSupportedBackup(format: String, schemaVersion: Int, applicationId: String): Boolean =
         format == "dachamate-backup" && schemaVersion in 1..2 && applicationId == "com.dachamate.app"
 
@@ -28,44 +57,7 @@ object GardenBackupStore {
     private const val MAX_BACKUP_BYTES = 30L * 1024L * 1024L
     private const val PHOTO_DIRECTORY = "plant-photos"
 
-    private val legacyPreferenceFiles = listOf(
-        "dachamate_garden",
-        "dachamate_settings",
-        "dachamate_gardens",
-        "dachamate_care_journal",
-        "dachamate_zones",
-        "dachamate_seed_bank",
-        "dachamate_soil_profiles",
-        "dachamate_harvest",
-        "dachamate_property",
-        "dachamate_household_assets",
-        "dachamate_utility_readings",
-        "dachamate_visits",
-        "dachamate_tasks",
-        "dachamate_finance",
-        "dachamate_crop_rotation",
-        "dachamate_seasonal_checklists",
-    )
-
-    private val preferenceFiles = listOf(
-        "dachamate_garden",
-        "dachamate_settings",
-        "dachamate_gardens",
-        "dachamate_care_journal",
-        "dachamate_zones",
-        "dachamate_seed_bank",
-        "dachamate_soil_profiles",
-        "dachamate_harvest",
-        "dachamate_property",
-        "dachamate_household_assets",
-        "dachamate_utility_readings",
-        "dachamate_visits",
-        "dachamate_tasks",
-        "dachamate_finance",
-        "dachamate_crop_rotation",
-        "dachamate_seasonal_checklists",
-        "dachamate_care_reminders",
-    )
+    private val preferenceFiles = GardenBackupRules.currentPreferenceStores
 
     fun createBackup(context: Context): ByteArray {
         val root = JSONObject()
@@ -159,8 +151,7 @@ object GardenBackupStore {
             }
             stagedPreferences[fileName] = decoded
         }
-        val requiredStores = if (schemaVersion == 1) legacyPreferenceFiles else preferenceFiles
-        require(stagedPreferences.keys.containsAll(requiredStores)) {
+        require(GardenBackupRules.missingRequiredStores(schemaVersion, stagedPreferences.keys).isEmpty()) {
             "Backup is incomplete and does not contain every data store required by its schema"
         }
         if (schemaVersion == 1 && "dachamate_care_reminders" !in stagedPreferences) {
