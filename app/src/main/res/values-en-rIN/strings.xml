@@ -87,4 +87,22 @@
     <string name="guide_companions">Good companions</string>
     <string name="guide_avoid">Things to consider</string>
     <string name="guide_advice">Practical tip</string>
+
+    <string name="seed_bank_title">Seed bank</string>
+    <string name="seed_bank_subtitle">Varieties, seed stock, expiry dates and germination results.</string>
+    <string name="seed_bank_empty">No seed batches yet. Add your first batch.</string>
+    <string name="seed_add_batch">Add seed batch</string>
+    <string name="seed_plant_name">Crop</string>
+    <string name="seed_variety">Variety</string>
+    <string name="seed_supplier_label">Supplier</string>
+    <string name="seed_supplier">Supplier: %1$s</string>
+    <string name="seed_quantity_label">Seed quantity</string>
+    <string name="seed_quantity">In stock: %1$d</string>
+    <string name="seed_sown_count">Seeds sown for test</string>
+    <string name="seed_germinated_count">Germinated</string>
+    <string name="seed_germination">Germination: %1$d of %2$d (%3$d%%)</string>
+    <string name="seed_expiry_input">Expiry date (YYYY-MM-DD)</string>
+    <string name="seed_expiry">Use by: %1$s</string>
+    <string name="seed_update_germination">Update germination test</string>
+    <string name="seed_germination_hint">Enter the number of seeds that germinated out of %1$d sown.</string>
 </resources>

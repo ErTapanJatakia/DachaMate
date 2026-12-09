@@ -87,4 +87,22 @@
     <string name="guide_companions">Хорошие соседи</string>
     <string name="guide_avoid">Что учитывать</string>
     <string name="guide_advice">Практический совет</string>
+
+    <string name="seed_bank_title">Семенной фонд</string>
+    <string name="seed_bank_subtitle">Сорта, запасы семян, сроки годности и результаты всхожести.</string>
+    <string name="seed_bank_empty">Пока нет партий семян. Добавьте первую партию.</string>
+    <string name="seed_add_batch">Добавить партию семян</string>
+    <string name="seed_plant_name">Культура</string>
+    <string name="seed_variety">Сорт</string>
+    <string name="seed_supplier_label">Поставщик</string>
+    <string name="seed_supplier">Поставщик: %1$s</string>
+    <string name="seed_quantity_label">Количество семян</string>
+    <string name="seed_quantity">В наличии: %1$d</string>
+    <string name="seed_sown_count">Посеяно для теста</string>
+    <string name="seed_germinated_count">Проросло</string>
+    <string name="seed_germination">Всхожесть: %1$d из %2$d (%3$d%%)</string>
+    <string name="seed_expiry_input">Срок годности (ГГГГ-ММ-ДД)</string>
+    <string name="seed_expiry">Годен до: %1$s</string>
+    <string name="seed_update_germination">Обновить тест всхожести</string>
+    <string name="seed_germination_hint">Введите число проросших семян из %1$d посеянных.</string>
 </resources>

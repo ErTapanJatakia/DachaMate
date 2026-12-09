@@ -57,6 +57,9 @@ import com.dachamate.app.data.GardenProfileStore
 import com.dachamate.app.data.GardenStore
 import com.dachamate.app.data.PlantGuide
 import com.dachamate.app.data.PlantKnowledgeBase
+import com.dachamate.app.data.SeedBatch
+import com.dachamate.app.data.SeedBatchRules
+import com.dachamate.app.data.SeedBatchStore
 import com.dachamate.app.data.WateringSchedule
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -78,6 +81,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showAddGardenDialog by remember { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var libraryQuery by rememberSaveable { mutableStateOf("") }
+    var libraryMode by rememberSaveable { mutableStateOf("GUIDE") }
+    var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
+    var showSeedBatchDialog by remember { mutableStateOf(false) }
+    var batchPendingGermination by remember { mutableStateOf<SeedBatch?>(null) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showAddDialog by remember { mutableStateOf(false) }
     var showRecoveryDialog by remember { mutableStateOf(false) }
@@ -272,18 +279,37 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     }
                     4 -> {
                         val languageTag = if (context.resources.configuration.locales[0].language == "en") "en-IN" else "ru-RU"
-                        Text(stringResource(R.string.library_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
-                        Text(stringResource(R.string.library_subtitle), color = Muted)
-                        OutlinedTextField(
-                            value = libraryQuery,
-                            onValueChange = { libraryQuery = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(R.string.library_search)) },
-                            singleLine = true,
-                        )
-                        Text(stringResource(R.string.library_region_note), color = Muted, style = MaterialTheme.typography.bodySmall)
-                        PlantKnowledgeBase.search(libraryQuery, languageTag).forEach { guide ->
-                            PlantGuideCard(guide, languageTag)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { libraryMode = "GUIDE" }) {
+                                Text(stringResource(R.string.library_title), color = if (libraryMode == "GUIDE") Forest else Muted)
+                            }
+                            TextButton(onClick = { libraryMode = "SEEDS" }) {
+                                Text(stringResource(R.string.seed_bank_title), color = if (libraryMode == "SEEDS") Forest else Muted)
+                            }
+                        }
+                        if (libraryMode == "GUIDE") {
+                            Text(stringResource(R.string.library_subtitle), color = Muted)
+                            OutlinedTextField(
+                                value = libraryQuery,
+                                onValueChange = { libraryQuery = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.library_search)) },
+                                singleLine = true,
+                            )
+                            Text(stringResource(R.string.library_region_note), color = Muted, style = MaterialTheme.typography.bodySmall)
+                            PlantKnowledgeBase.search(libraryQuery, languageTag).forEach { guide ->
+                                PlantGuideCard(guide, languageTag)
+                            }
+                        } else {
+                            Text(stringResource(R.string.seed_bank_subtitle), color = Muted)
+                            Button(onClick = { showSeedBatchDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.seed_add_batch))
+                            }
+                            val gardenSeeds = seedBatches.filter { it.gardenId == selectedGardenId }
+                            if (gardenSeeds.isEmpty()) Text(stringResource(R.string.seed_bank_empty), color = Muted)
+                            gardenSeeds.forEach { batch ->
+                                SeedBatchCard(batch, onUpdate = { batchPendingGermination = batch })
+                            }
                         }
                     }
                     else -> {
@@ -399,6 +425,41 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     )
                     showAddDialog = false
                     selectedTab = 1
+                },
+            )
+        }
+        if (showSeedBatchDialog) {
+            AddSeedBatchDialog(
+                onDismiss = { showSeedBatchDialog = false },
+                onSave = { plantName, variety, supplier, quantity, sown, germinated, expiry ->
+                    val expiryDay = expiry.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
+                    val batch = SeedBatch(
+                        gardenId = selectedGardenId,
+                        plantName = plantName,
+                        variety = variety,
+                        supplier = supplier,
+                        quantity = quantity,
+                        sownCount = sown,
+                        germinatedCount = germinated,
+                        expiryEpochDay = expiryDay,
+                    )
+                    seedBatches = (seedBatches + SeedBatchRules.normalize(batch))
+                    SeedBatchStore.save(context, seedBatches)
+                    showSeedBatchDialog = false
+                },
+            )
+        }
+        if (batchPendingGermination != null) {
+            val pendingBatch = batchPendingGermination!!
+            UpdateGerminationDialog(
+                batch = pendingBatch,
+                onDismiss = { batchPendingGermination = null },
+                onSave = { germinated ->
+                    seedBatches = seedBatches.map {
+                        if (it.id == pendingBatch.id) SeedBatchRules.normalize(it.copy(germinatedCount = germinated)) else it
+                    }
+                    SeedBatchStore.save(context, seedBatches)
+                    batchPendingGermination = null
                 },
             )
         }
@@ -704,4 +765,94 @@ private fun GuideLine(label: String, value: String) {
         Text(label, fontWeight = FontWeight.SemiBold, color = Forest, style = MaterialTheme.typography.labelMedium)
         Text(value, color = Muted, style = MaterialTheme.typography.bodySmall)
     }
+}
+
+
+@Composable
+private fun SeedBatchCard(batch: SeedBatch, onUpdate: () -> Unit) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val expiry = batch.expiryEpochDay?.let {
+        runCatching { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrNull()
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(batch.plantName, fontWeight = FontWeight.Bold, color = Forest)
+            if (batch.variety.isNotBlank()) Text(batch.variety, color = Muted)
+            if (batch.supplier.isNotBlank()) Text(stringResource(R.string.seed_supplier, batch.supplier), color = Muted)
+            Text(stringResource(R.string.seed_quantity, batch.quantity), color = Muted)
+            Text(stringResource(R.string.seed_germination, batch.germinatedCount, batch.sownCount, SeedBatchRules.germinationPercent(batch)), color = Forest)
+            if (expiry != null) Text(stringResource(R.string.seed_expiry, expiry), color = Muted)
+            Button(onClick = onUpdate, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.seed_update_germination))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddSeedBatchDialog(
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, Int, Int, Int, String) -> Unit,
+) {
+    var plantName by rememberSaveable { mutableStateOf("") }
+    var variety by rememberSaveable { mutableStateOf("") }
+    var supplier by rememberSaveable { mutableStateOf("") }
+    var quantity by rememberSaveable { mutableStateOf("0") }
+    var sown by rememberSaveable { mutableStateOf("0") }
+    var germinated by rememberSaveable { mutableStateOf("0") }
+    var expiry by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.seed_add_batch)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(plantName, { plantName = it.take(80) }, label = { Text(stringResource(R.string.seed_plant_name)) }, singleLine = true)
+                OutlinedTextField(variety, { variety = it.take(80) }, label = { Text(stringResource(R.string.seed_variety)) }, singleLine = true)
+                OutlinedTextField(supplier, { supplier = it.take(80) }, label = { Text(stringResource(R.string.seed_supplier_label)) }, singleLine = true)
+                OutlinedTextField(quantity, { quantity = it.filter(Char::isDigit).take(6) }, label = { Text(stringResource(R.string.seed_quantity_label)) }, singleLine = true)
+                OutlinedTextField(sown, { sown = it.filter(Char::isDigit).take(6) }, label = { Text(stringResource(R.string.seed_sown_count)) }, singleLine = true)
+                OutlinedTextField(germinated, { germinated = it.filter(Char::isDigit).take(6) }, label = { Text(stringResource(R.string.seed_germinated_count)) }, singleLine = true)
+                OutlinedTextField(expiry, { expiry = it.take(10) }, label = { Text(stringResource(R.string.seed_expiry_input)) }, singleLine = true)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (plantName.isNotBlank()) onSave(
+                        plantName.trim(), variety.trim(), supplier.trim(),
+                        quantity.toIntOrNull() ?: 0, sown.toIntOrNull() ?: 0,
+                        germinated.toIntOrNull() ?: 0, expiry.trim(),
+                    )
+                },
+                enabled = plantName.isNotBlank(),
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun UpdateGerminationDialog(batch: SeedBatch, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
+    var count by rememberSaveable(batch.id) { mutableStateOf(batch.germinatedCount.toString()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.seed_update_germination)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.seed_germination_hint, batch.sownCount))
+                OutlinedTextField(
+                    value = count,
+                    onValueChange = { count = it.filter(Char::isDigit).take(6) },
+                    label = { Text(stringResource(R.string.seed_germinated_count)) },
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave((count.toIntOrNull() ?: 0).coerceIn(0, batch.sownCount)) }) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
