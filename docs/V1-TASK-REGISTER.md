@@ -21,7 +21,7 @@
 | DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and lifecycle hardened |
 | DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–5, recurring care reminders, universal search, water supply, greenhouse, irrigation, resource analytics, cost/yield, greenhouse cold alerts and seasonal harvest comparisons; PR #28 CI #83 passed and merged; PR #30 validation pending |
 | DM-13 | CI, debug APK and release APK generation | PR #28 CI #83 passed tests, debug/release assembly, signing verification and artifact upload; post-merge main CI #84 passed; PR #30 validation pending |
-| DM-14 | Dedicated release keystore, signed APK and certificate verification | PR #28 CI #83 verified APK signature and exact certificate match; post-merge main CI #84 passed |
+| DM-14 | Dedicated release keystore, signed APK and certificate verification | PR #30 CI #88 verified APK signature and exact certificate match; post-merge main CI #89 running |
 | DM-15 | Manifest/permission review, accessibility and consolidated phone/tablet acceptance | User-confirmed physical acceptance complete; no network permission; Android backup disabled; labelled navigation, locale-aware dates, secondary-text contrast and destructive-action confirmation build-verified |
 | DM-16 | Store assets, listing metadata, GitVerse mirror and RuStore moderation submission | Logo uploaded and integrated into Android launcher; Russian and English (India) listing copy drafted; genuine screenshots, developer contact/Console declarations, GitVerse mirror and submission pending |
 | DM-17 | Full V1 application backup and restore | Complete offline JSON backup of 18 stores and plant photos; schema 1, 2 and 3 restoration supported | Complete; CI #72 and #73 passed |
@@ -33,7 +33,7 @@
 
 | DM-23 | Greenhouse cold alerts and seasonal harvest comparison | Derive plant-specific cold-stress alerts from linked greenhouse readings and compare same-season crop yields across adjacent years | Complete; PR #28 CI #83 passed and merged |
 
-| DM-24 | Regional offline crop calendar and expanded plant encyclopedia | Add 10 curated crops and regional sowing/outdoor planting windows for Southern, Central, North-West Russia and Siberia | Implemented in active PR #30; validation pending |
+| DM-24 | Regional offline crop calendar and expanded plant encyclopedia | Add 10 curated crops and regional sowing/outdoor planting windows for Southern, Central, North-West Russia and Siberia | Complete; PR #30 CI #88 passed and merged |
 
 ## Active V1 feature expansion
 
@@ -57,7 +57,7 @@
 - [PR validation #79](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48250952416) — successful resource/economics tests, debug/release APK assembly, signing verification and artifact upload; PR #27 merged.
 - [Build Android APK #80](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48255203034) — successful signed main build after PR #27.
 - [PR validation #83](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48256166568) — successful climate-alert and harvest-comparison validation; PR #28 merged.
-- [Build Android APK #84](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48256533476) — successful signed main build after PR #28.
+- [Build Android APK #84](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48256533476) — successful signed main build after PR #28.\n- [PR validation #88](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257227690) — successful regional planting calendar and 22-crop encyclopedia validation; PR #30 merged.\n- Main-branch validation after PR #30: [Build Android APK #89](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48257492335) — running.
 - [Build Android APK #73](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48242148493) — successful signed main-branch build after PR #24 (water supply management).
 - Artifact: `DachaMate-Android-65` (26,771,685 bytes); digest: `sha256:eb109b29dcc7890f4d049a5a8b6cb7cfe17f2b0a22b128a16d3343e3751e40fb`.
 - CI #56 nullable SharedPreferences compilation errors were corrected; subsequent PR and main builds passed.
