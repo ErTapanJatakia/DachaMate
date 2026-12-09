@@ -29,7 +29,10 @@ object GardenReminderScheduler {
     fun scheduleAll(context: Context, plants: List<GardenPlant>) {
         if (!canPostNotifications(context)) return
         ensureChannel(context)
-        plants.forEach { plant -> schedule(context, plant) }
+        val preferences = GardenNotificationPreferencesStore.load(context)
+        plants.forEach { plant ->
+            if (preferences.watering) schedule(context, plant) else cancel(context, plant.id)
+        }
         scheduleCareReminders(context, GardenCareReminderStore.load(context))
     }
 
@@ -53,11 +56,21 @@ object GardenReminderScheduler {
     fun scheduleCareReminders(context: Context, reminders: List<GardenCareReminder>) {
         if (!canPostNotifications(context)) return
         ensureCareChannel(context)
-        reminders.filter { it.enabled }.forEach { scheduleCareReminder(context, it) }
+        val preferences = GardenNotificationPreferencesStore.load(context)
+        reminders.forEach { reminder ->
+            if (reminder.enabled && preferences.isEnabled(reminder.type)) {
+                scheduleCareReminder(context, reminder)
+            } else {
+                cancelCareReminder(context, reminder.id)
+            }
+        }
     }
 
     fun scheduleCareReminder(context: Context, reminder: GardenCareReminder) {
-        if (!reminder.enabled || !canPostNotifications(context)) return
+        if (!reminder.enabled || !GardenNotificationPreferencesStore.load(context).isEnabled(reminder.type) || !canPostNotifications(context)) {
+            cancelCareReminder(context, reminder.id)
+            return
+        }
         val dueAt = runCatching {
             LocalDate.ofEpochDay(reminder.dueEpochDay)
                 .atTime(9, 0)
@@ -106,7 +119,7 @@ object GardenReminderScheduler {
     }
 
     fun showCareReminderForReceiver(context: Context, reminder: GardenCareReminder) {
-        if (!canPostNotifications(context)) return
+        if (!canPostNotifications(context) || !GardenNotificationPreferencesStore.load(context).isEnabled(reminder.type)) return
         ensureCareChannel(context)
         val detail = listOf(reminder.plantName, reminder.note).filter { it.isNotBlank() }.joinToString(" · ")
         val body = detail.ifBlank { context.getString(R.string.notification_care_default_text) }
@@ -160,7 +173,7 @@ object GardenReminderScheduler {
     }
 
     fun showReminder(context: Context, plantId: String, plantName: String) {
-        if (!canPostNotifications(context)) return
+        if (!canPostNotifications(context) || !GardenNotificationPreferencesStore.load(context).watering) return
         ensureChannel(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
