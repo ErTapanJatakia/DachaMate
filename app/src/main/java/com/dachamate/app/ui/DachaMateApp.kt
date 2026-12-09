@@ -91,6 +91,9 @@ import com.dachamate.app.data.GardenBackupStore
 import com.dachamate.app.data.GardenCareReminder
 import com.dachamate.app.data.GardenCareReminderStore
 import com.dachamate.app.data.GardenSearchRules
+import com.dachamate.app.data.WaterSupplyRecord
+import com.dachamate.app.data.WaterSupplyRules
+import com.dachamate.app.data.WaterSupplyStore
 import com.dachamate.app.data.CropRotationRecord
 import com.dachamate.app.data.CropRotationRules
 import com.dachamate.app.data.CropRotationStore
@@ -147,6 +150,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var propertyRecords by remember { mutableStateOf(DachaPropertyStore.load(context)) }
     var householdAssets by remember { mutableStateOf(HouseholdAssetStore.load(context)) }
     var utilityReadings by remember { mutableStateOf(UtilityReadingStore.load(context)) }
+    var waterSupplyRecords by remember { mutableStateOf(WaterSupplyStore.load(context)) }
     var dachaVisits by remember { mutableStateOf(DachaVisitStore.load(context)) }
     var dachaTasks by remember { mutableStateOf(DachaTaskStore.load(context)) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
@@ -159,6 +163,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showPropertyDialog by remember { mutableStateOf(false) }
     var showAssetDialog by remember { mutableStateOf(false) }
     var showUtilityDialog by remember { mutableStateOf(false) }
+    var showWaterSupplyDialog by remember { mutableStateOf(false) }
+    var waterSupplyPendingUpdate by remember { mutableStateOf<WaterSupplyRecord?>(null) }
     var showVisitDialog by remember { mutableStateOf(false) }
     var showHarvestDialog by remember { mutableStateOf(false) }
     var harvestPendingUpdate by remember { mutableStateOf<HarvestRecord?>(null) }
@@ -355,6 +361,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 expenses = gardenExpenses,
                                 rotationRecords = cropRotationRecords,
                                 careReminders = careReminders,
+                                waterSupplies = waterSupplyRecords,
                             )
                             Text(stringResource(R.string.search_results_count, results.size), color = Muted, style = MaterialTheme.typography.bodySmall)
                             if (results.isEmpty()) Text(stringResource(R.string.search_no_results), color = Muted)
@@ -632,7 +639,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
-                                    listOf("PROPERTY", "ASSETS", "UTILITIES", "VISITS", "TASKS", "FINANCE").forEach { mode ->
+                                    listOf("PROPERTY", "ASSETS", "UTILITIES", "WATER", "VISITS", "TASKS", "FINANCE").forEach { mode ->
                                         TextButton(onClick = { dachaMode = mode }) {
                                             Text(
                                                 stringResource(
@@ -640,6 +647,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                         "PROPERTY" -> R.string.dacha_property
                                                         "ASSETS" -> R.string.dacha_inventory
                                                         "UTILITIES" -> R.string.dacha_utilities
+                                                        "WATER" -> R.string.dacha_water_supply
                                                         "VISITS" -> R.string.dacha_visits
                                                         "TASKS" -> R.string.dacha_tasks
                                                         else -> R.string.dacha_finance
@@ -671,6 +679,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         val records = utilityReadings.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.recordedEpochDay }
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
                                         records.forEach { reading -> UtilityReadingCard(reading) }
+                                    }
+                                    "WATER" -> {
+                                        Text(stringResource(R.string.dacha_water_supply_subtitle), color = Muted)
+                                        Button(onClick = { showWaterSupplyDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_water_add_source)) }
+                                        val sources = waterSupplyRecords.filter { it.gardenId == selectedGardenId }
+                                        Text(stringResource(R.string.dacha_water_totals, WaterSupplyRules.totalAvailable(sources), WaterSupplyRules.totalCapacity(sources)), color = Forest, fontWeight = FontWeight.SemiBold)
+                                        if (sources.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
+                                        sources.forEach { source -> WaterSupplyCard(source, onUpdate = { waterSupplyPendingUpdate = source }) }
                                     }
                                     "VISITS" -> {
                                         Text(stringResource(R.string.dacha_visits_subtitle), color = Muted)
@@ -808,6 +824,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     tasks = dachaTasks.filter { it.gardenId == selectedGardenId },
                                     expenses = gardenExpenses.filter { it.gardenId == selectedGardenId },
                                     rotationRecords = cropRotationRecords.filter { it.gardenId == selectedGardenId },
+                                    waterSupplies = waterSupplyRecords.filter { it.gardenId == selectedGardenId },
                                     completedSeasonalTaskIds = completedTaskIds,
                                 )
                                 shareGardenData(context, exportText)
@@ -1061,6 +1078,34 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     utilityReadings = utilityReadings + DachaRecordRules.utility(UtilityReading(gardenId = selectedGardenId, meterType = type, reading = reading, unit = unit, notes = notes))
                     UtilityReadingStore.save(context, utilityReadings)
                     showUtilityDialog = false
+                },
+            )
+        }
+        if (showWaterSupplyDialog) {
+            WaterSupplyDialog(
+                onDismiss = { showWaterSupplyDialog = false },
+                onSave = { name, type, capacity, current, location, notes ->
+                    waterSupplyRecords = WaterSupplyStore.save(
+                        context,
+                        waterSupplyRecords + WaterSupplyRules.normalize(
+                            WaterSupplyRecord(gardenId = selectedGardenId, name = name, sourceType = type, capacityLitres = capacity, currentLitres = current, location = location, notes = notes),
+                        ),
+                    )
+                    showWaterSupplyDialog = false
+                },
+            )
+        }
+        if (waterSupplyPendingUpdate != null) {
+            val pending = waterSupplyPendingUpdate!!
+            UpdateWaterSupplyLevelDialog(
+                record = pending,
+                onDismiss = { waterSupplyPendingUpdate = null },
+                onSave = { litres ->
+                    val updated = WaterSupplyRules.updateLevel(pending, litres, LocalDate.now().toEpochDay())
+                    if (updated != null) {
+                        waterSupplyRecords = WaterSupplyStore.save(context, waterSupplyRecords.map { if (it.id == pending.id) updated else it })
+                    }
+                    waterSupplyPendingUpdate = null
                 },
             )
         }
@@ -1960,6 +2005,90 @@ private fun UpdateHarvestRemainingDialog(record: HarvestRecord, onDismiss: () ->
     )
 }
 
+
+@Composable
+private fun WaterSupplyCard(record: WaterSupplyRecord, onUpdate: () -> Unit) {
+    val percent = WaterSupplyRules.remainingPercent(record)
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val updatedDate = runCatching { LocalDate.ofEpochDay(record.updatedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(record.name, fontWeight = FontWeight.Bold, color = Forest)
+            Text("${record.sourceType} · ${record.location}".trimEnd(' ', '·'), color = Muted)
+            Text(stringResource(R.string.dacha_water_level, record.currentLitres, record.capacityLitres, percent), color = Forest, fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(if (WaterSupplyRules.isLow(record)) R.string.dacha_water_low else R.string.dacha_water_available),
+                color = if (WaterSupplyRules.isLow(record)) Color(0xFF9A5A00) else Muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (record.notes.isNotBlank()) Text(record.notes, color = Muted)
+            if (updatedDate.isNotBlank()) Text(stringResource(R.string.dacha_water_updated, updatedDate), color = Muted, style = MaterialTheme.typography.labelSmall)
+            Button(onClick = onUpdate, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.dacha_water_update_level))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WaterSupplyDialog(
+    onDismiss: () -> Unit,
+    onSave: (String, String, Double, Double, String, String) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf("TANK") }
+    var capacity by rememberSaveable { mutableStateOf("") }
+    var current by rememberSaveable { mutableStateOf("") }
+    var location by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    val capacityValue = capacity.toDoubleOrNull()
+    val currentValue = current.toDoubleOrNull()
+    SimpleRecordDialog(
+        title = stringResource(R.string.dacha_water_add_source),
+        fields = listOf(
+            RecordField(name, { name = it.take(80) }, stringResource(R.string.dacha_water_name)),
+            RecordField(type, { type = it.uppercase().take(20) }, stringResource(R.string.dacha_water_type)),
+            RecordField(capacity, { capacity = it.filter { ch -> ch.isDigit() || ch == '.' } }, stringResource(R.string.dacha_water_capacity)),
+            RecordField(current, { current = it.filter { ch -> ch.isDigit() || ch == '.' } }, stringResource(R.string.dacha_water_current)),
+            RecordField(location, { location = it.take(100) }, stringResource(R.string.dacha_location)),
+            RecordField(notes, { notes = it.take(1000) }, stringResource(R.string.dacha_notes)),
+        ),
+        onDismiss = onDismiss,
+        onSave = { onSave(name, type, capacityValue!!, currentValue!!, location, notes) },
+        enabled = name.isNotBlank() && capacityValue != null && capacityValue > 0.0 &&
+            currentValue != null && currentValue >= 0.0 && currentValue <= capacityValue,
+    )
+}
+
+@Composable
+private fun UpdateWaterSupplyLevelDialog(
+    record: WaterSupplyRecord,
+    onDismiss: () -> Unit,
+    onSave: (Double) -> Unit,
+) {
+    var current by rememberSaveable(record.id) { mutableStateOf(record.currentLitres.toString()) }
+    val value = current.toDoubleOrNull()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dacha_water_update_level)) },
+        text = {
+            OutlinedTextField(
+                value = current,
+                onValueChange = { current = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                label = { Text(stringResource(R.string.dacha_water_current)) },
+                supportingText = { Text(stringResource(R.string.dacha_water_capacity_hint, record.capacityLitres)) },
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = { value?.let(onSave) },
+                enabled = value != null && value >= 0.0 && value <= record.capacityLitres,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
 
 @Composable
 private fun DachaPropertyCard(record: DachaPropertyRecord) {

@@ -18,6 +18,7 @@ object GardenExportFormatter {
         tasks: List<DachaTask>,
         expenses: List<GardenExpense>,
         rotationRecords: List<CropRotationRecord>,
+        waterSupplies: List<WaterSupplyRecord> = emptyList(),
         completedSeasonalTaskIds: Set<String>,
     ): String = buildString {
         appendLine("DachaMate — Complete garden and dacha export")
@@ -75,6 +76,12 @@ object GardenExportFormatter {
         appendLine("UTILITY READINGS")
         utilityReadings.forEach {
             appendLine("- ${date(it.recordedEpochDay)} | ${it.meterType} | ${it.reading} ${it.unit} | ${it.notes}")
+        }
+        appendLine()
+
+        appendLine("WATER SUPPLY")
+        waterSupplies.forEach {
+            appendLine("- ${it.name} | type=${it.sourceType} | available=${it.currentLitres} L | capacity=${it.capacityLitres} L | location=${it.location} | notes=${it.notes} | updated=${date(it.updatedEpochDay)}")
         }
         appendLine()
 

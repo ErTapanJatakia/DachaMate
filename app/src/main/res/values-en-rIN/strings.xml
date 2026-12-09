@@ -305,4 +305,19 @@
     <string name="search_category_expense">Expense</string>
     <string name="search_category_rotation">Crop rotation</string>
     <string name="search_category_reminder">Reminder</string>
+    <string name="dacha_water_supply">Water</string>
+    <string name="dacha_water_supply_subtitle">Track wells, tanks, rainwater and other sources. Update available volume manually.</string>
+    <string name="dacha_water_add_source">Add water source</string>
+    <string name="dacha_water_name">Source name</string>
+    <string name="dacha_water_type">Type: WELL, TANK, RAINWATER, MAINS, POND or OTHER</string>
+    <string name="dacha_water_capacity">Capacity (litres)</string>
+    <string name="dacha_water_current">Current volume (litres)</string>
+    <string name="dacha_water_totals">Available: %.1f L of %.1f L</string>
+    <string name="dacha_water_level">Stock: %1$.1f / %2$.1f L (%3$d%%)</string>
+    <string name="dacha_water_low">Low reserve — check this water source.</string>
+    <string name="dacha_water_available">Water reserve recorded.</string>
+    <string name="dacha_water_update_level">Update level</string>
+    <string name="dacha_water_capacity_hint">Maximum capacity: %.1f L</string>
+    <string name="search_category_water">Water source</string>
+    <string name="dacha_water_updated">Last updated: %1$s</string>
 </resources>

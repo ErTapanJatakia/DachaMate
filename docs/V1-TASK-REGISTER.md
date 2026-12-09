@@ -19,13 +19,14 @@
 | DM-09 | Russian default localisation | Implemented |
 | DM-10 | English (India) localisation and language persistence | Implemented; language whitelist and fallback covered by unit tests |
 | DM-11 | In-app recovery restore flow | Implemented; confirmation, complete-snapshot validation and lifecycle hardened |
-| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup validation, recurring care reminders and backup schema compatibility; CI #64 passed |
+| DM-12 | Unit-test coverage and regression checks | Expanded regression suite covering gardens, lifecycle, care journal, plant library, seed bank, zones, calendar, reminders, soil, harvest, household records, tasks, finance, backup schemas 1–3, recurring care reminders, universal search and water supply rules; pending PR validation |
 | DM-13 | CI, debug APK and release APK generation | CI #65 passed tests, debug/release assembly, signed-certificate verification, output verification and artifact upload |
 | DM-14 | Dedicated release keystore, signed APK and certificate verification | CI #64 verified APK signature and exact certificate match; CI #61 also verified the merged reminder build |
 | DM-15 | Manifest/permission review, accessibility and consolidated phone/tablet acceptance | User-confirmed physical acceptance complete; no network permission; Android backup disabled; labelled navigation, locale-aware dates, secondary-text contrast and destructive-action confirmation build-verified |
 | DM-16 | Store assets, listing metadata, GitVerse mirror and RuStore moderation submission | Logo uploaded and integrated into Android launcher; Russian and English (India) listing copy drafted; genuine screenshots, developer contact/Console declarations, GitVerse mirror and submission pending |
-| DM-17 | Full V1 application backup and restore | Complete offline JSON backup of 17 stores and plant photos; schema 1 and 2 restoration supported | Complete; CI #64 passed |
+| DM-17 | Full V1 application backup and restore | Complete offline JSON backup of 18 stores and plant photos; schema 1, 2 and 3 restoration supported | Implementation complete in active PR; validation pending |
 | DM-18 | Scheduled garden care reminders | One-time and recurring local reminders for fertilising, pruning, pest checks, harvest checks and custom care | Complete; CI #61 passed |
+| DM-19 | Dacha water supply register | Garden-scoped wells, tanks, rainwater, mains and pond sources; capacity, available volume, low-reserve indication and last-updated date | Implementation complete in active PR; validation pending |
 
 ## Active V1 feature expansion
 
@@ -41,6 +42,7 @@
 - [PR validation #64](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48237595831) — successful full validation of backup schema 1/2 compatibility; tests, debug/release assembly, signing verification and artifact upload all passed.
 - PR #22 was merged after CI #64 passed.
 - [Build Android APK #65](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48237859421) — successful signed main-branch build after PR #22.
+- [Build Android APK #67](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48238615938) — successful signed main-branch build after PR #23 (universal search).
 - Artifact: `DachaMate-Android-65` (26,771,685 bytes); digest: `sha256:eb109b29dcc7890f4d049a5a8b6cb7cfe17f2b0a22b128a16d3343e3751e40fb`.
 - CI #56 nullable SharedPreferences compilation errors were corrected; subsequent PR and main builds passed.
 

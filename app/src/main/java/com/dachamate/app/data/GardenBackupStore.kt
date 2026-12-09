@@ -33,11 +33,13 @@ object GardenBackupRules {
         "dachamate_crop_rotation",
         "dachamate_seasonal_checklists",
     )
-    val currentPreferenceStores: List<String> = (schemaOneStores + "dachamate_care_reminders").toList()
+    private val schemaTwoStores = schemaOneStores + "dachamate_care_reminders"
+    val currentPreferenceStores: List<String> = (schemaTwoStores + WaterSupplyStore.PREFERENCES_NAME).toList()
 
     fun requiredStores(schemaVersion: Int): Set<String> = when (schemaVersion) {
         1 -> schemaOneStores
-        2 -> currentPreferenceStores.toSet()
+        2 -> schemaTwoStores
+        3 -> currentPreferenceStores.toSet()
         else -> emptySet()
     }
 
@@ -45,7 +47,7 @@ object GardenBackupRules {
         requiredStores(schemaVersion) - supplied
 
     fun isSupportedBackup(format: String, schemaVersion: Int, applicationId: String): Boolean =
-        format == "dachamate-backup" && schemaVersion in 1..2 && applicationId == "com.dachamate.app"
+        format == "dachamate-backup" && schemaVersion in 1..3 && applicationId == "com.dachamate.app"
 
     fun isSafePhotoFileName(value: String): Boolean =
         PlantPhotoRules.normalizeFileName(value) == value && value.isNotBlank() && !value.endsWith(".restore-tmp")
@@ -53,7 +55,7 @@ object GardenBackupRules {
 
 object GardenBackupStore {
     private const val FORMAT = "dachamate-backup"
-    private const val SCHEMA_VERSION = 2
+    private const val SCHEMA_VERSION = 3
     private const val MAX_BACKUP_BYTES = 30L * 1024L * 1024L
     private const val PHOTO_DIRECTORY = "plant-photos"
 
@@ -157,6 +159,10 @@ object GardenBackupStore {
         if (schemaVersion == 1 && "dachamate_care_reminders" !in stagedPreferences) {
             // Schema 1 backups predate care reminders. Restore them with an empty schedule.
             stagedPreferences["dachamate_care_reminders"] = emptyMap()
+        }
+        if (schemaVersion < 3 && WaterSupplyStore.PREFERENCES_NAME !in stagedPreferences) {
+            // Schemas 1 and 2 predate water-source records. Preserve compatibility with an empty store.
+            stagedPreferences[WaterSupplyStore.PREFERENCES_NAME] = emptyMap()
         }
 
         val stagedPhotos = mutableListOf<Pair<String, ByteArray>>()

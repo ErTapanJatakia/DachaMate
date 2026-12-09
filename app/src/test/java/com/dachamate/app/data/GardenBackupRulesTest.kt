@@ -10,19 +10,30 @@ class GardenBackupRulesTest {
     fun acceptsOnlyTheSupportedDachaMateV1BackupIdentity() {
         assertTrue(GardenBackupRules.isSupportedBackup("dachamate-backup", 1, "com.dachamate.app"))
         assertTrue(GardenBackupRules.isSupportedBackup("dachamate-backup", 2, "com.dachamate.app"))
+        assertTrue(GardenBackupRules.isSupportedBackup("dachamate-backup", 3, "com.dachamate.app"))
         assertFalse(GardenBackupRules.isSupportedBackup("other-format", 1, "com.dachamate.app"))
-        assertFalse(GardenBackupRules.isSupportedBackup("dachamate-backup", 3, "com.dachamate.app"))
+        assertFalse(GardenBackupRules.isSupportedBackup("dachamate-backup", 4, "com.dachamate.app"))
         assertFalse(GardenBackupRules.isSupportedBackup("dachamate-backup", 1, "another.package"))
     }
 
     @Test
-    fun schemaOneBackupsRemainRestorableWithoutTheNewCareReminderStore() {
-        val legacyStores = GardenBackupRules.requiredStores(1)
-        assertEquals(16, legacyStores.size)
-        assertFalse("dachamate_care_reminders" in legacyStores)
-        assertTrue(GardenBackupRules.missingRequiredStores(1, legacyStores).isEmpty())
-        assertTrue("dachamate_care_reminders" in GardenBackupRules.missingRequiredStores(2, legacyStores))
-        assertTrue(GardenBackupRules.missingRequiredStores(2, GardenBackupRules.requiredStores(2)).isEmpty())
+    fun schemaOneAndTwoBackupsRemainRestorableAfterWaterSupplyStoreWasAdded() {
+        val schemaOne = GardenBackupRules.requiredStores(1)
+        assertEquals(16, schemaOne.size)
+        assertFalse("dachamate_care_reminders" in schemaOne)
+        assertFalse(WaterSupplyStore.PREFERENCES_NAME in schemaOne)
+        assertTrue(GardenBackupRules.missingRequiredStores(1, schemaOne).isEmpty())
+
+        val schemaTwo = GardenBackupRules.requiredStores(2)
+        assertEquals(17, schemaTwo.size)
+        assertTrue("dachamate_care_reminders" in schemaTwo)
+        assertFalse(WaterSupplyStore.PREFERENCES_NAME in schemaTwo)
+        assertTrue(GardenBackupRules.missingRequiredStores(2, schemaTwo).isEmpty())
+
+        val schemaThree = GardenBackupRules.requiredStores(3)
+        assertEquals(18, schemaThree.size)
+        assertTrue(WaterSupplyStore.PREFERENCES_NAME in schemaThree)
+        assertTrue(GardenBackupRules.missingRequiredStores(3, schemaThree).isEmpty())
     }
 
     @Test
