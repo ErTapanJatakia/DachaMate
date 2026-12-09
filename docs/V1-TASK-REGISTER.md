@@ -56,7 +56,7 @@
 - [PR #35 validation #104](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48272591521) — successful signed APK validation for the monthly harvest calendar and bed-level yield analytics; PR #35 merged.
 - [Build Android APK #105](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48277044179) — successful signed main-branch build after PR #35.
 - [PR #36 validation #113](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48279123220) — successful tests, debug/release APK assembly, release-certificate verification and artifact upload; PR #36 merged.
-- Post-merge main CI #114 is validating the integrated `main` commit.
+- [Build Android APK #114](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48279548453) — successful post-merge signed main build after PR #36, including APK assembly, certificate verification and artifact upload.
 
 ## Release controls
 
