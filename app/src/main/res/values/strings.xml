@@ -510,4 +510,6 @@
     <string name="analytics_preservation_batches">Сводка заготовок</string>
     <string name="analytics_preservation_empty">Партии заготовок пока не добавлены.</string>
     <string name="analytics_preservation_total">%1$s: %2$s %3$s</string>
+    <string name="dacha_task_recurrence_days">Повторять каждые (дней; 0 = никогда)</string>
+    <string name="dacha_task_repeats_every">Повтор каждые %1$d дн.</string>
 </resources>

@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -465,7 +464,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             }
                         }
                         if (gardenViewMode == "PLANNER") {
-                            GardenPlanner(zones = gardenZones, plants = gardenPlants, onPosition = { plantPendingPlacement = it })
+                            GardenPlanner(zones = gardenZones, plants = gardenPlants)
                         } else {
                             if (gardenPlants.isEmpty()) EmptyState()
                             OutlinedTextField(
@@ -860,7 +859,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
                                         records.forEach { task ->
                                             DachaTaskCard(task, onCompleted = { checked ->
-                                                dachaTasks = dachaTasks.map { if (it.id == task.id) DachaTaskRules.setCompleted(it, checked, LocalDate.now().toEpochDay()) else it }
+                                                val today = LocalDate.now().toEpochDay()
+                                                val updated = dachaTasks.map { if (it.id == task.id) DachaTaskRules.setCompleted(it, checked, today) else it }
+                                                val next = if (checked && !task.completed) DachaTaskRules.nextOccurrence(task, today) else null
+                                                dachaTasks = updated + listOfNotNull(next)
                                                 DachaTaskStore.save(context, dachaTasks)
                                             })
                                         }
@@ -1050,7 +1052,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                                 Text(stringResource(R.string.analytics_crop_economics), fontWeight = FontWeight.SemiBold, color = Forest)
-                                val cropEconomics = GardenAnalyticsRules.cropCostPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
+                                val cropEconomics = GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(gardenExpensesForReport, stockMovements.filter { it.gardenId == selectedGardenId }, gardenHarvest)
                                 if (cropEconomics.isEmpty()) {
                                     Text(stringResource(R.string.analytics_crop_economics_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 } else {
@@ -1399,9 +1401,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
                 },
-                onSave = { title, category, assignee, dueDate, priority, notes ->
+                onSave = { title, category, assignee, dueDate, priority, notes, recurrenceDays ->
                     val dueDay = dueDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
-                    dachaTasks = dachaTasks + DachaTaskRules.normalize(DachaTask(gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee, dueEpochDay = dueDay, priority = priority, notes = notes))
+                    dachaTasks = dachaTasks + DachaTaskRules.normalize(DachaTask(gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee, dueEpochDay = dueDay, priority = priority, notes = notes, recurrenceIntervalDays = recurrenceDays))
                     DachaTaskStore.save(context, dachaTasks)
                     showTaskDialog = false
                     taskDialogInitialTitle = ""
@@ -1982,8 +1984,8 @@ private fun AddPlantDialog(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(positionX, { positionX = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
-                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
+                    OutlinedTextField(positionX, { positionX = it.filter(Char::isDigit).take(1) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
+                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(1) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
                 }
                 if (showValidation) Text(stringResource(R.string.validation_name), color = MaterialTheme.colorScheme.error)
                 if (showDateValidation) Text(stringResource(R.string.plant_dates_validation), color = MaterialTheme.colorScheme.error)
@@ -1996,7 +1998,7 @@ private fun AddPlantDialog(
                 showValidation = name.isBlank()
                 showDateValidation = planted == null || (expectedHarvestDate.isNotBlank() && (expected == null || expected < planted))
                 if (name.isNotBlank() && planted != null && (expectedHarvestDate.isBlank() || (expected != null && expected >= planted))) {
-                    onSave(name.trim(), variety.trim(), bed.trim(), interval.toIntOrNull()?.coerceIn(1, 60) ?: 7, stage.ifBlank { "SEEDLING" }, selectedZoneId, positionX.toIntOrNull()?.coerceIn(1, 10) ?: 1, positionY.toIntOrNull()?.coerceIn(1, 10) ?: 1, planted, expected)
+                    onSave(name.trim(), variety.trim(), bed.trim(), interval.toIntOrNull()?.coerceIn(1, 60) ?: 7, stage.ifBlank { "SEEDLING" }, selectedZoneId, positionX.toIntOrNull()?.coerceIn(1, 6) ?: 1, positionY.toIntOrNull()?.coerceIn(1, 6) ?: 1, planted, expected)
                 }
             }) { Text(stringResource(R.string.save)) }
         },
@@ -2269,30 +2271,23 @@ private fun UpdateGerminationDialog(batch: SeedBatch, onDismiss: () -> Unit, onS
 
 
 @Composable
-private fun GardenPlanner(
-    zones: List<GardenZone>,
-    plants: List<GardenPlant>,
-    onPosition: (GardenPlant) -> Unit,
-) {
+private fun GardenPlanner(zones: List<GardenZone>, plants: List<GardenPlant>) {
     if (zones.isEmpty()) {
         Text(stringResource(R.string.garden_planner_empty), color = Muted)
         return
     }
     zones.forEach { zone ->
         val zonePlants = plants.filter { it.zoneId == zone.id }
-        val positionedCells = zonePlants.map { it.positionX to it.positionY }.distinct().size
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.garden_zone_type, zone.type.lowercase()), color = Muted, style = MaterialTheme.typography.labelSmall)
-                (1..10).forEach { y ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
-                        (1..10).forEach { x ->
+                (1..6).forEach { y ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                        (1..6).forEach { x ->
                             val occupants = zonePlants.filter { it.positionX == x && it.positionY == y }
                             Card(
-                                modifier = Modifier.weight(1f).height(34.dp).clickable(enabled = occupants.isNotEmpty()) {
-                                    onPosition(occupants.first())
-                                },
+                                modifier = Modifier.weight(1f).height(48.dp),
                                 colors = CardDefaults.cardColors(containerColor = if (occupants.isEmpty()) Cream else Color(0xFFE5EFE7)),
                             ) {
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -2307,12 +2302,7 @@ private fun GardenPlanner(
                         }
                     }
                 }
-                Text(stringResource(R.string.garden_zone_plants, zonePlants.size) + " · $positionedCells/100 cells", color = Muted, style = MaterialTheme.typography.labelSmall)
-                if (zonePlants.isNotEmpty()) {
-                    Text(zonePlants.sortedWith(compareBy<GardenPlant> { it.positionY }.thenBy { it.positionX }).joinToString("  ·  ") {
-                        "${it.name} (${it.positionX},${it.positionY})"
-                    }, color = Muted, style = MaterialTheme.typography.bodySmall)
-                }
+                Text(stringResource(R.string.garden_zone_plants, zonePlants.size), color = Muted, style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -2321,15 +2311,12 @@ private fun GardenPlanner(
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Text(stringResource(R.string.garden_unassigned), fontWeight = FontWeight.Bold, color = Forest)
-                unassigned.forEach { plant ->
-                    TextButton(onClick = { onPosition(plant) }) {
-                        Text("${plant.name} · ${plant.positionX},${plant.positionY}", color = Muted)
-                    }
-                }
+                unassigned.forEach { Text("${it.name} · ${it.positionX},${it.positionY}", color = Muted) }
             }
         }
     }
 }
+
 @Composable
 private fun AddZoneDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -3222,6 +3209,7 @@ private fun DachaTaskCard(task: DachaTask, onCompleted: (Boolean) -> Unit) {
                 Text(task.title, fontWeight = FontWeight.Bold, color = Forest)
                 Text("${task.category} · ${task.priority}", color = Muted, style = MaterialTheme.typography.labelSmall)
                 if (task.assignedTo.isNotBlank()) Text(stringResource(R.string.dacha_assigned_to, task.assignedTo), color = Muted)
+                if (task.recurrenceIntervalDays > 0) Text(stringResource(R.string.dacha_task_repeats_every, task.recurrenceIntervalDays), color = Muted, style = MaterialTheme.typography.labelSmall)
                 if (due != null) Text(stringResource(R.string.dacha_task_due, due), color = Muted)
                 if (DachaTaskRules.isOverdue(task, LocalDate.now().toEpochDay())) {
                     Text(stringResource(R.string.dacha_task_overdue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
@@ -3254,13 +3242,14 @@ private fun DachaTaskDialog(
     initialCategory: String = "PROPERTY",
     initialNotes: String = "",
     onDismiss: () -> Unit,
-    onSave: (String, String, String, String, String, String) -> Unit,
+    onSave: (String, String, String, String, String, String, Int) -> Unit,
 ) {
     var title by rememberSaveable(initialTitle) { mutableStateOf(initialTitle) }
     var category by rememberSaveable(initialCategory) { mutableStateOf(initialCategory) }
     var assignee by rememberSaveable { mutableStateOf("") }
     var dueDate by rememberSaveable { mutableStateOf("") }
     var priority by rememberSaveable { mutableStateOf("NORMAL") }
+    var recurrenceDays by rememberSaveable { mutableStateOf("0") }
     var notes by rememberSaveable(initialNotes) { mutableStateOf(initialNotes) }
     SimpleRecordDialog(
         title = stringResource(R.string.dacha_add_task),
@@ -3270,10 +3259,11 @@ private fun DachaTaskDialog(
             RecordField(assignee, { assignee = it }, stringResource(R.string.dacha_task_assignee)),
             RecordField(dueDate, { dueDate = it.take(10) }, stringResource(R.string.dacha_task_due_input)),
             RecordField(priority, { priority = it.uppercase() }, stringResource(R.string.dacha_task_priority)),
+            RecordField(recurrenceDays, { recurrenceDays = it.filter(Char::isDigit).take(3) }, stringResource(R.string.dacha_task_recurrence_days)),
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
-        onSave = { onSave(title, category, assignee, dueDate, priority, notes) },
+        onSave = { onSave(title, category, assignee, dueDate, priority, notes, recurrenceDays.toIntOrNull() ?: 0) },
         enabled = title.isNotBlank(),
     )
 }
