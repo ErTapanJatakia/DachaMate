@@ -27,6 +27,7 @@ object GardenSearchRules {
         expenses: List<GardenExpense>,
         rotationRecords: List<CropRotationRecord>,
         careReminders: List<GardenCareReminder>,
+        waterSupplies: List<WaterSupplyRecord>,
     ): List<GardenSearchResult> {
         val term = query.trim()
         if (term.isBlank()) return emptyList()
@@ -92,6 +93,10 @@ object GardenSearchRules {
         careReminders.filter { it.gardenId == gardenId }.forEach {
             add(it.id, "REMINDER", it.title, listOf(it.plantName, it.type, date(it.dueEpochDay)).filter { it.isNotBlank() }.joinToString(" · "),
                 it.title, it.plantName, it.type, it.note, date(it.dueEpochDay))
+        }
+        waterSupplies.filter { it.gardenId == gardenId }.forEach {
+            add(it.id, "WATER", it.name, "${it.sourceType} · ${it.currentLitres}/${it.capacityLitres} L",
+                it.name, it.sourceType, it.location, it.notes, it.currentLitres.toString(), it.capacityLitres.toString())
         }
 
         return results.sortedWith(compareBy<GardenSearchResult>({ it.category }, { it.title.lowercase() })).take(50)
