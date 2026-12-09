@@ -205,7 +205,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            val result = runCatching {
+            runCatching {
                 val restored = context.contentResolver.openInputStream(uri)?.use {
                     GardenBackupStore.restoreBackup(context, it)
                 } ?: throw IllegalStateException("Unable to read backup file")
@@ -214,7 +214,6 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             }.onFailure { error ->
                 backupStatus = context.getString(R.string.backup_failed, error.message ?: "Unknown error")
             }
-            result.getOrNull()
         }
     }
 
