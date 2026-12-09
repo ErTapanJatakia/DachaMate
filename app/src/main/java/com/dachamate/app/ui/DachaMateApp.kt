@@ -598,7 +598,10 @@ private fun AddCareEventDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.add_journal_entry)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(
                     value = plantName,
                     onValueChange = { plantName = it.take(80) },
