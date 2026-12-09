@@ -5,8 +5,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GardenSearchRulesTest {
-    private val emptyArguments = mapOf<String, Any>()
-
     @Test
     fun searchesAcrossPlantSeedHarvestTaskAndCareReminderRecords() {
         val plants = listOf(
