@@ -1200,7 +1200,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     val run = IrrigationRules.normalizeRun(
                         IrrigationRun(gardenId = selectedGardenId, systemId = pending.id, durationMinutes = duration, estimatedLitres = litres, notes = notes),
                     )
-                    if (run != null) irrigationRuns = IrrigationStore.saveRuns(context, irrigationRuns + run)
+                    if (run != null) {
+                        irrigationRuns = IrrigationStore.saveRuns(context, irrigationRuns + run)
+                        val linkedSource = waterSupplyRecords.firstOrNull { it.id == pending.waterSourceId }
+                        if (linkedSource != null && run.estimatedLitres > 0.0) {
+                            val remaining = (linkedSource.currentLitres - run.estimatedLitres).coerceAtLeast(0.0)
+                            val updatedSource = WaterSupplyRules.updateLevel(linkedSource, remaining, LocalDate.now().toEpochDay())
+                            if (updatedSource != null) {
+                                waterSupplyRecords = WaterSupplyStore.save(context, waterSupplyRecords.map { if (it.id == linkedSource.id) updatedSource else it })
+                            }
+                        }
+                    }
                     irrigationPendingRun = null
                 },
             )
