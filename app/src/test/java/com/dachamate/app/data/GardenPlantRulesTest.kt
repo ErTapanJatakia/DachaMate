@@ -86,6 +86,7 @@ class GardenCareEventRulesTest {
     fun normalizesKnownEventTypes() {
         assertEquals("HEALTH_NOTE", GardenCareEventRules.normalizeType("health note"))
         assertEquals("PEST_TREATMENT", GardenCareEventRules.normalizeType("pest_treatment"))
+        assertEquals("LIFECYCLE_STAGE", GardenCareEventRules.normalizeType("lifecycle_stage"))
     }
 
     @Test
