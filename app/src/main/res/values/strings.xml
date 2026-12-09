@@ -118,4 +118,7 @@
     <string name="garden_unassigned">Без назначенной зоны</string>
     <string name="garden_zone_name">Название зоны</string>
     <string name="garden_zone_type_label">Тип зоны</string>
+
+    <string name="garden_place_plant">Разместить</string>
+    <string name="garden_placement_title">Размещение: %1$s</string>
 </resources>
