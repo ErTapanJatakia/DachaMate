@@ -437,4 +437,5 @@
     <string name="plant_stage_harvest_ready">Готово к сбору</string>
     <string name="plant_stage_dormant">Покой</string>
     <string name="plant_dates_validation">Проверьте даты: ожидаемый сбор не может быть раньше посадки.</string>
+    <string name="plant_harvest_recorded">Урожай записан</string>
 </resources>
