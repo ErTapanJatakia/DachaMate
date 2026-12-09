@@ -32,12 +32,17 @@ object PlantProtectionKnowledgeBase {
     fun all(languageTag: String): List<PlantProtectionGuide> =
         entries.sortedBy { if (languageTag == "en-IN") it.nameEn else it.nameRu }
 
+    /** Searches names, symptoms, prevention and response notes in both bundled locales. */
     fun search(query: String, languageTag: String): List<PlantProtectionGuide> {
         val needle = query.trim()
         if (needle.isBlank()) return all(languageTag)
         return all(languageTag).filter { entry ->
-            listOf(entry.nameRu, entry.nameEn, entry.signsRu, entry.signsEn)
-                .any { it.contains(needle, ignoreCase = true) }
+            listOf(
+                entry.id, entry.category, entry.nameRu, entry.nameEn,
+                entry.signsRu, entry.signsEn,
+                entry.preventionRu, entry.preventionEn,
+                entry.responseRu, entry.responseEn,
+            ).any { it.contains(needle, ignoreCase = true) }
         }
     }
 }

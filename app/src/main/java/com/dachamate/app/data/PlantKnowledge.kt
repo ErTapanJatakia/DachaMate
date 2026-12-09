@@ -53,12 +53,26 @@ object PlantKnowledgeBase {
 
     fun find(id: String): PlantGuide? = guides.firstOrNull { it.id == id }
 
+    /**
+     * Searches every bundled field, including companion, soil, watering, care and feeding notes.
+     * Both locales remain searchable so users can find an entry with either common name.
+     */
     fun search(query: String, languageTag: String): List<PlantGuide> {
         val needle = query.trim()
         if (needle.isBlank()) return all(languageTag)
         return all(languageTag).filter { guide ->
-            listOf(guide.nameRu, guide.nameEn, guide.seasonRu, guide.seasonEn)
-                .any { it.contains(needle, ignoreCase = true) }
+            val feeding = PlantFeedingKnowledgeBase.find(guide.id)
+            val searchableText = listOf(
+                guide.id, guide.nameRu, guide.nameEn,
+                guide.seasonRu, guide.seasonEn, guide.lightRu, guide.lightEn,
+                guide.soilRu, guide.soilEn, guide.waterRu, guide.waterEn,
+                guide.companionsRu, guide.companionsEn, guide.avoidRu, guide.avoidEn,
+                guide.adviceRu, guide.adviceEn,
+                feeding?.feedingRu, feeding?.feedingEn,
+                feeding?.timingRu, feeding?.timingEn,
+                feeding?.cautionRu, feeding?.cautionEn,
+            )
+            searchableText.filterNotNull().any { it.contains(needle, ignoreCase = true) }
         }
     }
 }
