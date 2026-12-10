@@ -129,4 +129,29 @@ class GardenPurchaseRulesTest {
         assertEquals("AVAILABLE", GardenPurchaseRules.stockStatus(purchase, 20_000L))
         assertEquals("EXPIRED", GardenPurchaseRules.stockStatus(purchase, 20_001L))
     }
+
+    @Test
+    fun stockMovementsRejectUnsupportedDatesAndNormalizeGardenScope() {
+        val invalid = GardenStockMovement(
+            gardenId = " north ",
+            purchaseId = "p1",
+            itemName = "Compost",
+            movementType = "CONSUMPTION",
+            quantityChange = -1.0,
+            unit = "kg",
+            occurredEpochDay = Long.MAX_VALUE,
+        )
+        assertNull(GardenStockMovementRules.normalize(invalid))
+
+        val valid = GardenStockMovementRules.normalize(invalid.copy(occurredEpochDay = 20_000L))
+        assertEquals("north", valid!!.gardenId)
+        assertEquals(20_000L, valid.occurredEpochDay)
+    }
+
+    @Test
+    fun consumptionRejectsInvalidMovementDatesWithoutChangingStock() {
+        val purchase = GardenPurchase(gardenId = "g", name = "Compost", quantity = 10.0, remainingQuantity = 8.0)
+        assertNull(GardenStockMovementRules.consume(purchase, 2.0, occurredEpochDay = Long.MAX_VALUE))
+        assertEquals(8.0, purchase.remainingQuantity, 0.001)
+    }
 }
