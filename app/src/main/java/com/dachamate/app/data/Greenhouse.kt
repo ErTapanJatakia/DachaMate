@@ -50,11 +50,12 @@ object GreenhouseRules {
     fun normalizeReading(value: GreenhouseClimateReading): GreenhouseClimateReading? {
         if (!value.temperatureCelsius.isFinite() || value.temperatureCelsius !in -50.0..80.0) return null
         if (value.humidityPercent !in 0..100) return null
+        if (!runCatching { LocalDate.ofEpochDay(value.recordedEpochDay) }.isSuccess) return null
         return value.copy(
             id = value.id.ifBlank { UUID.randomUUID().toString() },
-            gardenId = value.gardenId.ifBlank { "garden-default" },
+            gardenId = value.gardenId.trim().ifBlank { "garden-default" },
             greenhouseId = value.greenhouseId.trim(),
-            recordedEpochDay = value.recordedEpochDay.coerceAtLeast(0L),
+            recordedEpochDay = value.recordedEpochDay,
             notes = value.notes.trim().take(500),
         ).takeIf { it.greenhouseId.isNotBlank() }
     }
