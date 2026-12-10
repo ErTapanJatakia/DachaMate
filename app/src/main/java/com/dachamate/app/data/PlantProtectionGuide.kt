@@ -41,13 +41,34 @@ object PlantProtectionKnowledgeBase {
     fun search(query: String, languageTag: String): List<PlantProtectionGuide> {
         val needle = query.trim()
         if (needle.isBlank()) return all(languageTag)
-        return all(languageTag).filter { entry ->
-            listOf(
+        val tokens = needle.lowercase()
+            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .filter { it.length >= 2 }
+            .distinct()
+        return all(languageTag).mapNotNull { entry ->
+            val fields = listOf(
                 entry.id, entry.category, entry.nameRu, entry.nameEn,
                 entry.signsRu, entry.signsEn,
                 entry.preventionRu, entry.preventionEn,
                 entry.responseRu, entry.responseEn,
-            ).any { it.contains(needle, ignoreCase = true) }
-        }
+            )
+            val normalized = fields.map { it.lowercase() }
+            val matches = if (tokens.isEmpty()) {
+                normalized.any { it.contains(needle.lowercase()) }
+            } else {
+                tokens.all { token -> normalized.any { it.contains(token) } }
+            }
+            if (!matches) return@mapNotNull null
+            val score = when {
+                entry.id.equals(needle, ignoreCase = true) -> 0
+                entry.nameEn.equals(needle, ignoreCase = true) || entry.nameRu.equals(needle, ignoreCase = true) -> 1
+                entry.nameEn.startsWith(needle, ignoreCase = true) || entry.nameRu.startsWith(needle, ignoreCase = true) -> 2
+                else -> 3
+            }
+            entry to score
+        }.sortedWith(
+            compareBy<Pair<PlantProtectionGuide, Int>> { it.second }
+                .thenBy { if (languageTag == "en-IN") it.first.nameEn.lowercase() else it.first.nameRu.lowercase() }
+        ).map { it.first }
     }
 }

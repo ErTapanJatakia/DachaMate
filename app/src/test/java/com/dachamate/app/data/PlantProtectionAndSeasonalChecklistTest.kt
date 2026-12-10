@@ -30,6 +30,19 @@ class PlantProtectionAndSeasonalChecklistTest {
         assertTrue(PlantProtectionKnowledgeBase.search("струёй воды", "ru-RU").any { it.id == "aphids" })
     }
 
+
+    @Test
+    fun protectionSearchSupportsMultiWordAllTokenQueries() {
+        val results = PlantProtectionKnowledgeBase.search("dark leaf", "en-IN")
+        assertTrue(results.any { it.id == "late-blight" })
+        assertTrue(PlantProtectionKnowledgeBase.search("dark leaf impossibleterm", "en-IN").isEmpty())
+    }
+
+    @Test
+    fun protectionSearchRanksExactNamesAheadOfBroadNotes() {
+        assertEquals("aphids", PlantProtectionKnowledgeBase.search("Aphids", "en-IN").first().id)
+    }
+
     @Test
     fun eachSeasonHasAUsefulChecklist() {
         SeasonalChecklistBase.seasons.forEach { season ->
