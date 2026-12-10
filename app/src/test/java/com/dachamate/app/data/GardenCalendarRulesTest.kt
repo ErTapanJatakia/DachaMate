@@ -153,6 +153,14 @@ class GardenCalendarRulesTest {
     }
 
     @Test
+    fun agendaRejectsExcessivelyLargeValidRangeToBoundExpansionWork() {
+        val start = LocalDate.of(2026, 1, 1).toEpochDay()
+        val end = LocalDate.of(2028, 1, 1).toEpochDay()
+        val system = IrrigationSystem(gardenId = "g", name = "Daily", scheduleDays = "MON,TUE,WED,THU,FRI,SAT,SUN")
+        assertTrue(GardenCalendarRules.agenda(emptyList(), emptyList(), emptyList(), listOf(system), start, end).isEmpty())
+    }
+
+    @Test
     fun overduePlantsIgnoreInvalidCurrentAndStoredDates() {
         val validToday = LocalDate.of(2026, 12, 9).toEpochDay()
         val plants = listOf(

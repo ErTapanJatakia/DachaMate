@@ -17,6 +17,7 @@ data class GardenAgendaSummary(
 )
 
 object GardenCalendarRules {
+    private const val MAX_AGENDA_RANGE_DAYS = 365L
     private fun isValidEpochDay(epochDay: Long): Boolean =
         runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
 
@@ -57,7 +58,7 @@ object GardenCalendarRules {
             .sortedBy { it.name.lowercase() }
 
     fun upcomingHarvests(plants: List<GardenPlant>, fromEpochDay: Long, throughEpochDay: Long): List<GardenPlant> {
-        if (!isValidEpochDay(fromEpochDay) || !isValidEpochDay(throughEpochDay) || throughEpochDay < fromEpochDay) return emptyList()
+        if (!isValidEpochDay(fromEpochDay) || !isValidEpochDay(throughEpochDay) || throughEpochDay < fromEpochDay || throughEpochDay - fromEpochDay > MAX_AGENDA_RANGE_DAYS) return emptyList()
         return plants.filter { it.expectedHarvestEpochDay?.let { day -> isValidEpochDay(day) && day in fromEpochDay..throughEpochDay } == true }
             .sortedWith(compareBy<GardenPlant> { it.expectedHarvestEpochDay }.thenBy { it.name.lowercase() })
     }
