@@ -48,10 +48,13 @@ class SeasonalHarvestComparisonTest {
             HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 99.0, unit = "kg", harvestedEpochDay = LocalDate.of(2025, 10, 4).toEpochDay()),
         )
         val trend = GardenAnalyticsRules.seasonalHarvestTrend(records, 2023, 2025, "SUMMER")
-        assertEquals(listOf(2023, 2024, 2024, 2025, 2025), trend.map { it.year })
-        assertEquals(5.0, trend.single { it.year == 2023 }.quantity, 0.0)
-        assertEquals(3.0, trend.single { it.year == 2024 && it.unit == "pcs" }.quantity, 0.0)
-        assertEquals(12.0, trend.single { it.year == 2025 && it.crop == "Tomato" }.quantity, 0.0)
+        assertEquals(9, trend.size)
+        val tomatoKg = trend.filter { it.crop == "Tomato" && it.unit == "kg" }.associate { it.year to it.quantity }
+        assertEquals(mapOf(2023 to 5.0, 2024 to 8.0, 2025 to 12.0), tomatoKg)
+        val tomatoPieces = trend.filter { it.crop == "Tomato" && it.unit == "pcs" }.associate { it.year to it.quantity }
+        assertEquals(mapOf(2023 to 0.0, 2024 to 3.0, 2025 to 0.0), tomatoPieces)
+        val carrotKg = trend.filter { it.crop == "Carrot" && it.unit == "kg" }.associate { it.year to it.quantity }
+        assertEquals(mapOf(2023 to 0.0, 2024 to 0.0, 2025 to 4.0), carrotKg)
         assertEquals(0, GardenAnalyticsRules.seasonalHarvestTrend(records, 2025, 2023, "SUMMER").size)
         assertEquals(0, GardenAnalyticsRules.seasonalHarvestTrend(records, 2023, 2050, "SUMMER").size)
         assertEquals(0, GardenAnalyticsRules.seasonalHarvestTrend(records, 2023, 2025, "INVALID").size)
