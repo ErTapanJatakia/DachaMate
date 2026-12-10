@@ -16,8 +16,8 @@ class PlantingCalendarPlannerTest {
 
     @Test fun resolvesExpandedProduceAliasesForPlantingAndHarvestReferences() {
         val cases = mapOf(
-            "beans" to "bean",
-            "фасоль" to "bean",
+            "beans" to "beans",
+            "фасоль" to "beans",
             "арбуз" to "watermelon",
             "дыни" to "melon",
             "ежевика" to "blackberry",
@@ -29,6 +29,8 @@ class PlantingCalendarPlannerTest {
         cases.forEach { (input, expected) ->
             assertEquals(input, expected, PlantingCalendarPlanner.normalizeCropId(input))
         }
+        assertEquals("beans", PlantKnowledgeBase.find("фасоль")?.id)
+        assertEquals("beans", PlantFeedingKnowledgeBase.find("фасоль")?.plantId)
     }
 
     @Test fun reportsCurrentMonthAsActiveWindow() {

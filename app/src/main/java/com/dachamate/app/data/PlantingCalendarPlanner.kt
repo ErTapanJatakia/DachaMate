@@ -24,7 +24,7 @@ object PlantingCalendarPlanner {
         "cucumbers" to "cucumber", "огурец" to "cucumber", "огурцы" to "cucumber",
         "courgette" to "zucchini", "кабачок" to "zucchini", "кабачки" to "zucchini",
         "sweetcorn" to "corn", "sweet corn" to "corn", "кукуруза" to "corn",
-        "bean" to "bean", "beans" to "bean", "фасоль" to "bean",
+        "bean" to "beans", "beans" to "beans", "фасоль" to "beans",
         "watermelons" to "watermelon", "арбуз" to "watermelon", "арбузы" to "watermelon",
         "melons" to "melon", "дыня" to "melon", "дыни" to "melon",
         "blackberries" to "blackberry", "ежевика" to "blackberry",

@@ -191,7 +191,7 @@ object HarvestEstimateRules {
         "turnip" to 55L, "parsnip" to 120L, "celery" to 120L, "leek" to 120L,
         "broccoli" to 90L, "cauliflower" to 100L, "raspberry" to 365L, "blackcurrant" to 365L,
         "corn" to 85L, "blackberry" to 365L, "blueberry" to 365L, "gooseberry" to 150L,
-        "watermelon" to 90L, "melon" to 90L, "bean" to 65L,
+        "watermelon" to 90L, "melon" to 90L, "beans" to 65L,
         "kale" to 60L, "arugula" to 40L, "chard" to 55L,
     )
 
