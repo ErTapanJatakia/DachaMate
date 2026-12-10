@@ -31,4 +31,17 @@ class PlantingCalendarRulesTest {
         assertTrue(PlantingCalendarRules.describe(window, "ru-RU").contains("Посадка"))
         assertEquals(null, PlantingCalendarRules.windowFor("unknown", PlantingRegion.CENTRAL_RUSSIA))
     }
+    @Test
+    fun plannerNormalizesCropAliasesAndRejectsCalendarBoundaryOverflow() {
+        val alias = PlantingCalendarPlanner.nextOpportunity(
+            "помидоры", PlantingRegion.CENTRAL_RUSSIA, PlantingPhase.INDOOR_SOWING,
+            java.time.LocalDate.of(2026, 1, 15),
+        )
+        assertEquals("tomato", alias?.cropId)
+        assertEquals(null, PlantingCalendarPlanner.nextOpportunity(
+            "tomato", PlantingRegion.CENTRAL_RUSSIA, PlantingPhase.INDOOR_SOWING,
+            java.time.LocalDate.MAX,
+        ))
+    }
+
 }

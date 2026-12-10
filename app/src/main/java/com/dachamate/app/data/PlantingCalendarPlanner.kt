@@ -66,29 +66,31 @@ object PlantingCalendarPlanner {
         phase: PlantingPhase,
         today: LocalDate,
     ): PlantingOpportunity? {
-        val normalized = normalizeCropId(cropId)
-        val window = PlantingCalendarRules.windowFor(normalized, region) ?: return null
-        val (startMonth, endMonth) = when (phase) {
-            PlantingPhase.INDOOR_SOWING -> window.sowingStartMonth to window.sowingEndMonth
-            PlantingPhase.OUTDOOR_PLANTING -> window.outdoorStartMonth to window.outdoorEndMonth
-        }
-        val currentMonth = today.monthValue
-        val wrapsYear = startMonth > endMonth
-        val inWindow = if (wrapsYear) currentMonth >= startMonth || currentMonth <= endMonth
-            else currentMonth in startMonth..endMonth
-        val startYear = when {
-            inWindow && currentMonth >= startMonth -> today.year
-            inWindow -> today.year - 1
-            currentMonth < startMonth -> today.year
-            else -> today.year + 1
-        }
-        val start = LocalDate.of(startYear, startMonth, 1)
-        val endYear = if (endMonth < startMonth) startYear + 1 else startYear
-        val end = YearMonth.of(endYear, endMonth).atEndOfMonth()
-        val timing = if (inWindow) PlantingTiming.IN_WINDOW else PlantingTiming.UPCOMING
-        val days = if (inWindow) 0L else (start.toEpochDay() - today.toEpochDay()).coerceAtLeast(0L)
-        if (!inWindow && days > 366L) return null
-        return PlantingOpportunity(normalized, region, phase, start, end, timing, days)
+        return runCatching {
+            val normalized = normalizeCropId(cropId)
+            val window = PlantingCalendarRules.windowFor(normalized, region) ?: return null
+            val (startMonth, endMonth) = when (phase) {
+                PlantingPhase.INDOOR_SOWING -> window.sowingStartMonth to window.sowingEndMonth
+                PlantingPhase.OUTDOOR_PLANTING -> window.outdoorStartMonth to window.outdoorEndMonth
+            }
+            val currentMonth = today.monthValue
+            val wrapsYear = startMonth > endMonth
+            val inWindow = if (wrapsYear) currentMonth >= startMonth || currentMonth <= endMonth
+                else currentMonth in startMonth..endMonth
+            val startYear = when {
+                inWindow && currentMonth >= startMonth -> today.year
+                inWindow -> today.year - 1
+                currentMonth < startMonth -> today.year
+                else -> today.year + 1
+            }
+            val start = LocalDate.of(startYear, startMonth, 1)
+            val endYear = if (endMonth < startMonth) startYear + 1 else startYear
+            val end = YearMonth.of(endYear, endMonth).atEndOfMonth()
+            val timing = if (inWindow) PlantingTiming.IN_WINDOW else PlantingTiming.UPCOMING
+            val days = if (inWindow) 0L else (start.toEpochDay() - today.toEpochDay()).coerceAtLeast(0L)
+            if (!inWindow && days > 366L) return null
+            PlantingOpportunity(normalized, region, phase, start, end, timing, days)
+        }.getOrNull()
     }
 
     fun opportunities(
