@@ -39,6 +39,7 @@ data class ZoneYieldSummary(
 )
 
 data class BedYieldSummary(val bedName: String, val crop: String, val unit: String, val quantity: Double)
+data class PlantYieldSummary(val plantId: String, val plantName: String, val bedName: String, val unit: String, val quantity: Double, val harvestRecords: Int)
 
 data class MonthlyHarvestSummary(val yearMonth: YearMonth, val crop: String, val unit: String, val quantity: Double)
 
@@ -177,6 +178,39 @@ object GardenAnalyticsRules {
             .groupBy { Triple(it.bedName.ifBlank { "Unassigned" }, it.plantName, it.unit) }
             .map { (key, items) -> BedYieldSummary(key.first, key.second, key.third, items.sumOf { it.quantity }) }
             .sortedWith(compareBy<BedYieldSummary> { it.bedName.lowercase() }.thenBy { it.crop.lowercase() }.thenBy { it.unit })
+
+    /**
+     * Per-plant yield uses only harvest records explicitly linked to a tracked plant ID
+     * in the same garden. Unlinked legacy records are intentionally excluded rather than
+     * guessed from crop names; different units remain separate.
+     */
+    fun harvestPerPlant(records: List<HarvestRecord>, plants: List<GardenPlant>, gardenId: String): List<PlantYieldSummary> {
+        val selectedGardenId = gardenId.trim().ifBlank { "garden-default" }
+        val plantsById = plants.map(GardenPlant::normalized)
+            .filter { it.gardenId == selectedGardenId }
+            .associateBy { it.id }
+        return records.map(HarvestRecordRules::normalize)
+            .filter { it.gardenId == selectedGardenId && it.quantity > 0.0 && it.plantId.isNotBlank() }
+            .mapNotNull { record ->
+                val plant = plantsById[record.plantId]
+                    ?.takeIf { it.gardenId == record.gardenId } ?: return@mapNotNull null
+                Triple(plant, record.unit, record)
+            }
+            .groupBy { Triple(it.first.id, it.first.bed, it.second) }
+            .map { (key, entries) ->
+                val plant = entries.first().first
+                PlantYieldSummary(
+                    plantId = plant.id,
+                    plantName = plant.name,
+                    bedName = key.second.ifBlank { "Unassigned" },
+                    unit = key.third,
+                    quantity = entries.sumOf { it.third.quantity },
+                    harvestRecords = entries.size,
+                )
+            }
+            .sortedWith(compareByDescending<PlantYieldSummary> { it.quantity }
+                .thenBy { it.plantName.lowercase() }.thenBy { it.unit })
+    }
 
     /** Monthly harvest calendar; never combines quantities across crops or units. */
     fun harvestByMonth(records: List<HarvestRecord>): List<MonthlyHarvestSummary> =

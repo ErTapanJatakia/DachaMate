@@ -364,4 +364,29 @@ class GardenAnalyticsRulesTest {
         assertEquals(0.0, snapshot.irrigationLitres, 0.001)
     }
 
+    
+    @Test
+    fun perPlantYieldUsesExplicitPlantLinksAndKeepsGardensAndUnitsSeparate() {
+        val plants = listOf(
+            GardenPlant(id = "plant-1", name = "Tomato A", bed = "North", gardenId = "g"),
+            GardenPlant(id = "plant-2", name = "Tomato B", bed = "South", gardenId = "g"),
+            GardenPlant(id = "plant-other-garden", name = "Tomato C", bed = "North", gardenId = "other"),
+        )
+        val harvest = listOf(
+            HarvestRecord(gardenId = "g", plantId = "plant-1", plantName = "Tomato", quantity = 2.0, unit = "kg"),
+            HarvestRecord(gardenId = "g", plantId = "plant-1", plantName = "Tomato", quantity = 1.5, unit = "kg"),
+            HarvestRecord(gardenId = "g", plantId = "plant-1", plantName = "Tomato", quantity = 4.0, unit = "pcs"),
+            HarvestRecord(gardenId = "g", plantId = "plant-2", plantName = "Tomato", quantity = 5.0, unit = "kg"),
+            HarvestRecord(gardenId = "other", plantId = "plant-other-garden", plantName = "Tomato", quantity = 9.0, unit = "kg"),
+            HarvestRecord(gardenId = "g", plantId = "", plantName = "Tomato", quantity = 99.0, unit = "kg"),
+            HarvestRecord(gardenId = "g", plantId = "missing", plantName = "Tomato", quantity = 88.0, unit = "kg"),
+        )
+        val result = GardenAnalyticsRules.harvestPerPlant(harvest, plants, "g")
+        assertEquals(3, result.size)
+        assertEquals(3.5, result.single { it.plantId == "plant-1" && it.unit == "kg" }.quantity, 0.001)
+        assertEquals(2, result.single { it.plantId == "plant-1" && it.unit == "kg" }.harvestRecords)
+        assertEquals(4.0, result.single { it.plantId == "plant-1" && it.unit == "pcs" }.quantity, 0.001)
+        assertEquals("South", result.single { it.plantId == "plant-2" }.bedName)
+        assertFalse(result.any { it.plantId == "plant-other-garden" })
+    }
 }
