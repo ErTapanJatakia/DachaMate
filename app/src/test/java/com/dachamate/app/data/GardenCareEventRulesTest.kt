@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class GardenCareEventRulesTest {
+class GardenCareEventDateIntegrityTest {
     @Test
     fun journalDatesAreValidatedAndValidNegativeEpochDaysArePreserved() {
         assertTrue(GardenCareEventRules.isValidEpochDay(-1L))
