@@ -19,7 +19,8 @@ class GardenAnalyticsRulesTest {
         )
         assertEquals(mapOf(2026 to mapOf("kg" to 2.0)), GardenAnalyticsRules.harvestByYear(records))
         assertEquals(2.0, GardenAnalyticsRules.harvestByCrop(records)["Tomato"]!!["kg"]!!, 0.001)
-        assertFalse(GardenAnalyticsRules.harvestByCrop(records).containsKey("Pepper"))
+        // Crop totals are date-independent; the valid Pepper quantity remains in the all-time crop summary.
+        assertEquals(4.0, GardenAnalyticsRules.harvestByCrop(records)["Pepper"]!!["pcs"]!!, 0.001)
     }
 
     @Test
