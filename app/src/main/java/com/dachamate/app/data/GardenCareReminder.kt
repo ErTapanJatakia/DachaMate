@@ -19,6 +19,9 @@ data class GardenCareReminder(
 )
 
 object GardenCareReminderRules {
+    fun isValidEpochDay(epochDay: Long): Boolean =
+        runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
+
     val types = listOf("FERTILIZE", "PRUNE", "PEST_CHECK", "HARVEST_CHECK", "CUSTOM")
 
     fun normalize(reminder: GardenCareReminder): GardenCareReminder {
@@ -29,7 +32,7 @@ object GardenCareReminderRules {
             title = reminder.title.trim().take(80),
             plantName = reminder.plantName.trim().take(80),
             type = type,
-            dueEpochDay = reminder.dueEpochDay.coerceAtLeast(0L),
+            dueEpochDay = reminder.dueEpochDay.takeIf(::isValidEpochDay) ?: LocalDate.now().toEpochDay(),
             repeatIntervalDays = reminder.repeatIntervalDays.coerceIn(0, 365),
             note = reminder.note.trim().take(500),
         )
@@ -37,15 +40,20 @@ object GardenCareReminderRules {
 
     fun nextDueEpochDay(reminder: GardenCareReminder, todayEpochDay: Long): Long? {
         val interval = reminder.repeatIntervalDays.coerceIn(0, 365)
-        if (!reminder.enabled || interval == 0) return null
-        var next = reminder.dueEpochDay.coerceAtLeast(0L) + interval
-        while (next <= todayEpochDay) next += interval
-        return next
+        if (!reminder.enabled || interval == 0 || !isValidEpochDay(reminder.dueEpochDay) || !isValidEpochDay(todayEpochDay)) return null
+        val daysBehind = (todayEpochDay - reminder.dueEpochDay).coerceAtLeast(0L)
+        val intervalsToAdvance = daysBehind / interval + 1L
+        val next = runCatching { Math.addExact(reminder.dueEpochDay, Math.multiplyExact(intervalsToAdvance, interval.toLong())) }.getOrNull()
+            ?: return null
+        return next.takeIf(::isValidEpochDay)
     }
 
-    fun dueToday(reminders: List<GardenCareReminder>, gardenId: String, todayEpochDay: Long): List<GardenCareReminder> =
-        reminders.filter { it.enabled && it.gardenId == gardenId && it.dueEpochDay <= todayEpochDay }
-            .sortedBy { it.dueEpochDay }
+    fun dueToday(reminders: List<GardenCareReminder>, gardenId: String, todayEpochDay: Long): List<GardenCareReminder> {
+        if (!isValidEpochDay(todayEpochDay)) return emptyList()
+        return reminders.filter {
+            it.enabled && it.gardenId.trim() == gardenId.trim() && isValidEpochDay(it.dueEpochDay) && it.dueEpochDay <= todayEpochDay
+        }.sortedBy { it.dueEpochDay }
+    }
 }
 
 object GardenCareReminderStore {
@@ -69,8 +77,11 @@ object GardenCareReminderStore {
                         repeatIntervalDays = item.optInt("repeatIntervalDays", 0),
                         note = item.optString("note"),
                         enabled = item.optBoolean("enabled", true),
-                    ).let(GardenCareReminderRules::normalize)
-                    if (reminder.title.isNotBlank()) add(reminder)
+                    )
+                    if (GardenCareReminderRules.isValidEpochDay(reminder.dueEpochDay)) {
+                        val normalized = GardenCareReminderRules.normalize(reminder)
+                        if (normalized.title.isNotBlank()) add(normalized)
+                    }
                 }
             }
         }.getOrDefault(emptyList())

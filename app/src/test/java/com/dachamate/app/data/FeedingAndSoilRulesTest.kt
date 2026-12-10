@@ -49,4 +49,11 @@ class FeedingAndSoilRulesTest {
         assertEquals(80, profile.texture.length)
         assertEquals(1000, profile.notes.length)
     }
+    @Test
+    fun soilTestDatesAreKeptWithinSupportedCalendarRange() {
+        val normalized = SoilProfileRules.normalize(
+            SoilProfile(gardenId = "g", zoneName = "North", testedEpochDay = Long.MAX_VALUE),
+        )
+        assertTrue(runCatching { java.time.LocalDate.ofEpochDay(normalized.testedEpochDay) }.isSuccess)
+    }
 }

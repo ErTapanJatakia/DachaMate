@@ -110,4 +110,23 @@ class GardenPurchaseRulesTest {
         assertEquals(50.0, totals["pcs"]!!, 0.001)
         assertFalse("litres" in totals)
     }
+    @Test
+    fun invalidDatesAreNormalizedAndInvalidCurrentDateHasUnknownStatus() {
+        val purchase = GardenPurchase(
+            gardenId = "g", name = "Seeds", quantity = 5.0,
+            purchasedEpochDay = Long.MAX_VALUE, expiryEpochDay = Long.MIN_VALUE,
+        )
+        val normalized = GardenPurchaseRules.normalize(purchase)
+        assertTrue(GardenPurchaseRules.isValidEpochDay(normalized.purchasedEpochDay))
+        assertNull(normalized.expiryEpochDay)
+        assertEquals("UNKNOWN", GardenPurchaseRules.stockStatus(normalized, Long.MAX_VALUE))
+        assertEquals("AVAILABLE", GardenPurchaseRules.stockStatus(normalized, 20_000L))
+    }
+
+    @Test
+    fun stockExpiryBoundaryIsInclusiveOnExpiryDay() {
+        val purchase = GardenPurchase(gardenId = "g", name = "Seeds", quantity = 5.0, expiryEpochDay = 20_000L)
+        assertEquals("AVAILABLE", GardenPurchaseRules.stockStatus(purchase, 20_000L))
+        assertEquals("EXPIRED", GardenPurchaseRules.stockStatus(purchase, 20_001L))
+    }
 }
