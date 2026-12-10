@@ -96,7 +96,7 @@ object GardenPurchaseStore {
                         currency = item.optString("currency", "INR"),
                         supplier = item.optString("supplier"),
                         purchasedEpochDay = item.optLong("purchasedEpochDay", LocalDate.now().toEpochDay()),
-                        expiryEpochDay = item.optLong("expiryEpochDay", -1L).takeIf(GardenPurchaseRules::isValidEpochDay),
+                        expiryEpochDay = if (item.optBoolean("expiryDatePresent", false)) item.optLong("expiryEpochDay", 0L).takeIf(GardenPurchaseRules::isValidEpochDay) else item.optLong("expiryEpochDay", -1L).takeIf { it >= 0L && GardenPurchaseRules.isValidEpochDay(it) },
                         notes = item.optString("notes"),
                     )
                     // Historical records with unsupported dates are discarded, not rewritten as today's purchase.
@@ -129,6 +129,7 @@ object GardenPurchaseStore {
                     .put("supplier", item.supplier)
                     .put("purchasedEpochDay", item.purchasedEpochDay)
                     .put("expiryEpochDay", item.expiryEpochDay ?: -1L)
+                    .put("expiryDatePresent", item.expiryEpochDay != null)
                     .put("notes", item.notes),
             )
         }
