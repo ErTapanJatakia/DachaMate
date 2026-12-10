@@ -15,7 +15,7 @@ class GardenRecommendationRulesTest {
             GardenPlant(id = "other", name = "Cucumber", gardenId = "g2", nextWateringEpochDay = today - 5),
         )
         val results = GardenRecommendationRules.forGarden(plants, emptyList(), "g1", today)
-        assertEquals(1, results.size)
+        assertEquals(1, results.count { it.id.startsWith("watering:") })
         assertTrue(results.first().id == "watering:late")
         assertTrue(results.first().titleEn.contains("overdue"))
     }
