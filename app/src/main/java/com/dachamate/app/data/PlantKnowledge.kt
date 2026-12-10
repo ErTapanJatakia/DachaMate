@@ -68,7 +68,11 @@ object PlantKnowledgeBase {
      */
     fun search(query: String, languageTag: String): List<PlantGuide> {
         val needle = query.trim()
-        if (needle.isBlank()) return all(languageTag)
+        val queryTokens = Regex("[\\p{L}\\p{N}]+")
+            .findAll(needle.lowercase())
+            .map { it.value }
+            .toList()
+        if (queryTokens.isEmpty()) return all(languageTag)
         val normalizedQuery = PlantingCalendarPlanner.normalizeCropId(needle)
         return all(languageTag).filter { guide ->
             if (guide.id == normalizedQuery) {
@@ -84,8 +88,10 @@ object PlantKnowledgeBase {
                     feeding?.feedingRu, feeding?.feedingEn,
                     feeding?.timingRu, feeding?.timingEn,
                     feeding?.cautionRu, feeding?.cautionEn,
-                )
-                searchableText.filterNotNull().any { it.contains(needle, ignoreCase = true) }
+                ).filterNotNull().joinToString(" ").lowercase()
+                // All query terms must occur somewhere in the bilingual entry, so
+                // multi-word searches work across names and guidance fields.
+                queryTokens.all { token -> searchableText.contains(token) }
             }
         }
     }

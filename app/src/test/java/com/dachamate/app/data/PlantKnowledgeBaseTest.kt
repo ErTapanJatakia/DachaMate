@@ -45,6 +45,18 @@ class PlantKnowledgeBaseTest {
     }
 
     @Test
+    fun multiTermSearchMatchesAcrossLocalizedGuideFields() {
+        assertTrue(PlantKnowledgeBase.search("tomato water consistently", "en-IN").any { it.id == "tomato" })
+        assertTrue(PlantKnowledgeBase.search("томат солнце", "ru-RU").any { it.id == "tomato" })
+        assertTrue(PlantKnowledgeBase.search("tomato impossiblephrase", "en-IN").none { it.id == "tomato" })
+    }
+
+    @Test
+    fun punctuationOnlySearchReturnsTheOfflineLibrary() {
+        assertTrue(PlantKnowledgeBase.search("— ! ...", "en-IN").size == PlantKnowledgeBase.all("en-IN").size)
+    }
+
+    @Test
     fun unknownPlantIdReturnsNoGuide() {
         assertTrue(PlantKnowledgeBase.find("not-a-plant") == null)
     }
