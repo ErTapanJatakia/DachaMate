@@ -137,7 +137,11 @@ import com.dachamate.app.data.GardenProfileStore
 import com.dachamate.app.data.GardenStore
 import com.dachamate.app.data.PlantGuide
 import com.dachamate.app.data.PlantingCalendarRules
+import com.dachamate.app.data.PlantingCalendarPlanner
+import com.dachamate.app.data.PlantingPhase
+import com.dachamate.app.data.PlantingTiming
 import com.dachamate.app.data.PlantingRegion
+import com.dachamate.app.data.GardenPlantLifecycle
 import com.dachamate.app.data.PlantFeedingKnowledgeBase
 import com.dachamate.app.data.SoilProfile
 import com.dachamate.app.data.SoilProfileRules
@@ -1566,7 +1570,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     updatePlants(plants.map { if (it.id == pendingPlant.id) it.copy(lifecycleStage = stage) else it })
                     careEvents = GardenCareStore.append(context, GardenCareEvent(
                         gardenId = selectedGardenId, plantId = pendingPlant.id, plantName = pendingPlant.name,
-                        type = "LIFECYCLE_STAGE", note = stage,
+                        type = "LIFECYCLE_STAGE", note = GardenPlantLifecycle.transitionNote(pendingPlant.lifecycleStage, stage) ?: stage,
                     ))
                     plantPendingLifecycle = null
                 },
@@ -2278,7 +2282,9 @@ private fun PlantRow(
                 Text(stringResource(R.string.plant_lifecycle_history), color = Forest, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
                 careHistory.forEach { event ->
                     val eventDate = runCatching { LocalDate.ofEpochDay(event.epochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", appLocale)) }.getOrDefault("")
-                    Text(stringResource(R.string.plant_lifecycle_event, eventDate, if (event.type == "HARVESTED") stringResource(R.string.plant_harvest_recorded) else lifecycleStageLabel(event.note)), color = Muted, style = MaterialTheme.typography.bodySmall)
+                    val transition = GardenPlantLifecycle.transitionFromNote(event.note)
+                    val eventLabel = if (event.type == "HARVESTED") stringResource(R.string.plant_harvest_recorded) else transition?.let { "${lifecycleStageLabel(it.first)} → ${lifecycleStageLabel(it.second)}" } ?: lifecycleStageLabel(event.note)
+                    Text(stringResource(R.string.plant_lifecycle_event, eventDate, eventLabel), color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2551,12 +2557,28 @@ private fun shareGardenData(context: Context, report: String) {
 @Composable
 private fun PlantGuideCard(guide: PlantGuide, languageTag: String, region: PlantingRegion) {
     val english = languageTag == "en-IN"
+    val locale = Locale.forLanguageTag(languageTag)
+    val today = LocalDate.now()
+    val dateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+    fun opportunitySummary(phase: PlantingPhase, label: String): String? {
+        val opportunity = PlantingCalendarPlanner.nextOpportunity(guide.id, region, phase, today) ?: return null
+        val dates = "${opportunity.startDate.format(dateFormatter)} – ${opportunity.endDate.format(dateFormatter)}"
+        val state = when (opportunity.timing) {
+            PlantingTiming.IN_WINDOW -> if (english) "active window" else "подходящий период"
+            PlantingTiming.UPCOMING -> if (english) "upcoming" else "предстоящий период"
+        }
+        return "$label: $dates · $state"
+    }
+    val sowingOpportunity = opportunitySummary(PlantingPhase.INDOOR_SOWING, if (english) "Next sowing" else "Следующий посев")
+    val outdoorOpportunity = opportunitySummary(PlantingPhase.OUTDOOR_PLANTING, if (english) "Outdoor planting" else "Посадка в грунт")
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(if (english) guide.nameEn else guide.nameRu, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium)
             PlantingCalendarRules.windowFor(guide.id, region)?.let { window ->
                 GuideLine(stringResource(R.string.guide_calendar), PlantingCalendarRules.describe(window, languageTag))
             }
+            sowingOpportunity?.let { Text(it, color = Forest, style = MaterialTheme.typography.bodySmall) }
+            outdoorOpportunity?.let { Text(it, color = Forest, style = MaterialTheme.typography.bodySmall) }
             GuideLine(stringResource(R.string.guide_season), if (english) guide.seasonEn else guide.seasonRu)
             GuideLine(stringResource(R.string.guide_light), if (english) guide.lightEn else guide.lightRu)
             GuideLine(stringResource(R.string.guide_soil), if (english) guide.soilEn else guide.soilRu)

@@ -214,6 +214,25 @@ object GardenPlantLifecycle {
         val normalized = value.trim().uppercase().replace(' ', '_')
         return normalized.takeIf { it in stages } ?: "SEEDLING"
     }
+
+    /** Stores a reversible, stable stage transition in the existing backed-up care journal. */
+    fun transitionNote(previousStage: String, nextStage: String): String? {
+        fun valid(value: String): String? = value.trim().uppercase().replace(' ', '_').takeIf { it in stages }
+        val from = valid(previousStage) ?: return null
+        val to = valid(nextStage) ?: return null
+        if (from == to) return null
+        return "$from->$to"
+    }
+
+    /** Reads transition-aware notes while leaving legacy single-stage notes untouched. */
+    fun transitionFromNote(note: String): Pair<String, String>? {
+        val parts = note.split("->", limit = 2)
+        if (parts.size != 2) return null
+        fun valid(value: String): String? = value.trim().uppercase().replace(' ', '_').takeIf { it in stages }
+        val from = valid(parts[0]) ?: return null
+        val to = valid(parts[1]) ?: return null
+        return from to to
+    }
 }
 
 /** A named dacha/garden profile. Existing V1 plants migrate to the default profile. */
