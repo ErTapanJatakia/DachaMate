@@ -78,6 +78,6 @@ class V1EnhancementRulesTest {
         assertTrue(OfflineKnowledgeExpansion.search("blossom-end").any { it.id == "blossom-end-rot" })
         assertTrue(OfflineKnowledgeExpansion.search("мучнистая роса").any { it.id == "powdery-mildew" })
         assertTrue(OfflineKnowledgeExpansion.search("transplant").any { it.id == "transplant-shock" })
-        assertEquals(11, OfflineKnowledgeExpansion.all().size)
+        assertEquals(12, OfflineKnowledgeExpansion.all().size)
     }
 }
