@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #65. Crop-family recognition now covers all 30 bundled crop guides and common aliases; companion relationships are being surfaced as a structured offline guide. The V1 baseline includes expanded offline crop knowledge, completed-task history and recurring care-calendar tasks. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #66. Companion links and advisory cautions are now available in offline plant guides. Crop-family recognition now covers all 30 bundled crop guides and common aliases; companion relationships are being surfaced as a structured offline guide. The V1 baseline includes expanded offline crop knowledge, completed-task history and recurring care-calendar tasks. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -35,7 +35,7 @@ Status reflects code merged to `main` through PR #65. Crop-family recognition no
 | DM-123 | Seasonal maintenance | Track spring, summer, autumn and winter gardening activities. | Implemented — persistent garden-specific seasonal checklist. |
 | DM-124 | Task completion history | Maintain a detailed record of completed gardening tasks. | Expanded — garden-scoped completed-task history sorted newest-first, with completion date, category and assignee; legacy records without dates remain visible. |
 | DM-125 | Harvest tracker | Record harvested produce and quantities. | Implemented |
-| DM-126 | Yield analytics | Calculate production by crop, bed and season. | Partially implemented — crop/unit, zone/bed, monthly and seasonal comparisons; bed-level cost allocation remains future work. |
+| DM-126 | Yield analytics | Calculate production by crop, bed and season. | Expanded — crop, zone, bed, monthly, seasonal and five-year comparisons; per-tracked-plant yield now groups explicit plant-linked harvest records without cross-garden or cross-unit mixing. Advanced cost allocation remains future work. |
 | DM-127 | Harvest calendar | Estimate and track harvesting periods. | Partially implemented — manually entered expected harvest dates appear on the offline calendar and 30-day agenda; no predictive crop-maturity model. |
 | DM-128 | Produce inventory | Track stored vegetables, fruits and herbs. | Implemented — harvested, remaining and used quantities summarised by crop and unit. |
 | DM-129 | Preservation journal | Record freezing, drying, pickling and preserving activities. | Partially implemented — storage method and method-level summaries; dated preservation batches remain future work. |
