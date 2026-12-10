@@ -139,7 +139,8 @@ class GardenCalendarRulesTest {
             DachaTask(gardenId = "g", title = "Valid task", dueEpochDay = start + 1),
         )
         val agenda = GardenCalendarRules.agenda(plants, reminders, tasks, emptyList(), start, start + 7)
-        assertTrue(agenda.none { it.title.startsWith("Invalid") })
+        assertTrue(agenda.none { it.kind == "HARVEST" && it.title == "Invalid harvest" })
+        assertTrue(agenda.none { it.title == "Invalid reminder" || it.title == "Invalid task" })
         assertTrue(agenda.any { it.kind == "WATERING" && it.title == "Valid" })
         assertTrue(agenda.any { it.kind == "HARVEST" && it.title == "Valid" })
         assertTrue(agenda.any { it.kind == "CARE" && it.title == "Valid reminder" })

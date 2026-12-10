@@ -71,7 +71,7 @@ object GardenCalendarRules {
         fromEpochDay: Long,
         throughEpochDay: Long,
     ): List<GardenAgendaItem> {
-        if (!isValidEpochDay(fromEpochDay) || !isValidEpochDay(throughEpochDay) || throughEpochDay < fromEpochDay) return emptyList()
+        if (!isValidEpochDay(fromEpochDay) || !isValidEpochDay(throughEpochDay) || throughEpochDay < fromEpochDay || throughEpochDay - fromEpochDay > MAX_AGENDA_RANGE_DAYS) return emptyList()
         val items = mutableListOf<GardenAgendaItem>()
         plants.forEach { plant ->
             if (!isValidEpochDay(plant.nextWateringEpochDay)) return@forEach
