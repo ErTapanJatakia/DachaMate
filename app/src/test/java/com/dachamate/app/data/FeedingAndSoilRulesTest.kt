@@ -17,10 +17,9 @@ class FeedingAndSoilRulesTest {
             "parsley", "beans", "corn",
         )
         expectedCropIds.forEach { cropId ->
-            val guide = PlantFeedingKnowledgeBase.find(cropId)
-            assertTrue("Missing feeding guide for $cropId", guide != null)
-            assertTrue("Missing English guidance for $cropId", !guide!!.feedingEn.isBlank() && !guide.timingEn.isBlank() && !guide.cautionEn.isBlank())
-            assertTrue("Missing Russian guidance for $cropId", !guide.feedingRu.isBlank() && !guide.timingRu.isBlank() && !guide.cautionRu.isBlank())
+            val guide = requireNotNull(PlantFeedingKnowledgeBase.find(cropId)) { "Missing feeding guide for $cropId" }
+            assertTrue("Missing English guidance for $cropId", guide.feedingEn.isNotBlank() && guide.timingEn.isNotBlank() && guide.cautionEn.isNotBlank())
+            assertTrue("Missing Russian guidance for $cropId", guide.feedingRu.isNotBlank() && guide.timingRu.isNotBlank() && guide.cautionRu.isNotBlank())
         }
         assertNull(PlantFeedingKnowledgeBase.find("unknown"))
     }
