@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #62. The V1 baseline includes expanded offline crop knowledge, completed-task history and recurring care-calendar tasks. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #65. Crop-family recognition now covers all 30 bundled crop guides and common aliases; companion relationships are being surfaced as a structured offline guide. The V1 baseline includes expanded offline crop knowledge, completed-task history and recurring care-calendar tasks. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -14,8 +14,8 @@ Status reflects code merged to `main` through PR #62. The V1 baseline includes e
 | DM-102 | Garden zones | Divide gardens into structured zones and sections. | Implemented |
 | DM-103 | Visual garden planner | Arrange beds and plants on a visual 6×6 zone grid. | Partially implemented — grid planner exists; no drag-and-drop or drawn structures. |
 | DM-104 | Plant positioning | Record plant position within a garden zone. | Implemented |
-| DM-105 | Plant companions | Identify plants that grow well together. | Partially implemented — companion guidance is included for 12 crops. |
-| DM-106 | Crop rotation planner | Track planting history and warn about repeated crop families. | Expanded — automatic botanical-family recognition now covers all 30 bundled crop guides plus common aliases; zone/year history and three-year family warnings remain. |
+| DM-105 | Plant companions | Identify plants that grow well together. | Expanded — curated, symmetric offline companion relationships now connect crops across the 30-guide library; crop-specific guide notes remain visible. |
+| DM-106 | Crop rotation planner | Track planting history and warn about repeated crop families. | Expanded — merged in PR #65; automatic botanical-family recognition covers all 30 bundled crop guides plus common aliases; zone/year history and three-year family warnings remain. |
 | DM-107 | Plant lifecycle tracking | Track sowing date, expected harvest date, current stage and dated lifecycle-stage history. | Partially implemented — planting date, manual stage changes and dated stage/harvest journal; no automated phenology prediction. |
 | DM-108 | Plant photographs | Maintain photographic histories of plants. | Implemented — app-private offline photo storage and plant-card display. |
 | DM-109 | Plant encyclopedia | Provide a searchable database of garden plants. | Expanded — 30+ curated crops with localized growing, companion, soil, light, watering and planting guidance. |
@@ -24,7 +24,7 @@ Status reflects code merged to `main` through PR #62. The V1 baseline includes e
 | DM-112 | Seed management | Record seed varieties, suppliers and expiry dates. | Implemented |
 | DM-113 | Germination tracker | Monitor seed germination and success rates. | Implemented |
 | DM-114 | Fertilizer recommendations | Recommend appropriate fertilizers and application schedules. | Expanded — bundled crop-specific feeding guidance; no soil-test-driven dosing. |
-| DM-115 | Companion planting guide | Identify beneficial and incompatible plant combinations. | Partially implemented — expanded bundled companion/caution notes; full compatibility matrix remains future work. |
+| DM-115 | Companion planting guide | Identify beneficial and incompatible plant combinations. | Expanded — structured offline companion links and crop-specific cautions are shown in plant guide cards; cautions are advisory, not absolute compatibility claims. |
 | DM-116 | Plant health journal | Record symptoms, severity, treatments and follow-up dates. | Implemented — structured observations capture severity, symptoms, action taken and optional dated local follow-up reminders in the existing care journal. |
 | DM-117 | Intelligent care calendar | Consolidate watering and other gardening activities into a calendar. | Expanded — 30-day agenda now expands recurring household tasks (7–365-day intervals); completing a recurring task preserves its history and creates the next independent occurrence. Watering, harvest, care reminders and irrigation remain integrated; full-season auto-generation remains future work. |
 | DM-118 | Fertilizing reminders | Schedule fertilizer applications and reminders. | Implemented — one-time or recurring fertilizing reminders with local Android notifications and reboot/time-change rescheduling. |

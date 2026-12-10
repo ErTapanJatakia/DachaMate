@@ -1,0 +1,65 @@
+package com.dachamate.app.data
+
+/**
+ * Curated companion-planting links derived from the bundled offline crop guides.
+ * A link means the crop is listed as a useful neighbour in this guide; it is not
+ * a guarantee of improved yield or a substitute for spacing and rotation.
+ */
+object CompanionPlantingRules {
+    private val companionPairs = setOf(
+        "tomato" to "basil", "tomato" to "carrot", "tomato" to "lettuce",
+        "cucumber" to "dill", "cucumber" to "beans", "cucumber" to "lettuce",
+        "carrot" to "onion", "carrot" to "radish", "carrot" to "lettuce",
+        "potato" to "beans", "potato" to "cabbage", "potato" to "corn",
+        "lettuce" to "radish", "lettuce" to "strawberry",
+        "strawberry" to "spinach", "strawberry" to "onion",
+        "basil" to "pepper", "eggplant" to "beans",
+        "zucchini" to "corn", "zucchini" to "beans",
+        "pumpkin" to "corn", "pumpkin" to "beans",
+        "garlic" to "carrot", "garlic" to "strawberry",
+        "peas" to "carrot", "peas" to "radish",
+        "spinach" to "radish", "parsley" to "tomato",
+        "leek" to "carrot", "leek" to "celery",
+        "broccoli" to "celery", "broccoli" to "onion",
+        "cauliflower" to "celery", "turnip" to "peas",
+        "parsnip" to "peas", "celery" to "onion",
+        "raspberry" to "garlic", "blackcurrant" to "strawberry",
+    )
+
+    // These are advisory cautions already supported by the bundled crop notes:
+    // shared botanical family, rotation pressure, or explicit separation guidance.
+    private val cautionPairs = setOf(
+        "tomato" to "potato", "tomato" to "eggplant", "tomato" to "pepper",
+        "onion" to "beans", "onion" to "peas",
+        "cabbage" to "broccoli", "cabbage" to "cauliflower",
+        "broccoli" to "cauliflower", "broccoli" to "turnip",
+        "carrot" to "parsley", "carrot" to "parsnip",
+        "garlic" to "onion", "leek" to "garlic",
+    )
+
+    private fun linkedIds(pairs: Set<Pair<String, String>>, cropId: String): List<String> =
+        pairs.flatMap { (first, second) ->
+            when (cropId) {
+                first -> listOf(second)
+                second -> listOf(first)
+                else -> emptyList()
+            }
+        }.distinct().sorted()
+
+    private fun displayNames(ids: List<String>, languageTag: String): List<String> =
+        ids.mapNotNull { id ->
+            PlantKnowledgeBase.find(id)?.let { guide ->
+                if (languageTag == "en-IN") guide.nameEn else guide.nameRu
+            }
+        }
+
+    /** Symmetric curated links; unknown crops safely return an empty list. */
+    fun companionsFor(cropId: String, languageTag: String): List<String> =
+        if (PlantKnowledgeBase.find(cropId) == null) emptyList()
+        else displayNames(linkedIds(companionPairs, cropId), languageTag)
+
+    /** Advisory separation/rotation cautions, not absolute incompatibility labels. */
+    fun cautionsFor(cropId: String, languageTag: String): List<String> =
+        if (PlantKnowledgeBase.find(cropId) == null) emptyList()
+        else displayNames(linkedIds(cautionPairs, cropId), languageTag)
+}

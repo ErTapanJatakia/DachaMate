@@ -128,6 +128,7 @@ import com.dachamate.app.data.IrrigationRules
 import com.dachamate.app.data.IrrigationStore
 import com.dachamate.app.data.CropRotationRecord
 import com.dachamate.app.data.CropRotationRules
+import com.dachamate.app.data.CompanionPlantingRules
 import com.dachamate.app.data.CropRotationStore
 import com.dachamate.app.data.GardenZone
 import com.dachamate.app.data.GardenZoneRules
@@ -2410,6 +2411,12 @@ private fun PlantGuideCard(guide: PlantGuide, languageTag: String, region: Plant
             GuideLine(stringResource(R.string.guide_soil), if (english) guide.soilEn else guide.soilRu)
             GuideLine(stringResource(R.string.guide_water), if (english) guide.waterEn else guide.waterRu)
             GuideLine(stringResource(R.string.guide_companions), if (english) guide.companionsEn else guide.companionsRu)
+            CompanionPlantingRules.companionsFor(guide.id, languageTag).takeIf { it.isNotEmpty() }?.let { companions ->
+                GuideLine(if (english) "Companion links" else "Связи совместных посадок", companions.joinToString(", "))
+            }
+            CompanionPlantingRules.cautionsFor(guide.id, languageTag).takeIf { it.isNotEmpty() }?.let { cautions ->
+                GuideLine(if (english) "Planting cautions" else "Предостережения", cautions.joinToString(", "))
+            }
             GuideLine(stringResource(R.string.guide_avoid), if (english) guide.avoidEn else guide.avoidRu)
             GuideLine(stringResource(R.string.guide_advice), if (english) guide.adviceEn else guide.adviceRu)
             PlantFeedingKnowledgeBase.find(guide.id)?.let { feeding ->
