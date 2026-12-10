@@ -52,8 +52,21 @@ object GardenRecommendationRules {
                 result += GardenRecommendation(id = "harvest:${plant.id}", priority = if (overdue) 1 else 2, dueEpochDay = harvestEstimate.expectedEpochDay, titleRu = if (overdue) "Проверьте урожай: ${plant.name}" else "Проверьте готовность урожая: ${plant.name}", titleEn = if (overdue) "Harvest check overdue: ${plant.name}" else "Check harvest readiness: ${plant.name}", detailRu = (guide?.adviceRu.orEmpty() + " " + timingRu + sourceRu + ".").trim(), detailEn = (guide?.adviceEn.orEmpty() + " " + timingEn + sourceEn + ".").trim())
             }
 
-            val stage = plant.lifecycleStage.trim().uppercase()
-            if (stage in setOf("FLOWERING", "FRUITING") ) {
+            val stageGuidance = PlantStageGuidanceRules.forStage(plant.lifecycleStage)
+            if (stageGuidance != null) {
+                result += GardenRecommendation(
+                    id = "stage:${plant.id}:${stageGuidance.stage.lowercase()}",
+                    priority = if (stageGuidance.stage == "HARVEST_READY") 2 else 4,
+                    dueEpochDay = todayEpochDay,
+                    titleRu = "${stageGuidance.titleRu}: ${plant.name}",
+                    titleEn = "${stageGuidance.titleEn}: ${plant.name}",
+                    detailRu = stageGuidance.detailRu,
+                    detailEn = stageGuidance.detailEn,
+                )
+            }
+
+            val stage = GardenPlantLifecycle.normalize(plant.lifecycleStage)
+            if (stage in setOf("FLOWERING", "FRUITING")) {
                 val guide = PlantKnowledgeBase.find(plant.name)
                 val feeding = guide?.let { PlantFeedingKnowledgeBase.find(it.id) }
                 if (feeding != null) {

@@ -15,7 +15,7 @@ class GardenRecommendationRulesTest {
             GardenPlant(id = "other", name = "Cucumber", gardenId = "g2", nextWateringEpochDay = today - 5),
         )
         val results = GardenRecommendationRules.forGarden(plants, emptyList(), "g1", today)
-        assertEquals(1, results.size)
+        assertEquals(1, results.count { it.id.startsWith("watering:") })
         assertTrue(results.first().id == "watering:late")
         assertTrue(results.first().titleEn.contains("overdue"))
     }
@@ -47,6 +47,39 @@ class GardenRecommendationRulesTest {
         val harvest = GardenRecommendationRules.forGarden(listOf(plant), emptyList(), "g1", today).single { it.id == "harvest:late-crop" }
         assertTrue(harvest.titleEn.contains("overdue"))
         assertEquals(1, harvest.priority)
+    }
+
+    @Test
+    fun lifecycleRecommendationsCoverEveryCanonicalStageInBothLocales() {
+        val expectedStages = listOf("SEEDLING", "GROWING", "FLOWERING", "FRUITING", "HARVEST_READY", "DORMANT")
+        expectedStages.forEach { stage ->
+            val guidance = PlantStageGuidanceRules.forStage(stage)
+            val value = requireNotNull(guidance) { "Missing guidance for $stage" }
+            assertTrue(value.titleEn.isNotBlank())
+            assertTrue(value.titleRu.isNotBlank())
+            assertTrue(value.detailEn.isNotBlank())
+            assertTrue(value.detailRu.isNotBlank())
+        }
+    }
+
+    @Test
+    fun lifecycleRecommendationsAreGardenScopedAndStageSpecific() {
+        val plant = GardenPlant(id = "dormant-plant", name = "Raspberry", gardenId = "g1", lifecycleStage = "DORMANT", nextWateringEpochDay = today + 20)
+        val results = GardenRecommendationRules.forGarden(listOf(plant), emptyList(), "g1", today)
+        val stage = results.single { it.id == "stage:dormant-plant:dormant" }
+        assertTrue(stage.titleEn.contains("Dormant"))
+        assertTrue(stage.detailEn.contains("feeding"))
+        assertTrue(GardenRecommendationRules.forGarden(listOf(plant), emptyList(), "g2", today).isEmpty())
+    }
+
+    @Test
+    fun lifecycleFeedingPromptsRemainLimitedToFloweringAndFruitingStages() {
+        val plants = listOf("SEEDLING", "GROWING", "HARVEST_READY", "DORMANT").map { stage ->
+            GardenPlant(id = stage, name = "Tomato", gardenId = "g1", lifecycleStage = stage, nextWateringEpochDay = today + 20)
+        }
+        val results = GardenRecommendationRules.forGarden(plants, emptyList(), "g1", today)
+        assertTrue(results.none { it.id.startsWith("feeding:") })
+        assertEquals(4, results.count { it.id.startsWith("stage:") })
     }
 
     @Test
