@@ -1,0 +1,82 @@
+package com.dachamate.app.data
+
+import java.time.LocalDate
+import java.time.YearMonth
+
+enum class PlantingPhase { INDOOR_SOWING, OUTDOOR_PLANTING }
+
+enum class PlantingTiming { IN_WINDOW, UPCOMING }
+
+/** A date-aware, offline planting opportunity derived from the existing regional month windows. */
+data class PlantingOpportunity(
+    val cropId: String,
+    val region: PlantingRegion,
+    val phase: PlantingPhase,
+    val startDate: LocalDate,
+    val endDate: LocalDate,
+    val timing: PlantingTiming,
+    val daysUntilStart: Long,
+)
+
+object PlantingCalendarPlanner {
+    private val aliases = mapOf(
+        "tomatoes" to "tomato", "pomidor" to "tomato", "помидор" to "tomato", "томаты" to "tomato",
+        "cucumbers" to "cucumber", "огурец" to "cucumber", "огурцы" to "cucumber",
+        "courgette" to "zucchini", "кабачок" to "zucchini", "кабачки" to "zucchini",
+        "sweetcorn" to "corn", "sweet corn" to "corn", "кукуруза" to "corn",
+        "black currant" to "blackcurrant", "black-current" to "blackcurrant",
+        "peas" to "peas", "горох" to "peas", "carrots" to "carrot", "морковь" to "carrot",
+        "potatoes" to "potato", "картофель" to "potato", "редис" to "radish",
+        "свекла" to "beetroot", "свёкла" to "beetroot", "капуста" to "cabbage",
+        "лук" to "onion", "чеснок" to "garlic", "шпинат" to "spinach",
+    )
+
+    fun normalizeCropId(value: String): String {
+        val key = value.trim().lowercase().replace('_', ' ').replace(Regex("\\s+"), " ")
+        return aliases[key] ?: key.replace(" ", "")
+    }
+
+    /**
+     * Returns the current window, if active, otherwise the next occurrence within 12 months.
+     * Month-only source guidance intentionally produces broad dates, not a frost forecast.
+     */
+    fun nextOpportunity(
+        cropId: String,
+        region: PlantingRegion,
+        phase: PlantingPhase,
+        today: LocalDate,
+    ): PlantingOpportunity? {
+        val normalized = normalizeCropId(cropId)
+        val window = PlantingCalendarRules.windowFor(normalized, region) ?: return null
+        val (startMonth, endMonth) = when (phase) {
+            PlantingPhase.INDOOR_SOWING -> window.sowingStartMonth to window.sowingEndMonth
+            PlantingPhase.OUTDOOR_PLANTING -> window.outdoorStartMonth to window.outdoorEndMonth
+        }
+        val currentMonth = today.monthValue
+        val wrapsYear = startMonth > endMonth
+        val inWindow = if (wrapsYear) currentMonth >= startMonth || currentMonth <= endMonth
+            else currentMonth in startMonth..endMonth
+        val startYear = when {
+            inWindow && currentMonth >= startMonth -> today.year
+            inWindow -> today.year - 1
+            currentMonth < startMonth -> today.year
+            else -> today.year + 1
+        }
+        val start = LocalDate.of(startYear, startMonth, 1)
+        val endYear = if (endMonth < startMonth) startYear + 1 else startYear
+        val end = YearMonth.of(endYear, endMonth).atEndOfMonth()
+        val timing = if (inWindow) PlantingTiming.IN_WINDOW else PlantingTiming.UPCOMING
+        val days = if (inWindow) 0L else (start.toEpochDay() - today.toEpochDay()).coerceAtLeast(0L)
+        if (!inWindow && days > 366L) return null
+        return PlantingOpportunity(normalized, region, phase, start, end, timing, days)
+    }
+
+    fun opportunities(
+        cropIds: Collection<String>,
+        region: PlantingRegion,
+        phase: PlantingPhase,
+        today: LocalDate,
+    ): List<PlantingOpportunity> = cropIds.mapNotNull { nextOpportunity(it, region, phase, today) }
+        .distinctBy { it.cropId }
+        .sortedWith(compareBy<PlantingOpportunity> { it.daysUntilStart }.thenBy { it.cropId })
+}
