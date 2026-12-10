@@ -37,6 +37,11 @@ class CropRotationRulesTest {
         )
         expected.forEach { (crop, family) -> assertEquals("$crop should map to $family", family, CropRotationRules.familyForCrop(crop)) }
         assertEquals("BRASSICACEAE", CropRotationRules.familyForCrop("  BROCCOLI  "))
+        assertEquals("SOLANACEAE", CropRotationRules.familyForCrop("томаты"))
+        assertEquals("SOLANACEAE", CropRotationRules.familyForCrop("potatoes"))
+        assertEquals("CUCURBITACEAE", CropRotationRules.familyForCrop("огурцы"))
+        assertEquals("AMARANTHACEAE", CropRotationRules.familyForCrop("свёкла"))
+        assertEquals("GROSSULARIACEAE", CropRotationRules.familyForCrop("black currant"))
     }
 
     @Test
@@ -44,6 +49,13 @@ class CropRotationRulesTest {
         val previous = CropRotationRecord(id = "old", gardenId = "g", zoneId = "z1", zoneName = "North", cropName = "Potato", cropFamily = "SOLANACEAE", year = 2025)
         val current = CropRotationRecord(id = "new", gardenId = "g", zoneId = "z1", zoneName = "North", cropName = "Tomato", cropFamily = "SOLANACEAE", year = 2026)
         assertTrue(CropRotationRules.hasRecentSameFamily(current, listOf(previous, current)))
+    }
+
+    @Test
+    fun doesNotWarnAcrossGardensEvenWhenZoneIdsCollide() {
+        val current = CropRotationRecord(id = "new", gardenId = "garden-a", zoneId = "same-zone", zoneName = "North", cropName = "Tomato", cropFamily = "SOLANACEAE", year = 2026)
+        val otherGarden = current.copy(id = "other-garden", gardenId = "garden-b", year = 2025)
+        assertFalse(CropRotationRules.hasRecentSameFamily(current, listOf(otherGarden, current)))
     }
 
     @Test
