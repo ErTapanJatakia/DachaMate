@@ -45,6 +45,9 @@ data class DachaVisit(
 )
 
 object DachaRecordRules {
+    fun isValidEpochDay(epochDay: Long): Boolean =
+        runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
+
     fun property(value: DachaPropertyRecord) = value.copy(
         id = value.id.ifBlank { UUID.randomUUID().toString() },
         gardenId = value.gardenId.ifBlank { "garden-default" },
@@ -71,14 +74,14 @@ object DachaRecordRules {
         meterType = value.meterType.trim().uppercase().takeIf { it in listOf("ELECTRICITY", "WATER", "GAS", "OTHER") } ?: "OTHER",
         reading = value.reading.takeIf { it.isFinite() && it >= 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
         unit = value.unit.trim().take(20).ifBlank { "units" },
-        recordedEpochDay = value.recordedEpochDay.coerceAtLeast(0L),
+        recordedEpochDay = value.recordedEpochDay.takeIf(::isValidEpochDay) ?: LocalDate.now().toEpochDay(),
         notes = value.notes.trim().take(500),
     )
 
     fun visit(value: DachaVisit) = value.copy(
         id = value.id.ifBlank { UUID.randomUUID().toString() },
         gardenId = value.gardenId.ifBlank { "garden-default" },
-        visitEpochDay = value.visitEpochDay.coerceAtLeast(0L),
+        visitEpochDay = value.visitEpochDay.takeIf(::isValidEpochDay) ?: LocalDate.now().toEpochDay(),
         activities = value.activities.trim().take(500),
         notes = value.notes.trim().take(1000),
     )

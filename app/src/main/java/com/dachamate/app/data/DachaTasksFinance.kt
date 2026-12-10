@@ -22,18 +22,21 @@ data class DachaTask(
 )
 
 object DachaTaskRules {
+    fun isValidEpochDay(epochDay: Long): Boolean =
+        runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
+
     val recurrenceIntervalsDays = listOf(0, 7, 14, 30, 60, 90, 180, 365)
 
     fun normalize(task: DachaTask): DachaTask = task.copy(
         id = task.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = task.gardenId.ifBlank { "garden-default" },
+        gardenId = task.gardenId.trim().ifBlank { "garden-default" },
         title = task.title.trim().take(100),
         category = task.category.trim().take(40).ifBlank { "PROPERTY" },
         assignedTo = task.assignedTo.trim().take(60),
         assigneeMemberId = task.assigneeMemberId.trim().take(80),
-        dueEpochDay = task.dueEpochDay?.coerceAtLeast(0L),
+        dueEpochDay = task.dueEpochDay?.takeIf(::isValidEpochDay),
         priority = task.priority.trim().uppercase().takeIf { it in listOf("LOW", "NORMAL", "HIGH") } ?: "NORMAL",
-        completedEpochDay = task.completedEpochDay?.coerceAtLeast(0L),
+        completedEpochDay = task.completedEpochDay?.takeIf(::isValidEpochDay),
         notes = task.notes.trim().take(1000),
         recurrenceIntervalDays = task.recurrenceIntervalDays.takeIf { it in recurrenceIntervalsDays } ?: 0,
     )
@@ -46,13 +49,16 @@ object DachaTaskRules {
     }
 
     fun setCompleted(task: DachaTask, completed: Boolean, todayEpochDay: Long): DachaTask =
-        normalize(task.copy(completed = completed, completedEpochDay = if (completed) todayEpochDay else null))
+        normalize(task.copy(
+            completed = completed && isValidEpochDay(todayEpochDay),
+            completedEpochDay = if (completed && isValidEpochDay(todayEpochDay)) todayEpochDay else null,
+        ))
 
     fun completedHistory(tasks: List<DachaTask>, gardenId: String, limit: Int = 20): List<DachaTask> =
         if (limit <= 0) emptyList()
         else tasks.asSequence()
             .map(::normalize)
-            .filter { it.gardenId == gardenId && it.completed }
+            .filter { it.gardenId.trim() == gardenId.trim() && it.completed }
             .sortedWith(
                 compareByDescending<DachaTask> { it.completedEpochDay ?: Long.MIN_VALUE }
                     .thenByDescending { it.dueEpochDay ?: Long.MIN_VALUE }
@@ -62,10 +68,14 @@ object DachaTaskRules {
             .toList()
 
     fun nextOccurrence(task: DachaTask, todayEpochDay: Long): DachaTask? {
+        // Do not silently turn a malformed persisted due date into a new schedule.
+        if (task.dueEpochDay != null && !isValidEpochDay(task.dueEpochDay)) return null
         val normalized = normalize(task)
         val interval = normalized.recurrenceIntervalDays
-        if (interval <= 0) return null
-        val nextDue = maxOf(normalized.dueEpochDay ?: todayEpochDay, todayEpochDay) + interval
+        if (interval <= 0 || !isValidEpochDay(todayEpochDay)) return null
+        val nextDue = runCatching {
+            Math.addExact(maxOf(normalized.dueEpochDay?.takeIf(::isValidEpochDay) ?: todayEpochDay, todayEpochDay), interval.toLong())
+        }.getOrNull()?.takeIf(::isValidEpochDay) ?: return null
         return normalize(normalized.copy(
             id = UUID.randomUUID().toString(),
             dueEpochDay = nextDue,
@@ -75,10 +85,14 @@ object DachaTaskRules {
     }
 
     fun isOverdue(task: DachaTask, todayEpochDay: Long): Boolean =
-        !task.completed && task.dueEpochDay?.let { it < todayEpochDay } == true
+        isValidEpochDay(todayEpochDay) && !task.completed &&
+            task.dueEpochDay?.takeIf(::isValidEpochDay)?.let { it < todayEpochDay } == true
 
-    fun isDueWithin(task: DachaTask, todayEpochDay: Long, days: Long = 7L): Boolean =
-        !task.completed && days >= 0L && task.dueEpochDay?.let { it in todayEpochDay..(todayEpochDay + days) } == true
+    fun isDueWithin(task: DachaTask, todayEpochDay: Long, days: Long = 7L): Boolean {
+        if (!isValidEpochDay(todayEpochDay) || days < 0L || task.completed) return false
+        val end = runCatching { Math.addExact(todayEpochDay, days) }.getOrNull()?.takeIf(::isValidEpochDay) ?: return false
+        return task.dueEpochDay?.takeIf(::isValidEpochDay)?.let { it in todayEpochDay..end } == true
+    }
 
     fun overdueTasks(tasks: List<DachaTask>, todayEpochDay: Long): List<DachaTask> =
         tasks.filter { isOverdue(it, todayEpochDay) }.sortedBy { it.dueEpochDay }
@@ -213,7 +227,7 @@ object GardenExpenseRules {
         category = expense.category.trim().take(40).ifBlank { "SUPPLIES" },
         amount = expense.amount.takeIf { it.isFinite() && it >= 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
         currency = expense.currency.trim().take(3).uppercase().ifBlank { "INR" },
-        spentEpochDay = expense.spentEpochDay.coerceAtLeast(0L),
+        spentEpochDay = expense.spentEpochDay.takeIf { runCatching { LocalDate.ofEpochDay(it) }.isSuccess } ?: LocalDate.now().toEpochDay(),
         notes = expense.notes.trim().take(1000),
         cropName = expense.cropName.trim().take(80),
         purchaseId = expense.purchaseId.trim().take(80),
