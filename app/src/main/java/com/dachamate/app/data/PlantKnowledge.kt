@@ -69,24 +69,50 @@ object PlantKnowledgeBase {
     fun search(query: String, languageTag: String): List<PlantGuide> {
         val needle = query.trim()
         if (needle.isBlank()) return all(languageTag)
+
         val normalizedQuery = PlantingCalendarPlanner.normalizeCropId(needle)
-        return all(languageTag).filter { guide ->
-            if (guide.id == normalizedQuery) {
-                true
-            } else {
-                val feeding = PlantFeedingKnowledgeBase.find(guide.id)
-                val searchableText = listOf(
-                    guide.id, guide.nameRu, guide.nameEn,
-                    guide.seasonRu, guide.seasonEn, guide.lightRu, guide.lightEn,
-                    guide.soilRu, guide.soilEn, guide.waterRu, guide.waterEn,
-                    guide.companionsRu, guide.companionsEn, guide.avoidRu, guide.avoidEn,
-                    guide.adviceRu, guide.adviceEn,
-                    feeding?.feedingRu, feeding?.feedingEn,
-                    feeding?.timingRu, feeding?.timingEn,
-                    feeding?.cautionRu, feeding?.cautionEn,
-                )
-                searchableText.filterNotNull().any { it.contains(needle, ignoreCase = true) }
-            }
+        val tokens = needle.lowercase()
+            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .filter { it.length >= 2 }
+            .distinct()
+        val guidesWithText = all(languageTag).map { guide ->
+            val feeding = PlantFeedingKnowledgeBase.find(guide.id)
+            val searchableText = listOf(
+                guide.id, guide.nameRu, guide.nameEn,
+                guide.seasonRu, guide.seasonEn, guide.lightRu, guide.lightEn,
+                guide.soilRu, guide.soilEn, guide.waterRu, guide.waterEn,
+                guide.companionsRu, guide.companionsEn, guide.avoidRu, guide.avoidEn,
+                guide.adviceRu, guide.adviceEn,
+                feeding?.feedingRu, feeding?.feedingEn,
+                feeding?.timingRu, feeding?.timingEn,
+                feeding?.cautionRu, feeding?.cautionEn,
+            ).filterNotNull()
+            guide to searchableText
         }
+
+        return guidesWithText.mapNotNull { (guide, fields) ->
+            val normalizedFields = fields.map { it.lowercase() }
+            val matched = if (tokens.isEmpty()) {
+                normalizedFields.any { it.contains(needle.lowercase()) }
+            } else {
+                tokens.all { token -> normalizedFields.any { it.contains(token) } }
+            }
+            if (!matched && guide.id != normalizedQuery) return@mapNotNull null
+
+            val exactId = guide.id == normalizedQuery
+            val exactName = fields.any { it.equals(needle, ignoreCase = true) }
+            val namePrefix = guide.nameEn.startsWith(needle, ignoreCase = true) ||
+                guide.nameRu.startsWith(needle, ignoreCase = true)
+            val score = when {
+                exactId -> 0
+                exactName -> 1
+                namePrefix -> 2
+                else -> 3
+            }
+            Triple(guide, score)
+        }.sortedWith(
+            compareBy<Triple<PlantGuide, Int, Int>> { it.second }
+                .thenBy { if (languageTag == "en-IN") it.first.nameEn.lowercase() else it.first.nameRu.lowercase() }
+        ).map { it.first }
     }
 }

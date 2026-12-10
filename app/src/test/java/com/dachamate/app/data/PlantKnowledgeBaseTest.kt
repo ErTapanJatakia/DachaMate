@@ -48,4 +48,23 @@ class PlantKnowledgeBaseTest {
     fun unknownPlantIdReturnsNoGuide() {
         assertTrue(PlantKnowledgeBase.find("not-a-plant") == null)
     }
+    @Test
+    fun multiWordSearchRequiresEveryTokenAcrossKnowledgeFields() {
+        val results = PlantKnowledgeBase.search("full sun", "en-IN")
+        assertTrue(results.isNotEmpty())
+        assertTrue(PlantKnowledgeBase.search("full sun nitrogen", "en-IN").isEmpty())
+    }
+
+    @Test
+    fun exactCropMatchesAreRankedBeforeBroadKnowledgeMatches() {
+        val results = PlantKnowledgeBase.search("tomato", "en-IN")
+        assertTrue(results.firstOrNull()?.id == "tomato")
+    }
+
+    @Test
+    fun searchRemainsCrossLocaleForMultiWordQueries() {
+        assertTrue(PlantKnowledgeBase.search("полное солнце", "en-IN").isNotEmpty())
+        assertTrue(PlantKnowledgeBase.search("full sun", "ru-RU").any { it.id == "tomato" })
+    }
+
 }
