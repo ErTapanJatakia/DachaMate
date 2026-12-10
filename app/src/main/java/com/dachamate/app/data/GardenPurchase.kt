@@ -24,6 +24,9 @@ data class GardenPurchase(
 )
 
 object GardenPurchaseRules {
+    fun isValidEpochDay(epochDay: Long): Boolean =
+        runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
+
     fun normalize(purchase: GardenPurchase): GardenPurchase {
         val quantity = purchase.quantity.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0
         return purchase.copy(
@@ -38,8 +41,8 @@ object GardenPurchaseRules {
             totalCost = purchase.totalCost.takeIf { it.isFinite() && it >= 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
             currency = purchase.currency.trim().uppercase().take(3).ifBlank { "INR" },
             supplier = purchase.supplier.trim().take(100),
-            purchasedEpochDay = purchase.purchasedEpochDay.coerceAtLeast(0L),
-            expiryEpochDay = purchase.expiryEpochDay?.coerceAtLeast(0L),
+            purchasedEpochDay = purchase.purchasedEpochDay.takeIf(::isValidEpochDay) ?: LocalDate.now().toEpochDay(),
+            expiryEpochDay = purchase.expiryEpochDay?.takeIf(::isValidEpochDay),
             notes = purchase.notes.trim().take(1000),
         )
     }
@@ -49,11 +52,14 @@ object GardenPurchaseRules {
         return normalize(purchase.copy(remainingQuantity = remaining))
     }
 
-    fun stockStatus(purchase: GardenPurchase, todayEpochDay: Long): String = when {
+    fun stockStatus(purchase: GardenPurchase, todayEpochDay: Long): String {
+        if (!isValidEpochDay(todayEpochDay)) return "UNKNOWN"
+        return when {
         purchase.remainingQuantity <= 0.0 -> "DEPLETED"
         purchase.expiryEpochDay != null && purchase.expiryEpochDay < todayEpochDay -> "EXPIRED"
         purchase.remainingQuantity <= purchase.quantity * 0.2 -> "LOW"
         else -> "AVAILABLE"
+        }
     }
 
     fun totalRemaining(records: List<GardenPurchase>): Map<String, Double> =

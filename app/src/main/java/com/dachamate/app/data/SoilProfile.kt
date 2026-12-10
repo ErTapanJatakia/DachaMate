@@ -28,7 +28,7 @@ object SoilProfileRules {
         texture = profile.texture.trim().take(80),
         organicMatter = profile.organicMatter.trim().take(120),
         notes = profile.notes.trim().take(1000),
-        testedEpochDay = profile.testedEpochDay.coerceAtLeast(0L),
+        testedEpochDay = profile.testedEpochDay.takeIf { runCatching { LocalDate.ofEpochDay(it) }.isSuccess } ?: LocalDate.now().toEpochDay(),
     )
 }
 

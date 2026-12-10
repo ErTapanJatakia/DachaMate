@@ -40,4 +40,20 @@ class GardenCareReminderRulesTest {
         assertEquals(listOf("Feed"), due.map { it.title })
         assertTrue(due.all { it.enabled && it.gardenId == "north" })
     }
+    @Test
+    fun invalidDatesAndOverflowAreRejectedWithoutBreakingValidReminders() {
+        val invalid = GardenCareReminder(gardenId = "g", title = "Bad", dueEpochDay = Long.MAX_VALUE, repeatIntervalDays = 7)
+        val valid = GardenCareReminder(gardenId = "g", title = "Good", dueEpochDay = 10, repeatIntervalDays = 7)
+        assertTrue(GardenCareReminderRules.nextDueEpochDay(invalid, 20) == null)
+        assertTrue(GardenCareReminderRules.dueToday(listOf(invalid, valid), "g", Long.MAX_VALUE).isEmpty())
+        assertEquals(null, GardenCareReminderRules.nextDueEpochDay(valid, Long.MAX_VALUE))
+        assertTrue(GardenCareReminderRules.isValidEpochDay(GardenCareReminderRules.normalize(invalid).dueEpochDay))
+    }
+
+    @Test
+    fun dueTodayTrimsGardenIdentifiersAndRejectsInvalidCurrentDate() {
+        val reminder = GardenCareReminder(gardenId = " north ", title = "Feed", dueEpochDay = 8)
+        assertEquals(listOf("Feed"), GardenCareReminderRules.dueToday(listOf(reminder), "north", 10).map { it.title })
+        assertTrue(GardenCareReminderRules.dueToday(listOf(reminder), "north", Long.MIN_VALUE).isEmpty())
+    }
 }
