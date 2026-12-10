@@ -52,7 +52,7 @@ class PlantKnowledgeBaseTest {
     fun multiWordSearchRequiresEveryTokenAcrossKnowledgeFields() {
         val results = PlantKnowledgeBase.search("full sun", "en-IN")
         assertTrue(results.isNotEmpty())
-        assertTrue(PlantKnowledgeBase.search("full sun nitrogen", "en-IN").isEmpty())
+        assertTrue(PlantKnowledgeBase.search("full sun impossibleterm", "en-IN").isEmpty())
     }
 
     @Test
