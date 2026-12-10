@@ -37,7 +37,7 @@ object GardenClimateRules {
     )
 
     private fun profileFor(plant: GardenPlant): PlantColdProfile? {
-        val searchableTokens = Regex("[^\\\\p{L}\\\\p{N}]+")
+        val searchableTokens = Regex("[^\\p{L}\\p{N}]+")
             .split("${plant.name} ${plant.variety}".lowercase())
             .filter { it.isNotBlank() }
             .toSet()
