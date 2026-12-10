@@ -15,6 +15,31 @@ class CropRotationRulesTest {
     }
 
     @Test
+    fun identifiesAllBundledKnowledgebaseCropFamiliesAndCommonAliases() {
+        val expected = mapOf(
+            "zucchini" to "CUCURBITACEAE",
+            "courgette" to "CUCURBITACEAE",
+            "pumpkin" to "CUCURBITACEAE",
+            "garlic" to "AMARYLLIDACEAE",
+            "leek" to "AMARYLLIDACEAE",
+            "spinach" to "AMARANTHACEAE",
+            "parsnip" to "APIACEAE",
+            "celery" to "APIACEAE",
+            "parsley" to "APIACEAE",
+            "turnip" to "BRASSICACEAE",
+            "broccoli" to "BRASSICACEAE",
+            "cauliflower" to "BRASSICACEAE",
+            "raspberry" to "ROSACEAE",
+            "blackcurrant" to "GROSSULARIACEAE",
+            "black currant" to "GROSSULARIACEAE",
+            "corn" to "POACEAE",
+            "sweet corn" to "POACEAE",
+        )
+        expected.forEach { (crop, family) -> assertEquals("$crop should map to $family", family, CropRotationRules.familyForCrop(crop)) }
+        assertEquals("BRASSICACEAE", CropRotationRules.familyForCrop("  BROCCOLI  "))
+    }
+
+    @Test
     fun warnsWhenSameFamilyWasGrownInSameZoneRecently() {
         val previous = CropRotationRecord(id = "old", gardenId = "g", zoneId = "z1", zoneName = "North", cropName = "Potato", cropFamily = "SOLANACEAE", year = 2025)
         val current = CropRotationRecord(id = "new", gardenId = "g", zoneId = "z1", zoneName = "North", cropName = "Tomato", cropFamily = "SOLANACEAE", year = 2026)
