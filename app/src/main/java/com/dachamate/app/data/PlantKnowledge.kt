@@ -70,19 +70,23 @@ object PlantKnowledgeBase {
         val needle = query.trim()
         if (needle.isBlank()) return all(languageTag)
         val normalizedQuery = PlantingCalendarPlanner.normalizeCropId(needle)
-        return all(languageTag).filter { guide -> guide.id == normalizedQuery ||
-            val feeding = PlantFeedingKnowledgeBase.find(guide.id)
-            val searchableText = listOf(
-                guide.id, guide.nameRu, guide.nameEn,
-                guide.seasonRu, guide.seasonEn, guide.lightRu, guide.lightEn,
-                guide.soilRu, guide.soilEn, guide.waterRu, guide.waterEn,
-                guide.companionsRu, guide.companionsEn, guide.avoidRu, guide.avoidEn,
-                guide.adviceRu, guide.adviceEn,
-                feeding?.feedingRu, feeding?.feedingEn,
-                feeding?.timingRu, feeding?.timingEn,
-                feeding?.cautionRu, feeding?.cautionEn,
-            )
-            searchableText.filterNotNull().any { it.contains(needle, ignoreCase = true) }
+        return all(languageTag).filter { guide ->
+            if (guide.id == normalizedQuery) {
+                true
+            } else {
+                val feeding = PlantFeedingKnowledgeBase.find(guide.id)
+                val searchableText = listOf(
+                    guide.id, guide.nameRu, guide.nameEn,
+                    guide.seasonRu, guide.seasonEn, guide.lightRu, guide.lightEn,
+                    guide.soilRu, guide.soilEn, guide.waterRu, guide.waterEn,
+                    guide.companionsRu, guide.companionsEn, guide.avoidRu, guide.avoidEn,
+                    guide.adviceRu, guide.adviceEn,
+                    feeding?.feedingRu, feeding?.feedingEn,
+                    feeding?.timingRu, feeding?.timingEn,
+                    feeding?.cautionRu, feeding?.cautionEn,
+                )
+                searchableText.filterNotNull().any { it.contains(needle, ignoreCase = true) }
+            }
         }
     }
 }
