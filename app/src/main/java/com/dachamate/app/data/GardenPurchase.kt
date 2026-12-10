@@ -162,17 +162,20 @@ data class GardenStockConsumptionSummary(
 )
 
 object GardenStockMovementRules {
+    fun isValidEpochDay(epochDay: Long): Boolean =
+        runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
+
     fun normalize(movement: GardenStockMovement): GardenStockMovement? {
-        if (!movement.quantityChange.isFinite() || movement.quantityChange == 0.0) return null
+        if (!movement.quantityChange.isFinite() || movement.quantityChange == 0.0 || !isValidEpochDay(movement.occurredEpochDay)) return null
         return movement.copy(
             id = movement.id.ifBlank { UUID.randomUUID().toString() },
-            gardenId = movement.gardenId.ifBlank { "garden-default" },
+            gardenId = movement.gardenId.trim().ifBlank { "garden-default" },
             purchaseId = movement.purchaseId.trim().take(80),
             itemName = movement.itemName.trim().take(100),
             movementType = movement.movementType.trim().uppercase().take(30).ifBlank { "ADJUSTMENT" },
             quantityChange = movement.quantityChange.coerceIn(-1_000_000_000.0, 1_000_000_000.0),
             unit = movement.unit.trim().take(20).ifBlank { "pcs" },
-            occurredEpochDay = movement.occurredEpochDay.coerceAtLeast(0L),
+            occurredEpochDay = movement.occurredEpochDay,
             cropName = movement.cropName.trim().take(80),
             unitCost = movement.unitCost.takeIf { it.isFinite() && it >= 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
             currency = movement.currency.trim().uppercase().take(3).ifBlank { "INR" },
