@@ -2569,8 +2569,16 @@ private fun PlantGuideCard(guide: PlantGuide, languageTag: String, region: Plant
         }
         return "$label: $dates · $state"
     }
-    val sowingOpportunity = opportunitySummary(PlantingPhase.INDOOR_SOWING, if (english) "Next sowing" else "Следующий посев")
-    val outdoorOpportunity = opportunitySummary(PlantingPhase.OUTDOOR_PLANTING, if (english) "Outdoor planting" else "Посадка в грунт")
+    val plantingMethod = PlantingCalendarRules.windowFor(guide.id, region)?.method
+    val sowingOpportunity = if (plantingMethod == "INDOOR_START") {
+        opportunitySummary(PlantingPhase.INDOOR_SOWING, if (english) "Next indoor sowing" else "Следующий посев на рассаду")
+    } else null
+    val outdoorLabel = when (plantingMethod) {
+        "TRANSPLANT" -> if (english) "Transplant outdoors" else "Высадка саженцев"
+        "PLANT_SETS" -> if (english) "Plant sets/cloves" else "Посадка севка/зубков"
+        else -> if (english) "Outdoor sowing/planting" else "Посев/посадка в грунт"
+    }
+    val outdoorOpportunity = opportunitySummary(PlantingPhase.OUTDOOR_PLANTING, outdoorLabel)
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(if (english) guide.nameEn else guide.nameRu, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium)
