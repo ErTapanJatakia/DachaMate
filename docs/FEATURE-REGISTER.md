@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #66. Companion links and advisory cautions are now available in offline plant guides. Crop-family recognition now covers all 30 bundled crop guides and common aliases; companion relationships are being surfaced as a structured offline guide. The V1 baseline includes expanded offline crop knowledge, completed-task history and recurring care-calendar tasks. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #70. Companion links and advisory cautions are now available in offline plant guides. Crop-family recognition now covers all 30 bundled crop guides and common aliases; companion relationships are being surfaced as a structured offline guide. The V1 baseline includes expanded offline crop knowledge, completed-task history and recurring care-calendar tasks. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
@@ -16,11 +16,11 @@ Status reflects code merged to `main` through PR #66. Companion links and adviso
 | DM-104 | Plant positioning | Record plant position within a garden zone. | Implemented |
 | DM-105 | Plant companions | Identify plants that grow well together. | Expanded — curated, symmetric offline companion relationships now connect crops across the 30-guide library; crop-specific guide notes remain visible. |
 | DM-106 | Crop rotation planner | Track planting history and warn about repeated crop families. | Expanded — merged in PR #65; automatic botanical-family recognition covers all 30 bundled crop guides plus common aliases; zone/year history and three-year family warnings remain. |
-| DM-107 | Plant lifecycle tracking | Track sowing date, expected harvest date, current stage and dated lifecycle-stage history. | Partially implemented — planting date, manual stage changes and dated stage/harvest journal; no automated phenology prediction. |
+| DM-107 | Plant lifecycle tracking | Track sowing date, expected harvest date, current stage and dated lifecycle-stage history. | Expanded — dated stage history now records explicit previous-to-next transitions while retaining compatibility with legacy single-stage journal entries; phenology remains manually confirmed. |
 | DM-108 | Plant photographs | Maintain photographic histories of plants. | Implemented — app-private offline photo storage and plant-card display. |
 | DM-109 | Plant encyclopedia | Provide a searchable database of garden plants. | Expanded — 30+ curated crops with localized growing, companion, soil, light, watering and planting guidance. |
 | DM-110 | Growing instructions | Provide soil, sunlight, temperature and watering requirements. | Expanded — localized crop-specific growing and feeding guides across the expanded offline library. |
-| DM-111 | Planting calendar | Recommend planting periods according to region and season. | Partially implemented — indicative sowing/outdoor windows for four Russian macro-regions; user microclimate and local frost forecasts still take precedence. |
+| DM-111 | Planting calendar | Recommend planting periods according to region and season. | Expanded — date-aware offline planner now surfaces the next indoor-sowing and outdoor-planting date ranges in localized crop guides for all four Russian macro-regions; frost and microclimate remain user-led. |
 | DM-112 | Seed management | Record seed varieties, suppliers and expiry dates. | Implemented |
 | DM-113 | Germination tracker | Monitor seed germination and success rates. | Implemented |
 | DM-114 | Fertilizer recommendations | Recommend appropriate fertilizers and application schedules. | Expanded — bundled crop-specific feeding guidance; no soil-test-driven dosing. |
