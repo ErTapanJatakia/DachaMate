@@ -142,6 +142,16 @@ import com.dachamate.app.data.PlantFeedingKnowledgeBase
 import com.dachamate.app.data.SoilProfile
 import com.dachamate.app.data.SoilProfileRules
 import com.dachamate.app.data.SoilProfileStore
+import com.dachamate.app.data.SoilAmendment
+import com.dachamate.app.data.SoilAmendmentRules
+import com.dachamate.app.data.SoilAmendmentStore
+import com.dachamate.app.data.PropertyInspection
+import com.dachamate.app.data.PropertyInspectionRules
+import com.dachamate.app.data.PropertyInspectionStore
+import com.dachamate.app.ui.SoilAmendmentHistoryCard
+import com.dachamate.app.ui.AddSoilAmendmentDialog
+import com.dachamate.app.ui.PropertyInspectionHistoryCard
+import com.dachamate.app.ui.AddPropertyInspectionDialog
 import com.dachamate.app.data.PlantKnowledgeBase
 import com.dachamate.app.data.PlantProtectionGuide
 import com.dachamate.app.data.PlantProtectionKnowledgeBase
@@ -185,10 +195,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var completedTaskIds by remember(selectedGardenId, checklistYear) { mutableStateOf(SeasonalChecklistStore.loadCompleted(context, selectedGardenId, checklistYear)) }
     var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
     var soilProfiles by remember { mutableStateOf(SoilProfileStore.load(context)) }
+    var soilAmendments by remember { mutableStateOf(SoilAmendmentStore.load(context)) }
+    var selectedSoilProfile by remember { mutableStateOf<SoilProfile?>(null) }
     var harvestRecords by remember { mutableStateOf(HarvestRecordStore.load(context)) }
     var harvestSales by remember { mutableStateOf(HarvestSaleStore.load(context)) }
     var preservationBatches by remember { mutableStateOf(PreservationBatchStore.load(context)) }
     var propertyRecords by remember { mutableStateOf(DachaPropertyStore.load(context)) }
+    var propertyInspections by remember { mutableStateOf(PropertyInspectionStore.load(context)) }
+    var selectedPropertyRecord by remember { mutableStateOf<DachaPropertyRecord?>(null) }
     var householdAssets by remember { mutableStateOf(HouseholdAssetStore.load(context)) }
     var utilityReadings by remember { mutableStateOf(UtilityReadingStore.load(context)) }
     var waterSupplyRecords by remember { mutableStateOf(WaterSupplyStore.load(context)) }
@@ -800,7 +814,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 }
                                 val gardenSoilProfiles = soilProfiles.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.testedEpochDay }
                                 if (gardenSoilProfiles.isEmpty()) Text(stringResource(R.string.soil_empty), color = Muted)
-                                gardenSoilProfiles.forEach { profile -> SoilProfileCard(profile) }
+                                gardenSoilProfiles.forEach { profile ->
+                                    SoilProfileCard(profile)
+                                    SoilAmendmentHistoryCard(
+                                        profile = profile,
+                                        entries = SoilAmendmentRules.history(soilAmendments, selectedGardenId, profile.id),
+                                        onAdd = { selectedSoilProfile = profile },
+                                    )
+                                }
                             }
                             "HARVEST" -> {
                                 Text(stringResource(R.string.harvest_title), color = Muted)
@@ -876,7 +897,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         Button(onClick = { showPropertyDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_property)) }
                                         val records = propertyRecords.filter { it.gardenId == selectedGardenId }
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
-                                        records.forEach { record -> DachaPropertyCard(record) }
+                                        records.forEach { record ->
+                                            DachaPropertyCard(record)
+                                            PropertyInspectionHistoryCard(
+                                                record = record,
+                                                entries = PropertyInspectionRules.history(propertyInspections, selectedGardenId, record.id),
+                                                onAdd = { selectedPropertyRecord = record },
+                                            )
+                                        }
                                     }
                                     "ASSETS" -> {
                                         Text(stringResource(R.string.dacha_inventory_subtitle), color = Muted)
@@ -1957,6 +1985,54 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 },
             )
         }
+        if (selectedSoilProfile != null) {
+            val profile = selectedSoilProfile!!
+            AddSoilAmendmentDialog(profile, onDismiss = { selectedSoilProfile = null }) { material, quantity, unit, notes ->
+                val entry = SoilAmendment(
+                    gardenId = selectedGardenId,
+                    soilProfileId = profile.id,
+                    zoneId = profile.zoneId,
+                    material = material,
+                    quantity = quantity,
+                    unit = unit,
+                    notes = notes,
+                )
+                soilAmendments = soilAmendments + SoilAmendmentRules.normalize(entry)
+                SoilAmendmentStore.save(context, soilAmendments)
+                selectedSoilProfile = null
+            }
+        }
+        if (selectedPropertyRecord != null) {
+            val record = selectedPropertyRecord!!
+            AddPropertyInspectionDialog(record, onDismiss = { selectedPropertyRecord = null }) { condition, defects, action ->
+                val followUp = action.takeIf { it.isNotBlank() }?.let { title ->
+                    DachaTaskRules.normalize(DachaTask(
+                        gardenId = selectedGardenId,
+                        title = title,
+                        category = "PROPERTY",
+                        dueEpochDay = java.time.LocalDate.now().toEpochDay() + 7L,
+                        priority = if (condition.equals("POOR", true) || condition.equals("CRITICAL", true)) "HIGH" else "NORMAL",
+                        notes = "Inspection follow-up for ${record.name}",
+                    ))
+                }
+                if (followUp != null) {
+                    dachaTasks = dachaTasks + followUp
+                    DachaTaskStore.save(context, dachaTasks)
+                }
+                val entry = PropertyInspectionRules.normalize(PropertyInspection(
+                    gardenId = selectedGardenId,
+                    propertyId = record.id,
+                    condition = condition,
+                    defects = defects,
+                    recommendedAction = action,
+                    followUpTaskId = followUp?.id.orEmpty(),
+                ))
+                propertyInspections = propertyInspections + entry
+                PropertyInspectionStore.save(context, propertyInspections)
+                selectedPropertyRecord = null
+            }
+        }
+
         if (showSoilProfileDialog) {
             AddSoilProfileDialog(
                 zones = gardenZones,
