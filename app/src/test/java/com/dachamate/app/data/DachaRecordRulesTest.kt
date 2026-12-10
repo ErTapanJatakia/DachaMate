@@ -48,4 +48,13 @@ class DachaRecordRulesTest {
         assertEquals(500, visit.activities.length)
         assertEquals(1000, visit.notes.length)
     }
+    @Test
+    fun utilityAndVisitDatesStayWithinSupportedCalendarRange() {
+        val utility = DachaRecordRules.utility(
+            UtilityReading(gardenId = "g", meterType = "WATER", reading = 10.0, unit = "L", recordedEpochDay = Long.MAX_VALUE),
+        )
+        val visit = DachaRecordRules.visit(DachaVisit(gardenId = "g", visitEpochDay = Long.MIN_VALUE))
+        assertTrue(DachaRecordRules.isValidEpochDay(utility.recordedEpochDay))
+        assertTrue(DachaRecordRules.isValidEpochDay(visit.visitEpochDay))
+    }
 }

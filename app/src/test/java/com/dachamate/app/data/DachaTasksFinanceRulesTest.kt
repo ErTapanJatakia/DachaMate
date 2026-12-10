@@ -154,4 +154,40 @@ class DachaTasksFinanceRulesTest {
         assertEquals("Seeds", expense.description)
         assertEquals("INR", expense.currency)
     }
+    @Test
+    fun taskDatesAndGardenScopeAreNormalizedSafely() {
+        val invalid = DachaTaskRules.normalize(DachaTask(
+            gardenId = " north ", title = "Inspect", dueEpochDay = Long.MAX_VALUE, completedEpochDay = Long.MIN_VALUE,
+        ))
+        assertEquals("north", invalid.gardenId)
+        assertEquals(null, invalid.dueEpochDay)
+        assertEquals(null, invalid.completedEpochDay)
+    }
+
+    @Test
+    fun recurringTasksRejectInvalidDatesAndOverflow() {
+        val valid = LocalDate.of(2026, 12, 9).toEpochDay()
+        val task = DachaTask(gardenId = "g", title = "Inspect", dueEpochDay = valid, recurrenceIntervalDays = 30)
+        assertEquals(null, DachaTaskRules.nextOccurrence(task, Long.MAX_VALUE))
+        assertEquals(null, DachaTaskRules.nextOccurrence(task.copy(dueEpochDay = Long.MAX_VALUE), valid))
+        assertEquals(false, DachaTaskRules.isDueWithin(task.copy(dueEpochDay = valid + 1), valid, Long.MAX_VALUE))
+        assertEquals(false, DachaTaskRules.isOverdue(task.copy(dueEpochDay = Long.MAX_VALUE), valid))
+    }
+
+    @Test
+    fun completionAndDueWindowsRejectInvalidTodayValues() {
+        val task = DachaTask(gardenId = "g", title = "Repair", dueEpochDay = 10)
+        val completed = DachaTaskRules.setCompleted(task, true, Long.MAX_VALUE)
+        assertEquals(false, completed.completed)
+        assertEquals(null, completed.completedEpochDay)
+        assertEquals(false, DachaTaskRules.isDueWithin(task, Long.MIN_VALUE))
+    }
+
+    @Test
+    fun expenseDatesStayWithinSupportedCalendarRange() {
+        val normalized = GardenExpenseRules.normalize(
+            GardenExpense(gardenId = "g", description = "Seeds", amount = 10.0, spentEpochDay = Long.MAX_VALUE),
+        )
+        assertTrue(runCatching { LocalDate.ofEpochDay(normalized.spentEpochDay) }.isSuccess)
+    }
 }
