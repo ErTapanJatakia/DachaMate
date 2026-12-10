@@ -21,13 +21,19 @@ object GardenRecommendationRules {
         gardenId: String,
         todayEpochDay: Long,
     ): List<GardenRecommendation> {
-        if (gardenId.isBlank()) return emptyList()
+        val selectedGardenId = gardenId.trim()
+        if (selectedGardenId.isBlank() || runCatching { java.time.LocalDate.ofEpochDay(todayEpochDay) }.isFailure) return emptyList()
         val result = mutableListOf<GardenRecommendation>()
-        val gardenPlants = plants.filter { it.gardenId == gardenId && it.name.isNotBlank() }
+        val wateringWindowEnd = todayEpochDay + 2L
+        val reminderWindowEnd = todayEpochDay + 3L
+        val gardenPlants = plants.filter {
+            it.gardenId.trim() == selectedGardenId && it.id.isNotBlank() && it.name.isNotBlank()
+        }
 
         gardenPlants.forEach { plant ->
             val due = plant.nextWateringEpochDay
-            if (due <= todayEpochDay + 2L) {
+            val validWateringDate = runCatching { java.time.LocalDate.ofEpochDay(due) }.isSuccess
+            if (validWateringDate && due <= wateringWindowEnd) {
                 val overdueDays = (todayEpochDay - due).coerceAtLeast(0L)
                 val overdue = overdueDays > 0L
                 result += GardenRecommendation(
@@ -84,7 +90,11 @@ object GardenRecommendationRules {
         }
 
         reminders.asSequence()
-            .filter { it.enabled && it.gardenId == gardenId && it.dueEpochDay <= todayEpochDay + 3L }
+            .filter {
+                it.enabled && it.gardenId.trim() == selectedGardenId &&
+                    runCatching { java.time.LocalDate.ofEpochDay(it.dueEpochDay) }.isSuccess &&
+                    it.dueEpochDay <= reminderWindowEnd
+            }
             .sortedBy { it.dueEpochDay }
             .forEach { reminder ->
                 result += GardenRecommendation(
