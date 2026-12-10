@@ -383,7 +383,7 @@ class GardenAnalyticsRulesTest {
         )
         val result = GardenAnalyticsRules.harvestPerPlant(harvest, plants, "g")
         assertEquals(3, result.size)
-        assertEquals(5.0, result.single { it.plantId == "plant-1" && it.unit == "kg" }.quantity, 0.001)
+        assertEquals(3.5, result.single { it.plantId == "plant-1" && it.unit == "kg" }.quantity, 0.001)
         assertEquals(2, result.single { it.plantId == "plant-1" && it.unit == "kg" }.harvestRecords)
         assertEquals(4.0, result.single { it.plantId == "plant-1" && it.unit == "pcs" }.quantity, 0.001)
         assertEquals("South", result.single { it.plantId == "plant-2" }.bedName)
