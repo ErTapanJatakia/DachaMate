@@ -190,16 +190,24 @@ object HarvestEstimateRules {
         "garlic" to 240L, "peas" to 65L, "spinach" to 45L, "parsley" to 90L,
         "turnip" to 55L, "parsnip" to 120L, "celery" to 120L, "leek" to 120L,
         "broccoli" to 90L, "cauliflower" to 100L, "raspberry" to 365L, "blackcurrant" to 365L,
-        "corn" to 85L,
+        "corn" to 85L, "blackberry" to 365L, "blueberry" to 365L, "gooseberry" to 150L,
+        "watermelon" to 90L, "melon" to 90L, "bean" to 65L, "beanbush" to 65L,
+        "kale" to 60L, "arugula" to 40L, "chard" to 55L,
     )
 
     fun estimate(plant: GardenPlant, todayEpochDay: Long): HarvestEstimate? {
-        if (plant.lifecycleStage.equals("HARVESTED", ignoreCase = true)) return null
+        if (plant.lifecycleStage.equals("HARVESTED", ignoreCase = true) || plant.plantedEpochDay < 0L) return null
         val explicitDate = plant.expectedHarvestEpochDay
-        val inferredDays = maturityDays[PlantingCalendarPlanner.normalizeCropId(plant.name)]
-        val expected = explicitDate ?: inferredDays?.let { plant.plantedEpochDay + it } ?: return null
-        if (expected < 0L || expected < plant.plantedEpochDay) return null
-        val days = expected - todayEpochDay
+        if (explicitDate != null && explicitDate < 0L) return null
+        val cropId = PlantingCalendarPlanner.normalizeCropId(plant.name)
+        val inferredDays = maturityDays[cropId]
+        val inferredDate = inferredDays?.let { days ->
+            runCatching { Math.addExact(plant.plantedEpochDay, days) }.getOrNull()
+        }
+        val expected = explicitDate ?: inferredDate ?: return null
+        if (expected < plant.plantedEpochDay) return null
+        val safeToday = todayEpochDay.coerceAtLeast(0L)
+        val days = expected - safeToday
         val status = when {
             days < 0L -> "OVERDUE"
             days <= 7L -> "READY_WINDOW"
@@ -207,7 +215,7 @@ object HarvestEstimateRules {
         }
         return HarvestEstimate(
             plantId = plant.id,
-            plantName = plant.name,
+            plantName = plant.name.trim().take(80),
             expectedEpochDay = expected,
             daysUntil = days,
             status = status,
@@ -215,9 +223,13 @@ object HarvestEstimateRules {
         )
     }
 
-    fun forGarden(plants: List<GardenPlant>, gardenId: String, todayEpochDay: Long): List<HarvestEstimate> =
-        plants.filter { it.gardenId == gardenId }.mapNotNull { estimate(it, todayEpochDay) }
-            .sortedWith(compareBy<HarvestEstimate> { it.expectedEpochDay }.thenBy { it.plantName.lowercase() })
+    fun forGarden(plants: List<GardenPlant>, gardenId: String, todayEpochDay: Long): List<HarvestEstimate> {
+        val selectedGarden = gardenId.trim()
+        if (selectedGarden.isBlank()) return emptyList()
+        return plants.filter { it.gardenId.trim() == selectedGarden }
+            .mapNotNull { estimate(it, todayEpochDay) }
+            .sortedWith(compareBy<HarvestEstimate> { it.expectedEpochDay }.thenBy { it.plantName.lowercase() }.thenBy { it.plantId })
+    }
 }
 
 /** Category and inclusive date filters for the completed-task register. */
