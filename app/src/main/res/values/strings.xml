@@ -416,6 +416,7 @@
     <string name="search_category_irrigation_run">Запись о поливе</string>
     <string name="climate_frost_title">Предупреждения о холоде для растений</string>
     <string name="climate_frost_alert">%1$s · %2$s: %3$s °C (порог %4$s °C)</string>
+    <string name="climate_frost_reading_age">Возраст показания датчика: %1$d дн.</string>
     <string name="analytics_season_comparison">Сравнение урожая за этот сезон с прошлым годом</string>
     <string name="analytics_season_comparison_empty">Для этого сезона пока нет записей об урожае.</string>
     <string name="analytics_season_comparison_line">%1$s: сейчас %2$.1f, ранее %3$.1f %4$s · %5$s</string>

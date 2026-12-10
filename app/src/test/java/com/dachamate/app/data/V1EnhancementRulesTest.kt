@@ -51,7 +51,7 @@ class V1EnhancementRulesTest {
     @Test
     fun harvestEstimatesPreferUserDateAndClassifyWindowWithoutWeatherClaims() {
         val today = 20_000L
-        val explicit = GardenPlant(id = "a", name = "Unknown crop", gardenId = "g", expectedHarvestEpochDay = today + 4)
+        val explicit = GardenPlant(id = "a", name = "Unknown crop", gardenId = "g", plantedEpochDay = today - 30, expectedHarvestEpochDay = today + 4)
         val estimate = HarvestEstimateRules.estimate(explicit, today)!!
         assertEquals("READY_WINDOW", estimate.status)
         assertEquals(4L, estimate.daysUntil)

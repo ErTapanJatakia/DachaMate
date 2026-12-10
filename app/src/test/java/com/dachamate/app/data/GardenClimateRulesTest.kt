@@ -46,4 +46,25 @@ class GardenClimateRulesTest {
         assertFalse(alert.actionRu.isBlank())
         assertFalse(alert.actionEn.isBlank())
     }
+
+    @Test fun staleAndFutureReadingsNeverCreateColdAlerts() {
+        val plant = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
+        val readings = listOf(
+            GreenhouseClimateReading(id = "stale", gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 97, temperatureCelsius = -5.0, humidityPercent = 60),
+            GreenhouseClimateReading(id = "future", gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 101, temperatureCelsius = -5.0, humidityPercent = 60),
+        )
+        assertTrue(GardenClimateRules.frostAlerts(listOf(plant), listOf(house), readings, todayEpochDay = 100L).isEmpty())
+    }
+
+    @Test fun freshReadingIncludesItsAgeAndRemainsActionable() {
+        val plant = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
+        val alert = GardenClimateRules.frostAlerts(
+            listOf(plant), listOf(house),
+            listOf(GreenhouseClimateReading(gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 99, temperatureCelsius = 4.0, humidityPercent = 55)),
+            todayEpochDay = 100L,
+        ).single()
+        assertEquals(99L, alert.readingEpochDay)
+        assertEquals(1L, alert.readingAgeDays)
+        assertEquals("WARNING", alert.severity)
+    }
 }

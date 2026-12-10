@@ -176,9 +176,11 @@ data class HarvestEstimate(
     val expectedEpochDay: Long,
     val daysUntil: Long,
     val status: String,
+    /** USER_ENTERED takes precedence over the offline crop-maturity reference. */
+    val source: String,
 )
 
-/** Conservative offline maturity windows. These are indicative crop references, not forecasts. */
+/** Conservative offline maturity references. They are indicative, not forecasts or guarantees. */
 object HarvestEstimateRules {
     private val maturityDays = mapOf(
         "tomato" to 85L, "cucumber" to 60L, "carrot" to 75L, "potato" to 100L,
@@ -188,21 +190,29 @@ object HarvestEstimateRules {
         "garlic" to 240L, "peas" to 65L, "spinach" to 45L, "parsley" to 90L,
         "turnip" to 55L, "parsnip" to 120L, "celery" to 120L, "leek" to 120L,
         "broccoli" to 90L, "cauliflower" to 100L, "raspberry" to 365L, "blackcurrant" to 365L,
-        "corn" to 85L, "sweet corn" to 85L,
+        "corn" to 85L,
     )
 
     fun estimate(plant: GardenPlant, todayEpochDay: Long): HarvestEstimate? {
         if (plant.lifecycleStage.equals("HARVESTED", ignoreCase = true)) return null
-        val expected = plant.expectedHarvestEpochDay ?: maturityDays[plant.name.trim().lowercase()]?.let { plant.plantedEpochDay + it }
-            ?: return null
-        if (expected < 0L) return null
+        val explicitDate = plant.expectedHarvestEpochDay
+        val inferredDays = maturityDays[PlantingCalendarPlanner.normalizeCropId(plant.name)]
+        val expected = explicitDate ?: inferredDays?.let { plant.plantedEpochDay + it } ?: return null
+        if (expected < 0L || expected < plant.plantedEpochDay) return null
         val days = expected - todayEpochDay
         val status = when {
             days < 0L -> "OVERDUE"
             days <= 7L -> "READY_WINDOW"
             else -> "UPCOMING"
         }
-        return HarvestEstimate(plant.id, plant.name, expected, days, status)
+        return HarvestEstimate(
+            plantId = plant.id,
+            plantName = plant.name,
+            expectedEpochDay = expected,
+            daysUntil = days,
+            status = status,
+            source = if (explicitDate != null) "USER_ENTERED" else "CROP_REFERENCE",
+        )
     }
 
     fun forGarden(plants: List<GardenPlant>, gardenId: String, todayEpochDay: Long): List<HarvestEstimate> =
