@@ -23,7 +23,7 @@ private data class PlantColdProfile(
 object GardenClimateRules {
     private val profiles = listOf(
         PlantColdProfile(
-            listOf("tomato", "томат", "помидор", "cucumber", "огурец", "basil", "базилик", "pepper", "перец", "eggplant", "баклажан", "bean", "фасоль", "courgette", "zucchini", "кабачок", "pumpkin", "тыква"),
+            listOf("tomato", "tomatoes", "томат", "томаты", "помидор", "помидоры", "cucumber", "огурец", "огурцы", "basil", "базилик", "pepper", "peppers", "перец", "перцы", "eggplant", "баклажан", "баклажаны", "bean", "beans", "фасоль", "courgette", "zucchini", "кабачок", "кабачки", "pumpkin", "тыква", "тыквы"),
             5.0,
             "Проверьте отопление и укрытие; избегайте резкого охлаждения и повторно измерьте температуру.",
             "Check heating and covers, avoid sudden chilling, and take another temperature reading.",
@@ -37,8 +37,11 @@ object GardenClimateRules {
     )
 
     private fun profileFor(plant: GardenPlant): PlantColdProfile? {
-        val searchable = "${plant.name} ${plant.variety}".lowercase()
-        return profiles.firstOrNull { profile -> profile.aliases.any { searchable.contains(it) } }
+        val searchableTokens = Regex("[^\\\\p{L}\\\\p{N}]+")
+            .split("${plant.name} ${plant.variety}".lowercase())
+            .filter { it.isNotBlank() }
+            .toSet()
+        return profiles.firstOrNull { profile -> profile.aliases.any { it in searchableTokens } }
     }
 
     fun frostAlerts(

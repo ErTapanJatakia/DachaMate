@@ -38,6 +38,24 @@ class GardenClimateRulesTest {
         assertTrue(GardenClimateRules.frostAlerts(listOf(unknown, unlinked), listOf(house), listOf(cold)).isEmpty())
     }
 
+    @Test fun cropMatchingUsesWholeWordsAndDoesNotConfuseSimilarNames() {
+        val cold = GreenhouseClimateReading(
+            gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 100,
+            temperatureCelsius = 2.0, humidityPercent = 55,
+        )
+        val falsePositives = listOf(
+            GardenPlant(name = "Peanut", gardenId = "g1", zoneId = "z1"),
+            GardenPlant(name = "Peppermint", gardenId = "g1", zoneId = "z1"),
+        )
+        assertTrue(GardenClimateRules.frostAlerts(falsePositives, listOf(house), listOf(cold), todayEpochDay = 100L).isEmpty())
+
+        val validAliases = listOf(
+            GardenPlant(name = "Sweet pepper", gardenId = "g1", zoneId = "z1"),
+            GardenPlant(name = "Помидоры", gardenId = "g1", zoneId = "z1"),
+        )
+        assertEquals(2, GardenClimateRules.frostAlerts(validAliases, listOf(house), listOf(cold), todayEpochDay = 100L).size)
+    }
+
     @Test fun bothLocalesHavePracticalActions() {
         val alert = GardenClimateRules.frostAlerts(
             listOf(GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")), listOf(house),
