@@ -35,25 +35,35 @@ class FeedingAndSoilRulesTest {
     }
 
     @Test
-    fun soilNotesAndNamesAreBounded() {
+    fun soilNotesAndNamesAreBoundedAndGardenIdsAreCanonicalized() {
         val profile = SoilProfileRules.normalize(
             SoilProfile(
-                gardenId = "",
+                gardenId = " north ",
+                zoneId = " Z ".repeat(50),
                 zoneName = "Z".repeat(60),
                 texture = "T".repeat(100),
                 notes = "N".repeat(1200),
             ),
         )
-        assertEquals("garden-default", profile.gardenId)
+        assertEquals("north", profile.gardenId)
+        assertEquals(80, profile.zoneId.length)
         assertEquals(40, profile.zoneName.length)
         assertEquals(80, profile.texture.length)
         assertEquals(1000, profile.notes.length)
     }
+
     @Test
-    fun soilTestDatesAreKeptWithinSupportedCalendarRange() {
-        val normalized = SoilProfileRules.normalize(
-            SoilProfile(gardenId = "g", zoneName = "North", testedEpochDay = Long.MAX_VALUE),
-        )
-        assertTrue(runCatching { java.time.LocalDate.ofEpochDay(normalized.testedEpochDay) }.isSuccess)
+    fun soilTestDatesAreValidatedBeforePersistedRecordsAreAccepted() {
+        assertTrue(SoilProfileRules.isValidEpochDay(20_000L))
+        assertTrue(!SoilProfileRules.isValidEpochDay(Long.MAX_VALUE))
+        assertTrue(!SoilProfileRules.isValidEpochDay(Long.MIN_VALUE))
+    }
+
+    @Test
+    fun soilRecordsWithOnlyPhOrOrganicMatterAreMeaningful() {
+        assertTrue(SoilProfileRules.hasMeaningfulData(SoilProfile(gardenId = "g", ph = 6.4)))
+        assertTrue(SoilProfileRules.hasMeaningfulData(SoilProfile(gardenId = "g", organicMatter = "High")))
+        assertTrue(SoilProfileRules.hasMeaningfulData(SoilProfile(gardenId = "g", zoneId = "zone-1")))
+        assertTrue(!SoilProfileRules.hasMeaningfulData(SoilProfile(gardenId = "g")))
     }
 }
