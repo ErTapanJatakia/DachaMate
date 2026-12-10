@@ -50,6 +50,39 @@ class GardenRecommendationRulesTest {
     }
 
     @Test
+    fun lifecycleRecommendationsCoverEveryCanonicalStageInBothLocales() {
+        val expectedStages = listOf("SEEDLING", "GROWING", "FLOWERING", "FRUITING", "HARVEST_READY", "DORMANT")
+        expectedStages.forEach { stage ->
+            val guidance = PlantStageGuidanceRules.forStage(stage)
+            assertTrue("Missing guidance for $stage", guidance != null)
+            assertTrue(guidance!!.titleEn.isNotBlank())
+            assertTrue(guidance.titleRu.isNotBlank())
+            assertTrue(guidance.detailEn.isNotBlank())
+            assertTrue(guidance.detailRu.isNotBlank())
+        }
+    }
+
+    @Test
+    fun lifecycleRecommendationsAreGardenScopedAndStageSpecific() {
+        val plant = GardenPlant(id = "dormant-plant", name = "Raspberry", gardenId = "g1", lifecycleStage = "DORMANT", nextWateringEpochDay = today + 20)
+        val results = GardenRecommendationRules.forGarden(listOf(plant), emptyList(), "g1", today)
+        val stage = results.single { it.id == "stage:dormant-plant:dormant" }
+        assertTrue(stage.titleEn.contains("Dormant"))
+        assertTrue(stage.detailEn.contains("feeding"))
+        assertTrue(GardenRecommendationRules.forGarden(listOf(plant), emptyList(), "g2", today).isEmpty())
+    }
+
+    @Test
+    fun lifecycleFeedingPromptsRemainLimitedToFloweringAndFruitingStages() {
+        val plants = listOf("SEEDLING", "GROWING", "HARVEST_READY", "DORMANT").map { stage ->
+            GardenPlant(id = stage, name = "Tomato", gardenId = "g1", lifecycleStage = stage, nextWateringEpochDay = today + 20)
+        }
+        val results = GardenRecommendationRules.forGarden(plants, emptyList(), "g1", today)
+        assertTrue(results.none { it.id.startsWith("feeding:") })
+        assertEquals(4, results.count { it.id.startsWith("stage:") })
+    }
+
+    @Test
     fun recommendationsIncludeDueCareRemindersAndIgnoreDisabledOrDistantOnes() {
         val reminders = listOf(
             GardenCareReminder(id = "due", gardenId = "g1", title = "Prune roses", dueEpochDay = today),
