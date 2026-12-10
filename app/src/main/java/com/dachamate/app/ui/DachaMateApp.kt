@@ -786,6 +786,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                                 Text(stringResource(R.string.climate_frost_alert, alert.plantName, alert.greenhouseName, "%.1f".format(alert.temperatureCelsius), "%.1f".format(alert.minimumSafeCelsius)), color = if (alert.severity == "CRITICAL") Color(0xFFB3261E) else Forest, fontWeight = FontWeight.SemiBold)
                                                 Text(if (languageTag == "en-IN") alert.actionEn else alert.actionRu, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                                Text(stringResource(R.string.climate_frost_reading_age, alert.readingAgeDays), color = Muted, style = MaterialTheme.typography.labelSmall)
                                             }
                                         }
                                     }
@@ -858,14 +859,24 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 val harvestEstimates = HarvestEstimateRules.forGarden(gardenPlants, selectedGardenId, LocalDate.now().toEpochDay())
                                 Text(if (languageTag == "en-IN") "Expected harvest window (indicative)" else "Ожидаемый период сбора (ориентировочно)", fontWeight = FontWeight.SemiBold, color = Forest)
                                 if (harvestEstimates.isEmpty()) Text(if (languageTag == "en-IN") "Add a planting date or expected harvest date to see estimates." else "Укажите дату посадки или ожидаемую дату сбора для расчёта.", color = Muted, style = MaterialTheme.typography.bodySmall)
-                                harvestEstimates.forEach { estimate ->
-                                    val date = runCatching { LocalDate.ofEpochDay(estimate.expectedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", context.resources.configuration.locales[0])) }.getOrDefault("")
-                                    val status = when (estimate.status) {
-                                        "OVERDUE" -> if (languageTag == "en-IN") "Overdue" else "Просрочено"
-                                        "READY_WINDOW" -> if (languageTag == "en-IN") "Within 7 days" else "В течение 7 дней"
-                                        else -> if (languageTag == "en-IN") "Upcoming" else "Предстоит"
+                                harvestEstimates.groupBy { estimate ->
+                                    YearMonth.from(LocalDate.ofEpochDay(estimate.expectedEpochDay))
+                                }.forEach { (month, estimates) ->
+                                    Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy", context.resources.configuration.locales[0])), color = Forest, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                                    estimates.forEach { estimate ->
+                                        val date = runCatching { LocalDate.ofEpochDay(estimate.expectedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", context.resources.configuration.locales[0])) }.getOrDefault("")
+                                        val status = when (estimate.status) {
+                                            "OVERDUE" -> if (languageTag == "en-IN") "Overdue" else "Просрочено"
+                                            "READY_WINDOW" -> if (languageTag == "en-IN") "Within 7 days" else "В течение 7 дней"
+                                            else -> if (languageTag == "en-IN") "Upcoming" else "Предстоит"
+                                        }
+                                        val source = if (estimate.source == "USER_ENTERED") {
+                                            if (languageTag == "en-IN") "recorded date" else "указанная дата"
+                                        } else {
+                                            if (languageTag == "en-IN") "crop reference" else "справочная оценка"
+                                        }
+                                        Text("${estimate.plantName} · $date · $status · $source", color = if (estimate.status == "OVERDUE") MaterialTheme.colorScheme.error else Muted, style = MaterialTheme.typography.bodySmall)
                                     }
-                                    Text("${estimate.plantName} · $date · $status", color = if (estimate.status == "OVERDUE") MaterialTheme.colorScheme.error else Muted, style = MaterialTheme.typography.bodySmall)
                                 }
                                 val totals = HarvestRecordRules.totalsByUnit(gardenHarvests)
                                 if (totals.isNotEmpty()) {
@@ -1233,6 +1244,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             if (LanguageStore.getLanguageTag(context) == "en-IN") alert.actionEn else alert.actionRu,
                                             color = Muted,
                                             style = MaterialTheme.typography.bodySmall,
+                                        )
+                                        Text(
+                                            stringResource(R.string.climate_frost_reading_age, alert.readingAgeDays),
+                                            color = Muted,
+                                            style = MaterialTheme.typography.labelSmall,
                                         )
                                     }
                                 }

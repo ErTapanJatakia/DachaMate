@@ -29,6 +29,17 @@ object PlantingCalendarPlanner {
         "potatoes" to "potato", "картофель" to "potato", "редис" to "radish",
         "свекла" to "beetroot", "свёкла" to "beetroot", "капуста" to "cabbage",
         "лук" to "onion", "чеснок" to "garlic", "шпинат" to "spinach",
+        "томат" to "tomato", "томаты" to "tomato", "помидоры" to "tomato",
+        "перец" to "pepper", "баклажан" to "eggplant", "баклажаны" to "eggplant",
+        "тыква" to "pumpkin", "тыквы" to "pumpkin", "петрушка" to "parsley",
+        "укроп" to "dill", "салат" to "lettuce", "клубника" to "strawberry",
+        "земляника" to "strawberry", "малина" to "raspberry",
+        "черная смородина" to "blackcurrant", "чёрная смородина" to "blackcurrant",
+        "брокколи" to "broccoli", "цветная капуста" to "cauliflower", "пастернак" to "parsnip",
+        "сельдерей" to "celery", "порей" to "leek", "репа" to "turnip",
+        "sweetcorn" to "corn", "tomatoes" to "tomato", "cucumbers" to "cucumber",
+        "carrots" to "carrot", "potatoes" to "potato", "eggplants" to "eggplant",
+        "peppers" to "pepper", "pumpkins" to "pumpkin", "courgettes" to "zucchini",
     )
 
     fun normalizeCropId(value: String): String {
