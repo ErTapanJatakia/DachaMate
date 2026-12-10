@@ -54,8 +54,11 @@ object CropRotationRules {
         "sweet corn" to "POACEAE",
     )
 
-    fun familyForCrop(name: String): String? =
-        families[name.trim().lowercase()]
+    fun familyForCrop(name: String): String? {
+        val raw = name.trim().lowercase()
+        val canonical = PlantingCalendarPlanner.normalizeCropId(name)
+        return families[canonical] ?: families[raw]
+    }
 
     fun normalize(record: CropRotationRecord): CropRotationRecord = record.copy(
         id = record.id.ifBlank { UUID.randomUUID().toString() },
@@ -72,6 +75,7 @@ object CropRotationRules {
         if (current.zoneId.isBlank() || current.cropFamily.isBlank()) return false
         return all.map(::normalize).any { previous ->
             previous.id != current.id &&
+                previous.gardenId == current.gardenId &&
                 previous.zoneId == current.zoneId &&
                 previous.cropFamily == current.cropFamily &&
                 previous.year in (current.year - lookbackYears + 1) until current.year
