@@ -99,6 +99,15 @@ class V1EnhancementRulesTest {
             "black currant" to 365L,
             "чёрная смородина" to 365L,
             "кукуруза" to 85L,
+            "beans" to 65L,
+            "фасоль" to 65L,
+            "арбуз" to 90L,
+            "дыни" to 90L,
+            "ежевика" to 365L,
+            "голубика" to 365L,
+            "крыжовник" to 150L,
+            "руккола" to 40L,
+            "мангольд" to 55L,
         )
         aliases.forEachIndexed { index, (name, days) ->
             val estimate = HarvestEstimateRules.estimate(
