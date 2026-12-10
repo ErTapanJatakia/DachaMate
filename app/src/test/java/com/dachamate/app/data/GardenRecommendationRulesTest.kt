@@ -95,6 +95,30 @@ class GardenRecommendationRulesTest {
     }
 
     @Test
+    fun recommendationsNormalizeGardenIdsAndIgnoreInvalidCalendarDays() {
+        val plant = GardenPlant(
+            id = "trimmed",
+            name = "Tomato",
+            gardenId = " g1 ",
+            nextWateringEpochDay = today - 1,
+        )
+        val reminders = listOf(
+            GardenCareReminder(id = "valid", gardenId = " g1 ", title = "Prune", dueEpochDay = today),
+            GardenCareReminder(id = "invalid", gardenId = "g1", title = "Invalid date", dueEpochDay = Long.MAX_VALUE),
+        )
+        val results = GardenRecommendationRules.forGarden(listOf(plant), reminders, " g1 ", today)
+        assertTrue(results.any { it.id == "watering:trimmed" })
+        assertTrue(results.any { it.id == "care:valid" })
+        assertTrue(results.none { it.id == "care:invalid" })
+    }
+
+    @Test
+    fun recommendationsRejectUnrepresentableCurrentDay() {
+        val plant = GardenPlant(id = "tomato", name = "Tomato", gardenId = "g1")
+        assertTrue(GardenRecommendationRules.forGarden(listOf(plant), emptyList(), "g1", Long.MAX_VALUE).isEmpty())
+    }
+
+    @Test
     fun blankGardenAndEmptyRecordsReturnNoRecommendations() {
         assertTrue(GardenRecommendationRules.forGarden(emptyList(), emptyList(), "", today).isEmpty())
         assertTrue(GardenRecommendationRules.forGarden(emptyList(), emptyList(), "g1", today).isEmpty())
