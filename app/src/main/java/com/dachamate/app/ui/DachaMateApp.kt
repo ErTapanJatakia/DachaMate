@@ -1175,6 +1175,20 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         )
                                     }
                                 }
+                                Text(stringResource(R.string.analytics_multi_year_trend), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val trendEndYear = LocalDate.now().year
+                                val trendStartYear = (trendEndYear - 4).coerceAtLeast(1)
+                                val seasonalTrend = GardenAnalyticsRules.seasonalHarvestTrend(
+                                    gardenHarvest, trendStartYear, trendEndYear, SeasonalChecklistBase.currentSeason(),
+                                )
+                                if (seasonalTrend.isEmpty()) {
+                                    Text(stringResource(R.string.analytics_multi_year_trend_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    seasonalTrend.forEach { total ->
+                                        Text(stringResource(R.string.analytics_multi_year_trend_line, total.year, total.crop, total.quantity, total.unit),
+                                            color = Muted, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
                                 Text(stringResource(R.string.plant_harvest_season_by_bed), fontWeight = FontWeight.SemiBold, color = Forest)
                                 GardenAnalyticsRules.compareSeasonalHarvestByBed(gardenHarvest, LocalDate.now().year, SeasonalChecklistBase.currentSeason()).forEach { comparison ->
                                     val change = comparison.changePercent?.let { "%+.1f%%".format(it) } ?: stringResource(R.string.analytics_new_harvest)
