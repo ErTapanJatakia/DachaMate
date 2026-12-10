@@ -47,7 +47,9 @@ class GardenCalendarRulesTest {
         )
         assertEquals("Basil", GardenCalendarRules.plantsDueOn(plants, day).first().name)
     }
-    @Test fun agendaCombinesWateringHarvestCareTasksAndIrrigation() {
+
+    @Test
+    fun agendaCombinesWateringHarvestCareTasksAndIrrigation() {
         val start = LocalDate.of(2026, 6, 15).toEpochDay()
         val plants = listOf(GardenPlant(name = "Tomato", nextWateringEpochDay = start, wateringIntervalDays = 7, expectedHarvestEpochDay = start + 5))
         val reminders = listOf(GardenCareReminder(gardenId = "g", title = "Feed", dueEpochDay = start + 2))
@@ -63,28 +65,25 @@ class GardenCalendarRulesTest {
         assertEquals(agenda.sortedBy { it.epochDay }, agenda)
     }
 
-    @Test fun agendaExpandsRepeatingCareRemindersAndSkipsDisabledOnes() {
+    @Test
+    fun agendaExpandsRepeatingCareRemindersAndSkipsDisabledOnes() {
         val start = LocalDate.of(2026, 6, 15).toEpochDay()
-        val reminders = listOf(GardenCareReminder(gardenId = "g", title = "Weekly", dueEpochDay = start - 7, repeatIntervalDays = 7),
-            GardenCareReminder(gardenId = "g", title = "Disabled", dueEpochDay = start, enabled = false))
+        val reminders = listOf(
+            GardenCareReminder(gardenId = "g", title = "Weekly", dueEpochDay = start - 7, repeatIntervalDays = 7),
+            GardenCareReminder(gardenId = "g", title = "Disabled", dueEpochDay = start, enabled = false),
+        )
         val agenda = GardenCalendarRules.agenda(emptyList(), reminders, emptyList(), emptyList(), start, start + 14)
         assertEquals(listOf(start, start + 7, start + 14), agenda.map { it.epochDay })
         assertTrue(agenda.all { it.title == "Weekly" })
     }
 
-    @Test fun agendaFastForwardsOldRecurringSchedulesAndBuildsCategorySummary() {
+    @Test
+    fun agendaFastForwardsOldRecurringSchedulesAndBuildsCategorySummary() {
         val start = LocalDate.of(2026, 12, 9).toEpochDay()
         val oldPlant = GardenPlant(name = "Old tomato", nextWateringEpochDay = start - 700, wateringIntervalDays = 7)
         val oldReminder = GardenCareReminder(gardenId = "g", title = "Monthly feed", dueEpochDay = start - 728, repeatIntervalDays = 7)
         val tasks = listOf(DachaTask(gardenId = "g", title = "Repair", dueEpochDay = start + 2))
-        val agenda = GardenCalendarRules.agenda(
-            plants = listOf(oldPlant),
-            reminders = listOf(oldReminder),
-            tasks = tasks,
-            irrigationSystems = emptyList(),
-            fromEpochDay = start,
-            throughEpochDay = start + 14,
-        )
+        val agenda = GardenCalendarRules.agenda(listOf(oldPlant), listOf(oldReminder), tasks, emptyList(), start, start + 14)
         assertTrue(agenda.filter { it.kind == "WATERING" }.all { it.epochDay >= start })
         assertTrue(agenda.filter { it.kind == "CARE" }.all { it.epochDay >= start })
         assertEquals(3, agenda.count { it.kind == "WATERING" })
@@ -99,7 +98,8 @@ class GardenCalendarRulesTest {
         assertEquals(agenda.minOf { it.epochDay }, summary.nextEpochDay)
     }
 
-    @Test fun agendaExpandsRecurringHouseholdTasksAndSkipsCompletedOrUnscheduledTasks() {
+    @Test
+    fun agendaExpandsRecurringHouseholdTasksAndSkipsCompletedOrUnscheduledTasks() {
         val start = LocalDate.of(2026, 12, 9).toEpochDay()
         val tasks = listOf(
             DachaTask(gardenId = "g", title = "Weekly inspection", dueEpochDay = start - 7, recurrenceIntervalDays = 7),
@@ -114,11 +114,61 @@ class GardenCalendarRulesTest {
         assertTrue(agenda.none { it.title == "Completed" || it.title == "No date" })
     }
 
-    @Test fun agendaSummaryHandlesEmptyAgenda() {
+    @Test
+    fun agendaSummaryHandlesEmptyAgenda() {
         val summary = GardenCalendarRules.agendaSummary(emptyList())
         assertEquals(0, summary.total)
         assertEquals(0, summary.activeDays)
         assertEquals(null, summary.nextEpochDay)
     }
 
+    @Test
+    fun agendaIgnoresInvalidEpochDaysAcrossAllRecordTypes() {
+        val start = LocalDate.of(2026, 12, 9).toEpochDay()
+        val plants = listOf(
+            GardenPlant(name = "Valid", nextWateringEpochDay = start, expectedHarvestEpochDay = start + 2),
+            GardenPlant(name = "Invalid watering", nextWateringEpochDay = Long.MAX_VALUE),
+            GardenPlant(name = "Invalid harvest", nextWateringEpochDay = start, expectedHarvestEpochDay = Long.MIN_VALUE),
+        )
+        val reminders = listOf(
+            GardenCareReminder(gardenId = "g", title = "Invalid reminder", dueEpochDay = Long.MAX_VALUE),
+            GardenCareReminder(gardenId = "g", title = "Valid reminder", dueEpochDay = start),
+        )
+        val tasks = listOf(
+            DachaTask(gardenId = "g", title = "Invalid task", dueEpochDay = Long.MIN_VALUE, recurrenceIntervalDays = 7),
+            DachaTask(gardenId = "g", title = "Valid task", dueEpochDay = start + 1),
+        )
+        val agenda = GardenCalendarRules.agenda(plants, reminders, tasks, emptyList(), start, start + 7)
+        assertTrue(agenda.none { it.kind == "HARVEST" && it.title == "Invalid harvest" })
+        assertTrue(agenda.none { it.title == "Invalid reminder" || it.title == "Invalid task" })
+        assertTrue(agenda.any { it.kind == "WATERING" && it.title == "Valid" })
+        assertTrue(agenda.any { it.kind == "HARVEST" && it.title == "Valid" })
+        assertTrue(agenda.any { it.kind == "CARE" && it.title == "Valid reminder" })
+        assertTrue(agenda.any { it.kind == "TASK" && it.title == "Valid task" })
+    }
+
+    @Test
+    fun agendaRejectsUnrepresentableRangeAndReversedRange() {
+        assertTrue(GardenCalendarRules.agenda(emptyList(), emptyList(), emptyList(), emptyList(), Long.MIN_VALUE, 0).isEmpty())
+        assertTrue(GardenCalendarRules.agenda(emptyList(), emptyList(), emptyList(), emptyList(), 10, 9).isEmpty())
+    }
+
+    @Test
+    fun agendaRejectsExcessivelyLargeValidRangeToBoundExpansionWork() {
+        val start = LocalDate.of(2026, 1, 1).toEpochDay()
+        val end = LocalDate.of(2028, 1, 1).toEpochDay()
+        val system = IrrigationSystem(gardenId = "g", name = "Daily", scheduleDays = "MON,TUE,WED,THU,FRI,SAT,SUN")
+        assertTrue(GardenCalendarRules.agenda(emptyList(), emptyList(), emptyList(), listOf(system), start, end).isEmpty())
+    }
+
+    @Test
+    fun overduePlantsIgnoreInvalidCurrentAndStoredDates() {
+        val validToday = LocalDate.of(2026, 12, 9).toEpochDay()
+        val plants = listOf(
+            GardenPlant(name = "Old", nextWateringEpochDay = validToday - 1),
+            GardenPlant(name = "Invalid", nextWateringEpochDay = Long.MIN_VALUE),
+        )
+        assertEquals(listOf("Old"), GardenCalendarRules.overduePlants(plants, validToday).map { it.name })
+        assertTrue(GardenCalendarRules.overduePlants(plants, Long.MAX_VALUE).isEmpty())
+    }
 }
