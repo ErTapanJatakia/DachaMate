@@ -19,16 +19,27 @@ data class SoilProfile(
 )
 
 object SoilProfileRules {
+    fun isValidEpochDay(epochDay: Long): Boolean =
+        runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
+
+    fun hasMeaningfulData(profile: SoilProfile): Boolean =
+        profile.zoneId.isNotBlank() ||
+            profile.zoneName.isNotBlank() ||
+            profile.ph != null ||
+            profile.texture.isNotBlank() ||
+            profile.organicMatter.isNotBlank() ||
+            profile.notes.isNotBlank()
+
     fun normalize(profile: SoilProfile): SoilProfile = profile.copy(
         id = profile.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = profile.gardenId.ifBlank { "garden-default" },
-        zoneId = profile.zoneId.trim(),
+        gardenId = profile.gardenId.trim().ifBlank { "garden-default" },
+        zoneId = profile.zoneId.trim().take(80),
         zoneName = profile.zoneName.trim().take(40),
         ph = profile.ph?.takeIf { it.isFinite() && it in 0.0..14.0 },
         texture = profile.texture.trim().take(80),
         organicMatter = profile.organicMatter.trim().take(120),
         notes = profile.notes.trim().take(1000),
-        testedEpochDay = profile.testedEpochDay.takeIf { runCatching { LocalDate.ofEpochDay(it) }.isSuccess } ?: LocalDate.now().toEpochDay(),
+        testedEpochDay = profile.testedEpochDay.takeIf(::isValidEpochDay) ?: LocalDate.now().toEpochDay(),
     )
 }
 
@@ -45,7 +56,7 @@ object SoilProfileStore {
                 for (index in 0 until json.length()) {
                     val item = json.getJSONObject(index)
                     val rawPh = item.optDouble("ph", Double.NaN)
-                    val profile = SoilProfile(
+                    val rawProfile = SoilProfile(
                         id = item.optString("id"),
                         gardenId = item.optString("gardenId", "garden-default"),
                         zoneId = item.optString("zoneId"),
@@ -55,8 +66,12 @@ object SoilProfileStore {
                         organicMatter = item.optString("organicMatter"),
                         notes = item.optString("notes"),
                         testedEpochDay = item.optLong("testedEpochDay", LocalDate.now().toEpochDay()),
-                    ).let(SoilProfileRules::normalize)
-                    if (profile.zoneName.isNotBlank() || profile.texture.isNotBlank() || profile.notes.isNotBlank()) add(profile)
+                    )
+                    // Persisted invalid dates are discarded, not silently rewritten as today's test.
+                    if (SoilProfileRules.isValidEpochDay(rawProfile.testedEpochDay)) {
+                        val profile = SoilProfileRules.normalize(rawProfile)
+                        if (SoilProfileRules.hasMeaningfulData(profile)) add(profile)
+                    }
                 }
             }
         }.getOrDefault(emptyList())
@@ -66,7 +81,7 @@ object SoilProfileStore {
         val json = JSONArray()
         profiles.forEach { raw ->
             val profile = SoilProfileRules.normalize(raw)
-            if (profile.zoneName.isNotBlank() || profile.texture.isNotBlank() || profile.notes.isNotBlank()) {
+            if (SoilProfileRules.hasMeaningfulData(profile)) {
                 json.put(
                     JSONObject()
                         .put("id", profile.id)
