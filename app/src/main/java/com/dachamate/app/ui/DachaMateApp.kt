@@ -148,6 +148,12 @@ import com.dachamate.app.data.SoilAmendmentStore
 import com.dachamate.app.data.PropertyInspection
 import com.dachamate.app.data.PropertyInspectionRules
 import com.dachamate.app.data.PropertyInspectionStore
+import com.dachamate.app.data.StockThreshold
+import com.dachamate.app.data.StockThresholdStore
+import com.dachamate.app.data.LowStockRules
+import com.dachamate.app.data.HarvestEstimateRules
+import com.dachamate.app.data.TaskHistoryFilterRules
+import com.dachamate.app.data.OfflineKnowledgeExpansion
 import com.dachamate.app.ui.SoilAmendmentHistoryCard
 import com.dachamate.app.ui.AddSoilAmendmentDialog
 import com.dachamate.app.ui.PropertyInspectionHistoryCard
@@ -216,6 +222,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showHouseholdMemberDialog by remember { mutableStateOf(false) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
     var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
+    var stockThresholds by remember { mutableStateOf(StockThresholdStore.load(context)) }
+    var stockThresholdDrafts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var taskHistoryCategory by rememberSaveable { mutableStateOf("") }
+    var taskHistoryFrom by rememberSaveable { mutableStateOf("") }
+    var taskHistoryThrough by rememberSaveable { mutableStateOf("") }
     var stockMovements by remember { mutableStateOf(GardenStockMovementStore.ensureOpeningBalances(context, gardenPurchases)) }
     var purchasePendingConsumption by remember { mutableStateOf<GardenPurchase?>(null) }
     var cropRotationRecords by remember { mutableStateOf(CropRotationStore.load(context)) }
@@ -725,6 +736,16 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 PlantKnowledgeBase.search(libraryQuery, languageTag).forEach { guide ->
                                     PlantGuideCard(guide, languageTag, selectedPlantingRegion)
                                 }
+                                Text(if (languageTag == "en-IN") "Specialist offline notes" else "Специализированные офлайн-заметки", fontWeight = FontWeight.SemiBold, color = Forest)
+                                OfflineKnowledgeExpansion.search(libraryQuery).forEach { note ->
+                                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(if (languageTag == "en-IN") note.titleEn else note.titleRu, fontWeight = FontWeight.SemiBold, color = Forest)
+                                            Text(note.topic, color = Muted, style = MaterialTheme.typography.labelSmall)
+                                            Text(if (languageTag == "en-IN") note.bodyEn else note.bodyRu, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
                             }
                             "SEEDS" -> {
                                 Text(stringResource(R.string.seed_bank_subtitle), color = Muted)
@@ -830,6 +851,18 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     Text(stringResource(R.string.harvest_add))
                                 }
                                 val gardenHarvests = harvestRecords.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.harvestedEpochDay }
+                                val harvestEstimates = HarvestEstimateRules.forGarden(gardenPlants, selectedGardenId, LocalDate.now().toEpochDay())
+                                Text(if (languageTag == "en-IN") "Expected harvest window (indicative)" else "Ожидаемый период сбора (ориентировочно)", fontWeight = FontWeight.SemiBold, color = Forest)
+                                if (harvestEstimates.isEmpty()) Text(if (languageTag == "en-IN") "Add a planting date or expected harvest date to see estimates." else "Укажите дату посадки или ожидаемую дату сбора для расчёта.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                                harvestEstimates.forEach { estimate ->
+                                    val date = runCatching { LocalDate.ofEpochDay(estimate.expectedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", context.resources.configuration.locales[0])) }.getOrDefault("")
+                                    val status = when (estimate.status) {
+                                        "OVERDUE" -> if (languageTag == "en-IN") "Overdue" else "Просрочено"
+                                        "READY_WINDOW" -> if (languageTag == "en-IN") "Within 7 days" else "В течение 7 дней"
+                                        else -> if (languageTag == "en-IN") "Upcoming" else "Предстоит"
+                                    }
+                                    Text("${estimate.plantName} · $date · $status", color = if (estimate.status == "OVERDUE") MaterialTheme.colorScheme.error else Muted, style = MaterialTheme.typography.bodySmall)
+                                }
                                 val totals = HarvestRecordRules.totalsByUnit(gardenHarvests)
                                 if (totals.isNotEmpty()) {
                                     Text(stringResource(R.string.harvest_totals), fontWeight = FontWeight.SemiBold, color = Forest)
@@ -994,7 +1027,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         val todayEpochDay = LocalDate.now().toEpochDay()
                                         val records = dachaTasks.filter { it.gardenId == selectedGardenId }
                                         val openRecords = records.filterNot { it.completed }.sortedWith(compareBy<DachaTask> { it.dueEpochDay ?: Long.MAX_VALUE }.thenBy { it.title.lowercase() })
-                                        val completedHistory = DachaTaskRules.completedHistory(records, selectedGardenId)
+                                        val completedHistory = TaskHistoryFilterRules.filter(
+                                            records, selectedGardenId, taskHistoryCategory,
+                                            taskHistoryFrom.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() },
+                                            taskHistoryThrough.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() },
+                                        )
                                         val overdueCount = DachaTaskRules.overdueTasks(openRecords, todayEpochDay).size
                                         val dueSoonCount = DachaTaskRules.dueWithinTasks(openRecords, todayEpochDay).size
                                         Text(stringResource(R.string.dacha_task_maintenance_summary, overdueCount, dueSoonCount), color = if (overdueCount > 0) MaterialTheme.colorScheme.error else Forest, style = MaterialTheme.typography.bodySmall)
@@ -1010,6 +1047,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             })
                                         }
                                         Text(stringResource(R.string.dacha_task_history_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
+                                        OutlinedTextField(value = taskHistoryCategory, onValueChange = { taskHistoryCategory = it.take(40) }, modifier = Modifier.fillMaxWidth(), label = { Text(if (languageTag == "en-IN") "Filter category (optional)" else "Фильтр категории (необязательно)") }, singleLine = true)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedTextField(value = taskHistoryFrom, onValueChange = { taskHistoryFrom = it.take(10) }, modifier = Modifier.weight(1f), label = { Text(if (languageTag == "en-IN") "From YYYY-MM-DD" else "С даты ГГГГ-ММ-ДД") }, singleLine = true)
+                                            OutlinedTextField(value = taskHistoryThrough, onValueChange = { taskHistoryThrough = it.take(10) }, modifier = Modifier.weight(1f), label = { Text(if (languageTag == "en-IN") "Through YYYY-MM-DD" else "По дату ГГГГ-ММ-ДД") }, singleLine = true)
+                                        }
+                                        TextButton(onClick = { taskHistoryCategory = ""; taskHistoryFrom = ""; taskHistoryThrough = "" }) { Text(if (languageTag == "en-IN") "Clear history filters" else "Сбросить фильтры истории") }
                                         if (completedHistory.isEmpty()) {
                                             Text(stringResource(R.string.dacha_task_history_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                                         } else {
@@ -1037,6 +1080,25 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 onUpdate = { purchasePendingUpdate = purchaseRecord },
                                                 onConsume = { purchasePendingConsumption = purchaseRecord },
                                             )
+                                            val thresholdDraft = stockThresholdDrafts[purchaseRecord.id] ?: stockThresholds.firstOrNull { it.purchaseId == purchaseRecord.id && it.gardenId == selectedGardenId }?.minimumQuantity?.toString().orEmpty()
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                OutlinedTextField(value = thresholdDraft, onValueChange = { stockThresholdDrafts = stockThresholdDrafts + (purchaseRecord.id to it.filter { ch -> ch.isDigit() || ch == '.' }.take(14)) }, modifier = Modifier.weight(1f), label = { Text(if (languageTag == "en-IN") "Low-stock threshold (${purchaseRecord.unit})" else "Порог низкого запаса (${purchaseRecord.unit})") }, singleLine = true)
+                                                TextButton(onClick = {
+                                                    val threshold = thresholdDraft.toDoubleOrNull()
+                                                    if (threshold != null && threshold > 0.0) {
+                                                        stockThresholds = stockThresholds.filterNot { it.purchaseId == purchaseRecord.id && it.gardenId == selectedGardenId } + StockThreshold(purchaseRecord.id, selectedGardenId, threshold)
+                                                        StockThresholdStore.save(context, stockThresholds)
+                                                    } else {
+                                                        stockThresholds = stockThresholds.filterNot { it.purchaseId == purchaseRecord.id && it.gardenId == selectedGardenId }
+                                                        StockThresholdStore.save(context, stockThresholds)
+                                                    }
+                                                }) { Text(if (languageTag == "en-IN") "Save" else "Сохранить") }
+                                            }
+                                        }
+                                        val lowStockAlerts = LowStockRules.alerts(purchases, stockThresholds, selectedGardenId)
+                                        if (lowStockAlerts.isNotEmpty()) {
+                                            Text(if (languageTag == "en-IN") "Low-stock alerts" else "Предупреждения о низком запасе", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
+                                            lowStockAlerts.forEach { alert -> Text("${alert.purchase.name}: ${alert.purchase.remainingQuantity} ${alert.purchase.unit} remaining (threshold ${alert.minimumQuantity})", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                                         }
                                         val recentMovements = stockMovements.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.occurredEpochDay }.take(6)
                                         Text(stringResource(R.string.purchase_movement_history), fontWeight = FontWeight.SemiBold, color = Forest)

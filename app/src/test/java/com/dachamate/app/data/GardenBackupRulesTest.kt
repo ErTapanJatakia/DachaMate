@@ -21,6 +21,15 @@ class GardenBackupRulesTest {
     }
 
     @Test
+    fun schemaSevenBacksUpAllPreferencesThatHoldNewV1EnhancementRecords() {
+        val stores = GardenBackupRules.requiredStores(7)
+        assertTrue("dachamate_soil_profiles" in stores)
+        assertTrue("dachamate_property" in stores)
+        assertTrue("dachamate_finance" in stores)
+        assertTrue(GardenBackupRules.missingRequiredStores(7, stores).isEmpty())
+    }
+
+    @Test
     fun schemaOneAndTwoBackupsRemainRestorableAfterWaterSupplyStoreWasAdded() {
         val schemaOne = GardenBackupRules.requiredStores(1)
         assertEquals(16, schemaOne.size)
