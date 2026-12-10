@@ -41,7 +41,7 @@ class PlantKnowledgeBaseTest {
         assertTrue(PlantKnowledgeBase.find("помидоры")?.id == "tomato")
         assertTrue(PlantKnowledgeBase.search("помидоры", "ru-RU").any { it.id == "tomato" })
         assertTrue(PlantFeedingKnowledgeBase.find("томаты")?.plantId == "tomato")
-        assertTrue(PlantFeedingKnowledgeBase.find("courgette")?.plantId == "zucchini")
+        assertTrue(PlantFeedingKnowledgeBase.find("картофель")?.plantId == "potato")
     }
 
     @Test

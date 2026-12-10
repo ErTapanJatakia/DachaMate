@@ -23,7 +23,7 @@ class GardenRecommendationRulesTest {
     @Test
     fun recommendationsIncludeUpcomingHarvestAndStageSpecificFeeding() {
         val plants = listOf(
-            GardenPlant(id = "tomato", name = "Tomato", gardenId = "g1", nextWateringEpochDay = today + 20,
+            GardenPlant(id = "tomato", name = "Tomato", gardenId = "g1", plantedEpochDay = today - 80, nextWateringEpochDay = today + 20,
                 expectedHarvestEpochDay = today + 3, lifecycleStage = "FRUITING"),
         )
         val results = GardenRecommendationRules.forGarden(plants, emptyList(), "g1", today)
