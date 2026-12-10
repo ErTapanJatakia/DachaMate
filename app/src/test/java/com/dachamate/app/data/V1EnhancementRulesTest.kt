@@ -83,6 +83,73 @@ class V1EnhancementRulesTest {
     }
 
     @Test
+    fun harvestEstimatesNormalizeBilingualAliasesAndPluralCropNames() {
+        val today = 25_000L
+        val aliases = listOf(
+            "tomatoes" to 85L,
+            "помидоры" to 85L,
+            "cucumbers" to 60L,
+            "огурцы" to 60L,
+            "carrots" to 75L,
+            "морковь" to 75L,
+            "peppers" to 100L,
+            "перец" to 100L,
+            "zucchini" to 55L,
+            "кабачки" to 55L,
+            "black currant" to 365L,
+            "чёрная смородина" to 365L,
+            "кукуруза" to 85L,
+            "beans" to 65L,
+            "фасоль" to 65L,
+            "арбуз" to 90L,
+            "дыни" to 90L,
+            "ежевика" to 365L,
+            "голубика" to 365L,
+            "крыжовник" to 150L,
+            "руккола" to 40L,
+            "мангольд" to 55L,
+        )
+        aliases.forEachIndexed { index, (name, days) ->
+            val estimate = HarvestEstimateRules.estimate(
+                GardenPlant(id = "alias-$index", name = name, gardenId = "g", plantedEpochDay = today),
+                today,
+            )
+            assertEquals("Alias should resolve: $name", today + days, estimate?.expectedEpochDay)
+            assertEquals("CROP_REFERENCE", estimate?.source)
+        }
+    }
+
+    @Test
+    fun harvestEstimatesRejectInvalidDatesAndProtectAgainstEpochOverflow() {
+        val today = 25_000L
+        assertNull(HarvestEstimateRules.estimate(
+            GardenPlant(name = "Tomato", gardenId = "g", plantedEpochDay = -1L), today,
+        ))
+        assertNull(HarvestEstimateRules.estimate(
+            GardenPlant(name = "Tomato", gardenId = "g", plantedEpochDay = Long.MAX_VALUE - 2L), today,
+        ))
+        assertNull(HarvestEstimateRules.estimate(
+            GardenPlant(name = "Unknown", gardenId = "g", plantedEpochDay = today, expectedHarvestEpochDay = -1L), today,
+        ))
+        assertNull(HarvestEstimateRules.estimate(
+            GardenPlant(name = "Unknown", gardenId = "g", plantedEpochDay = today, expectedHarvestEpochDay = today - 1L), today,
+        ))
+        val explicit = HarvestEstimateRules.estimate(
+            GardenPlant(name = "Unknown", gardenId = "g", plantedEpochDay = today, expectedHarvestEpochDay = today + 1L),
+            today,
+        )
+        assertEquals("USER_ENTERED", explicit?.source)
+        assertEquals(1L, explicit?.daysUntil)
+    }
+
+    @Test
+    fun harvestEstimateGardenFilterRejectsBlankAndTrimsGardenIdentifiers() {
+        val plant = GardenPlant(id = "p", name = "Tomato", gardenId = " garden-a ", plantedEpochDay = 100L)
+        assertTrue(HarvestEstimateRules.forGarden(listOf(plant), "  ", 100L).isEmpty())
+        assertEquals(listOf("p"), HarvestEstimateRules.forGarden(listOf(plant), "garden-a", 100L).map { it.plantId })
+    }
+
+    @Test
     fun harvestEstimatesStayGardenScopedAndSortByExpectedDate() {
         val plants = listOf(
             GardenPlant(id = "later", name = "Unknown", gardenId = "g", plantedEpochDay = 10, expectedHarvestEpochDay = 80),

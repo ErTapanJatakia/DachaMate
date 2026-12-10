@@ -14,6 +14,25 @@ class PlantingCalendarPlannerTest {
         assertEquals("blackcurrant", PlantingCalendarPlanner.normalizeCropId("black currant"))
     }
 
+    @Test fun resolvesExpandedProduceAliasesForPlantingAndHarvestReferences() {
+        val cases = mapOf(
+            "beans" to "beans",
+            "фасоль" to "beans",
+            "арбуз" to "watermelon",
+            "дыни" to "melon",
+            "ежевика" to "blackberry",
+            "голубика" to "blueberry",
+            "крыжовник" to "gooseberry",
+            "руккола" to "arugula",
+            "мангольд" to "chard",
+        )
+        cases.forEach { (input, expected) ->
+            assertEquals(input, expected, PlantingCalendarPlanner.normalizeCropId(input))
+        }
+        assertEquals("beans", PlantKnowledgeBase.find("фасоль")?.id)
+        assertEquals("beans", PlantFeedingKnowledgeBase.find("фасоль")?.plantId)
+    }
+
     @Test fun reportsCurrentMonthAsActiveWindow() {
         val result = PlantingCalendarPlanner.nextOpportunity("tomato", PlantingRegion.CENTRAL_RUSSIA,
             PlantingPhase.OUTDOOR_PLANTING, LocalDate.of(2026, 5, 14))!!
