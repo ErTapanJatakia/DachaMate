@@ -68,6 +68,8 @@ object DachaTaskRules {
             .toList()
 
     fun nextOccurrence(task: DachaTask, todayEpochDay: Long): DachaTask? {
+        // Do not silently turn a malformed persisted due date into a new schedule.
+        if (task.dueEpochDay != null && !isValidEpochDay(task.dueEpochDay)) return null
         val normalized = normalize(task)
         val interval = normalized.recurrenceIntervalDays
         if (interval <= 0 || !isValidEpochDay(todayEpochDay)) return null
