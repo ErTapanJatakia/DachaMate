@@ -51,17 +51,45 @@ class V1EnhancementRulesTest {
     @Test
     fun harvestEstimatesPreferUserDateAndClassifyWindowWithoutWeatherClaims() {
         val today = 20_000L
-        val explicit = GardenPlant(id = "a", name = "Unknown crop", gardenId = "g", plantedEpochDay = today - 30, expectedHarvestEpochDay = today + 4)
+        val explicit = GardenPlant(id = "a", name = "Tomato", gardenId = "g", plantedEpochDay = today - 30, expectedHarvestEpochDay = today + 4)
         val estimate = HarvestEstimateRules.estimate(explicit, today)!!
         assertEquals("READY_WINDOW", estimate.status)
         assertEquals(4L, estimate.daysUntil)
+        assertEquals("USER_ENTERED", estimate.source)
+        assertEquals(today + 4, estimate.expectedEpochDay)
         val inferred = HarvestEstimateRules.estimate(
             GardenPlant(id = "b", name = "Tomato", plantedEpochDay = today - 85, gardenId = "g"),
             today,
         )!!
         assertEquals("READY_WINDOW", inferred.status)
+        assertEquals("CROP_REFERENCE", inferred.source)
+        val russianAlias = HarvestEstimateRules.estimate(
+            GardenPlant(id = "c", name = "томаты", plantedEpochDay = today - 85, gardenId = "g"),
+            today,
+        )!!
+        assertEquals(inferred.expectedEpochDay, russianAlias.expectedEpochDay)
+        val blackcurrantAlias = HarvestEstimateRules.estimate(
+            GardenPlant(id = "e", name = "чёрная смородина", plantedEpochDay = today - 365, gardenId = "g"),
+            today,
+        )!!
+        assertEquals(today, blackcurrantAlias.expectedEpochDay)
+        val varietyAlias = HarvestEstimateRules.estimate(
+            GardenPlant(id = "d", name = "Courgette", plantedEpochDay = today - 55, gardenId = "g"),
+            today,
+        )!!
+        assertEquals("READY_WINDOW", varietyAlias.status)
         assertNull(HarvestEstimateRules.estimate(GardenPlant(name = "Unknown crop", gardenId = "g"), today))
         assertNull(HarvestEstimateRules.estimate(explicit.copy(lifecycleStage = "HARVESTED"), today))
+    }
+
+    @Test
+    fun harvestEstimatesStayGardenScopedAndSortByExpectedDate() {
+        val plants = listOf(
+            GardenPlant(id = "later", name = "Unknown", gardenId = "g", plantedEpochDay = 10, expectedHarvestEpochDay = 80),
+            GardenPlant(id = "earlier", name = "Unknown", gardenId = "g", plantedEpochDay = 10, expectedHarvestEpochDay = 40),
+            GardenPlant(id = "other-garden", name = "Tomato", gardenId = "other", plantedEpochDay = 10),
+        )
+        assertEquals(listOf("earlier", "later"), HarvestEstimateRules.forGarden(plants, "g", 20).map { it.plantId })
     }
 
     @Test
