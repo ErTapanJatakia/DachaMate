@@ -51,8 +51,10 @@ object GardenClimateRules {
         todayEpochDay: Long = LocalDate.now().toEpochDay(),
         maxReadingAgeDays: Long = 2L,
     ): List<FrostProtectionAlert> {
-        val safeToday = todayEpochDay.coerceAtLeast(0L)
-        val oldestAcceptedDay = (safeToday - maxReadingAgeDays.coerceAtLeast(0L)).coerceAtLeast(0L)
+        if (!runCatching { LocalDate.ofEpochDay(todayEpochDay) }.isSuccess) return emptyList()
+        val safeToday = todayEpochDay
+        val ageWindow = maxReadingAgeDays.coerceIn(0L, 365L)
+        val oldestAcceptedDay = safeToday - ageWindow
         val housesByZone = greenhouses.map(GreenhouseRules::normalizeGreenhouse)
             .filter { it.gardenId.isNotBlank() && it.zoneId.isNotBlank() && it.name.isNotBlank() }
             .groupBy { it.gardenId to it.zoneId }

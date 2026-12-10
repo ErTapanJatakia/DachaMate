@@ -28,7 +28,7 @@ object GardenCareReminderRules {
         val type = reminder.type.trim().uppercase().takeIf { it in types } ?: "CUSTOM"
         return reminder.copy(
             id = reminder.id.ifBlank { UUID.randomUUID().toString() },
-            gardenId = reminder.gardenId.ifBlank { "garden-default" },
+            gardenId = reminder.gardenId.trim().ifBlank { "garden-default" },
             title = reminder.title.trim().take(80),
             plantName = reminder.plantName.trim().take(80),
             type = type,
@@ -88,7 +88,8 @@ object GardenCareReminderStore {
     }
 
     fun save(context: Context, reminders: List<GardenCareReminder>): List<GardenCareReminder> {
-        val normalized = reminders.map(GardenCareReminderRules::normalize)
+        val normalized = reminders.filter { GardenCareReminderRules.isValidEpochDay(it.dueEpochDay) }
+            .map(GardenCareReminderRules::normalize)
             .filter { it.title.isNotBlank() }
             .distinctBy { it.id }
         val json = JSONArray()

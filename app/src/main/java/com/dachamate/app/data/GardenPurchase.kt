@@ -110,7 +110,8 @@ object GardenPurchaseStore {
     }
 
     fun save(context: Context, records: List<GardenPurchase>): List<GardenPurchase> {
-        val normalized = records.map(GardenPurchaseRules::normalize).filter { it.name.isNotBlank() && it.quantity > 0.0 }
+        val normalized = records.filter { GardenPurchaseRules.isValidEpochDay(it.purchasedEpochDay) }
+            .map(GardenPurchaseRules::normalize).filter { it.name.isNotBlank() && it.quantity > 0.0 }
         val json = JSONArray()
         normalized.forEach { item ->
             json.put(

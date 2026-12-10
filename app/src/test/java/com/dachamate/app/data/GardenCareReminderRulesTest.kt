@@ -54,6 +54,7 @@ class GardenCareReminderRulesTest {
     fun dueTodayTrimsGardenIdentifiersAndRejectsInvalidCurrentDate() {
         val reminder = GardenCareReminder(gardenId = " north ", title = "Feed", dueEpochDay = 8)
         assertEquals(listOf("Feed"), GardenCareReminderRules.dueToday(listOf(reminder), "north", 10).map { it.title })
+        assertEquals("north", GardenCareReminderRules.normalize(reminder).gardenId)
         assertTrue(GardenCareReminderRules.dueToday(listOf(reminder), "north", Long.MIN_VALUE).isEmpty())
     }
 }

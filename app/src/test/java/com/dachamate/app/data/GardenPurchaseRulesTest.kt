@@ -154,4 +154,8 @@ class GardenPurchaseRulesTest {
         assertNull(GardenStockMovementRules.consume(purchase, 2.0, occurredEpochDay = Long.MAX_VALUE))
         assertEquals(8.0, purchase.remainingQuantity, 0.001)
     }
+    @Test fun validNegativeExpiryDaysRemainSupported() {
+        val purchase = GardenPurchaseRules.normalize(GardenPurchase(gardenId = "g", name = "Seeds", quantity = 1.0, purchasedEpochDay = 10L, expiryEpochDay = -1L))
+        assertEquals(-1L, purchase.expiryEpochDay)
+    }
 }
