@@ -143,7 +143,7 @@ object LowStockRules {
     fun alerts(purchases: List<GardenPurchase>, thresholds: List<StockThreshold>, gardenId: String): List<LowStockAlert> {
         val byId = thresholds.mapNotNull(::normalize).filter { it.gardenId == gardenId }.associateBy { it.purchaseId }
         return purchases.map(GardenPurchaseRules::normalize)
-            .filter { it.gardenId == gardenId && it.remainingQuantity > 0.0 }
+            .filter { it.gardenId == gardenId }
             .mapNotNull { purchase ->
                 val threshold = byId[purchase.id]?.minimumQuantity
                 if (threshold != null && purchase.remainingQuantity <= threshold) LowStockAlert(purchase, threshold) else null

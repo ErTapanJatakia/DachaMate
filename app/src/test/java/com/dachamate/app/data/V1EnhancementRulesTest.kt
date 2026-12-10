@@ -37,13 +37,15 @@ class V1EnhancementRulesTest {
             GardenPurchase(id = "low", gardenId = "g", name = "Compost", quantity = 10.0, remainingQuantity = 2.0),
             GardenPurchase(id = "ok", gardenId = "g", name = "Seeds", quantity = 10.0, remainingQuantity = 8.0),
             GardenPurchase(id = "other", gardenId = "elsewhere", name = "Feed", quantity = 10.0, remainingQuantity = 1.0),
+            GardenPurchase(id = "depleted", gardenId = "g", name = "Seed mix", quantity = 5.0, remainingQuantity = 0.0),
         )
         val thresholds = listOf(
             StockThreshold("low", "g", 3.0),
             StockThreshold("ok", "g", 2.0),
             StockThreshold("other", "elsewhere", 4.0),
+            StockThreshold("depleted", "g", 1.0),
         )
-        assertEquals(listOf("low"), LowStockRules.alerts(purchases, thresholds, "g").map { it.purchase.id })
+        assertEquals(listOf("depleted", "low"), LowStockRules.alerts(purchases, thresholds, "g").map { it.purchase.id })
     }
 
     @Test
