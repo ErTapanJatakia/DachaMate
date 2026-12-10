@@ -31,7 +31,7 @@ object GardenPurchaseRules {
         val quantity = purchase.quantity.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0
         return purchase.copy(
             id = purchase.id.ifBlank { UUID.randomUUID().toString() },
-            gardenId = purchase.gardenId.ifBlank { "garden-default" },
+            gardenId = purchase.gardenId.trim().ifBlank { "garden-default" },
             name = purchase.name.trim().take(100),
             category = purchase.category.trim().uppercase().take(40).ifBlank { "SUPPLIES" },
             plantName = purchase.plantName.trim().take(80),
@@ -83,7 +83,7 @@ object GardenPurchaseStore {
             buildList {
                 for (index in 0 until json.length()) {
                     val item = json.getJSONObject(index)
-                    val purchase = GardenPurchase(
+                    val rawPurchase = GardenPurchase(
                         id = item.optString("id"),
                         gardenId = item.optString("gardenId"),
                         name = item.optString("name"),
@@ -98,8 +98,12 @@ object GardenPurchaseStore {
                         purchasedEpochDay = item.optLong("purchasedEpochDay", LocalDate.now().toEpochDay()),
                         expiryEpochDay = item.optLong("expiryEpochDay", -1L).takeIf { it >= 0L },
                         notes = item.optString("notes"),
-                    ).let(GardenPurchaseRules::normalize)
-                    if (purchase.name.isNotBlank() && purchase.quantity > 0.0) add(purchase)
+                    )
+                    // Historical records with unsupported dates are discarded, not rewritten as today's purchase.
+                    if (GardenPurchaseRules.isValidEpochDay(rawPurchase.purchasedEpochDay)) {
+                        val purchase = GardenPurchaseRules.normalize(rawPurchase)
+                        if (purchase.name.isNotBlank() && purchase.quantity > 0.0) add(purchase)
+                    }
                 }
             }
         }.getOrDefault(emptyList())
