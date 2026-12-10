@@ -44,6 +44,27 @@ class HarvestRecordRulesTest {
         assertEquals(1000, record.notes.length)
         assertTrue(record.id.isNotBlank())
     }
+
+    @Test
+    fun harvestAndSaleDatesMustBeSupportedCalendarDays() {
+        assertTrue(HarvestRecordRules.isValidEpochDay(20_000L))
+        assertTrue(!HarvestRecordRules.isValidEpochDay(Long.MAX_VALUE))
+        assertTrue(!HarvestRecordRules.isValidEpochDay(Long.MIN_VALUE))
+        assertTrue(HarvestSaleRules.isValidEpochDay(20_000L))
+        assertTrue(!HarvestSaleRules.isValidEpochDay(Long.MAX_VALUE))
+        assertTrue(!HarvestSaleRules.isValidEpochDay(Long.MIN_VALUE))
+    }
+
+    @Test
+    fun invalidHarvestDatesAreNotRetainedAsEpochZero() {
+        val record = HarvestRecordRules.normalize(
+            HarvestRecord(gardenId = " g ", plantName = "Tomato", quantity = 1.0, unit = "kg", harvestedEpochDay = Long.MAX_VALUE),
+        )
+        assertTrue(HarvestRecordRules.isValidEpochDay(record.harvestedEpochDay))
+        assertEquals("g", record.gardenId)
+        assertTrue(record.harvestedEpochDay != 0L)
+    }
+
     @Test
     fun harvestSaleNormalizationBoundsAndSanitizesValues() {
         val sale = HarvestSaleRules.normalize(HarvestSale(
@@ -55,8 +76,7 @@ class HarvestRecordRulesTest {
         assertEquals(0.0, sale.quantity, 0.0)
         assertEquals(0.0, sale.amount, 0.0)
         assertEquals("INR", sale.currency)
-        assertEquals(0L, sale.soldEpochDay)
+        assertTrue(HarvestSaleRules.isValidEpochDay(sale.soldEpochDay))
         assertTrue(sale.notes.length <= 500)
     }
-
 }

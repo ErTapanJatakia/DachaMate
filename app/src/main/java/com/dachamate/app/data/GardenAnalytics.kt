@@ -155,6 +155,9 @@ object GardenAnalyticsRules {
     /** Invalid dates and non-positive quantities are excluded rather than crashing or skewing totals. */
     fun harvestByYear(records: List<HarvestRecord>): Map<Int, Map<String, Double>> =
         records.mapNotNull { record ->
+            // Validate the persisted/raw date before normalization: normalization may repair
+            // malformed input for newly edited records, but analytics must not count it.
+            if (!HarvestRecordRules.isValidEpochDay(record.harvestedEpochDay)) return@mapNotNull null
             val normalized = HarvestRecordRules.normalize(record)
             if (normalized.quantity <= 0.0 || normalized.plantName.isBlank()) return@mapNotNull null
             val year = runCatching { LocalDate.ofEpochDay(normalized.harvestedEpochDay).year }.getOrNull()
