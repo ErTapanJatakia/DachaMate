@@ -269,7 +269,7 @@ object OfflineKnowledgeExpansion {
     }
 }
 
-private fun <T> readJson(context: Context, prefs: String, key: String, decode: (JSONObject) -> T, marker: Unit = Unit): List<T> {
+private fun <T> readJson(context: Context, prefs: String, key: String, decode: (JSONObject) -> T): List<T> {
     val raw = context.getSharedPreferences(prefs, Context.MODE_PRIVATE).getString(key, null) ?: return emptyList()
     return runCatching {
         val json = JSONArray(raw)
