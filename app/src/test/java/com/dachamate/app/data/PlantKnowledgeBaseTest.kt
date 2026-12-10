@@ -37,6 +37,14 @@ class PlantKnowledgeBaseTest {
     }
 
     @Test
+    fun commonEnglishAndRussianAliasesResolveGuidesAndFeedingNotes() {
+        assertTrue(PlantKnowledgeBase.find("помидоры")?.id == "tomato")
+        assertTrue(PlantKnowledgeBase.search("помидоры", "ru-RU").any { it.id == "tomato" })
+        assertTrue(PlantFeedingKnowledgeBase.find("томаты")?.plantId == "tomato")
+        assertTrue(PlantFeedingKnowledgeBase.find("картофель")?.plantId == "potato")
+    }
+
+    @Test
     fun unknownPlantIdReturnsNoGuide() {
         assertTrue(PlantKnowledgeBase.find("not-a-plant") == null)
     }

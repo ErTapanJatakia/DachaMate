@@ -41,27 +41,20 @@ object GardenRecommendationRules {
                 )
             }
 
-            val harvestDay = plant.expectedHarvestEpochDay
-            if (harvestDay != null && harvestDay in todayEpochDay..(todayEpochDay + 7L)) {
-                val guide = PlantKnowledgeBase.all("en-IN").firstOrNull {
-                    it.id.equals(plant.name, true) || it.nameEn.equals(plant.name, true) || it.nameRu.equals(plant.name, true)
-                }
-                result += GardenRecommendation(
-                    id = "harvest:${plant.id}",
-                    priority = 2,
-                    dueEpochDay = harvestDay,
-                    titleRu = "Проверьте готовность урожая: ${plant.name}",
-                    titleEn = "Check harvest readiness: ${plant.name}",
-                    detailRu = if (guide != null) guide.adviceRu else "Оцените зрелость плодов и подготовьте сбор.",
-                    detailEn = if (guide != null) guide.adviceEn else "Check crop maturity and prepare harvesting supplies.",
-                )
+            val harvestEstimate = HarvestEstimateRules.estimate(plant, todayEpochDay)
+            if (harvestEstimate != null && harvestEstimate.daysUntil in -7L..7L) {
+                val guide = PlantKnowledgeBase.find(plant.name)
+                val overdue = harvestEstimate.daysUntil < 0L
+                val sourceEn = if (harvestEstimate.source == "USER_ENTERED") "from the recorded date" else "from the offline crop reference"
+                val sourceRu = if (harvestEstimate.source == "USER_ENTERED") "по указанной дате" else "по справочному сроку культуры"
+                val timingEn = if (overdue) "Indicative date has passed by " + (-harvestEstimate.daysUntil) + " day(s). " else "Indicative date is " + harvestEstimate.daysUntil + " day(s) away. "
+                val timingRu = if (overdue) "Ориентир прошёл на " + (-harvestEstimate.daysUntil) + " дн. " else "Ориентир через " + harvestEstimate.daysUntil + " дн. "
+                result += GardenRecommendation(id = "harvest:${plant.id}", priority = if (overdue) 1 else 2, dueEpochDay = harvestEstimate.expectedEpochDay, titleRu = if (overdue) "Проверьте урожай: ${plant.name}" else "Проверьте готовность урожая: ${plant.name}", titleEn = if (overdue) "Harvest check overdue: ${plant.name}" else "Check harvest readiness: ${plant.name}", detailRu = (guide?.adviceRu.orEmpty() + " " + timingRu + sourceRu + ".").trim(), detailEn = (guide?.adviceEn.orEmpty() + " " + timingEn + sourceEn + ".").trim())
             }
 
             val stage = plant.lifecycleStage.trim().uppercase()
             if (stage in setOf("FLOWERING", "FRUITING") ) {
-                val guide = PlantKnowledgeBase.all("en-IN").firstOrNull {
-                    it.id.equals(plant.name, true) || it.nameEn.equals(plant.name, true) || it.nameRu.equals(plant.name, true)
-                }
+                val guide = PlantKnowledgeBase.find(plant.name)
                 val feeding = guide?.let { PlantFeedingKnowledgeBase.find(it.id) }
                 if (feeding != null) {
                     result += GardenRecommendation(

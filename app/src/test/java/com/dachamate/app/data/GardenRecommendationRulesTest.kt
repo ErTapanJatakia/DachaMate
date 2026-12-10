@@ -23,12 +23,30 @@ class GardenRecommendationRulesTest {
     @Test
     fun recommendationsIncludeUpcomingHarvestAndStageSpecificFeeding() {
         val plants = listOf(
-            GardenPlant(id = "tomato", name = "Tomato", gardenId = "g1", nextWateringEpochDay = today + 20,
+            GardenPlant(id = "tomato", name = "Tomato", gardenId = "g1", plantedEpochDay = today - 80, nextWateringEpochDay = today + 20,
                 expectedHarvestEpochDay = today + 3, lifecycleStage = "FRUITING"),
         )
         val results = GardenRecommendationRules.forGarden(plants, emptyList(), "g1", today)
         assertTrue(results.any { it.id == "harvest:tomato" })
         assertTrue(results.any { it.id == "feeding:tomato" })
+    }
+
+    @Test
+    fun recommendationsUseOfflineMaturityForHarvestAndExplainEstimateSource() {
+        val plant = GardenPlant(id = "tomato-inferred", name = "томаты", gardenId = "g1", plantedEpochDay = today - 80, lifecycleStage = "FRUITING", nextWateringEpochDay = today + 20)
+        val result = GardenRecommendationRules.forGarden(listOf(plant), emptyList(), "g1", today)
+        val harvest = result.single { it.id == "harvest:tomato-inferred" }
+        assertTrue(harvest.titleEn.contains("harvest readiness"))
+        assertTrue(harvest.detailEn.contains("offline crop reference"))
+        assertTrue(result.any { it.id == "feeding:tomato-inferred" })
+    }
+
+    @Test
+    fun overdueHarvestGetsActionableRecommendation() {
+        val plant = GardenPlant(id = "late-crop", name = "Tomato", gardenId = "g1", plantedEpochDay = today - 92, nextWateringEpochDay = today + 20)
+        val harvest = GardenRecommendationRules.forGarden(listOf(plant), emptyList(), "g1", today).single { it.id == "harvest:late-crop" }
+        assertTrue(harvest.titleEn.contains("overdue"))
+        assertEquals(1, harvest.priority)
     }
 
     @Test
