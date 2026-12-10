@@ -109,9 +109,9 @@ object PlantKnowledgeBase {
                 namePrefix -> 2
                 else -> 3
             }
-            Triple(guide, score)
+            Pair(guide, score)
         }.sortedWith(
-            compareBy<Triple<PlantGuide, Int, Int>> { it.second }
+            compareBy<Pair<PlantGuide, Int>> { it.second }
                 .thenBy { if (languageTag == "en-IN") it.first.nameEn.lowercase() else it.first.nameRu.lowercase() }
         ).map { it.first }
     }
