@@ -96,7 +96,7 @@ object GardenPurchaseStore {
                         currency = item.optString("currency", "INR"),
                         supplier = item.optString("supplier"),
                         purchasedEpochDay = item.optLong("purchasedEpochDay", LocalDate.now().toEpochDay()),
-                        expiryEpochDay = item.optLong("expiryEpochDay", -1L).takeIf { it >= 0L },
+                        expiryEpochDay = item.optLong("expiryEpochDay", -1L).takeIf(GardenPurchaseRules::isValidEpochDay),
                         notes = item.optString("notes"),
                     )
                     // Historical records with unsupported dates are discarded, not rewritten as today's purchase.

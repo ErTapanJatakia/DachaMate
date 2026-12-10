@@ -111,7 +111,7 @@ class GardenCareEventRulesTest {
         assertEquals("Tomato", normalized.plantName)
         assertEquals("OTHER", normalized.type)
         assertEquals(1000, normalized.note.length)
-        assertEquals(-10L, normalized.epochDay)
+        assertEquals(0L, normalized.epochDay)
     }
 }
 

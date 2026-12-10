@@ -30,7 +30,7 @@ object GardenCareEventRules {
 
     fun normalize(event: GardenCareEvent): GardenCareEvent = event.copy(
         id = event.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = event.gardenId.ifBlank { "garden-default" },
+        gardenId = event.gardenId.trim().ifBlank { "garden-default" },
         plantName = event.plantName.trim().take(80),
         type = normalizeType(event.type),
         note = event.note.trim().take(1000),
