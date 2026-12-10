@@ -54,11 +54,11 @@ class GardenRecommendationRulesTest {
         val expectedStages = listOf("SEEDLING", "GROWING", "FLOWERING", "FRUITING", "HARVEST_READY", "DORMANT")
         expectedStages.forEach { stage ->
             val guidance = PlantStageGuidanceRules.forStage(stage)
-            assertTrue("Missing guidance for $stage", guidance != null)
-            assertTrue(guidance!!.titleEn.isNotBlank())
-            assertTrue(guidance.titleRu.isNotBlank())
-            assertTrue(guidance.detailEn.isNotBlank())
-            assertTrue(guidance.detailRu.isNotBlank())
+            val value = requireNotNull(guidance) { "Missing guidance for $stage" }
+            assertTrue(value.titleEn.isNotBlank())
+            assertTrue(value.titleRu.isNotBlank())
+            assertTrue(value.detailEn.isNotBlank())
+            assertTrue(value.detailRu.isNotBlank())
         }
     }
 
