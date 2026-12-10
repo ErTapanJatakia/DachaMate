@@ -128,6 +128,7 @@ import com.dachamate.app.data.IrrigationRules
 import com.dachamate.app.data.IrrigationStore
 import com.dachamate.app.data.CropRotationRecord
 import com.dachamate.app.data.CropRotationRules
+import com.dachamate.app.data.CompanionPlantingRules
 import com.dachamate.app.data.CropRotationStore
 import com.dachamate.app.data.GardenZone
 import com.dachamate.app.data.GardenZoneRules
