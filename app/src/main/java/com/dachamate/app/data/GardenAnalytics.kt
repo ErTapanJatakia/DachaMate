@@ -463,12 +463,22 @@ object GardenAnalyticsRules {
     fun seasonalHarvestTrend(records: List<HarvestRecord>, startYear: Int, endYear: Int, season: String): List<SeasonalHarvestYearTotal> {
         if (startYear !in 1..9999 || endYear !in startYear..9999 || endYear - startYear > 24) return emptyList()
         if (season !in setOf("SPRING", "SUMMER", "AUTUMN", "WINTER")) return emptyList()
-        return (startYear..endYear).flatMap { year ->
+        val totals = mutableMapOf<Triple<Int, String, String>, Double>()
+        val cropUnits = linkedSetOf<Pair<String, String>>()
+        (startYear..endYear).forEach { year ->
             seasonalHarvest(records, year, season)
                 .map(HarvestRecordRules::normalize)
-                .filter { it.quantity > 0.0 && it.plantName.isNotBlank() && it.unit.isNotBlank() }
+                .filter { it.quantity > 0.0 && it.quantity.isFinite() && it.plantName.isNotBlank() && it.unit.isNotBlank() }
                 .groupBy { it.plantName.trim() to it.unit.trim() }
-                .map { (key, items) -> SeasonalHarvestYearTotal(year, key.first, key.second, items.sumOf { it.quantity }) }
+                .forEach { (key, items) ->
+                    cropUnits += key
+                    totals[Triple(year, key.first, key.second)] = items.sumOf { it.quantity }
+                }
+        }
+        return (startYear..endYear).flatMap { year ->
+            cropUnits.map { (crop, unit) ->
+                SeasonalHarvestYearTotal(year, crop, unit, totals[Triple(year, crop, unit)] ?: 0.0)
+            }
         }.sortedWith(compareBy<SeasonalHarvestYearTotal> { it.year }.thenBy { it.crop.lowercase() }.thenBy { it.unit })
     }
 

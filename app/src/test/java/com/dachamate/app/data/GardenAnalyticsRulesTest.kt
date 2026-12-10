@@ -264,6 +264,34 @@ class GardenAnalyticsRulesTest {
         assertEquals(listOf("Tomato"), GardenAnalyticsRules.seasonalHarvest(records, 2026, "SUMMER").map { it.plantName })
     }
     @Test
+    fun seasonalHarvestTrendIncludesZeroYieldYearsAndKeepsUnitsSeparate() {
+        val records = listOf(
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 4.0, unit = "kg", harvestedEpochDay = LocalDate.of(2024, 7, 1).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 6.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 8.0, unit = "pcs", harvestedEpochDay = LocalDate.of(2026, 7, 2).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Carrot", quantity = 3.0, unit = "kg", harvestedEpochDay = LocalDate.of(2025, 7, 1).toEpochDay()),
+        )
+        val trend = GardenAnalyticsRules.seasonalHarvestTrend(records, 2024, 2026, "SUMMER")
+        val tomatoKg = trend.filter { it.crop == "Tomato" && it.unit == "kg" }.associate { it.year to it.quantity }
+        assertEquals(mapOf(2024 to 4.0, 2025 to 0.0, 2026 to 6.0), tomatoKg)
+        val tomatoPieces = trend.filter { it.crop == "Tomato" && it.unit == "pcs" }
+        assertEquals(3, tomatoPieces.size)
+        assertEquals(0.0, tomatoPieces.single { it.year == 2024 }.quantity, 0.001)
+        assertEquals(8.0, tomatoPieces.single { it.year == 2026 }.quantity, 0.001)
+        val carrotKg = trend.filter { it.crop == "Carrot" && it.unit == "kg" }
+        assertEquals(3, carrotKg.size)
+        assertEquals(3.0, carrotKg.single { it.year == 2025 }.quantity, 0.001)
+    }
+
+    @Test
+    fun seasonalHarvestTrendRejectsInvalidWindowsAndSeasons() {
+        val records = listOf(HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 2.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()))
+        assertTrue(GardenAnalyticsRules.seasonalHarvestTrend(records, 2026, 2025, "SUMMER").isEmpty())
+        assertTrue(GardenAnalyticsRules.seasonalHarvestTrend(records, 2026, 2026, "MONSOON").isEmpty())
+        assertTrue(GardenAnalyticsRules.seasonalHarvestTrend(records, 2000, 2026, "SUMMER").isEmpty())
+    }
+
+    @Test
     fun cropOperationalEconomicsCombinesDirectAndConsumedInputsWithoutDoubleCounting() {
         val expenses = listOf(
             GardenExpense(gardenId = "g", description = "Pruning", amount = 50.0, currency = "INR", cropName = "Tomato"),
