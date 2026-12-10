@@ -190,4 +190,12 @@ class DachaTasksFinanceRulesTest {
         )
         assertTrue(runCatching { LocalDate.ofEpochDay(normalized.spentEpochDay) }.isSuccess)
     }
+    @Test
+    fun completionHistoryPreservesValidPreEpochCompletionDates() {
+        val task = DachaTask(gardenId = "north", title = "Historic pruning", completed = true, completedEpochDay = -1L)
+        val completed = DachaTaskRules.setCompleted(task, true, -2L)
+        assertTrue(completed.completed)
+        assertEquals(-2L, completed.completedEpochDay)
+        assertEquals(-2L, DachaTaskRules.completedHistory(listOf(completed), "north").single().completedEpochDay)
+    }
 }
