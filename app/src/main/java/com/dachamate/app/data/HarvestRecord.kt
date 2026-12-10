@@ -22,18 +22,21 @@ data class HarvestRecord(
 )
 
 object HarvestRecordRules {
+    fun isValidEpochDay(epochDay: Long): Boolean =
+        runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
+
     fun normalize(record: HarvestRecord): HarvestRecord {
         val quantity = record.quantity.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000.0) ?: 0.0
         return record.copy(
             id = record.id.ifBlank { UUID.randomUUID().toString() },
-            gardenId = record.gardenId.ifBlank { "garden-default" },
+            gardenId = record.gardenId.trim().ifBlank { "garden-default" },
             plantName = record.plantName.trim().take(80),
             quantity = quantity,
             unit = record.unit.trim().take(20).ifBlank { "pcs" },
             remainingQuantity = record.remainingQuantity.takeIf { it.isFinite() }?.coerceIn(0.0, quantity) ?: quantity,
             storageMethod = record.storageMethod.trim().take(80),
             notes = record.notes.trim().take(1000),
-            harvestedEpochDay = record.harvestedEpochDay.coerceAtLeast(0L),
+            harvestedEpochDay = record.harvestedEpochDay.takeIf(::isValidEpochDay) ?: LocalDate.now().toEpochDay(),
             zoneName = record.zoneName.trim().take(80),
             bedName = record.bedName.trim().take(80),
         )
@@ -58,7 +61,7 @@ object HarvestRecordStore {
             buildList {
                 for (index in 0 until json.length()) {
                     val item = json.getJSONObject(index)
-                    val record = HarvestRecord(
+                    val rawRecord = HarvestRecord(
                         id = item.optString("id"),
                         gardenId = item.optString("gardenId", "garden-default"),
                         plantId = item.optString("plantId"),
@@ -71,8 +74,11 @@ object HarvestRecordStore {
                         harvestedEpochDay = item.optLong("harvestedEpochDay", LocalDate.now().toEpochDay()),
                         zoneName = item.optString("zoneName"),
                         bedName = item.optString("bedName"),
-                    ).let(HarvestRecordRules::normalize)
-                    if (record.plantName.isNotBlank() && record.quantity > 0.0) add(record)
+                    )
+                    if (HarvestRecordRules.isValidEpochDay(rawRecord.harvestedEpochDay)) {
+                        val record = HarvestRecordRules.normalize(rawRecord)
+                        if (record.plantName.isNotBlank() && record.quantity > 0.0) add(record)
+                    }
                 }
             }
         }.getOrDefault(emptyList())
@@ -105,7 +111,6 @@ object HarvestRecordStore {
     }
 }
 
-
 data class HarvestSale(
     val id: String = UUID.randomUUID().toString(),
     val gardenId: String,
@@ -119,16 +124,19 @@ data class HarvestSale(
     val notes: String = "",
 )
 object HarvestSaleRules {
+    fun isValidEpochDay(epochDay: Long): Boolean =
+        runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
+
     fun normalize(sale: HarvestSale): HarvestSale = sale.copy(
         id = sale.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = sale.gardenId.ifBlank { "garden-default" },
+        gardenId = sale.gardenId.trim().ifBlank { "garden-default" },
         harvestRecordId = sale.harvestRecordId.trim().take(80),
         cropName = sale.cropName.trim().take(80),
         quantity = sale.quantity.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000.0) ?: 0.0,
         unit = sale.unit.trim().take(20).ifBlank { "pcs" },
         amount = sale.amount.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
         currency = sale.currency.trim().uppercase().take(3).ifBlank { "INR" },
-        soldEpochDay = sale.soldEpochDay.coerceAtLeast(0L),
+        soldEpochDay = sale.soldEpochDay.takeIf(::isValidEpochDay) ?: LocalDate.now().toEpochDay(),
         notes = sale.notes.trim().take(500),
     )
 }
@@ -142,15 +150,18 @@ object HarvestSaleStore {
             buildList {
                 for (index in 0 until json.length()) {
                     val item = json.getJSONObject(index)
-                    val sale = HarvestSale(
+                    val rawSale = HarvestSale(
                         id = item.optString("id"), gardenId = item.optString("gardenId"),
                         harvestRecordId = item.optString("harvestRecordId"), cropName = item.optString("cropName"),
                         quantity = item.optDouble("quantity", 0.0), unit = item.optString("unit", "pcs"),
                         amount = item.optDouble("amount", 0.0), currency = item.optString("currency", "INR"),
                         soldEpochDay = item.optLong("soldEpochDay", LocalDate.now().toEpochDay()),
                         notes = item.optString("notes"),
-                    ).let(HarvestSaleRules::normalize)
-                    if (sale.cropName.isNotBlank() && sale.harvestRecordId.isNotBlank() && sale.quantity > 0.0 && sale.amount > 0.0) add(sale)
+                    )
+                    if (HarvestSaleRules.isValidEpochDay(rawSale.soldEpochDay)) {
+                        val sale = HarvestSaleRules.normalize(rawSale)
+                        if (sale.cropName.isNotBlank() && sale.harvestRecordId.isNotBlank() && sale.quantity > 0.0 && sale.amount > 0.0) add(sale)
+                    }
                 }
             }
         }.getOrDefault(emptyList())
