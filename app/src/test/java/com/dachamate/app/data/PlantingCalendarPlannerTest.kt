@@ -1,0 +1,54 @@
+package com.dachamate.app.data
+
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PlantingCalendarPlannerTest {
+    @Test fun resolvesCommonEnglishAndRussianAliases() {
+        assertEquals("tomato", PlantingCalendarPlanner.normalizeCropId(" Помидор "))
+        assertEquals("zucchini", PlantingCalendarPlanner.normalizeCropId("courgette"))
+        assertEquals("corn", PlantingCalendarPlanner.normalizeCropId("sweet corn"))
+        assertEquals("blackcurrant", PlantingCalendarPlanner.normalizeCropId("black currant"))
+    }
+
+    @Test fun reportsCurrentMonthAsActiveWindow() {
+        val result = PlantingCalendarPlanner.nextOpportunity("tomato", PlantingRegion.CENTRAL_RUSSIA,
+            PlantingPhase.OUTDOOR_PLANTING, LocalDate.of(2026, 5, 14))!!
+        assertEquals(PlantingTiming.IN_WINDOW, result.timing)
+        assertEquals(LocalDate.of(2026, 5, 1), result.startDate)
+        assertEquals(LocalDate.of(2026, 6, 30), result.endDate)
+        assertEquals(0L, result.daysUntilStart)
+    }
+
+    @Test fun rollsToNextSeasonWhenWindowHasPassed() {
+        val result = PlantingCalendarPlanner.nextOpportunity("tomato", PlantingRegion.CENTRAL_RUSSIA,
+            PlantingPhase.OUTDOOR_PLANTING, LocalDate.of(2026, 8, 10))!!
+        assertEquals(PlantingTiming.UPCOMING, result.timing)
+        assertEquals(LocalDate.of(2027, 5, 1), result.startDate)
+        assertTrue(result.daysUntilStart > 0L)
+    }
+
+    @Test fun supportsAutumnWindowsAndNextYearRollover() {
+        val active = PlantingCalendarPlanner.nextOpportunity("garlic", PlantingRegion.CENTRAL_RUSSIA,
+            PlantingPhase.OUTDOOR_PLANTING, LocalDate.of(2026, 9, 10))!!
+        assertEquals(PlantingTiming.IN_WINDOW, active.timing)
+        assertEquals(LocalDate.of(2026, 9, 1), active.startDate)
+        assertEquals(LocalDate.of(2026, 10, 31), active.endDate)
+        val next = PlantingCalendarPlanner.nextOpportunity("garlic", PlantingRegion.CENTRAL_RUSSIA,
+            PlantingPhase.OUTDOOR_PLANTING, LocalDate.of(2026, 11, 10))!!
+        assertEquals(PlantingTiming.UPCOMING, next.timing)
+        assertEquals(LocalDate.of(2027, 9, 1), next.startDate)
+    }
+
+    @Test fun unknownCropsAreNotGuessedAndListsAreDeduplicated() {
+        assertNull(PlantingCalendarPlanner.nextOpportunity("mystery crop", PlantingRegion.CENTRAL_RUSSIA,
+            PlantingPhase.OUTDOOR_PLANTING, LocalDate.of(2026, 4, 1)))
+        val results = PlantingCalendarPlanner.opportunities(listOf("tomato", "tomatoes", "unknown"),
+            PlantingRegion.CENTRAL_RUSSIA, PlantingPhase.OUTDOOR_PLANTING, LocalDate.of(2026, 4, 1))
+        assertEquals(1, results.size)
+        assertEquals("tomato", results.single().cropId)
+    }
+}
