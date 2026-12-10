@@ -381,7 +381,7 @@ class GardenAnalyticsRulesTest {
             HarvestRecord(gardenId = "g", plantId = "", plantName = "Tomato", quantity = 99.0, unit = "kg"),
             HarvestRecord(gardenId = "g", plantId = "missing", plantName = "Tomato", quantity = 88.0, unit = "kg"),
         )
-        val result = GardenAnalyticsRules.harvestPerPlant(harvest, plants)
+        val result = GardenAnalyticsRules.harvestPerPlant(harvest, plants, "g")
         assertEquals(3, result.size)
         assertEquals(5.0, result.single { it.plantId == "plant-1" && it.unit == "kg" }.quantity, 0.001)
         assertEquals(2, result.single { it.plantId == "plant-1" && it.unit == "kg" }.harvestRecords)

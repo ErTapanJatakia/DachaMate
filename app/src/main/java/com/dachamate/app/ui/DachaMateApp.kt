@@ -1154,7 +1154,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 GardenAnalyticsRules.harvestByBed(gardenHarvest).forEach { summary ->
                                     Text(stringResource(R.string.analytics_bed_yield_line, summary.bedName, summary.crop, "%.2f".format(summary.quantity), summary.unit), color = Muted)
                                 }
-                                val perPlantYield = GardenAnalyticsRules.harvestPerPlant(gardenHarvest, gardenPlants)
+                                val perPlantYield = GardenAnalyticsRules.harvestPerPlant(gardenHarvest, gardenPlants, selectedGardenId)
                                 if (perPlantYield.isNotEmpty()) {
                                     Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Yield per tracked plant" else "Урожайность по учтённым растениям", fontWeight = FontWeight.SemiBold, color = Forest)
                                     perPlantYield.forEach { summary ->

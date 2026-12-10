@@ -184,10 +184,13 @@ object GardenAnalyticsRules {
      * in the same garden. Unlinked legacy records are intentionally excluded rather than
      * guessed from crop names; different units remain separate.
      */
-    fun harvestPerPlant(records: List<HarvestRecord>, plants: List<GardenPlant>): List<PlantYieldSummary> {
-        val plantsById = plants.map(GardenPlant::normalized).associateBy { it.id }
+    fun harvestPerPlant(records: List<HarvestRecord>, plants: List<GardenPlant>, gardenId: String): List<PlantYieldSummary> {
+        val selectedGardenId = gardenId.trim().ifBlank { "garden-default" }
+        val plantsById = plants.map(GardenPlant::normalized)
+            .filter { it.gardenId == selectedGardenId }
+            .associateBy { it.id }
         return records.map(HarvestRecordRules::normalize)
-            .filter { it.quantity > 0.0 && it.plantId.isNotBlank() }
+            .filter { it.gardenId == selectedGardenId && it.quantity > 0.0 && it.plantId.isNotBlank() }
             .mapNotNull { record ->
                 val plant = plantsById[record.plantId]
                     ?.takeIf { it.gardenId == record.gardenId } ?: return@mapNotNull null
