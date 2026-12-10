@@ -109,4 +109,16 @@ class GardenClimateRulesTest {
         assertEquals("WARNING", alerts.single().severity)
     }
 
+    @Test fun validPreEpochSensorReadingsAreNotDiscarded() {
+        val plant = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
+        val alert = GardenClimateRules.frostAlerts(listOf(plant), listOf(house), listOf(GreenhouseClimateReading(gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = -2, temperatureCelsius = 3.0, humidityPercent = 55)), todayEpochDay = -1L).single()
+        assertEquals(-2L, alert.readingEpochDay)
+        assertEquals(1L, alert.readingAgeDays)
+    }
+
+    @Test fun invalidCurrentDateCannotBeCoercedIntoFrostAlertWindow() {
+        val plant = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
+        val reading = GreenhouseClimateReading(gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 0, temperatureCelsius = -5.0, humidityPercent = 55)
+        assertTrue(GardenClimateRules.frostAlerts(listOf(plant), listOf(house), listOf(reading), todayEpochDay = Long.MAX_VALUE).isEmpty())
+    }
 }

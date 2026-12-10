@@ -61,4 +61,11 @@ class GreenhouseRulesTest {
         assertEquals(2, latest.size)
         assertEquals(20L, latest.first().recordedEpochDay)
     }
+    @Test fun climateReadingPreservesSupportedNegativeEpochDaysAndRejectsInvalidDays() {
+        val historical = GreenhouseClimateReading(gardenId = " g ", greenhouseId = "house", recordedEpochDay = -1L, temperatureCelsius = 4.0, humidityPercent = 50)
+        val normalized = requireNotNull(GreenhouseRules.normalizeReading(historical))
+        assertEquals("g", normalized.gardenId)
+        assertEquals(-1L, normalized.recordedEpochDay)
+        assertNull(GreenhouseRules.normalizeReading(historical.copy(recordedEpochDay = Long.MAX_VALUE)))
+    }
 }

@@ -111,8 +111,10 @@ object DachaTaskStore {
             buildList {
                 for (index in 0 until json.length()) {
                     val item = json.getJSONObject(index)
-                    val due = item.optLong("dueEpochDay", -1L).takeIf { it >= 0L }
-                    val completedOn = item.optLong("completedEpochDay", -1L).takeIf { it >= 0L }
+                    val due = if (item.optBoolean("dueDatePresent", false)) item.optLong("dueEpochDay", 0L).takeIf(DachaTaskRules::isValidEpochDay)
+                        else item.optLong("dueEpochDay", -1L).takeIf { it >= 0L && DachaTaskRules.isValidEpochDay(it) }
+                    val completedOn = if (item.optBoolean("completedDatePresent", false)) item.optLong("completedEpochDay", 0L).takeIf(DachaTaskRules::isValidEpochDay)
+                        else item.optLong("completedEpochDay", -1L).takeIf { it >= 0L && DachaTaskRules.isValidEpochDay(it) }
                     val task = DachaTask(
                         id = item.optString("id"), gardenId = item.optString("gardenId"),
                         title = item.optString("title"), category = item.optString("category"),
@@ -135,8 +137,9 @@ object DachaTaskStore {
                 JSONObject().put("id", task.id).put("gardenId", task.gardenId).put("title", task.title)
                     .put("category", task.category).put("assignedTo", task.assignedTo)
                     .put("assigneeMemberId", task.assigneeMemberId)
-                    .put("dueEpochDay", task.dueEpochDay ?: -1L).put("priority", task.priority)
+                    .put("dueEpochDay", task.dueEpochDay ?: -1L).put("dueDatePresent", task.dueEpochDay != null).put("priority", task.priority)
                     .put("completed", task.completed).put("completedEpochDay", task.completedEpochDay ?: -1L)
+                    .put("completedDatePresent", task.completedEpochDay != null)
                     .put("notes", task.notes).put("recurrenceIntervalDays", task.recurrenceIntervalDays),
             )
         }

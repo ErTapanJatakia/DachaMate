@@ -31,7 +31,7 @@ object GardenPurchaseRules {
         val quantity = purchase.quantity.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0
         return purchase.copy(
             id = purchase.id.ifBlank { UUID.randomUUID().toString() },
-            gardenId = purchase.gardenId.ifBlank { "garden-default" },
+            gardenId = purchase.gardenId.trim().ifBlank { "garden-default" },
             name = purchase.name.trim().take(100),
             category = purchase.category.trim().uppercase().take(40).ifBlank { "SUPPLIES" },
             plantName = purchase.plantName.trim().take(80),
@@ -83,7 +83,7 @@ object GardenPurchaseStore {
             buildList {
                 for (index in 0 until json.length()) {
                     val item = json.getJSONObject(index)
-                    val purchase = GardenPurchase(
+                    val rawPurchase = GardenPurchase(
                         id = item.optString("id"),
                         gardenId = item.optString("gardenId"),
                         name = item.optString("name"),
@@ -96,17 +96,22 @@ object GardenPurchaseStore {
                         currency = item.optString("currency", "INR"),
                         supplier = item.optString("supplier"),
                         purchasedEpochDay = item.optLong("purchasedEpochDay", LocalDate.now().toEpochDay()),
-                        expiryEpochDay = item.optLong("expiryEpochDay", -1L).takeIf { it >= 0L },
+                        expiryEpochDay = if (item.optBoolean("expiryDatePresent", false)) item.optLong("expiryEpochDay", 0L).takeIf(GardenPurchaseRules::isValidEpochDay) else item.optLong("expiryEpochDay", -1L).takeIf { it >= 0L && GardenPurchaseRules.isValidEpochDay(it) },
                         notes = item.optString("notes"),
-                    ).let(GardenPurchaseRules::normalize)
-                    if (purchase.name.isNotBlank() && purchase.quantity > 0.0) add(purchase)
+                    )
+                    // Historical records with unsupported dates are discarded, not rewritten as today's purchase.
+                    if (GardenPurchaseRules.isValidEpochDay(rawPurchase.purchasedEpochDay)) {
+                        val purchase = GardenPurchaseRules.normalize(rawPurchase)
+                        if (purchase.name.isNotBlank() && purchase.quantity > 0.0) add(purchase)
+                    }
                 }
             }
         }.getOrDefault(emptyList())
     }
 
     fun save(context: Context, records: List<GardenPurchase>): List<GardenPurchase> {
-        val normalized = records.map(GardenPurchaseRules::normalize).filter { it.name.isNotBlank() && it.quantity > 0.0 }
+        val normalized = records.filter { GardenPurchaseRules.isValidEpochDay(it.purchasedEpochDay) }
+            .map(GardenPurchaseRules::normalize).filter { it.name.isNotBlank() && it.quantity > 0.0 }
         val json = JSONArray()
         normalized.forEach { item ->
             json.put(
@@ -124,6 +129,7 @@ object GardenPurchaseStore {
                     .put("supplier", item.supplier)
                     .put("purchasedEpochDay", item.purchasedEpochDay)
                     .put("expiryEpochDay", item.expiryEpochDay ?: -1L)
+                    .put("expiryDatePresent", item.expiryEpochDay != null)
                     .put("notes", item.notes),
             )
         }
