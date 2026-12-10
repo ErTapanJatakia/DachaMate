@@ -10,6 +10,48 @@ import java.time.YearMonth
 
 class GardenAnalyticsRulesTest {
     @Test
+    fun harvestYearAndCropAnalyticsIgnoreInvalidDatesAndQuantities() {
+        val records = listOf(
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 2.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = Double.NaN, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 2).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = -5.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 3).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Pepper", quantity = 4.0, unit = "pcs", harvestedEpochDay = Long.MAX_VALUE),
+        )
+        assertEquals(mapOf(2026 to mapOf("kg" to 2.0)), GardenAnalyticsRules.harvestByYear(records))
+        assertEquals(2.0, GardenAnalyticsRules.harvestByCrop(records)["Tomato"]!!["kg"]!!, 0.001)
+        // Crop totals are date-independent; the valid Pepper quantity remains in the all-time crop summary.
+        assertEquals(4.0, GardenAnalyticsRules.harvestByCrop(records)["Pepper"]!!["pcs"]!!, 0.001)
+    }
+
+    @Test
+    fun perPlantYieldRejectsBlankGardenAndTrimsGardenAndPlantIdentifiers() {
+        val plants = listOf(GardenPlant(id = " plant-1 ", name = "Tomato", gardenId = " garden-a "))
+        val records = listOf(
+            HarvestRecord(gardenId = " garden-a ", plantId = " plant-1 ", plantName = "Tomato", quantity = 3.0, unit = "kg"),
+            HarvestRecord(gardenId = "garden-default", plantId = "default-plant", plantName = "Tomato", quantity = 8.0, unit = "kg"),
+        )
+        assertTrue(GardenAnalyticsRules.harvestPerPlant(records, plants, "  ").isEmpty())
+        val result = GardenAnalyticsRules.harvestPerPlant(records, plants, "garden-a")
+        assertEquals(1, result.size)
+        assertEquals(3.0, result.single().quantity, 0.001)
+    }
+
+    @Test
+    fun seasonalComparisonsRejectInvalidYearAndExcludeInvalidHarvestValues() {
+        val records = listOf(
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 4.0, unit = "kg", harvestedEpochDay = LocalDate.of(2025, 7, 1).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = Double.POSITIVE_INFINITY, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()),
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 6.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 2).toEpochDay()),
+        )
+        val comparison = GardenAnalyticsRules.compareSeasonalHarvest(records, 2026, "SUMMER").single()
+        assertEquals(4.0, comparison.previousYearQuantity, 0.001)
+        assertEquals(6.0, comparison.currentYearQuantity, 0.001)
+        assertTrue(GardenAnalyticsRules.compareSeasonalHarvest(records, 1, "SUMMER").isEmpty())
+        assertTrue(GardenAnalyticsRules.compareSeasonalHarvest(records, 2026, "MONSOON").isEmpty())
+        assertTrue(GardenAnalyticsRules.compareSeasonalHarvestByBed(records, 1, "SUMMER").isEmpty())
+    }
+
+    @Test
     fun harvestTotalsGroupByYearAndUnit() {
         val records = listOf(
             HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 2.0, unit = "kg", harvestedEpochDay = LocalDate.of(2025, 7, 1).toEpochDay()),

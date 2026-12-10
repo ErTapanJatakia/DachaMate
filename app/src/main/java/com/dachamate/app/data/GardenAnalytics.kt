@@ -152,15 +152,26 @@ object GardenAnalyticsRules {
         )
     }
 
+    /** Invalid dates and non-positive quantities are excluded rather than crashing or skewing totals. */
     fun harvestByYear(records: List<HarvestRecord>): Map<Int, Map<String, Double>> =
-        records.groupBy { LocalDate.ofEpochDay(it.harvestedEpochDay).year }
+        records.mapNotNull { record ->
+            val normalized = HarvestRecordRules.normalize(record)
+            if (normalized.quantity <= 0.0 || normalized.plantName.isBlank()) return@mapNotNull null
+            val year = runCatching { LocalDate.ofEpochDay(normalized.harvestedEpochDay).year }.getOrNull()
+                ?: return@mapNotNull null
+            year to normalized
+        }.groupBy { it.first }
             .toSortedMap()
             .mapValues { (_, yearRecords) ->
-                yearRecords.groupBy { it.unit }.mapValues { (_, unitRecords) -> unitRecords.sumOf { it.quantity } }
+                yearRecords.map { it.second }.groupBy { it.unit }
+                    .mapValues { (_, unitRecords) -> unitRecords.sumOf { it.quantity } }
             }
 
     fun harvestByCrop(records: List<HarvestRecord>): Map<String, Map<String, Double>> =
-        records.groupBy { it.plantName }.toSortedMap()
+        records.map(HarvestRecordRules::normalize)
+            .filter { it.quantity > 0.0 && it.plantName.isNotBlank() }
+            .groupBy { it.plantName }
+            .toSortedMap()
             .mapValues { (_, cropRecords) ->
                 cropRecords.groupBy { it.unit }.mapValues { (_, unitRecords) -> unitRecords.sumOf { it.quantity } }
             }
@@ -185,15 +196,17 @@ object GardenAnalyticsRules {
      * guessed from crop names; different units remain separate.
      */
     fun harvestPerPlant(records: List<HarvestRecord>, plants: List<GardenPlant>, gardenId: String): List<PlantYieldSummary> {
-        val selectedGardenId = gardenId.trim().ifBlank { "garden-default" }
+        val selectedGardenId = gardenId.trim()
+        if (selectedGardenId.isBlank()) return emptyList()
         val plantsById = plants.map(GardenPlant::normalized)
-            .filter { it.gardenId == selectedGardenId }
-            .associateBy { it.id }
+            .filter { it.gardenId.trim() == selectedGardenId }
+            .associateBy { it.id.trim() }
         return records.map(HarvestRecordRules::normalize)
-            .filter { it.gardenId == selectedGardenId && it.quantity > 0.0 && it.plantId.isNotBlank() }
+            .filter { it.gardenId.trim() == selectedGardenId && it.quantity > 0.0 && it.plantId.isNotBlank() }
             .mapNotNull { record ->
-                val plant = plantsById[record.plantId]
-                    ?.takeIf { it.gardenId == record.gardenId } ?: return@mapNotNull null
+                val recordGardenId = record.gardenId.trim()
+                val plant = plantsById[record.plantId.trim()]
+                    ?.takeIf { it.gardenId.trim() == recordGardenId } ?: return@mapNotNull null
                 Triple(plant, record.unit, record)
             }
             .groupBy { Triple(it.first.id, it.first.bed, it.second) }
@@ -422,12 +435,14 @@ object GardenAnalyticsRules {
 
     /** Compare the same calendar season in adjacent years without mixing harvest units. */
     fun compareSeasonalHarvest(records: List<HarvestRecord>, currentYear: Int, season: String): List<SeasonalHarvestComparison> {
-        val previous = seasonalHarvest(records, currentYear - 1, season)
-            .groupBy { it.plantName to it.unit }
+        if (currentYear !in 2..9999 || season !in setOf("SPRING", "SUMMER", "AUTUMN", "WINTER")) return emptyList()
+        fun totals(year: Int) = seasonalHarvest(records, year, season)
+            .map(HarvestRecordRules::normalize)
+            .filter { it.quantity > 0.0 && it.plantName.isNotBlank() && it.unit.isNotBlank() }
+            .groupBy { it.plantName.trim() to it.unit.trim() }
             .mapValues { (_, items) -> items.sumOf { it.quantity } }
-        val current = seasonalHarvest(records, currentYear, season)
-            .groupBy { it.plantName to it.unit }
-            .mapValues { (_, items) -> items.sumOf { it.quantity } }
+        val previous = totals(currentYear - 1)
+        val current = totals(currentYear)
         return (previous.keys + current.keys).distinct()
             .sortedWith(compareBy<Pair<String, String>> { it.first }.thenBy { it.second })
             .map { key ->
@@ -444,9 +459,10 @@ object GardenAnalyticsRules {
     }
 
     fun compareSeasonalHarvestByBed(records: List<HarvestRecord>, currentYear: Int, season: String): List<BedSeasonalHarvestComparison> {
+        if (currentYear !in 2..9999 || season !in setOf("SPRING", "SUMMER", "AUTUMN", "WINTER")) return emptyList()
         fun totals(year: Int) = seasonalHarvest(records, year, season).map(HarvestRecordRules::normalize)
-            .filter { it.quantity > 0.0 }
-            .groupBy { Triple(it.bedName.ifBlank { "Unassigned" }, it.plantName, it.unit) }
+            .filter { it.quantity > 0.0 && it.plantName.isNotBlank() && it.unit.isNotBlank() }
+            .groupBy { Triple(it.bedName.ifBlank { "Unassigned" }, it.plantName.trim(), it.unit.trim()) }
             .mapValues { (_, items) -> items.sumOf { it.quantity } }
         val previous = totals(currentYear - 1)
         val current = totals(currentYear)
