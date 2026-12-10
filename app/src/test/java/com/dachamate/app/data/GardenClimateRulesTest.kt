@@ -67,4 +67,28 @@ class GardenClimateRulesTest {
         assertEquals(1L, alert.readingAgeDays)
         assertEquals("WARNING", alert.severity)
     }
+
+    @Test fun invalidSensorReadingsNeverTriggerFrostAlerts() {
+        val plant = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
+        val readings = listOf(
+            GreenhouseClimateReading(id = "nan", gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 100, temperatureCelsius = Double.NaN, humidityPercent = 50),
+            GreenhouseClimateReading(id = "infinite", gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 100, temperatureCelsius = Double.NEGATIVE_INFINITY, humidityPercent = 50),
+            GreenhouseClimateReading(id = "out-of-range", gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 100, temperatureCelsius = -60.0, humidityPercent = 50),
+        )
+        assertTrue(GardenClimateRules.frostAlerts(listOf(plant), listOf(house), readings, todayEpochDay = 100L).isEmpty())
+    }
+
+    @Test fun evaluatesEveryGreenhouseLinkedToTheSameGardenZone() {
+        val plant = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
+        val secondHouse = house.copy(id = "house-2", name = "Poly Tunnel")
+        val readings = listOf(
+            GreenhouseClimateReading(gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 100, temperatureCelsius = 8.0, humidityPercent = 55),
+            GreenhouseClimateReading(gardenId = "g1", greenhouseId = "house-2", recordedEpochDay = 100, temperatureCelsius = 2.0, humidityPercent = 55),
+        )
+        val alerts = GardenClimateRules.frostAlerts(listOf(plant), listOf(house, secondHouse), readings, todayEpochDay = 100L)
+        assertEquals(1, alerts.size)
+        assertEquals("Poly Tunnel", alerts.single().greenhouseName)
+        assertEquals("WARNING", alerts.single().severity)
+    }
+
 }

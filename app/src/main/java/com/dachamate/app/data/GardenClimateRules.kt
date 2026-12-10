@@ -48,31 +48,32 @@ object GardenClimateRules {
         todayEpochDay: Long = LocalDate.now().toEpochDay(),
         maxReadingAgeDays: Long = 2L,
     ): List<FrostProtectionAlert> {
-        val oldestAcceptedDay = (todayEpochDay - maxReadingAgeDays.coerceAtLeast(0L)).coerceAtLeast(0L)
-        val housesByZone = greenhouses.filter { it.gardenId.isNotBlank() && it.zoneId.isNotBlank() }
-            .associateBy { "${it.gardenId}:${it.zoneId}" }
-        return plants.mapNotNull { plant ->
-            val profile = profileFor(plant) ?: return@mapNotNull null
-            if (plant.zoneId.isBlank()) return@mapNotNull null
-            val house = housesByZone["${plant.gardenId}:${plant.zoneId}"] ?: return@mapNotNull null
-            val latest = GreenhouseRules.latestReadings(
-                readings.filter {
-                    it.gardenId == plant.gardenId &&
-                        it.recordedEpochDay in oldestAcceptedDay..todayEpochDay
-                },
-                house.id,
-            ).firstOrNull() ?: return@mapNotNull null
-            if (latest.temperatureCelsius > profile.minimumSafeCelsius) return@mapNotNull null
-            FrostProtectionAlert(
-                plantName = plant.name, greenhouseName = house.name,
-                temperatureCelsius = latest.temperatureCelsius,
-                minimumSafeCelsius = profile.minimumSafeCelsius,
-                severity = if (latest.temperatureCelsius <= 0.0) "CRITICAL" else "WARNING",
-                actionRu = profile.actionRu, actionEn = profile.actionEn,
-                readingEpochDay = latest.recordedEpochDay,
-                readingAgeDays = todayEpochDay - latest.recordedEpochDay,
-            )
+        val safeToday = todayEpochDay.coerceAtLeast(0L)
+        val oldestAcceptedDay = (safeToday - maxReadingAgeDays.coerceAtLeast(0L)).coerceAtLeast(0L)
+        val housesByZone = greenhouses.map(GreenhouseRules::normalizeGreenhouse)
+            .filter { it.gardenId.isNotBlank() && it.zoneId.isNotBlank() && it.name.isNotBlank() }
+            .groupBy { it.gardenId to it.zoneId }
+        val validReadings = readings.mapNotNull(GreenhouseRules::normalizeReading)
+            .filter { it.recordedEpochDay in oldestAcceptedDay..safeToday }
+        return plants.flatMap { plant ->
+            val profile = profileFor(plant) ?: return@flatMap emptyList()
+            if (plant.zoneId.isBlank()) return@flatMap emptyList()
+            val houses = housesByZone[plant.gardenId to plant.zoneId].orEmpty()
+            houses.mapNotNull { house ->
+                val latest = GreenhouseRules.latestReadings(validReadings, house.id)
+                    .firstOrNull { it.gardenId == plant.gardenId } ?: return@mapNotNull null
+                if (latest.temperatureCelsius > profile.minimumSafeCelsius) return@mapNotNull null
+                FrostProtectionAlert(
+                    plantName = plant.name, greenhouseName = house.name,
+                    temperatureCelsius = latest.temperatureCelsius,
+                    minimumSafeCelsius = profile.minimumSafeCelsius,
+                    severity = if (latest.temperatureCelsius <= 0.0) "CRITICAL" else "WARNING",
+                    actionRu = profile.actionRu, actionEn = profile.actionEn,
+                    readingEpochDay = latest.recordedEpochDay,
+                    readingAgeDays = safeToday - latest.recordedEpochDay,
+                )
+            }
         }.sortedWith(compareBy<FrostProtectionAlert> { if (it.severity == "CRITICAL") 0 else 1 }
-            .thenBy { it.temperatureCelsius }.thenBy { it.plantName })
+            .thenBy { it.temperatureCelsius }.thenBy { it.greenhouseName }.thenBy { it.plantName })
     }
 }
