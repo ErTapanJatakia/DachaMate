@@ -9,7 +9,19 @@ class FeedingAndSoilRulesTest {
     @Test
     fun feedingGuidanceExistsForOfflinePlantLibrary() {
         assertTrue(PlantFeedingKnowledgeBase.find("tomato") != null)
-        assertTrue(PlantFeedingKnowledgeBase.find("carrot") != null)
+        val expectedCropIds = listOf(
+            "tomato", "cucumber", "carrot", "potato", "lettuce", "radish", "beetroot",
+            "strawberry", "basil", "dill", "onion", "cabbage", "turnip", "parsnip",
+            "celery", "leek", "broccoli", "cauliflower", "raspberry", "blackcurrant",
+            "pepper", "eggplant", "zucchini", "pumpkin", "garlic", "peas", "spinach",
+            "parsley", "beans", "corn",
+        )
+        expectedCropIds.forEach { cropId ->
+            val guide = PlantFeedingKnowledgeBase.find(cropId)
+            assertTrue("Missing feeding guide for $cropId", guide != null)
+            assertTrue("Missing English guidance for $cropId", !guide!!.feedingEn.isBlank() && !guide.timingEn.isBlank() && !guide.cautionEn.isBlank())
+            assertTrue("Missing Russian guidance for $cropId", !guide.feedingRu.isBlank() && !guide.timingRu.isBlank() && !guide.cautionRu.isBlank())
+        }
         assertNull(PlantFeedingKnowledgeBase.find("unknown"))
     }
 
