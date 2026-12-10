@@ -35,5 +35,5 @@ object PlantFeedingKnowledgeBase {
         PlantFeedingGuide("blackcurrant", "Внесите зрелый компост вокруг куста и поддерживайте умеренное питание.", "Apply mature compost around the bush and maintain moderate nutrition.", "Планируйте основное питание ранней весной.", "Plan the main feeding in early spring.", "Не стимулируйте поздний мягкий рост избытком азота.", "Avoid late soft growth caused by excess nitrogen."),
     )
 
-    fun find(plantId: String): PlantFeedingGuide? = guides.firstOrNull { it.plantId == plantId }
+    fun find(plantId: String): PlantFeedingGuide? { val normalized = PlantingCalendarPlanner.normalizeCropId(plantId); return guides.firstOrNull { it.plantId == normalized } }
 }

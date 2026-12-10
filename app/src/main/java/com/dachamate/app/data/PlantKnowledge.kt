@@ -60,7 +60,7 @@ object PlantKnowledgeBase {
         if (languageTag == "en-IN") it.nameEn else it.nameRu
     }
 
-    fun find(id: String): PlantGuide? = guides.firstOrNull { it.id == id }
+    fun find(id: String): PlantGuide? { val normalized = PlantingCalendarPlanner.normalizeCropId(id); return guides.firstOrNull { it.id == normalized } }
 
     /**
      * Searches every bundled field, including companion, soil, watering, care and feeding notes.
@@ -69,7 +69,8 @@ object PlantKnowledgeBase {
     fun search(query: String, languageTag: String): List<PlantGuide> {
         val needle = query.trim()
         if (needle.isBlank()) return all(languageTag)
-        return all(languageTag).filter { guide ->
+        val normalizedQuery = PlantingCalendarPlanner.normalizeCropId(needle)
+        return all(languageTag).filter { guide -> guide.id == normalizedQuery ||
             val feeding = PlantFeedingKnowledgeBase.find(guide.id)
             val searchableText = listOf(
                 guide.id, guide.nameRu, guide.nameEn,
