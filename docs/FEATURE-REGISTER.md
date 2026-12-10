@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Status reflects code merged to `main` through PR #66. Companion links and advisory cautions are now available in offline plant guides. Crop-family recognition now covers all 30 bundled crop guides and common aliases; companion relationships are being surfaced as a structured offline guide. The V1 baseline includes expanded offline crop knowledge, completed-task history and recurring care-calendar tasks. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
+Status reflects code merged to `main` through PR #70. Companion links and advisory cautions are now available in offline plant guides. Crop-family recognition now covers all 30 bundled crop guides and common aliases; companion relationships are being surfaced as a structured offline guide. The V1 baseline includes expanded offline crop knowledge, completed-task history and recurring care-calendar tasks. Stock consumption valuation is presented separately from cash expenses to prevent double-counting. Cold alerts use recorded greenhouse readings only; they are not weather forecasts. A feature is marked implemented only when its core workflow exists; partial means meaningful related functionality exists but the full proposal is not complete.
 
 | ID | Proposed Feature | What it will do? | Implementation Status |
 |---|---|---|---|
