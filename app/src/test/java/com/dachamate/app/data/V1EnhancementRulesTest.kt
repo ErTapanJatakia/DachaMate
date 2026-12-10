@@ -9,23 +9,23 @@ class V1EnhancementRulesTest {
     @Test
     fun soilAmendmentsAreBoundedAndHistoryIsGardenAndProfileScoped() {
         val a = SoilAmendmentRules.normalize(
-            SoilAmendment(gardenId = "", soilProfileId = "p1", material = " Compost ", quantity = 2.5, unit = "bags", notes = "N".repeat(700)),
+            SoilAmendment(id = "newest", gardenId = "", soilProfileId = "p1", material = " Compost ", quantity = 2.5, unit = "bags", notes = "N".repeat(700)),
         )
         assertEquals("garden-default", a.gardenId)
         assertEquals("Compost", a.material)
         assertEquals(500, a.notes.length)
         val entries = listOf(a, a.copy(id = "older", appliedEpochDay = 10), a.copy(id = "other", soilProfileId = "p2"))
-        assertEquals(listOf("p1", "older"), SoilAmendmentRules.history(entries, "garden-default", "p1").map { it.id })
+        assertEquals(listOf("newest", "older"), SoilAmendmentRules.history(entries, "garden-default", "p1").map { it.id })
     }
 
     @Test
     fun propertyInspectionsNormalizeConditionAndSortNewestFirst() {
         val latest = PropertyInspectionRules.normalize(
-            PropertyInspection(gardenId = "g", propertyId = "shed", condition = "critical", defects = "Roof leak"),
+            PropertyInspection(id = "latest", gardenId = "g", propertyId = "shed", inspectedEpochDay = 200L, condition = "critical", defects = "Roof leak"),
         )
         assertEquals("CRITICAL", latest.condition)
         val invalid = PropertyInspectionRules.normalize(
-            PropertyInspection(gardenId = "g", propertyId = "shed", condition = "unknown", recommendedAction = "Repair"),
+            PropertyInspection(id = "older", gardenId = "g", propertyId = "shed", inspectedEpochDay = 100L, condition = "unknown", recommendedAction = "Repair"),
         )
         assertEquals("GOOD", invalid.condition)
         assertEquals(listOf(latest.id, invalid.id), PropertyInspectionRules.history(listOf(invalid, latest), "g", "shed").map { it.id })
