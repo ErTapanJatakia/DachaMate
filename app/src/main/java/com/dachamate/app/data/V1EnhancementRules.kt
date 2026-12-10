@@ -1,0 +1,292 @@
+package com.dachamate.app.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.util.UUID
+
+/** Dated, zone-linked soil amendment entry; stored alongside the existing soil preference store. */
+data class SoilAmendment(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val soilProfileId: String,
+    val zoneId: String = "",
+    val material: String,
+    val quantity: Double? = null,
+    val unit: String = "",
+    val appliedEpochDay: Long = LocalDate.now().toEpochDay(),
+    val notes: String = "",
+)
+
+object SoilAmendmentRules {
+    fun normalize(value: SoilAmendment): SoilAmendment = value.copy(
+        id = value.id.ifBlank { UUID.randomUUID().toString() },
+        gardenId = value.gardenId.ifBlank { "garden-default" },
+        soilProfileId = value.soilProfileId.trim().take(80),
+        zoneId = value.zoneId.trim().take(80),
+        material = value.material.trim().take(80),
+        quantity = value.quantity?.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000.0),
+        unit = value.unit.trim().take(20),
+        appliedEpochDay = value.appliedEpochDay.coerceAtLeast(0L),
+        notes = value.notes.trim().take(500),
+    )
+
+    fun history(entries: List<SoilAmendment>, gardenId: String, profileId: String): List<SoilAmendment> =
+        entries.map(::normalize).filter { it.gardenId == gardenId && it.soilProfileId == profileId && it.material.isNotBlank() }
+            .sortedWith(compareByDescending<SoilAmendment> { it.appliedEpochDay }.thenBy { it.material.lowercase() })
+}
+
+object SoilAmendmentStore {
+    private const val PREFS = "dachamate_soil_profiles"
+    private const val KEY = "soil_amendments"
+
+    fun load(context: Context): List<SoilAmendment> = readJson(context, PREFS, KEY) { item ->
+        SoilAmendmentRules.normalize(
+            SoilAmendment(
+                id = item.optString("id"), gardenId = item.optString("gardenId"),
+                soilProfileId = item.optString("soilProfileId"), zoneId = item.optString("zoneId"),
+                material = item.optString("material"),
+                quantity = item.optDouble("quantity", Double.NaN).takeIf { it.isFinite() },
+                unit = item.optString("unit"), appliedEpochDay = item.optLong("appliedEpochDay", 0L),
+                notes = item.optString("notes"),
+            ),
+        )
+    }.filter { it.material.isNotBlank() && it.soilProfileId.isNotBlank() }
+
+    fun save(context: Context, entries: List<SoilAmendment>) {
+        writeJson(context, PREFS, KEY, entries.map(SoilAmendmentRules::normalize).filter { it.material.isNotBlank() && it.soilProfileId.isNotBlank() }) { value ->
+            JSONObject().put("id", value.id).put("gardenId", value.gardenId)
+                .put("soilProfileId", value.soilProfileId).put("zoneId", value.zoneId)
+                .put("material", value.material).put("quantity", value.quantity ?: JSONObject.NULL)
+                .put("unit", value.unit).put("appliedEpochDay", value.appliedEpochDay).put("notes", value.notes)
+        }
+    }
+}
+
+/** Dated condition survey for a property-register record. */
+data class PropertyInspection(
+    val id: String = UUID.randomUUID().toString(),
+    val gardenId: String,
+    val propertyId: String,
+    val inspectedEpochDay: Long = LocalDate.now().toEpochDay(),
+    val condition: String = "GOOD",
+    val defects: String = "",
+    val recommendedAction: String = "",
+    val followUpTaskId: String = "",
+)
+
+object PropertyInspectionRules {
+    private val conditions = setOf("EXCELLENT", "GOOD", "FAIR", "POOR", "CRITICAL")
+
+    fun normalize(value: PropertyInspection): PropertyInspection = value.copy(
+        id = value.id.ifBlank { UUID.randomUUID().toString() },
+        gardenId = value.gardenId.ifBlank { "garden-default" },
+        propertyId = value.propertyId.trim().take(80),
+        inspectedEpochDay = value.inspectedEpochDay.coerceAtLeast(0L),
+        condition = value.condition.trim().uppercase().takeIf { it in conditions } ?: "GOOD",
+        defects = value.defects.trim().take(700),
+        recommendedAction = value.recommendedAction.trim().take(700),
+        followUpTaskId = value.followUpTaskId.trim().take(80),
+    )
+
+    fun history(entries: List<PropertyInspection>, gardenId: String, propertyId: String): List<PropertyInspection> =
+        entries.map(::normalize).filter { it.gardenId == gardenId && it.propertyId == propertyId }
+            .sortedByDescending { it.inspectedEpochDay }
+}
+
+object PropertyInspectionStore {
+    private const val PREFS = "dachamate_property"
+    private const val KEY = "inspections"
+
+    fun load(context: Context): List<PropertyInspection> = readJson(context, PREFS, KEY) { item ->
+        PropertyInspectionRules.normalize(
+            PropertyInspection(
+                id = item.optString("id"), gardenId = item.optString("gardenId"),
+                propertyId = item.optString("propertyId"), inspectedEpochDay = item.optLong("inspectedEpochDay", 0L),
+                condition = item.optString("condition"), defects = item.optString("defects"),
+                recommendedAction = item.optString("recommendedAction"), followUpTaskId = item.optString("followUpTaskId"),
+            ),
+        )
+    }.filter { it.propertyId.isNotBlank() }
+
+    fun save(context: Context, entries: List<PropertyInspection>) {
+        writeJson(context, PREFS, KEY, entries.map(PropertyInspectionRules::normalize).filter { it.propertyId.isNotBlank() }) { value ->
+            JSONObject().put("id", value.id).put("gardenId", value.gardenId)
+                .put("propertyId", value.propertyId).put("inspectedEpochDay", value.inspectedEpochDay)
+                .put("condition", value.condition).put("defects", value.defects)
+                .put("recommendedAction", value.recommendedAction).put("followUpTaskId", value.followUpTaskId)
+        }
+    }
+}
+
+/** Optional reorder point, keyed by purchase ID and held in the already-backed-up finance preferences. */
+data class StockThreshold(
+    val purchaseId: String,
+    val gardenId: String,
+    val minimumQuantity: Double,
+)
+
+data class LowStockAlert(
+    val purchase: GardenPurchase,
+    val minimumQuantity: Double,
+)
+
+object LowStockRules {
+    fun normalize(value: StockThreshold): StockThreshold? =
+        value.copy(
+            purchaseId = value.purchaseId.trim().take(80),
+            gardenId = value.gardenId.ifBlank { "garden-default" },
+            minimumQuantity = value.minimumQuantity.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
+        ).takeIf { it.purchaseId.isNotBlank() && it.minimumQuantity > 0.0 }
+
+    fun alerts(purchases: List<GardenPurchase>, thresholds: List<StockThreshold>, gardenId: String): List<LowStockAlert> {
+        val byId = thresholds.mapNotNull(::normalize).filter { it.gardenId == gardenId }.associateBy { it.purchaseId }
+        return purchases.map(GardenPurchaseRules::normalize)
+            .filter { it.gardenId == gardenId && it.remainingQuantity > 0.0 }
+            .mapNotNull { purchase ->
+                val threshold = byId[purchase.id]?.minimumQuantity
+                if (threshold != null && purchase.remainingQuantity <= threshold) LowStockAlert(purchase, threshold) else null
+            }
+            .sortedBy { it.purchase.remainingQuantity / it.minimumQuantity }
+    }
+}
+
+object StockThresholdStore {
+    private const val PREFS = "dachamate_finance"
+    private const val KEY = "stock_thresholds"
+
+    fun load(context: Context): List<StockThreshold> = readJson(context, PREFS, KEY) { item ->
+        LowStockRules.normalize(
+            StockThreshold(item.optString("purchaseId"), item.optString("gardenId"), item.optDouble("minimumQuantity", 0.0)),
+        ) ?: StockThreshold("", "", 0.0)
+    }.filter { it.purchaseId.isNotBlank() }
+
+    fun save(context: Context, values: List<StockThreshold>) {
+        writeJson(context, PREFS, KEY, values.mapNotNull(LowStockRules::normalize)) { value ->
+            JSONObject().put("purchaseId", value.purchaseId).put("gardenId", value.gardenId)
+                .put("minimumQuantity", value.minimumQuantity)
+        }
+    }
+}
+
+data class HarvestEstimate(
+    val plantId: String,
+    val plantName: String,
+    val expectedEpochDay: Long,
+    val daysUntil: Long,
+    val status: String,
+)
+
+/** Conservative offline maturity windows. These are indicative crop references, not forecasts. */
+object HarvestEstimateRules {
+    private val maturityDays = mapOf(
+        "tomato" to 85L, "cucumber" to 60L, "carrot" to 75L, "potato" to 100L,
+        "lettuce" to 50L, "radish" to 30L, "beetroot" to 65L, "strawberry" to 120L,
+        "basil" to 60L, "dill" to 45L, "onion" to 110L, "cabbage" to 100L,
+        "pepper" to 100L, "eggplant" to 100L, "zucchini" to 55L, "pumpkin" to 110L,
+        "garlic" to 240L, "peas" to 65L, "spinach" to 45L, "parsley" to 90L,
+        "turnip" to 55L, "parsnip" to 120L, "celery" to 120L, "leek" to 120L,
+        "broccoli" to 90L, "cauliflower" to 100L, "raspberry" to 365L, "blackcurrant" to 365L,
+        "corn" to 85L, "sweet corn" to 85L,
+    )
+
+    fun estimate(plant: GardenPlant, todayEpochDay: Long): HarvestEstimate? {
+        if (plant.lifecycleStage.equals("HARVESTED", ignoreCase = true)) return null
+        val expected = plant.expectedHarvestEpochDay ?: maturityDays[plant.name.trim().lowercase()]?.let { plant.plantedEpochDay + it }
+            ?: return null
+        if (expected < 0L) return null
+        val days = expected - todayEpochDay
+        val status = when {
+            days < 0L -> "OVERDUE"
+            days <= 7L -> "READY_WINDOW"
+            else -> "UPCOMING"
+        }
+        return HarvestEstimate(plant.id, plant.name, expected, days, status)
+    }
+
+    fun forGarden(plants: List<GardenPlant>, gardenId: String, todayEpochDay: Long): List<HarvestEstimate> =
+        plants.filter { it.gardenId == gardenId }.mapNotNull { estimate(it, todayEpochDay) }
+            .sortedWith(compareBy<HarvestEstimate> { it.expectedEpochDay }.thenBy { it.plantName.lowercase() })
+}
+
+/** Category and inclusive date filters for the completed-task register. */
+object TaskHistoryFilterRules {
+    fun filter(
+        tasks: List<DachaTask>,
+        gardenId: String,
+        category: String? = null,
+        fromEpochDay: Long? = null,
+        throughEpochDay: Long? = null,
+    ): List<DachaTask> {
+        if (fromEpochDay != null && throughEpochDay != null && fromEpochDay > throughEpochDay) return emptyList()
+        return DachaTaskRules.completedHistory(tasks, gardenId, 100).filter { task ->
+            val categoryMatches = category.isNullOrBlank() || task.category.equals(category.trim(), ignoreCase = true)
+            val date = task.completedEpochDay
+            val fromMatches = fromEpochDay == null || (date != null && date >= fromEpochDay)
+            val throughMatches = throughEpochDay == null || (date != null && date <= throughEpochDay)
+            categoryMatches && fromMatches && throughMatches
+        }
+    }
+}
+
+/** Additional specialist reference notes, bundled locally and searchable in both languages. */
+data class OfflineKnowledgeNote(
+    val id: String,
+    val topic: String,
+    val titleRu: String,
+    val titleEn: String,
+    val bodyRu: String,
+    val bodyEn: String,
+    val keywords: List<String>,
+)
+
+object OfflineKnowledgeExpansion {
+    private val notes = listOf(
+        OfflineKnowledgeNote("nitrogen-deficiency", "NUTRIENT", "Недостаток азота", "Nitrogen deficiency", "Старые листья равномерно бледнеют, рост замедляется. Проверьте влажность и состояние корней; вносите азот только по инструкции и избегайте перекорма.", "Older leaves may turn uniformly pale and growth can slow. Check moisture and roots first; apply nitrogen only according to the product label and avoid overfeeding.", listOf("yellow leaves", "pale", "nitrogen", "азот", "желтые листья")),
+        OfflineKnowledgeNote("iron-deficiency", "NUTRIENT", "Недостаток железа", "Iron deficiency", "Молодые листья желтеют между зелёными жилками. Часто причина связана с высоким pH или повреждением корней; проверьте условия, прежде чем добавлять микроэлементы.", "Young leaves may yellow between green veins. High pH or root stress can contribute; check growing conditions before adding micronutrients.", listOf("chlorosis", "iron", "железо", "хлороз")),
+        OfflineKnowledgeNote("blossom-end-rot", "DISORDER", "Вершинная гниль плодов", "Blossom-end rot", "Тёмное вдавленное пятно на конце плода часто связано с нестабильным поступлением кальция из-за колебаний влажности. Поддерживайте равномерный полив; не считайте это автоматически дефицитом кальция в почве.", "A dark sunken patch at the blossom end is often linked to uneven calcium delivery during moisture swings. Keep watering consistent; do not assume the soil itself lacks calcium.", listOf("tomato", "calcium", "blossom rot", "вершинная гниль")),
+        OfflineKnowledgeNote("powdery-mildew", "DISEASE", "Мучнистая роса", "Powdery mildew", "Белый мучнистый налёт часто появляется при плохой циркуляции воздуха. Удаляйте сильно поражённые части, избегайте загущения и используйте только разрешённые средства по этикетке.", "White powdery growth is commonly encouraged by poor airflow. Remove badly affected material, reduce crowding and use only locally permitted products according to their labels.", listOf("fungus", "white coating", "мучнистая роса")),
+        OfflineKnowledgeNote("aphids", "PEST", "Тля", "Aphids", "Колонии мелких насекомых часто находятся на молодых побегах и нижней стороне листьев. Осмотрите растения, смойте небольшие колонии водой и поддерживайте полезных насекомых.", "Clusters of small insects often gather on soft shoots and leaf undersides. Inspect plants, wash off small colonies with water and conserve beneficial insects.", listOf("insects", "sticky leaves", "тля")),
+        OfflineKnowledgeNote("slugs", "PEST", "Слизни", "Slugs", "Неровные отверстия и слизистые следы указывают на возможное присутствие слизней. Убирайте укрытия и растительные остатки, осматривайте грядки вечером.", "Irregular holes and slime trails can indicate slugs. Remove hiding places and excess debris, then inspect beds in the evening.", listOf("holes", "slime", "слизни")),
+        OfflineKnowledgeNote("transplant-shock", "GROWING", "Стресс после пересадки", "Transplant shock", "После пересадки временное увядание возможно. Притените растение на короткий период, поддерживайте умеренную влажность и не вносите концентрированные удобрения до восстановления.", "Temporary wilting can follow transplanting. Provide brief shade, maintain moderate moisture and avoid concentrated fertiliser until the plant recovers.", listOf("transplant", "wilting", "пересадка")),
+        OfflineKnowledgeNote("germination-failure", "SEEDS", "Плохая всхожесть", "Poor germination", "Проверьте возраст семян, глубину посева, температуру и равномерность влажности. Не заливайте субстрат: недостаток кислорода также мешает прорастанию.", "Check seed age, sowing depth, temperature and even moisture. Avoid waterlogging: a lack of oxygen can also prevent germination.", listOf("seed", "sprouting", "семена", "всходы")),
+        OfflineKnowledgeNote("watering-stress", "WATER", "Стресс от полива", "Watering stress", "Увядание может быть вызвано как засухой, так и переувлажнением. Проверьте влажность на глубине корней и дренаж, прежде чем увеличивать полив.", "Wilting can result from both drought and waterlogging. Check moisture at root depth and drainage before increasing watering.", listOf("wilting", "overwatering", "underwatering", "полив")),
+        OfflineKnowledgeNote("soil-compaction", "SOIL", "Уплотнение почвы", "Soil compaction", "Плотная почва ограничивает воздух и проникновение воды. Не работайте по мокрой земле; добавляйте органику и избегайте хождения по грядкам.", "Compacted soil restricts air and water movement. Avoid working wet soil, add suitable organic matter and keep foot traffic off beds.", listOf("compaction", "drainage", "уплотнение")),
+        OfflineKnowledgeNote("seedling-leggy", "SEEDLINGS", "Вытянутая рассада", "Leggy seedlings", "Тонкие вытянутые стебли часто означают недостаток света и избыток тепла. Улучшите освещение, обеспечьте умеренную температуру и расстояние между растениями.", "Thin, stretched stems commonly indicate insufficient light and excessive warmth. Improve lighting, moderate temperature and spacing.", listOf("seedlings", "light", "рассада")),
+        OfflineKnowledgeNote("mulching", "SOIL", "Мульчирование", "Mulching", "Мульча помогает уменьшить испарение и сорняки. Не прижимайте влажную мульчу к стеблям и учитывайте материал, сезон и влажность участка.", "Mulch can reduce evaporation and weeds. Keep wet mulch away from stems and consider material, season and site moisture.", listOf("mulch", "moisture", "мульча")),
+    )
+
+    fun all(): List<OfflineKnowledgeNote> = notes
+
+    fun search(query: String): List<OfflineKnowledgeNote> {
+        val term = query.trim()
+        if (term.isBlank()) return notes
+        return notes.filter { note ->
+            listOf(note.id, note.topic, note.titleRu, note.titleEn, note.bodyRu, note.bodyEn)
+                .plus(note.keywords).any { it.contains(term, ignoreCase = true) }
+        }
+    }
+}
+
+private fun readJson(context: Context, prefs: String, key: String, decode: (JSONObject) -> Unit): List<Unit> {
+    val raw = context.getSharedPreferences(prefs, Context.MODE_PRIVATE).getString(key, null) ?: return emptyList()
+    return runCatching {
+        val json = JSONArray(raw)
+        buildList { for (index in 0 until json.length()) add(decode(json.getJSONObject(index))) }
+    }.getOrDefault(emptyList())
+}
+
+private fun <T> readJson(context: Context, prefs: String, key: String, decode: (JSONObject) -> T, marker: Unit = Unit): List<T> {
+    val raw = context.getSharedPreferences(prefs, Context.MODE_PRIVATE).getString(key, null) ?: return emptyList()
+    return runCatching {
+        val json = JSONArray(raw)
+        buildList { for (index in 0 until json.length()) add(decode(json.getJSONObject(index))) }
+    }.getOrDefault(emptyList())
+}
+
+private fun <T> writeJson(context: Context, prefs: String, key: String, values: List<T>, encode: (T) -> JSONObject) {
+    val json = JSONArray()
+    values.forEach { json.put(encode(it)) }
+    context.getSharedPreferences(prefs, Context.MODE_PRIVATE).edit().putString(key, json.toString()).apply()
+}
