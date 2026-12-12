@@ -142,6 +142,7 @@ import com.dachamate.app.data.PlantingPhase
 import com.dachamate.app.data.PlantingTiming
 import com.dachamate.app.data.PlantingRegion
 import com.dachamate.app.data.GardenPlantLifecycle
+import com.dachamate.app.data.PlantStageGuidanceRules
 import com.dachamate.app.data.PlantFeedingKnowledgeBase
 import com.dachamate.app.data.SoilProfile
 import com.dachamate.app.data.SoilProfileRules
@@ -2323,6 +2324,8 @@ private fun PlantRow(
 ) {
     val context = LocalContext.current
     val appLocale = context.resources.configuration.locales[0]
+    val stageGuidance = PlantStageGuidanceRules.forStage(plant.lifecycleStage)
+    val english = appLocale.language == "en"
     val days = plant.nextWateringEpochDay - LocalDate.now().toEpochDay()
     val status = when {
         days < 0 -> stringResource(R.string.overdue, -days)
@@ -2352,6 +2355,10 @@ private fun PlantRow(
                 color = Muted,
                 style = MaterialTheme.typography.bodySmall,
             )
+            stageGuidance?.let { guidance ->
+                Text(if (english) guidance.titleEn else guidance.titleRu, color = Forest, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+                Text(if (english) guidance.detailEn else guidance.detailRu, color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
             val detail = listOf(plant.variety, plant.bed).filter { it.isNotBlank() }.joinToString(" · ")
             if (detail.isNotBlank()) Text(detail, color = Muted)
             Text(stringResource(R.string.plant_planted_date) + ": " + plantedDate, color = Muted, style = MaterialTheme.typography.bodySmall)
