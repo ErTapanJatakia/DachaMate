@@ -123,4 +123,26 @@ class GardenRecommendationRulesTest {
         assertTrue(GardenRecommendationRules.forGarden(emptyList(), emptyList(), "", today).isEmpty())
         assertTrue(GardenRecommendationRules.forGarden(emptyList(), emptyList(), "g1", today).isEmpty())
     }
+    @Test
+    fun soilTestReviewRecommendationsAreGardenScopedAndBilingual() {
+        val profiles = listOf(
+            SoilProfile(id = "old-g1", gardenId = "g1", zoneId = "bed-1", testedEpochDay = today - 400),
+            SoilProfile(id = "fresh-g1", gardenId = "g1", zoneId = "bed-2", testedEpochDay = today - 30),
+            SoilProfile(id = "old-g2", gardenId = "g2", zoneId = "bed-3", testedEpochDay = today - 500),
+        )
+        val results = GardenRecommendationRules.forGarden(emptyList(), emptyList(), "g1", today, profiles)
+        val soil = results.single { it.id == "soil-review:old-g1" }
+        assertTrue(soil.titleEn.contains("overdue"))
+        assertTrue(soil.titleRu.isNotBlank() && soil.detailRu.isNotBlank())
+        assertTrue(results.none { it.id == "soil-review:fresh-g1" || it.id == "soil-review:old-g2" })
+    }
+
+    @Test
+    fun soilReviewRecommendationIsDueAtDefaultIntervalBoundary() {
+        val profile = SoilProfile(id = "due", gardenId = "g1", zoneId = "bed-1", testedEpochDay = today - 365)
+        val result = GardenRecommendationRules.forGarden(emptyList(), emptyList(), "g1", today, listOf(profile))
+        assertEquals(SoilTestReviewStatus.REVIEW_DUE, SoilTestReviewRules.review(profile, today)?.status)
+        assertTrue(result.any { it.id == "soil-review:due" && it.titleEn == "Review soil test" })
+    }
+
 }
