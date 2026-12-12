@@ -43,6 +43,71 @@ object SoilProfileRules {
     )
 }
 
+
+data class SoilPhAssessment(
+    val band: String,
+    val titleEn: String,
+    val titleRu: String,
+    val guidanceEn: String,
+    val guidanceRu: String,
+    val cautionEn: String,
+    val cautionRu: String,
+)
+
+/** Broad pH interpretation only; it does not prescribe amendment rates or replace a lab test. */
+object SoilAssessmentRules {
+    fun assessPh(ph: Double?): SoilPhAssessment? {
+        val value = ph?.takeIf { it.isFinite() && it in 0.0..14.0 } ?: return null
+        return when {
+            value < 5.5 -> SoilPhAssessment(
+                "strongly-acidic",
+                "Strongly acidic",
+                "Сильно кислая",
+                "Check which crops suit acidic soil and review a recent soil test before considering amendments.",
+                "Проверьте, какие культуры подходят для кислой почвы, и изучите свежий анализ перед внесением добавок.",
+                "Do not apply lime by guesswork; rates depend on soil type and a laboratory recommendation.",
+                "Не вносите известь наугад: нормы зависят от типа почвы и лабораторных рекомендаций.",
+            )
+            value < 6.0 -> SoilPhAssessment(
+                "acidic",
+                "Acidic",
+                "Кислая",
+                "Compare the reading with the preferred range of the crops planned for this bed.",
+                "Сравните показатель с предпочтительным диапазоном культур, запланированных для этой грядки.",
+                "A single reading is not enough to calculate a safe lime application rate.",
+                "Одного измерения недостаточно, чтобы рассчитать безопасную норму известкования.",
+            )
+            value <= 7.5 -> SoilPhAssessment(
+                "near-neutral",
+                "Near neutral",
+                "Близкая к нейтральной",
+                "This range suits many common garden crops; continue monitoring crop response and soil structure.",
+                "Этот диапазон подходит многим распространённым огородным культурам; наблюдайте за растениями и структурой почвы.",
+                "Crop preferences differ; blueberries and some other plants need more acidic conditions.",
+                "Предпочтения культур различаются: голубике и некоторым другим растениям нужна более кислая среда.",
+            )
+            value <= 8.5 -> SoilPhAssessment(
+                "alkaline",
+                "Alkaline",
+                "Щелочная",
+                "Check crop tolerance and watch for signs of nutrient availability issues, especially iron chlorosis.",
+                "Учитывайте переносимость культур и следите за признаками дефицита доступных элементов, особенно железного хлороза.",
+                "Avoid acidifying products without confirming the result with a reliable test and local advice.",
+                "Не применяйте подкислители без подтверждения результата надёжным анализом и местной консультацией.",
+            )
+            else -> SoilPhAssessment(
+                "strongly-alkaline",
+                "Strongly alkaline",
+                "Сильно щелочная",
+                "Arrange a laboratory soil test, including salinity where relevant, before changing soil chemistry.",
+                "Перед изменением химических свойств почвы проведите лабораторный анализ, при необходимости включая засолённость.",
+                "Do not try to correct strongly alkaline soil with improvised doses of acidifying materials.",
+                "Не пытайтесь исправлять сильно щелочную почву самодельными дозами подкисляющих материалов.",
+            )
+        }
+    }
+}
+
 object SoilProfileStore {
     private const val PREFS_NAME = "dachamate_soil_profiles"
     private const val SOIL_KEY = "soil_profiles"
