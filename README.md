@@ -40,7 +40,7 @@ The refreshed DachaMate artwork is maintained in the repository's `branding/` di
 
 The project uses Kotlin, Jetpack Compose, Android Gradle Plugin 9.5.0, Gradle 9.6.0, Compose BOM 2025.01.00, Activity Compose 1.10.1, and JDK 21 in CI. Run the repository's **Build Android APK** workflow from the Actions tab to run unit tests and build debug and release APKs.
 
-The latest verified workflow is [Build Android APK #337](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48992847179), triggered by the branding integration commit. It passed unit tests, debug/release APK assembly, signed APK certificate verification, output verification and artifact upload. The workflow verified that the release APK certificate matches the configured DachaMate keystore. Artifact `DachaMate-Android-337` digest: `sha256:2af1a566ed6167adffe7d34760d1b664560fc6f055ca7e27db7561887bdf9a23`.
+The latest completed validation is [Build Android APK #341](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48996126029), run against the PR #107 source tree before merge. It passed unit tests, debug/release APK assembly, signed APK certificate verification, output verification and artifact upload. The workflow verified that the release APK certificate matches the configured DachaMate keystore. Artifact `DachaMate-Android-341` digest: `sha256:aa7053e5fc39ea06c79df0909ddce8aad0700ad87a498c0a9150b9941262a84d`. PR #107 was subsequently merged into `main` as `170aa663ca92bdb977a8c0cd1c781716001a2c99`; the post-merge main-branch build is pending.
 
 ## Release candidate
 
