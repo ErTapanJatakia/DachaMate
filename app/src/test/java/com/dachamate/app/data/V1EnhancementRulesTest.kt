@@ -206,7 +206,7 @@ class V1EnhancementRulesTest {
         assertTrue(OfflineKnowledgeExpansion.search("blossom-end").any { it.id == "blossom-end-rot" })
         assertTrue(OfflineKnowledgeExpansion.search("мучнистая роса").any { it.id == "powdery-mildew" })
         assertTrue(OfflineKnowledgeExpansion.search("transplant").any { it.id == "transplant-shock" })
-        assertEquals(24, OfflineKnowledgeExpansion.all().size)
+        assertEquals(26, OfflineKnowledgeExpansion.all().size)
         assertTrue(OfflineKnowledgeExpansion.search("potassium").any { it.id == "potassium-deficiency" })
         assertTrue(OfflineKnowledgeExpansion.search("листовые минёры").any { it.id == "leaf-miner" })
         assertTrue(OfflineKnowledgeExpansion.search("botrytis").any { it.id == "botrytis" })
@@ -219,5 +219,7 @@ class V1EnhancementRulesTest {
         assertTrue(OfflineKnowledgeExpansion.search("phosphorus").any { it.id == "phosphorus-deficiency" })
         assertTrue(OfflineKnowledgeExpansion.search("sunscald").any { it.id == "sunscald" })
         assertTrue(OfflineKnowledgeExpansion.search("root rot").any { it.id == "root-rot-risk" })
+        assertTrue(OfflineKnowledgeExpansion.search("гусеницы капусты").any { it.id == "cabbage-white-caterpillars" })
+        assertTrue(OfflineKnowledgeExpansion.search("weed control").any { it.id == "weed-suppression" })
     }
 }
