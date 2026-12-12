@@ -63,6 +63,69 @@ object GardenCalendarRules {
             .sortedWith(compareBy<GardenPlant> { it.expectedHarvestEpochDay }.thenBy { it.name.lowercase() })
     }
 
+    /** Builds a single-garden agenda so household records never leak across dachas. */
+    fun agendaForGarden(
+        gardenId: String,
+        plants: List<GardenPlant>,
+        reminders: List<GardenCareReminder>,
+        tasks: List<DachaTask>,
+        irrigationSystems: List<IrrigationSystem>,
+        fromEpochDay: Long,
+        throughEpochDay: Long,
+        plantingRegion: PlantingRegion? = null,
+        plantingCropIds: Collection<String> = emptyList(),
+        plantingPhases: Collection<PlantingPhase> = emptyList(),
+    ): List<GardenAgendaItem> {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return emptyList()
+        val scheduled = agenda(
+            plants.filter { it.gardenId.trim() == scope },
+            reminders.filter { it.gardenId.trim() == scope },
+            tasks.filter { it.gardenId.trim() == scope },
+            irrigationSystems.filter { it.gardenId.trim() == scope },
+            fromEpochDay,
+            throughEpochDay,
+        )
+        val planting = if (plantingRegion == null || plantingCropIds.isEmpty() || plantingPhases.isEmpty()) {
+            emptyList()
+        } else {
+            plantingAgenda(plantingCropIds, plantingRegion, plantingPhases, fromEpochDay, throughEpochDay)
+        }
+        return (scheduled + planting).sortedWith(
+            compareBy<GardenAgendaItem> { it.epochDay }.thenBy { it.kind }.thenBy { it.title.lowercase() },
+        )
+    }
+
+    /** Adds verified regional planting windows without presenting them as weather forecasts. */
+    fun plantingAgenda(
+        cropIds: Collection<String>,
+        region: PlantingRegion,
+        phases: Collection<PlantingPhase>,
+        fromEpochDay: Long,
+        throughEpochDay: Long,
+    ): List<GardenAgendaItem> {
+        if (!isValidEpochDay(fromEpochDay) || !isValidEpochDay(throughEpochDay) ||
+            throughEpochDay < fromEpochDay || throughEpochDay - fromEpochDay > MAX_AGENDA_RANGE_DAYS
+        ) return emptyList()
+        val today = LocalDate.ofEpochDay(fromEpochDay)
+        return cropIds.flatMap { cropId ->
+            phases.mapNotNull { phase ->
+                val opportunity = PlantingCalendarPlanner.nextOpportunity(cropId, region, phase, today)
+                    ?: return@mapNotNull null
+                val eventDay = if (opportunity.timing == PlantingTiming.IN_WINDOW) fromEpochDay
+                    else opportunity.startDate.toEpochDay()
+                if (eventDay !in fromEpochDay..throughEpochDay) return@mapNotNull null
+                GardenAgendaItem(
+                    epochDay = eventDay,
+                    kind = "PLANTING",
+                    title = opportunity.cropId,
+                    detail = phase.name,
+                )
+            }
+        }.distinctBy { Triple(it.title, it.detail, it.epochDay) }
+            .sortedWith(compareBy<GardenAgendaItem> { it.epochDay }.thenBy { it.title })
+    }
+
     fun agenda(
         plants: List<GardenPlant>,
         reminders: List<GardenCareReminder>,
