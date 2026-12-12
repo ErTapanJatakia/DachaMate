@@ -1,5 +1,6 @@
 package com.dachamate.app.data
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,6 +66,23 @@ class PlantKnowledgeBaseTest {
     fun searchRemainsCrossLocaleForMultiWordQueries() {
         assertTrue(PlantKnowledgeBase.search("полное солнце", "en-IN").isNotEmpty())
         assertTrue(PlantKnowledgeBase.search("full sun", "ru-RU").any { it.id == "tomato" })
+    }
+
+    @Test
+    fun everyOfflineCropHasCompleteBilingualFeedingGuidance() {
+        val englishGuides = PlantKnowledgeBase.all("en-IN")
+        val russianGuides = PlantKnowledgeBase.all("ru-RU")
+        assertEquals(englishGuides.map { it.id }.toSet(), russianGuides.map { it.id }.toSet())
+        englishGuides.forEach { guide ->
+            val feeding = PlantFeedingKnowledgeBase.find(guide.id)
+            assertTrue("Missing feeding guidance for ${guide.id}", feeding != null)
+            assertFalse("Blank English feeding for ${guide.id}", feeding!!.feedingEn.isBlank())
+            assertFalse("Blank Russian feeding for ${guide.id}", feeding.feedingRu.isBlank())
+            assertFalse("Blank English timing for ${guide.id}", feeding.timingEn.isBlank())
+            assertFalse("Blank Russian timing for ${guide.id}", feeding.timingRu.isBlank())
+            assertFalse("Blank English caution for ${guide.id}", feeding.cautionEn.isBlank())
+            assertFalse("Blank Russian caution for ${guide.id}", feeding.cautionRu.isBlank())
+        }
     }
 
 }
