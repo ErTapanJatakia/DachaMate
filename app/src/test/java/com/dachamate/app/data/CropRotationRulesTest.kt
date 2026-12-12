@@ -59,6 +59,27 @@ class CropRotationRulesTest {
     }
 
     @Test
+    fun infersMissingFamilyAndReturnsRecentHistoryNewestFirst() {
+        val current = CropRotationRecord(id = "new", gardenId = "g", zoneId = "z1", zoneName = "North", cropName = "Tomato", cropFamily = "", year = 2026)
+        val older = current.copy(id = "older", cropName = "Potato", year = 2024)
+        val newer = current.copy(id = "newer", cropName = "Pepper", year = 2025)
+        val unrelated = current.copy(id = "other", cropName = "Carrot", year = 2025)
+        assertEquals("SOLANACEAE", CropRotationRules.normalize(current).cropFamily)
+        val history = CropRotationRules.recentFamilyHistory(current, listOf(older, newer, unrelated, current))
+        assertEquals(listOf("newer", "older"), history.map { it.id })
+    }
+
+    @Test
+    fun rotationHistoryClampsLookbackAndExcludesCurrentYear() {
+        val current = CropRotationRecord(id = "new", gardenId = "g", zoneId = "z1", zoneName = "North", cropName = "Tomato", cropFamily = "", year = 2026)
+        val boundary = current.copy(id = "boundary", year = 2015)
+        val included = current.copy(id = "included", year = 2016)
+        val sameYear = current.copy(id = "same-year", year = 2026)
+        val history = CropRotationRules.recentFamilyHistory(current, listOf(boundary, included, sameYear), lookbackYears = 99)
+        assertEquals(listOf("included"), history.map { it.id })
+    }
+
+    @Test
     fun doesNotWarnForDifferentZoneFamilyOrOldRecords() {
         val current = CropRotationRecord(id = "new", gardenId = "g", zoneId = "z1", zoneName = "North", cropName = "Tomato", cropFamily = "SOLANACEAE", year = 2026)
         val differentZone = current.copy(id = "other", zoneId = "z2", year = 2025)
