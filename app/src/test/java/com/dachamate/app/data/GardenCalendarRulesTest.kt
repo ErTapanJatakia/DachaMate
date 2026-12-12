@@ -115,6 +115,67 @@ class GardenCalendarRulesTest {
     }
 
     @Test
+    fun gardenScopedAgendaExcludesRecordsFromOtherGardens() {
+        val start = LocalDate.of(2026, 6, 15).toEpochDay()
+        val plants = listOf(
+            GardenPlant(gardenId = "north", name = "North tomato", nextWateringEpochDay = start),
+            GardenPlant(gardenId = "south", name = "South tomato", nextWateringEpochDay = start),
+        )
+        val reminders = listOf(
+            GardenCareReminder(gardenId = "north", title = "North feed", dueEpochDay = start),
+            GardenCareReminder(gardenId = "south", title = "South feed", dueEpochDay = start),
+        )
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "North fence", dueEpochDay = start),
+            DachaTask(gardenId = "south", title = "South fence", dueEpochDay = start),
+        )
+        val systems = listOf(
+            IrrigationSystem(gardenId = "north", name = "North drip", scheduleDays = "MON"),
+            IrrigationSystem(gardenId = "south", name = "South drip", scheduleDays = "MON"),
+        )
+        val agenda = GardenCalendarRules.agendaForGarden(
+            " north ", plants, reminders, tasks, systems, start, start,
+        )
+        assertTrue(agenda.all { !it.title.startsWith("South") })
+        assertTrue(agenda.any { it.title == "North tomato" })
+        assertTrue(agenda.any { it.title == "North feed" })
+        assertTrue(agenda.any { it.title == "North fence" })
+        assertTrue(agenda.any { it.title == "North drip" })
+        assertTrue(GardenCalendarRules.agendaForGarden(
+            " ", plants, reminders, tasks, systems, start, start,
+        ).isEmpty())
+    }
+
+    @Test
+    fun gardenAgendaCanIncludeRegionalPlantingWindows() {
+        val start = LocalDate.of(2026, 5, 14).toEpochDay()
+        val agenda = GardenCalendarRules.agendaForGarden(
+            gardenId = "north",
+            plants = emptyList(),
+            reminders = emptyList(),
+            tasks = emptyList(),
+            irrigationSystems = emptyList(),
+            fromEpochDay = start,
+            throughEpochDay = start + 30,
+            plantingRegion = PlantingRegion.CENTRAL_RUSSIA,
+            plantingCropIds = listOf("tomato", "tomatoes"),
+            plantingPhases = listOf(PlantingPhase.OUTDOOR_PLANTING),
+        )
+        assertEquals(1, agenda.count { it.kind == "PLANTING" })
+        assertEquals("tomato", agenda.single().title)
+        assertEquals("OUTDOOR_PLANTING", agenda.single().detail)
+        assertEquals(start, agenda.single().epochDay)
+    }
+
+    @Test
+    fun plantingAgendaRejectsInvalidOrUnboundedDateRanges() {
+        assertTrue(GardenCalendarRules.plantingAgenda(
+            listOf("tomato"), PlantingRegion.CENTRAL_RUSSIA,
+            listOf(PlantingPhase.OUTDOOR_PLANTING), Long.MIN_VALUE, 0L,
+        ).isEmpty())
+    }
+
+    @Test
     fun agendaSummaryHandlesEmptyAgenda() {
         val summary = GardenCalendarRules.agendaSummary(emptyList())
         assertEquals(0, summary.total)
