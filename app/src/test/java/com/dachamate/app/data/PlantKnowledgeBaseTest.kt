@@ -69,6 +69,24 @@ class PlantKnowledgeBaseTest {
     }
 
     @Test
+    fun everyOfflineCropHasCompleteBilingualGrowingGuidance() {
+        PlantKnowledgeBase.all("en-IN").forEach { guide ->
+            assertFalse("Blank English name for ${guide.id}", guide.nameEn.isBlank())
+            assertFalse("Blank Russian name for ${guide.id}", guide.nameRu.isBlank())
+            assertFalse("Blank English season for ${guide.id}", guide.seasonEn.isBlank())
+            assertFalse("Blank Russian season for ${guide.id}", guide.seasonRu.isBlank())
+            assertFalse("Blank English light guidance for ${guide.id}", guide.lightEn.isBlank())
+            assertFalse("Blank Russian light guidance for ${guide.id}", guide.lightRu.isBlank())
+            assertFalse("Blank English soil guidance for ${guide.id}", guide.soilEn.isBlank())
+            assertFalse("Blank Russian soil guidance for ${guide.id}", guide.soilRu.isBlank())
+            assertFalse("Blank English watering guidance for ${guide.id}", guide.waterEn.isBlank())
+            assertFalse("Blank Russian watering guidance for ${guide.id}", guide.waterRu.isBlank())
+            assertFalse("Blank English care advice for ${guide.id}", guide.adviceEn.isBlank())
+            assertFalse("Blank Russian care advice for ${guide.id}", guide.adviceRu.isBlank())
+        }
+    }
+
+    @Test
     fun everyOfflineCropHasCompleteBilingualFeedingGuidance() {
         val englishGuides = PlantKnowledgeBase.all("en-IN")
         val russianGuides = PlantKnowledgeBase.all("ru-RU")

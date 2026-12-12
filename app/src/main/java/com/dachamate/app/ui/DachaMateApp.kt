@@ -199,6 +199,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var globalSearchQuery by rememberSaveable { mutableStateOf("") }
     var libraryQuery by rememberSaveable { mutableStateOf("") }
+    var knowledgeTopic by rememberSaveable { mutableStateOf("ALL") }
     var libraryMode by rememberSaveable { mutableStateOf("GUIDE") }
     var plantingRegion by rememberSaveable { mutableStateOf(PlantingRegion.CENTRAL_RUSSIA.name) }
     var selectedSeason by rememberSaveable { mutableStateOf(SeasonalChecklistBase.currentSeason()) }
@@ -750,7 +751,45 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     PlantGuideCard(guide, languageTag, selectedPlantingRegion)
                                 }
                                 Text(if (languageTag == "en-IN") "Specialist offline notes" else "Специализированные офлайн-заметки", fontWeight = FontWeight.SemiBold, color = Forest)
-                                OfflineKnowledgeExpansion.search(libraryQuery).forEach { note ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    val topicFilters = listOf("ALL") + OfflineKnowledgeExpansion.topics()
+                                    topicFilters.forEach { topic ->
+                                        val label = when (topic) {
+                                            "ALL" -> if (languageTag == "en-IN") "All" else "Все"
+                                            "NUTRIENT" -> if (languageTag == "en-IN") "Nutrients" else "Питание"
+                                            "DISORDER" -> if (languageTag == "en-IN") "Disorders" else "Нарушения"
+                                            "DISEASE" -> if (languageTag == "en-IN") "Diseases" else "Болезни"
+                                            "PEST" -> if (languageTag == "en-IN") "Pests" else "Вредители"
+                                            "GROWING" -> if (languageTag == "en-IN") "Growing" else "Выращивание"
+                                            "SEEDS" -> if (languageTag == "en-IN") "Seeds" else "Семена"
+                                            "WATER" -> if (languageTag == "en-IN") "Water" else "Полив"
+                                            "SOIL" -> if (languageTag == "en-IN") "Soil" else "Почва"
+                                            "SEEDLINGS" -> if (languageTag == "en-IN") "Seedlings" else "Рассада"
+                                            "CLIMATE" -> if (languageTag == "en-IN") "Climate" else "Климат"
+                                            else -> topic
+                                        }
+                                        val count = OfflineKnowledgeExpansion.search("", topic).size
+                                        TextButton(onClick = { knowledgeTopic = topic }) {
+                                            Text(
+                                                "$label · $count",
+                                                color = if (knowledgeTopic == topic) Forest else Muted,
+                                                fontWeight = if (knowledgeTopic == topic) FontWeight.Bold else FontWeight.Normal,
+                                            )
+                                        }
+                                    }
+                                }
+                                val specialistNotes = OfflineKnowledgeExpansion.search(libraryQuery, knowledgeTopic)
+                                if (specialistNotes.isEmpty()) {
+                                    Text(
+                                        if (languageTag == "en-IN") "No specialist notes match this search and topic." else "Нет заметок для выбранной темы и поискового запроса.",
+                                        color = Muted,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                specialistNotes.forEach { note ->
                                     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(if (languageTag == "en-IN") note.titleEn else note.titleRu, fontWeight = FontWeight.SemiBold, color = Forest)
