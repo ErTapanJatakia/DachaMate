@@ -11,8 +11,8 @@ class GardenRecommendationRulesTest {
     @Test
     fun recommendationsAreGardenScopedAndPrioritizeOverdueWatering() {
         val plants = listOf(
-            GardenPlant(id = "late", name = "Tomato", gardenId = "g1", nextWateringEpochDay = today - 2),
-            GardenPlant(id = "other", name = "Cucumber", gardenId = "g2", nextWateringEpochDay = today - 5),
+            GardenPlant(id = "late", name = "Tomato", gardenId = "g1", plantedEpochDay = today - 10, nextWateringEpochDay = today - 2),
+            GardenPlant(id = "other", name = "Cucumber", gardenId = "g2", plantedEpochDay = today - 10, nextWateringEpochDay = today - 5),
         )
         val results = GardenRecommendationRules.forGarden(plants, emptyList(), "g1", today)
         assertEquals(1, results.count { it.id.startsWith("watering:") })
@@ -64,7 +64,7 @@ class GardenRecommendationRulesTest {
 
     @Test
     fun lifecycleRecommendationsAreGardenScopedAndStageSpecific() {
-        val plant = GardenPlant(id = "dormant-plant", name = "Raspberry", gardenId = "g1", lifecycleStage = "DORMANT", nextWateringEpochDay = today + 20)
+        val plant = GardenPlant(id = "dormant-plant", name = "Raspberry", gardenId = "g1", lifecycleStage = "DORMANT", plantedEpochDay = today - 10, nextWateringEpochDay = today + 20)
         val results = GardenRecommendationRules.forGarden(listOf(plant), emptyList(), "g1", today)
         val stage = results.single { it.id == "stage:dormant-plant:dormant" }
         assertTrue(stage.titleEn.contains("Dormant"))
@@ -75,7 +75,7 @@ class GardenRecommendationRulesTest {
     @Test
     fun lifecycleFeedingPromptsRemainLimitedToFloweringAndFruitingStages() {
         val plants = listOf("SEEDLING", "GROWING", "HARVEST_READY", "DORMANT").map { stage ->
-            GardenPlant(id = stage, name = "Tomato", gardenId = "g1", lifecycleStage = stage, nextWateringEpochDay = today + 20)
+            GardenPlant(id = stage, name = "Tomato", gardenId = "g1", plantedEpochDay = today - 10, lifecycleStage = stage, nextWateringEpochDay = today + 20)
         }
         val results = GardenRecommendationRules.forGarden(plants, emptyList(), "g1", today)
         assertTrue(results.none { it.id.startsWith("feeding:") })
@@ -100,6 +100,7 @@ class GardenRecommendationRulesTest {
             id = "trimmed",
             name = "Tomato",
             gardenId = " g1 ",
+            plantedEpochDay = today - 10,
             nextWateringEpochDay = today - 1,
         )
         val reminders = listOf(
@@ -114,7 +115,7 @@ class GardenRecommendationRulesTest {
 
     @Test
     fun recommendationsRejectUnrepresentableCurrentDay() {
-        val plant = GardenPlant(id = "tomato", name = "Tomato", gardenId = "g1")
+        val plant = GardenPlant(id = "tomato", name = "Tomato", gardenId = "g1", plantedEpochDay = today - 10)
         assertTrue(GardenRecommendationRules.forGarden(listOf(plant), emptyList(), "g1", Long.MAX_VALUE).isEmpty())
     }
 
@@ -169,6 +170,52 @@ class GardenRecommendationRulesTest {
         val result = GardenRecommendationRules.forGarden(emptyList(), emptyList(), "g1", today, listOf(profile))
         assertEquals(SoilTestReviewStatus.REVIEW_DUE, SoilTestReviewRules.review(profile, today)?.status)
         assertTrue(result.any { it.id == "soil-review:due" && it.titleEn == "Review soil test" })
+    }
+
+    @Test
+    fun futurePlantingDatesDoNotGeneratePlantCareOrLifecyclePrompts() {
+        val futurePlant = GardenPlant(
+            id = "not-yet-planted",
+            name = "Tomato",
+            gardenId = "g1",
+            plantedEpochDay = today + 5,
+            nextWateringEpochDay = today - 1,
+            expectedHarvestEpochDay = today + 2,
+            lifecycleStage = "FRUITING",
+        )
+        val reminder = GardenCareReminder(
+            id = "preparation",
+            gardenId = "g1",
+            title = "Prepare the bed",
+            dueEpochDay = today,
+        )
+
+        val results = GardenRecommendationRules.forGarden(
+            listOf(futurePlant),
+            listOf(reminder),
+            "g1",
+            today,
+        )
+
+        assertEquals(listOf("care:preparation"), results.map { it.id })
+        assertTrue(results.none { it.id.startsWith("watering:") })
+        assertTrue(results.none { it.id.startsWith("harvest:") })
+        assertTrue(results.none { it.id.startsWith("stage:") })
+        assertTrue(results.none { it.id.startsWith("feeding:") })
+    }
+
+    @Test
+    fun unrepresentablePlantingDatesDoNotGeneratePlantRecommendations() {
+        val invalidPlant = GardenPlant(
+            id = "invalid-date",
+            name = "Tomato",
+            gardenId = "g1",
+            plantedEpochDay = Long.MAX_VALUE,
+            nextWateringEpochDay = today,
+            lifecycleStage = "SEEDLING",
+        )
+        val results = GardenRecommendationRules.forGarden(listOf(invalidPlant), emptyList(), "g1", today)
+        assertTrue(results.isEmpty())
     }
 
 }

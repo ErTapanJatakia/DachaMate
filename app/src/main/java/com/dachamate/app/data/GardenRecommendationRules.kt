@@ -33,6 +33,11 @@ object GardenRecommendationRules {
         }
 
         gardenPlants.forEach { plant ->
+            // A future planting must not generate care, lifecycle or harvest prompts yet.
+            // Ignore unrepresentable planting dates rather than treating corrupt data as current.
+            val plantedDate = runCatching { java.time.LocalDate.ofEpochDay(plant.plantedEpochDay) }.getOrNull()
+            if (plantedDate == null || plantedDate.toEpochDay() > todayEpochDay) return@forEach
+
             val due = plant.nextWateringEpochDay
             val validWateringDate = runCatching { java.time.LocalDate.ofEpochDay(due) }.isSuccess
             if (validWateringDate && due <= wateringWindowEnd) {
