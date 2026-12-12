@@ -613,7 +613,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     "HARVEST" -> stringResource(R.string.calendar_agenda_harvest)
                                     "CARE" -> stringResource(R.string.calendar_agenda_care)
                                     "TASK" -> stringResource(R.string.calendar_agenda_task)
-                                    "PLANTING" -> if (languageTag == "en-IN") "Planting window" else "Посадочный период"
+                                    "PLANTING" -> if (context.resources.configuration.locales[0].language == "en") "Planting window" else "Посадочный период"
                                     else -> stringResource(R.string.calendar_agenda_irrigation)
                                 }
                                 Text(if (entry.detail.isBlank()) "$kindLabel · ${entry.title}" else "$kindLabel · ${entry.title} · ${entry.detail}", color = Muted, style = MaterialTheme.typography.bodySmall)
