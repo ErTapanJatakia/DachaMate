@@ -16,6 +16,9 @@ DachaMate is an offline-first Android garden journal designed around the everyda
 - Restore a preserved garden snapshot after malformed local data is detected.
 - Switch between Russian (`ru-RU`, default) and English (India) (`en-IN`).
 - Use a responsive Compose layout with labelled navigation and locale-aware watering dates.
+- Browse offline bilingual crop guides, companion-planting relationships and plant-health knowledge notes.
+- Check another crop against the selected guide, with beneficial, caution or unknown relationship guidance.
+- Search offline plant-health notes in English and Russian, including nutrient, root, sunscald, pest and weed topics.
 - Work offline; the application requests no network permission.
 
 Planting and watering guidance is intentionally general. Dates and routines should be adapted to local weather, region, soil, and plant variety.
@@ -41,11 +44,11 @@ The latest verified workflow is [Build Android APK #337](https://github.com/ErTa
 
 ## Release candidate
 
-The application source candidate is frozen at `58c28aa034cf7eaf77d0ed3570100d1fb436dd0b`. Subsequent commits are release documentation/metadata or CI verification only unless a verified release blocker requires a source correction. User-confirmed physical acceptance is recorded as complete. Proposed V1 enhancements remain separate pull requests and are not represented as merged release functionality.
+The V1 release line remains version `1.0.0`. The current main branch includes the refreshed branding, the interactive companion crop checker and the reconciled offline knowledge expansion. These changes preserve offline operation, English/Russian support, application identity and the existing signing configuration. User-confirmed physical acceptance is recorded as complete. Proposed V1 enhancements remain separate pull requests and are not represented as merged release functionality.
 
 ## Signing
 
-DachaMate has its own dedicated signing identity, independent of every other application in the portfolio. Its private keystore must never be committed to Git. See [docs/SIGNING.md](docs/SIGNING.md) for the actual key identity, GitHub Actions secret names and signed-build verification process. CI #337 verified the release APK signature and certificate match.
+DachaMate has its own dedicated signing identity, independent of every other application in the portfolio. Its private keystore must never be committed to Git. See [docs/SIGNING.md](docs/SIGNING.md) for the actual key identity, GitHub Actions secret names and signed-build verification process. CI #341 verified the release APK signature and certificate match for the PR #107 source tree; the post-merge main build is pending.
 
 ## Local data
 
