@@ -20,6 +20,7 @@ object GardenRecommendationRules {
         reminders: List<GardenCareReminder>,
         gardenId: String,
         todayEpochDay: Long,
+        soilProfiles: List<SoilProfile> = emptyList(),
     ): List<GardenRecommendation> {
         val selectedGardenId = gardenId.trim()
         if (selectedGardenId.isBlank() || runCatching { java.time.LocalDate.ofEpochDay(todayEpochDay) }.isFailure) return emptyList()
@@ -88,6 +89,24 @@ object GardenRecommendationRules {
                 }
             }
         }
+
+        soilProfiles.asSequence()
+            .filter { it.gardenId.trim() == selectedGardenId && SoilProfileRules.hasMeaningfulData(it) }
+            .forEach { profile ->
+                val review = SoilTestReviewRules.review(profile, todayEpochDay)
+                if (review != null && review.status != SoilTestReviewStatus.CURRENT) {
+                    val overdue = review.status == SoilTestReviewStatus.REVIEW_OVERDUE
+                    result += GardenRecommendation(
+                        id = "soil-review:${profile.id}",
+                        priority = if (overdue) 1 else 2,
+                        dueEpochDay = profile.testedEpochDay + 365L,
+                        titleRu = review.titleRu,
+                        titleEn = review.titleEn,
+                        detailRu = review.detailRu,
+                        detailEn = review.detailEn,
+                    )
+                }
+            }
 
         reminders.asSequence()
             .filter {
