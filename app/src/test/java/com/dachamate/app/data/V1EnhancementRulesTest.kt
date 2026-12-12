@@ -32,6 +32,19 @@ class V1EnhancementRulesTest {
     }
 
     @Test
+    fun soilAndPropertyHistoryPreserveValidPreEpochDatesAndRejectInvalidDates() {
+        val soil = SoilAmendment(id = "pre-epoch", gardenId = "g", soilProfileId = "p", material = "Compost", appliedEpochDay = -10L)
+        val invalidSoil = soil.copy(id = "invalid", appliedEpochDay = Long.MAX_VALUE)
+        assertEquals(-10L, SoilAmendmentRules.normalize(soil).appliedEpochDay)
+        assertEquals(listOf("pre-epoch"), SoilAmendmentRules.history(listOf(invalidSoil, soil), "g", "p").map { it.id })
+
+        val inspection = PropertyInspection(id = "pre-epoch", gardenId = "g", propertyId = "shed", inspectedEpochDay = -20L)
+        val invalidInspection = inspection.copy(id = "invalid", inspectedEpochDay = Long.MIN_VALUE)
+        assertEquals(-20L, PropertyInspectionRules.normalize(inspection).inspectedEpochDay)
+        assertEquals(listOf("pre-epoch"), PropertyInspectionRules.history(listOf(invalidInspection, inspection), "g", "shed").map { it.id })
+    }
+
+    @Test
     fun lowStockAlertsRespectConfiguredThresholdAndGardenScope() {
         val purchases = listOf(
             GardenPurchase(id = "low", gardenId = "g", name = "Compost", quantity = 10.0, remainingQuantity = 2.0),
@@ -175,6 +188,10 @@ class V1EnhancementRulesTest {
         assertTrue(OfflineKnowledgeExpansion.search("blossom-end").any { it.id == "blossom-end-rot" })
         assertTrue(OfflineKnowledgeExpansion.search("мучнистая роса").any { it.id == "powdery-mildew" })
         assertTrue(OfflineKnowledgeExpansion.search("transplant").any { it.id == "transplant-shock" })
-        assertEquals(12, OfflineKnowledgeExpansion.all().size)
+        assertEquals(16, OfflineKnowledgeExpansion.all().size)
+        assertTrue(OfflineKnowledgeExpansion.search("alternaria").any { it.id == "early-blight" })
+        assertTrue(OfflineKnowledgeExpansion.search("чёрная ножка").any { it.id == "damping-off" })
+        assertTrue(OfflineKnowledgeExpansion.search("pollinators").any { it.id == "pollination" })
+        assertTrue(OfflineKnowledgeExpansion.search("заморозок").any { it.id == "frost-injury" })
     }
 }

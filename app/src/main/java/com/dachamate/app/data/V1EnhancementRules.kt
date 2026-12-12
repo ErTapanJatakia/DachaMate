@@ -20,6 +20,9 @@ data class SoilAmendment(
 )
 
 object SoilAmendmentRules {
+    fun isValidEpochDay(epochDay: Long): Boolean =
+        runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
+
     fun normalize(value: SoilAmendment): SoilAmendment = value.copy(
         id = value.id.ifBlank { UUID.randomUUID().toString() },
         gardenId = value.gardenId.ifBlank { "garden-default" },
@@ -28,12 +31,12 @@ object SoilAmendmentRules {
         material = value.material.trim().take(80),
         quantity = value.quantity?.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000.0),
         unit = value.unit.trim().take(20),
-        appliedEpochDay = value.appliedEpochDay.coerceAtLeast(0L),
+        appliedEpochDay = value.appliedEpochDay,
         notes = value.notes.trim().take(500),
     )
 
     fun history(entries: List<SoilAmendment>, gardenId: String, profileId: String): List<SoilAmendment> =
-        entries.map(::normalize).filter { it.gardenId == gardenId && it.soilProfileId == profileId && it.material.isNotBlank() }
+        entries.map(::normalize).filter { it.gardenId == gardenId && it.soilProfileId == profileId && it.material.isNotBlank() && isValidEpochDay(it.appliedEpochDay) }
             .sortedWith(compareByDescending<SoilAmendment> { it.appliedEpochDay }.thenBy { it.material.lowercase() })
 }
 
@@ -52,10 +55,10 @@ object SoilAmendmentStore {
                 notes = item.optString("notes"),
             ),
         )
-    }.filter { it.material.isNotBlank() && it.soilProfileId.isNotBlank() }
+    }.filter { it.material.isNotBlank() && it.soilProfileId.isNotBlank() && SoilAmendmentRules.isValidEpochDay(it.appliedEpochDay) }
 
     fun save(context: Context, entries: List<SoilAmendment>) {
-        writeJson(context, PREFS, KEY, entries.map(SoilAmendmentRules::normalize).filter { it.material.isNotBlank() && it.soilProfileId.isNotBlank() }) { value ->
+        writeJson(context, PREFS, KEY, entries.filter { SoilAmendmentRules.isValidEpochDay(it.appliedEpochDay) }.map(SoilAmendmentRules::normalize).filter { it.material.isNotBlank() && it.soilProfileId.isNotBlank() }) { value ->
             JSONObject().put("id", value.id).put("gardenId", value.gardenId)
                 .put("soilProfileId", value.soilProfileId).put("zoneId", value.zoneId)
                 .put("material", value.material).put("quantity", value.quantity ?: JSONObject.NULL)
@@ -79,11 +82,14 @@ data class PropertyInspection(
 object PropertyInspectionRules {
     private val conditions = setOf("EXCELLENT", "GOOD", "FAIR", "POOR", "CRITICAL")
 
+    fun isValidEpochDay(epochDay: Long): Boolean =
+        runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
+
     fun normalize(value: PropertyInspection): PropertyInspection = value.copy(
         id = value.id.ifBlank { UUID.randomUUID().toString() },
         gardenId = value.gardenId.ifBlank { "garden-default" },
         propertyId = value.propertyId.trim().take(80),
-        inspectedEpochDay = value.inspectedEpochDay.coerceAtLeast(0L),
+        inspectedEpochDay = value.inspectedEpochDay,
         condition = value.condition.trim().uppercase().takeIf { it in conditions } ?: "GOOD",
         defects = value.defects.trim().take(700),
         recommendedAction = value.recommendedAction.trim().take(700),
@@ -91,7 +97,7 @@ object PropertyInspectionRules {
     )
 
     fun history(entries: List<PropertyInspection>, gardenId: String, propertyId: String): List<PropertyInspection> =
-        entries.map(::normalize).filter { it.gardenId == gardenId && it.propertyId == propertyId }
+        entries.map(::normalize).filter { it.gardenId == gardenId && it.propertyId == propertyId && isValidEpochDay(it.inspectedEpochDay) }
             .sortedByDescending { it.inspectedEpochDay }
 }
 
@@ -108,10 +114,10 @@ object PropertyInspectionStore {
                 recommendedAction = item.optString("recommendedAction"), followUpTaskId = item.optString("followUpTaskId"),
             ),
         )
-    }.filter { it.propertyId.isNotBlank() }
+    }.filter { it.propertyId.isNotBlank() && PropertyInspectionRules.isValidEpochDay(it.inspectedEpochDay) }
 
     fun save(context: Context, entries: List<PropertyInspection>) {
-        writeJson(context, PREFS, KEY, entries.map(PropertyInspectionRules::normalize).filter { it.propertyId.isNotBlank() }) { value ->
+        writeJson(context, PREFS, KEY, entries.filter { PropertyInspectionRules.isValidEpochDay(it.inspectedEpochDay) }.map(PropertyInspectionRules::normalize).filter { it.propertyId.isNotBlank() }) { value ->
             JSONObject().put("id", value.id).put("gardenId", value.gardenId)
                 .put("propertyId", value.propertyId).put("inspectedEpochDay", value.inspectedEpochDay)
                 .put("condition", value.condition).put("defects", value.defects)
@@ -277,6 +283,10 @@ object OfflineKnowledgeExpansion {
         OfflineKnowledgeNote("soil-compaction", "SOIL", "Уплотнение почвы", "Soil compaction", "Плотная почва ограничивает воздух и проникновение воды. Не работайте по мокрой земле; добавляйте органику и избегайте хождения по грядкам.", "Compacted soil restricts air and water movement. Avoid working wet soil, add suitable organic matter and keep foot traffic off beds.", listOf("compaction", "drainage", "уплотнение")),
         OfflineKnowledgeNote("seedling-leggy", "SEEDLINGS", "Вытянутая рассада", "Leggy seedlings", "Тонкие вытянутые стебли часто означают недостаток света и избыток тепла. Улучшите освещение, обеспечьте умеренную температуру и расстояние между растениями.", "Thin, stretched stems commonly indicate insufficient light and excessive warmth. Improve lighting, moderate temperature and spacing.", listOf("seedlings", "light", "рассада")),
         OfflineKnowledgeNote("mulching", "SOIL", "Мульчирование", "Mulching", "Мульча помогает уменьшить испарение и сорняки. Не прижимайте влажную мульчу к стеблям и учитывайте материал, сезон и влажность участка.", "Mulch can reduce evaporation and weeds. Keep wet mulch away from stems and consider material, season and site moisture.", listOf("mulch", "moisture", "мульча")),
+        OfflineKnowledgeNote("early-blight", "DISEASE", "Ранняя гниль", "Early blight", "На старых листьях могут появляться коричневые пятна с концентрическими кольцами. Удаляйте поражённые листья, не мочите листву при поливе и соблюдайте севооборот; похожие симптомы могут иметь другие причины.", "Older leaves may develop brown spots with concentric rings. Remove affected leaves, water at soil level and rotate crops; other problems can look similar.", listOf("alternaria", "tomato leaf spots", "концентрические пятна", "альтернариоз")),
+        OfflineKnowledgeNote("damping-off", "SEEDLINGS", "Чёрная ножка рассады", "Damping-off", "Сеянцы могут темнеть и перетягиваться у поверхности субстрата, затем падать. Используйте чистые ёмкости и субстрат, обеспечьте вентиляцию и не переувлажняйте посевы.", "Seedlings may darken and collapse at the soil line. Use clean containers and mix, provide airflow and avoid persistently wet growing media.", listOf("seedling collapse", "fungal", "чёрная ножка", "полегание")),
+        OfflineKnowledgeNote("pollination", "GROWING", "Опыление плодовых культур", "Pollination and fruit set", "Слабое образование плодов может быть связано с отсутствием опылителей, холодом или жарой во время цветения. Сохраняйте цветущие растения для опылителей и избегайте обработок по цветкам.", "Poor fruit set can relate to low pollinator activity or temperature stress during flowering. Keep pollinator-friendly blooms and avoid spraying open flowers.", listOf("fruit set", "pollinators", "опыление", "завязь")),
+        OfflineKnowledgeNote("frost-injury", "CLIMATE", "Повреждение заморозком", "Frost injury", "После заморозка листья могут стать водянистыми, потемнеть или увянуть. Не спешите удалять все повреждённые части: дождитесь оценки нового роста и защищайте чувствительные растения при следующих похолоданиях.", "After frost, leaves may look water-soaked, dark or wilted. Wait to assess new growth before pruning heavily, and protect sensitive plants during later cold snaps.", listOf("cold damage", "freeze", "frost", "заморозок", "подмерзание")),
     )
 
     fun all(): List<OfflineKnowledgeNote> = notes
