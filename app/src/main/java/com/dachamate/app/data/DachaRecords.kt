@@ -87,6 +87,49 @@ object DachaRecordRules {
     )
 }
 
+/** Condition roll-up for one garden's physical infrastructure register. Latest valid inspection wins. */
+data class PropertyConditionSummary(
+    val total: Int,
+    val excellent: Int,
+    val good: Int,
+    val fair: Int,
+    val poor: Int,
+    val critical: Int,
+) {
+    val attentionRequired: Int get() = poor + critical
+}
+
+object PropertyConditionSummaryRules {
+    fun summarize(
+        properties: List<DachaPropertyRecord>,
+        inspections: List<PropertyInspection>,
+        gardenId: String,
+    ): PropertyConditionSummary {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return PropertyConditionSummary(0, 0, 0, 0, 0, 0)
+        val latestByProperty = inspections.asSequence()
+            .map(PropertyInspectionRules::normalize)
+            .filter { it.gardenId == scope && it.propertyId.isNotBlank() && PropertyInspectionRules.isValidEpochDay(it.inspectedEpochDay) }
+            .groupBy { it.propertyId }
+            .mapValues { (_, history) -> history.maxWithOrNull(compareBy<PropertyInspection> { it.inspectedEpochDay }.thenBy { it.id })!! }
+        val conditions = properties.asSequence()
+            .map(DachaRecordRules::property)
+            .filter { it.gardenId == scope && it.name.isNotBlank() }
+            .map { property ->
+                (latestByProperty[property.id]?.condition ?: property.condition).trim().uppercase()
+                    .takeIf { it in setOf("EXCELLENT", "GOOD", "FAIR", "POOR", "CRITICAL") } ?: "GOOD"
+            }.toList()
+        return PropertyConditionSummary(
+            total = conditions.size,
+            excellent = conditions.count { it == "EXCELLENT" },
+            good = conditions.count { it == "GOOD" },
+            fair = conditions.count { it == "FAIR" },
+            poor = conditions.count { it == "POOR" },
+            critical = conditions.count { it == "CRITICAL" },
+        )
+    }
+}
+
 object DachaPropertyStore {
     private const val PREFS = "dachamate_property"
     private const val KEY = "records"
