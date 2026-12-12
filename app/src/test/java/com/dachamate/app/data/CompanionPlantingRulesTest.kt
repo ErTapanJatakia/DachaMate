@@ -35,6 +35,16 @@ class CompanionPlantingRulesTest {
     }
 
     @Test
+    fun relationshipClassificationIsSymmetricAndKeepsCautionsDistinct() {
+        assertEquals(CompanionRelationship.BENEFICIAL, CompanionPlantingRules.relationshipBetween("tomato", "basil"))
+        assertEquals(CompanionRelationship.BENEFICIAL, CompanionPlantingRules.relationshipBetween("basil", "tomato"))
+        assertEquals(CompanionRelationship.CAUTION, CompanionPlantingRules.relationshipBetween("tomato", "potato"))
+        assertEquals(CompanionRelationship.NO_CURATED_RELATIONSHIP, CompanionPlantingRules.relationshipBetween("tomato", "tomato"))
+        assertEquals(CompanionRelationship.NO_CURATED_RELATIONSHIP, CompanionPlantingRules.relationshipBetween("unknown", "basil"))
+        assertEquals(CompanionRelationship.NO_CURATED_RELATIONSHIP, CompanionPlantingRules.relationshipBetween("tomato", "corn"))
+    }
+
+    @Test
     fun resultsAreDistinctAndNeverRecommendTheCropItself() {
         val results = CompanionPlantingRules.companionsFor("carrot", "en-IN")
         assertEquals(results.size, results.distinct().size)

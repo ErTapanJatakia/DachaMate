@@ -5,6 +5,8 @@ package com.dachamate.app.data
  * A link means the crop is listed as a useful neighbour in this guide; it is not
  * a guarantee of improved yield or a substitute for spacing and rotation.
  */
+enum class CompanionRelationship { BENEFICIAL, CAUTION, NO_CURATED_RELATIONSHIP }
+
 object CompanionPlantingRules {
     private val companionPairs = setOf(
         "tomato" to "basil", "tomato" to "carrot", "tomato" to "lettuce",
@@ -52,6 +54,22 @@ object CompanionPlantingRules {
                 if (languageTag == "en-IN") guide.nameEn else guide.nameRu
             }
         }
+
+    /** Returns a symmetric, explicit relationship without treating missing data as incompatibility. */
+    fun relationshipBetween(firstCropId: String, secondCropId: String): CompanionRelationship {
+        val first = PlantingCalendarPlanner.normalizeCropId(firstCropId)
+        val second = PlantingCalendarPlanner.normalizeCropId(secondCropId)
+        if (first == second || PlantKnowledgeBase.find(first) == null || PlantKnowledgeBase.find(second) == null) {
+            return CompanionRelationship.NO_CURATED_RELATIONSHIP
+        }
+        val pair = first to second
+        val reverse = second to first
+        return when {
+            pair in cautionPairs || reverse in cautionPairs -> CompanionRelationship.CAUTION
+            pair in companionPairs || reverse in companionPairs -> CompanionRelationship.BENEFICIAL
+            else -> CompanionRelationship.NO_CURATED_RELATIONSHIP
+        }
+    }
 
     /** Symmetric curated links; unknown crops safely return an empty list. */
     fun companionsFor(cropId: String, languageTag: String): List<String> =
