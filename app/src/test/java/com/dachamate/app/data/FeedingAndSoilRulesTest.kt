@@ -66,4 +66,28 @@ class FeedingAndSoilRulesTest {
         assertTrue(SoilProfileRules.hasMeaningfulData(SoilProfile(gardenId = "g", zoneId = "zone-1")))
         assertTrue(!SoilProfileRules.hasMeaningfulData(SoilProfile(gardenId = "g")))
     }
+
+    @Test
+    fun soilPhAssessmentUsesConservativeBilingualBands() {
+        assertEquals("strongly-acidic", SoilAssessmentRules.assessPh(5.49)?.band)
+        assertEquals("acidic", SoilAssessmentRules.assessPh(5.5)?.band)
+        assertEquals("near-neutral", SoilAssessmentRules.assessPh(6.0)?.band)
+        assertEquals("near-neutral", SoilAssessmentRules.assessPh(7.5)?.band)
+        assertEquals("alkaline", SoilAssessmentRules.assessPh(7.51)?.band)
+        assertEquals("strongly-alkaline", SoilAssessmentRules.assessPh(8.51)?.band)
+        val neutral = requireNotNull(SoilAssessmentRules.assessPh(6.8))
+        assertTrue(neutral.titleEn.isNotBlank() && neutral.titleRu.isNotBlank())
+        assertTrue(neutral.guidanceEn.isNotBlank() && neutral.guidanceRu.isNotBlank())
+        assertTrue(neutral.cautionEn.isNotBlank() && neutral.cautionRu.isNotBlank())
+    }
+
+    @Test
+    fun soilPhAssessmentRejectsMissingAndInvalidReadings() {
+        assertNull(SoilAssessmentRules.assessPh(null))
+        assertNull(SoilAssessmentRules.assessPh(Double.NaN))
+        assertNull(SoilAssessmentRules.assessPh(Double.POSITIVE_INFINITY))
+        assertNull(SoilAssessmentRules.assessPh(-0.1))
+        assertNull(SoilAssessmentRules.assessPh(14.1))
+    }
+
 }
