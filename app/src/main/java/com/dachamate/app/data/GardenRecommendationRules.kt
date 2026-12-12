@@ -21,6 +21,7 @@ object GardenRecommendationRules {
         gardenId: String,
         todayEpochDay: Long,
         soilProfiles: List<SoilProfile> = emptyList(),
+        soilReviewIntervalDays: Long = 365L,
     ): List<GardenRecommendation> {
         val selectedGardenId = gardenId.trim()
         if (selectedGardenId.isBlank() || runCatching { java.time.LocalDate.ofEpochDay(todayEpochDay) }.isFailure) return emptyList()
@@ -93,13 +94,13 @@ object GardenRecommendationRules {
         soilProfiles.asSequence()
             .filter { it.gardenId.trim() == selectedGardenId && SoilProfileRules.hasMeaningfulData(it) }
             .forEach { profile ->
-                val review = SoilTestReviewRules.review(profile, todayEpochDay)
+                val review = SoilTestReviewRules.review(profile, todayEpochDay, soilReviewIntervalDays)
                 if (review != null && review.status != SoilTestReviewStatus.CURRENT) {
                     val overdue = review.status == SoilTestReviewStatus.REVIEW_OVERDUE
                     result += GardenRecommendation(
                         id = "soil-review:${profile.id}",
                         priority = if (overdue) 1 else 2,
-                        dueEpochDay = profile.testedEpochDay + 365L,
+                        dueEpochDay = profile.testedEpochDay + soilReviewIntervalDays,
                         titleRu = review.titleRu,
                         titleEn = review.titleEn,
                         detailRu = review.detailRu,
