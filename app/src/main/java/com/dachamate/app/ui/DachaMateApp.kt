@@ -2679,11 +2679,16 @@ private fun PlantGuideCard(guide: PlantGuide, languageTag: String, region: Plant
             GuideLine(stringResource(R.string.guide_water), if (english) guide.waterEn else guide.waterRu)
             GuideLine(stringResource(R.string.guide_companions), if (english) guide.companionsEn else guide.companionsRu)
             CompanionPlantingRules.companionsFor(guide.id, languageTag).takeIf { it.isNotEmpty() }?.let { companions ->
-                GuideLine(if (english) "Companion links" else "Связи совместных посадок", companions.joinToString(", "))
+                GuideLine(if (english) "Beneficial neighbours" else "Полезные соседи", companions.joinToString(", "))
             }
             CompanionPlantingRules.cautionsFor(guide.id, languageTag).takeIf { it.isNotEmpty() }?.let { cautions ->
-                GuideLine(if (english) "Planting cautions" else "Предостережения", cautions.joinToString(", "))
+                GuideLine(if (english) "Use separation / rotation caution" else "Учитывайте раздельную посадку и севооборот", cautions.joinToString(", "))
             }
+            GuideLine(
+                if (english) "Companion data note" else "Примечание о совместимости",
+                if (english) "Only curated pairs are listed. An unlisted pairing means no curated guidance is available; it does not mean the plants are incompatible."
+                else "Указаны только проверенные в справочнике сочетания. Отсутствие пары означает, что рекомендация не составлена, а не то, что растения несовместимы."
+            )
             GuideLine(stringResource(R.string.guide_avoid), if (english) guide.avoidEn else guide.avoidRu)
             GuideLine(stringResource(R.string.guide_advice), if (english) guide.adviceEn else guide.adviceRu)
             PlantFeedingKnowledgeBase.find(guide.id)?.let { feeding ->
