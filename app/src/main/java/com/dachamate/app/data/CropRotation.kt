@@ -66,21 +66,36 @@ object CropRotationRules {
         zoneId = record.zoneId.trim(),
         zoneName = record.zoneName.trim().take(40),
         cropName = record.cropName.trim().take(80),
-        cropFamily = record.cropFamily.trim().uppercase().take(40),
+        cropFamily = record.cropFamily.trim().uppercase().take(40)
+            .ifBlank { familyForCrop(record.cropName).orEmpty() },
         year = record.year.coerceIn(1900, 2200),
     )
 
-    fun hasRecentSameFamily(record: CropRotationRecord, all: List<CropRotationRecord>, lookbackYears: Int = 3): Boolean {
+    /** Returns matching prior crops in the same garden zone, newest year first. */
+    fun recentFamilyHistory(
+        record: CropRotationRecord,
+        all: List<CropRotationRecord>,
+        lookbackYears: Int = 3,
+    ): List<CropRotationRecord> {
         val current = normalize(record)
-        if (current.zoneId.isBlank() || current.cropFamily.isBlank()) return false
-        return all.map(::normalize).any { previous ->
-            previous.id != current.id &&
-                previous.gardenId == current.gardenId &&
-                previous.zoneId == current.zoneId &&
-                previous.cropFamily == current.cropFamily &&
-                previous.year in (current.year - lookbackYears + 1) until current.year
-        }
+        if (current.zoneId.isBlank() || current.cropFamily.isBlank()) return emptyList()
+        val years = lookbackYears.coerceIn(1, 10)
+        return all.asSequence()
+            .map(::normalize)
+            .filter { previous ->
+                previous.id != current.id &&
+                    previous.gardenId == current.gardenId &&
+                    previous.zoneId == current.zoneId &&
+                    previous.cropFamily == current.cropFamily &&
+                    previous.year in (current.year - years) until current.year
+            }
+            .distinctBy { it.id }
+            .sortedWith(compareByDescending<CropRotationRecord> { it.year }.thenBy { it.cropName.lowercase() })
+            .toList()
     }
+
+    fun hasRecentSameFamily(record: CropRotationRecord, all: List<CropRotationRecord>, lookbackYears: Int = 3): Boolean =
+        recentFamilyHistory(record, all, lookbackYears).isNotEmpty()
 }
 
 object CropRotationStore {
