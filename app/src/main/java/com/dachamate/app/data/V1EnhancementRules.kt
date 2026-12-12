@@ -247,14 +247,27 @@ object TaskHistoryFilterRules {
         fromEpochDay: Long? = null,
         throughEpochDay: Long? = null,
     ): List<DachaTask> {
+        if (gardenId.isBlank()) return emptyList()
+        if (fromEpochDay != null && !DachaTaskRules.isValidEpochDay(fromEpochDay)) return emptyList()
+        if (throughEpochDay != null && !DachaTaskRules.isValidEpochDay(throughEpochDay)) return emptyList()
         if (fromEpochDay != null && throughEpochDay != null && fromEpochDay > throughEpochDay) return emptyList()
-        return DachaTaskRules.completedHistory(tasks, gardenId, 100).filter { task ->
-            val categoryMatches = category.isNullOrBlank() || task.category.equals(category.trim(), ignoreCase = true)
-            val date = task.completedEpochDay
-            val fromMatches = fromEpochDay == null || (date != null && date >= fromEpochDay)
-            val throughMatches = throughEpochDay == null || (date != null && date <= throughEpochDay)
-            categoryMatches && fromMatches && throughMatches
-        }
+        val normalizedCategory = category?.trim()?.takeIf { it.isNotBlank() }
+        return tasks.asSequence()
+            .map(DachaTaskRules::normalize)
+            .filter { task ->
+                task.gardenId == gardenId.trim() && task.completed &&
+                    (normalizedCategory == null || task.category.equals(normalizedCategory, ignoreCase = true)) &&
+                    task.completedEpochDay != null &&
+                    (fromEpochDay == null || task.completedEpochDay >= fromEpochDay) &&
+                    (throughEpochDay == null || task.completedEpochDay <= throughEpochDay)
+            }
+            .sortedWith(
+                compareByDescending<DachaTask> { it.completedEpochDay ?: Long.MIN_VALUE }
+                    .thenByDescending { it.dueEpochDay ?: Long.MIN_VALUE }
+                    .thenBy { it.title.lowercase() },
+            )
+            .take(100)
+            .toList()
     }
 }
 
@@ -287,6 +300,10 @@ object OfflineKnowledgeExpansion {
         OfflineKnowledgeNote("damping-off", "SEEDLINGS", "Чёрная ножка рассады", "Damping-off", "Сеянцы могут темнеть и перетягиваться у поверхности субстрата, затем падать. Используйте чистые ёмкости и субстрат, обеспечьте вентиляцию и не переувлажняйте посевы.", "Seedlings may darken and collapse at the soil line. Use clean containers and mix, provide airflow and avoid persistently wet growing media.", listOf("seedling collapse", "fungal", "чёрная ножка", "полегание")),
         OfflineKnowledgeNote("pollination", "GROWING", "Опыление плодовых культур", "Pollination and fruit set", "Слабое образование плодов может быть связано с отсутствием опылителей, холодом или жарой во время цветения. Сохраняйте цветущие растения для опылителей и избегайте обработок по цветкам.", "Poor fruit set can relate to low pollinator activity or temperature stress during flowering. Keep pollinator-friendly blooms and avoid spraying open flowers.", listOf("fruit set", "pollinators", "опыление", "завязь")),
         OfflineKnowledgeNote("frost-injury", "CLIMATE", "Повреждение заморозком", "Frost injury", "После заморозка листья могут стать водянистыми, потемнеть или увянуть. Не спешите удалять все повреждённые части: дождитесь оценки нового роста и защищайте чувствительные растения при следующих похолоданиях.", "After frost, leaves may look water-soaked, dark or wilted. Wait to assess new growth before pruning heavily, and protect sensitive plants during later cold snaps.", listOf("cold damage", "freeze", "frost", "заморозок", "подмерзание")),
+        OfflineKnowledgeNote("potassium-deficiency", "NUTRIENT", "Недостаток калия", "Potassium deficiency", "На старых листьях могут появляться краевые пожелтения и подсыхание, но похожие признаки вызывают засуха и засоление. Проверьте полив и результаты анализа почвы до внесения калийных удобрений.", "Older leaves may show marginal yellowing or scorching, but drought and salinity can look similar. Check watering and soil-test results before applying potassium.", listOf("potash", "leaf edge burn", "калий", "краевой ожог")),
+        OfflineKnowledgeNote("leaf-miner", "PEST", "Листовые минёры", "Leaf miners", "Светлые извилистые ходы внутри листовой пластинки могут указывать на личинок минёров. Удаляйте сильно поражённые листья, проверяйте нижнюю сторону и сохраняйте полезных насекомых.", "Pale winding trails within leaves can indicate leaf-miner larvae. Remove heavily affected leaves, inspect undersides and protect beneficial insects.", listOf("mines", "leaf tunnels", "минёр", "ходы на листьях")),
+        OfflineKnowledgeNote("botrytis", "DISEASE", "Серая гниль", "Gray mould", "Серый пушистый налёт часто развивается на отмирающих тканях при высокой влажности и слабом воздухообмене. Удаляйте поражённые остатки, улучшайте вентиляцию и избегайте длительного увлажнения листьев.", "Grey fuzzy growth often develops on dying tissue in humid, poorly ventilated conditions. Remove affected debris, improve airflow and avoid prolonged leaf wetness.", listOf("botrytis", "grey mould", "gray mold", "серая гниль")),
+        OfflineKnowledgeNote("seedling-hardening", "SEEDLINGS", "Закаливание рассады", "Hardening off seedlings", "Перед высадкой постепенно приучайте рассаду к солнцу, ветру и наружной температуре в течение нескольких дней. Начинайте с коротких периодов в защищённом месте и избегайте заморозков.", "Before transplanting, gradually expose seedlings to outdoor light, wind and temperatures over several days. Start with short sheltered periods and avoid frost.", listOf("hardening", "acclimatise", "acclimate", "закаливание")),
     )
 
     fun all(): List<OfflineKnowledgeNote> = notes
