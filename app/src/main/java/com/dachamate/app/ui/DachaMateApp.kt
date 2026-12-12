@@ -2684,6 +2684,7 @@ private fun PlantGuideCard(guide: PlantGuide, languageTag: String, region: Plant
             CompanionPlantingRules.cautionsFor(guide.id, languageTag).takeIf { it.isNotEmpty() }?.let { cautions ->
                 GuideLine(if (english) "Use separation / rotation caution" else "Учитывайте раздельную посадку и севооборот", cautions.joinToString(", "))
             }
+            CompanionPairCheck(guide = guide, languageTag = languageTag)
             GuideLine(
                 if (english) "Companion data note" else "Примечание о совместимости",
                 if (english) "Only curated pairs are listed. An unlisted pairing means no curated guidance is available; it does not mean the plants are incompatible."
