@@ -11,8 +11,8 @@ class GardenRecommendationRulesTest {
     @Test
     fun recommendationsAreGardenScopedAndPrioritizeOverdueWatering() {
         val plants = listOf(
-            GardenPlant(id = "late", name = "Tomato", gardenId = "g1", nextWateringEpochDay = today - 2),
-            GardenPlant(id = "other", name = "Cucumber", gardenId = "g2", nextWateringEpochDay = today - 5),
+            GardenPlant(id = "late", name = "Tomato", gardenId = "g1", plantedEpochDay = today - 10, nextWateringEpochDay = today - 2),
+            GardenPlant(id = "other", name = "Cucumber", gardenId = "g2", plantedEpochDay = today - 10, nextWateringEpochDay = today - 5),
         )
         val results = GardenRecommendationRules.forGarden(plants, emptyList(), "g1", today)
         assertEquals(1, results.count { it.id.startsWith("watering:") })
@@ -64,7 +64,7 @@ class GardenRecommendationRulesTest {
 
     @Test
     fun lifecycleRecommendationsAreGardenScopedAndStageSpecific() {
-        val plant = GardenPlant(id = "dormant-plant", name = "Raspberry", gardenId = "g1", lifecycleStage = "DORMANT", nextWateringEpochDay = today + 20)
+        val plant = GardenPlant(id = "dormant-plant", name = "Raspberry", gardenId = "g1", lifecycleStage = "DORMANT", plantedEpochDay = today - 10, nextWateringEpochDay = today + 20)
         val results = GardenRecommendationRules.forGarden(listOf(plant), emptyList(), "g1", today)
         val stage = results.single { it.id == "stage:dormant-plant:dormant" }
         assertTrue(stage.titleEn.contains("Dormant"))
@@ -100,6 +100,7 @@ class GardenRecommendationRulesTest {
             id = "trimmed",
             name = "Tomato",
             gardenId = " g1 ",
+            plantedEpochDay = today - 10,
             nextWateringEpochDay = today - 1,
         )
         val reminders = listOf(
@@ -114,7 +115,7 @@ class GardenRecommendationRulesTest {
 
     @Test
     fun recommendationsRejectUnrepresentableCurrentDay() {
-        val plant = GardenPlant(id = "tomato", name = "Tomato", gardenId = "g1")
+        val plant = GardenPlant(id = "tomato", name = "Tomato", gardenId = "g1", plantedEpochDay = today - 10)
         assertTrue(GardenRecommendationRules.forGarden(listOf(plant), emptyList(), "g1", Long.MAX_VALUE).isEmpty())
     }
 
