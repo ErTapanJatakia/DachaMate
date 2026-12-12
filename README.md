@@ -20,6 +20,10 @@ DachaMate is an offline-first Android garden journal designed around the everyda
 
 Planting and watering guidance is intentionally general. Dates and routines should be adapted to local weather, region, soil, and plant variety.
 
+## Branding
+
+The refreshed DachaMate artwork is maintained in the repository's `branding/` directory and integrated into the Android launcher icon resources. The application manifest references the DachaMate launcher resource. The branding update is included in commit [9bb8e180](https://github.com/ErTapanJatakia/DachaMate/commit/9bb8e1800a5c5a21e1b6b9f1e207161deac4ed8d).
+
 ## Android identity
 
 - Application ID: `com.dachamate.app`
@@ -33,15 +37,15 @@ Planting and watering guidance is intentionally general. Dates and routines shou
 
 The project uses Kotlin, Jetpack Compose, Android Gradle Plugin 9.5.0, Gradle 9.6.0, Compose BOM 2025.01.00, Activity Compose 1.10.1, and JDK 21 in CI. Run the repository's **Build Android APK** workflow from the Actions tab to run unit tests and build debug and release APKs.
 
-The latest verified workflow is [Build Android APK #31](https://github.com/ErTapanJatakia/DachaMate/actions/runs/47519333143). It passed unit tests, debug/release APK assembly, signed APK certificate verification, output verification and artifact upload. The workflow verified that the release APK certificate matches the configured DachaMate keystore. Artifact `DachaMate-Android-31` digest: `sha256:0f2f65670cd9bf538b8a7b1a55a0df4b27026d3f1b27632698c443a52614d6e7`.
+The latest verified workflow is [Build Android APK #337](https://github.com/ErTapanJatakia/DachaMate/actions/runs/48992847179), triggered by the branding integration commit. It passed unit tests, debug/release APK assembly, signed APK certificate verification, output verification and artifact upload. The workflow verified that the release APK certificate matches the configured DachaMate keystore. Artifact `DachaMate-Android-337` digest: `sha256:2af1a566ed6167adffe7d34760d1b664560fc6f055ca7e27db7561887bdf9a23`.
 
 ## Release candidate
 
-The application source candidate is frozen at `58c28aa034cf7eaf77d0ed3570100d1fb436dd0b`. Subsequent commits are release documentation/metadata or CI verification only unless a verified release blocker requires a source correction. User-confirmed physical acceptance is recorded as complete.
+The application source candidate is frozen at `58c28aa034cf7eaf77d0ed3570100d1fb436dd0b`. Subsequent commits are release documentation/metadata or CI verification only unless a verified release blocker requires a source correction. User-confirmed physical acceptance is recorded as complete. Proposed V1 enhancements remain separate pull requests and are not represented as merged release functionality.
 
 ## Signing
 
-DachaMate has its own dedicated signing identity, independent of every other application in the portfolio. Its private keystore must never be committed to Git. See [docs/SIGNING.md](docs/SIGNING.md) for the actual key identity, GitHub Actions secret names and signed-build verification process. CI #31 verified the release APK signature and certificate match.
+DachaMate has its own dedicated signing identity, independent of every other application in the portfolio. Its private keystore must never be committed to Git. See [docs/SIGNING.md](docs/SIGNING.md) for the actual key identity, GitHub Actions secret names and signed-build verification process. CI #337 verified the release APK signature and certificate match.
 
 ## Local data
 
