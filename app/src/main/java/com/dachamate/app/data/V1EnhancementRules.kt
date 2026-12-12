@@ -315,12 +315,21 @@ object OfflineKnowledgeExpansion {
 
     fun all(): List<OfflineKnowledgeNote> = notes
 
-    fun search(query: String): List<OfflineKnowledgeNote> {
+    /** Stable topic chips for the library; the list is derived from bundled content. */
+    fun topics(): List<String> = notes.map { it.topic }.distinct().sorted()
+
+    /**
+     * Searches both locales and supports an optional topic filter.
+     * A blank query returns all notes in the selected topic; unknown topics return no results.
+     */
+    fun search(query: String, topic: String? = null): List<OfflineKnowledgeNote> {
         val term = query.trim()
-        if (term.isBlank()) return notes
+        val normalizedTopic = topic?.trim()?.uppercase()?.takeIf { it.isNotBlank() && it != "ALL" }
+        if (normalizedTopic != null && normalizedTopic !in topics()) return emptyList()
         return notes.filter { note ->
-            listOf(note.id, note.topic, note.titleRu, note.titleEn, note.bodyRu, note.bodyEn)
-                .plus(note.keywords).any { it.contains(term, ignoreCase = true) }
+            (normalizedTopic == null || note.topic == normalizedTopic) &&
+                (term.isBlank() || listOf(note.id, note.topic, note.titleRu, note.titleEn, note.bodyRu, note.bodyEn)
+                    .plus(note.keywords).any { it.contains(term, ignoreCase = true) })
         }
     }
 }
