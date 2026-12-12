@@ -235,4 +235,24 @@ class GardenCalendarRulesTest {
         assertEquals(listOf("Old"), GardenCalendarRules.overduePlants(plants, validToday).map { it.name })
         assertTrue(GardenCalendarRules.overduePlants(plants, Long.MAX_VALUE).isEmpty())
     }
+
+    @Test
+    fun fertilizingAgendaPreservesReminderTypePlantAndPracticalNote() {
+        val start = LocalDate.of(2026, 12, 12).toEpochDay()
+        val reminder = GardenCareReminder(
+            gardenId = "g",
+            title = "Feed tomatoes",
+            plantName = "Tomato",
+            type = "FERTILIZE",
+            dueEpochDay = start,
+            note = "Use the label rate; check soil moisture first",
+        )
+        val event = GardenCalendarRules.agenda(
+            emptyList(), listOf(reminder), emptyList(), emptyList(), start, start,
+        ).single()
+        assertEquals("CARE", event.kind)
+        assertEquals("Feed tomatoes", event.title)
+        assertEquals("FERTILIZE · Tomato · Use the label rate; check soil moisture first", event.detail)
+    }
+
 }
