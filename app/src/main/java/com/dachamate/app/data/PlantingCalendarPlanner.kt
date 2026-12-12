@@ -49,6 +49,13 @@ object PlantingCalendarPlanner {
         "sweetcorn" to "corn", "tomatoes" to "tomato", "cucumbers" to "cucumber",
         "carrots" to "carrot", "potatoes" to "potato", "eggplants" to "eggplant",
         "peppers" to "pepper", "pumpkins" to "pumpkin", "courgettes" to "zucchini",
+        "aubergine" to "eggplant", "aubergines" to "eggplant",
+        "bell pepper" to "pepper", "bell peppers" to "pepper", "sweet pepper" to "pepper",
+        "spring onion" to "onion", "spring onions" to "onion", "scallion" to "onion", "scallions" to "onion",
+        "green onion" to "onion", "green onions" to "onion",
+        "картошка" to "potato", "картошку" to "potato", "морковка" to "carrot", "морковку" to "carrot",
+        "перцы" to "pepper", "болгарский перец" to "pepper", "баклажаны" to "eggplant",
+        "лук-порей" to "leek", "редька" to "radish", "редиска" to "radish", "бобы" to "beans",
     )
 
     fun normalizeCropId(value: String): String {

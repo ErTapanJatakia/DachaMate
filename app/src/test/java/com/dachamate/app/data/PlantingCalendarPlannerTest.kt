@@ -33,6 +33,17 @@ class PlantingCalendarPlannerTest {
         assertEquals("beans", PlantFeedingKnowledgeBase.find("фасоль")?.plantId)
     }
 
+    @Test fun resolvesAdditionalEnglishAndRussianCropAliases() {
+        val cases = mapOf("aubergine" to "eggplant", "bell pepper" to "pepper", "spring onion" to "onion",
+            "scallions" to "onion", "картошка" to "potato", "морковка" to "carrot",
+            "перцы" to "pepper", "баклажаны" to "eggplant", "редиска" to "radish")
+        cases.forEach { (input, expected) ->
+            assertEquals(input, expected, PlantingCalendarPlanner.normalizeCropId(input))
+        }
+        assertEquals("eggplant", PlantKnowledgeBase.search("aubergine", "en-IN").firstOrNull()?.id)
+        assertEquals("eggplant", PlantKnowledgeBase.search("баклажаны", "ru-RU").firstOrNull()?.id)
+    }
+
     @Test fun reportsCurrentMonthAsActiveWindow() {
         val result = PlantingCalendarPlanner.nextOpportunity("tomato", PlantingRegion.CENTRAL_RUSSIA,
             PlantingPhase.OUTDOOR_PLANTING, LocalDate.of(2026, 5, 14))!!
