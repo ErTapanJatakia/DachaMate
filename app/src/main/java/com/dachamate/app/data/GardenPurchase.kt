@@ -23,6 +23,18 @@ data class GardenPurchase(
     val notes: String = "",
 )
 
+data class GardenPurchaseAlert(
+    val purchaseId: String,
+    val gardenId: String,
+    val itemName: String,
+    val status: String,
+    val remainingQuantity: Double,
+    val unit: String,
+    val expiryDaysRemaining: Long?,
+    val suggestedRestockQuantity: Double,
+)
+
+/** Offline stock and expiry triage for one garden; no live supplier or price assumptions. */
 object GardenPurchaseRules {
     fun isValidEpochDay(epochDay: Long): Boolean =
         runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
@@ -66,6 +78,44 @@ object GardenPurchaseRules {
         records.map(::normalize).filter { it.remainingQuantity > 0.0 }
             .groupBy { it.unit }.toSortedMap()
             .mapValues { (_, items) -> items.sumOf { it.remainingQuantity } }
+
+    fun alerts(
+        records: List<GardenPurchase>,
+        gardenId: String,
+        todayEpochDay: Long,
+        expiryWindowDays: Long = 30L,
+        lowStockThreshold: Double = 0.2,
+    ): List<GardenPurchaseAlert> {
+        val scope = gardenId.trim()
+        if (scope.isBlank() || !isValidEpochDay(todayEpochDay) ||
+            expiryWindowDays !in 0L..365L || !lowStockThreshold.isFinite() ||
+            lowStockThreshold !in 0.0..1.0
+        ) return emptyList()
+        return records.asSequence().map(::normalize)
+            .filter { it.gardenId == scope && it.name.isNotBlank() && it.quantity > 0.0 }
+            .mapNotNull { purchase ->
+                val expiryDays = purchase.expiryEpochDay?.minus(todayEpochDay)
+                val status = when {
+                    purchase.remainingQuantity <= 0.0 -> "DEPLETED"
+                    expiryDays != null && expiryDays < 0L -> "EXPIRED"
+                    purchase.remainingQuantity <= purchase.quantity * lowStockThreshold -> "LOW"
+                    expiryDays != null && expiryDays <= expiryWindowDays -> "EXPIRING_SOON"
+                    else -> return@mapNotNull null
+                }
+                GardenPurchaseAlert(
+                    purchaseId = purchase.id, gardenId = purchase.gardenId, itemName = purchase.name,
+                    status = status, remainingQuantity = purchase.remainingQuantity, unit = purchase.unit,
+                    expiryDaysRemaining = expiryDays,
+                    suggestedRestockQuantity = if (status == "LOW" || status == "DEPLETED")
+                        (purchase.quantity - purchase.remainingQuantity).coerceAtLeast(0.0) else 0.0,
+                )
+            }
+            .sortedWith(compareBy<GardenPurchaseAlert> {
+                when (it.status) { "EXPIRED" -> 0; "DEPLETED" -> 1; "LOW" -> 2; else -> 3 }
+            }.thenBy { it.expiryDaysRemaining ?: Long.MAX_VALUE }
+                .thenBy { it.itemName.lowercase() }.thenBy { it.purchaseId })
+            .toList()
+    }
 }
 
 /**

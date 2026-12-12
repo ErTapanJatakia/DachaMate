@@ -1096,6 +1096,36 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         GardenPurchaseRules.totalRemaining(purchases).forEach { (unit, remaining) ->
                                             Text(stringResource(R.string.purchase_stock_total, "%.2f".format(remaining), unit), color = Muted)
                                         }
+                                        val purchaseAlerts = GardenPurchaseRules.alerts(
+                                            purchases, selectedGardenId, LocalDate.now().toEpochDay(),
+                                        )
+                                        if (purchaseAlerts.isNotEmpty()) {
+                                            Text(
+                                                if (context.resources.configuration.locales[0].language == "en")
+                                                    "Stock attention · ${purchaseAlerts.size}"
+                                                else "Требует внимания · ${purchaseAlerts.size}",
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Forest,
+                                            )
+                                            purchaseAlerts.forEach { alert ->
+                                                val statusLabel = when (alert.status) {
+                                                    "EXPIRED" -> if (context.resources.configuration.locales[0].language == "en") "Expired" else "Просрочено"
+                                                    "DEPLETED" -> if (context.resources.configuration.locales[0].language == "en") "Depleted" else "Закончился запас"
+                                                    "LOW" -> if (context.resources.configuration.locales[0].language == "en") "Low stock" else "Мало запасов"
+                                                    else -> if (context.resources.configuration.locales[0].language == "en") "Expiring soon" else "Скоро истекает срок"
+                                                }
+                                                val restock = if (alert.suggestedRestockQuantity > 0.0) {
+                                                    if (context.resources.configuration.locales[0].language == "en")
+                                                        " · Restock up to ${"%.2f".format(alert.suggestedRestockQuantity)} ${alert.unit}"
+                                                    else " · Пополнить до ${"%.2f".format(alert.suggestedRestockQuantity)} ${alert.unit}"
+                                                } else ""
+                                                Text(
+                                                    "• ${alert.itemName}: $statusLabel · ${"%.2f".format(alert.remainingQuantity)} ${alert.unit}$restock",
+                                                    color = Muted,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                )
+                                            }
+                                        }
                                         if (purchases.isEmpty()) Text(stringResource(R.string.purchase_empty), color = Muted)
                                         purchases.forEach { purchaseRecord ->
                                             GardenPurchaseCard(
