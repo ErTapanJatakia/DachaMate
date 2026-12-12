@@ -147,6 +147,8 @@ import com.dachamate.app.data.PlantFeedingKnowledgeBase
 import com.dachamate.app.data.SoilProfile
 import com.dachamate.app.data.SoilProfileRules
 import com.dachamate.app.data.SoilProfileStore
+import com.dachamate.app.data.SoilTestReviewRules
+import com.dachamate.app.data.SoilTestReviewStatus
 import com.dachamate.app.data.SoilAmendment
 import com.dachamate.app.data.SoilAmendmentRules
 import com.dachamate.app.data.SoilAmendmentStore
@@ -891,6 +893,18 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 if (gardenSoilProfiles.isEmpty()) Text(stringResource(R.string.soil_empty), color = Muted)
                                 gardenSoilProfiles.forEach { profile ->
                                     SoilProfileCard(profile)
+                                    val soilReview = SoilTestReviewRules.review(profile, LocalDate.now().toEpochDay())
+                                    if (soilReview != null) {
+                                        val reviewTitle = if (languageTag == "en-IN") soilReview.titleEn else soilReview.titleRu
+                                        val reviewDetail = if (languageTag == "en-IN") soilReview.detailEn else soilReview.detailRu
+                                        val reviewColor = when (soilReview.status) {
+                                            SoilTestReviewStatus.CURRENT -> Forest
+                                            SoilTestReviewStatus.REVIEW_DUE -> Color(0xFFB7791F)
+                                            SoilTestReviewStatus.REVIEW_OVERDUE -> Color(0xFFB42318)
+                                        }
+                                        Text(reviewTitle, color = reviewColor, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                        Text(reviewDetail, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                    }
                                     SoilAmendmentHistoryCard(
                                         profile = profile,
                                         entries = SoilAmendmentRules.history(soilAmendments, selectedGardenId, profile.id),
