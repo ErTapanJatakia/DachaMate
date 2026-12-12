@@ -138,6 +138,18 @@ class GardenRecommendationRulesTest {
     }
 
     @Test
+    fun soilReviewRecommendationsRespectConfiguredIntervalAndDueDate() {
+        val profile = SoilProfile(id = "custom-due", gardenId = "g1", zoneId = "bed-1", testedEpochDay = today - 90)
+        val result = GardenRecommendationRules.forGarden(
+            emptyList(), emptyList(), "g1", today, listOf(profile), soilReviewIntervalDays = 90L
+        )
+        val recommendation = result.single { it.id == "soil-review:custom-due" }
+        assertEquals(today, recommendation.dueEpochDay)
+        assertEquals(SoilTestReviewStatus.REVIEW_DUE, SoilTestReviewRules.review(profile, today, 90L)?.status)
+        assertTrue(recommendation.titleEn == "Review soil test")
+    }
+
+    @Test
     fun soilReviewRecommendationIsDueAtDefaultIntervalBoundary() {
         val profile = SoilProfile(id = "due", gardenId = "g1", zoneId = "bed-1", testedEpochDay = today - 365)
         val result = GardenRecommendationRules.forGarden(emptyList(), emptyList(), "g1", today, listOf(profile))
