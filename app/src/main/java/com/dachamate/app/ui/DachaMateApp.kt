@@ -572,12 +572,19 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             },
                         )
                         val agendaStart = LocalDate.now().toEpochDay()
-                        val agenda = GardenCalendarRules.agenda(
+                        val agendaRegion = PlantingRegion.values().firstOrNull { it.name == plantingRegion }
+                            ?: PlantingRegion.CENTRAL_RUSSIA
+                        val agenda = GardenCalendarRules.agendaForGarden(
+                            selectedGardenId,
                             gardenPlants,
-                            careReminders.filter { it.gardenId == selectedGardenId },
-                            dachaTasks.filter { it.gardenId == selectedGardenId },
-                            irrigationSystems.filter { it.gardenId == selectedGardenId },
-                            agendaStart, agendaStart + 30,
+                            careReminders,
+                            dachaTasks,
+                            irrigationSystems,
+                            agendaStart,
+                            agendaStart + 30,
+                            plantingRegion = agendaRegion,
+                            plantingCropIds = gardenPlants.map { it.name },
+                            plantingPhases = listOf(PlantingPhase.INDOOR_SOWING, PlantingPhase.OUTDOOR_PLANTING),
                         )
                         Text(stringResource(R.string.calendar_agenda_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
                         val agendaSummary = GardenCalendarRules.agendaSummary(agenda)
@@ -606,6 +613,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     "HARVEST" -> stringResource(R.string.calendar_agenda_harvest)
                                     "CARE" -> stringResource(R.string.calendar_agenda_care)
                                     "TASK" -> stringResource(R.string.calendar_agenda_task)
+                                    "PLANTING" -> if (languageTag == "en-IN") "Planting window" else "Посадочный период"
                                     else -> stringResource(R.string.calendar_agenda_irrigation)
                                 }
                                 Text(if (entry.detail.isBlank()) "$kindLabel · ${entry.title}" else "$kindLabel · ${entry.title} · ${entry.detail}", color = Muted, style = MaterialTheme.typography.bodySmall)
