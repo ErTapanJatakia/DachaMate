@@ -50,4 +50,18 @@ class CompanionPlantingRulesTest {
         assertEquals(results.size, results.distinct().size)
         assertFalse(results.contains("Carrot"))
     }
+    @Test
+    fun relationshipClassificationIsSymmetricAcrossTheOfflineCropLibrary() {
+        val cropIds = PlantKnowledgeBase.all("en-IN").map { it.id }
+        cropIds.forEach { first ->
+            assertEquals(CompanionRelationship.NO_CURATED_RELATIONSHIP,
+                CompanionPlantingRules.relationshipBetween(first, first))
+            cropIds.forEach { second ->
+                assertEquals("Relationship mismatch for $first / $second",
+                    CompanionPlantingRules.relationshipBetween(first, second),
+                    CompanionPlantingRules.relationshipBetween(second, first))
+            }
+        }
+    }
+
 }
