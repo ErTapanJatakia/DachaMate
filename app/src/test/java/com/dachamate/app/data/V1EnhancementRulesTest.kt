@@ -206,7 +206,7 @@ class V1EnhancementRulesTest {
         assertTrue(OfflineKnowledgeExpansion.search("blossom-end").any { it.id == "blossom-end-rot" })
         assertTrue(OfflineKnowledgeExpansion.search("мучнистая роса").any { it.id == "powdery-mildew" })
         assertTrue(OfflineKnowledgeExpansion.search("transplant").any { it.id == "transplant-shock" })
-        assertEquals(29, OfflineKnowledgeExpansion.all().size)
+        assertEquals(32, OfflineKnowledgeExpansion.all().size)
         assertTrue(OfflineKnowledgeExpansion.search("potassium").any { it.id == "potassium-deficiency" })
         assertTrue(OfflineKnowledgeExpansion.search("листовые минёры").any { it.id == "leaf-miner" })
         assertTrue(OfflineKnowledgeExpansion.search("botrytis").any { it.id == "botrytis" })
@@ -225,6 +225,11 @@ class V1EnhancementRulesTest {
         assertTrue(OfflineKnowledgeExpansion.search("кислотность").any { it.id == "soil-ph-testing" })
         assertTrue(OfflineKnowledgeExpansion.search("compost maturity").any { it.id == "compost-maturity" })
         assertTrue(OfflineKnowledgeExpansion.search("сбор семян").any { it.id == "seed-saving-basics" })
+        assertTrue(OfflineKnowledgeExpansion.search("clay soil").any { it.id == "soil-texture-check" })
+        assertTrue(OfflineKnowledgeExpansion.search("суглинок").any { it.id == "soil-texture-check" })
+        assertTrue(OfflineKnowledgeExpansion.search("compost use").any { it.id == "compost-application" })
+        assertTrue(OfflineKnowledgeExpansion.search("fertilizer burn").any { it.id == "fertilizer-leaf-burn" })
+        assertTrue(OfflineKnowledgeExpansion.search("ожог удобрением").any { it.id == "fertilizer-leaf-burn" })
         assertTrue(OfflineKnowledgeExpansion.topics().containsAll(listOf("PEST", "SOIL", "NUTRIENT")))
         assertEquals(
             OfflineKnowledgeExpansion.all().filter { it.topic == "PEST" }.map { it.id }.toSet(),
