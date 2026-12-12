@@ -154,6 +154,38 @@ class GardenPurchaseRulesTest {
         assertNull(GardenStockMovementRules.consume(purchase, 2.0, occurredEpochDay = Long.MAX_VALUE))
         assertEquals(8.0, purchase.remainingQuantity, 0.001)
     }
+
+    @Test
+    fun purchaseAlertsAreGardenScopedPrioritizedAndIncludeRestockQuantities() {
+        val today = 20_000L
+        val records = listOf(
+            GardenPurchase(id = "soon", gardenId = "north", name = "Seed trays", quantity = 10.0, remainingQuantity = 8.0, expiryEpochDay = today + 7),
+            GardenPurchase(id = "low", gardenId = "north", name = "Compost", quantity = 20.0, remainingQuantity = 3.0, unit = "kg"),
+            GardenPurchase(id = "expired", gardenId = "north", name = "Old feed", quantity = 5.0, remainingQuantity = 2.0, expiryEpochDay = today - 1),
+            GardenPurchase(id = "empty", gardenId = "north", name = "Empty seed", quantity = 10.0, remainingQuantity = 0.0),
+            GardenPurchase(id = "other", gardenId = "south", name = "Other garden", quantity = 10.0, remainingQuantity = 1.0),
+            GardenPurchase(id = "healthy", gardenId = "north", name = "Healthy stock", quantity = 10.0, remainingQuantity = 9.0),
+        )
+        val alerts = GardenPurchaseRules.alerts(records, " north ", today)
+        assertEquals(listOf("expired", "empty", "low", "soon"), alerts.map { it.purchaseId })
+        assertEquals("EXPIRED", alerts[0].status)
+        assertEquals("DEPLETED", alerts[1].status)
+        assertEquals("LOW", alerts[2].status)
+        assertEquals(17.0, alerts[2].suggestedRestockQuantity, 0.001)
+        assertEquals("EXPIRING_SOON", alerts[3].status)
+        assertEquals(7L, alerts[3].expiryDaysRemaining)
+        assertTrue(alerts.none { it.purchaseId == "other" || it.purchaseId == "healthy" })
+    }
+
+    @Test
+    fun purchaseAlertsValidateDateHorizonAndThreshold() {
+        val purchase = GardenPurchase(gardenId = "g", name = "Seeds", quantity = 10.0, remainingQuantity = 1.0)
+        assertTrue(GardenPurchaseRules.alerts(listOf(purchase), "g", Long.MAX_VALUE).isEmpty())
+        assertTrue(GardenPurchaseRules.alerts(listOf(purchase), "g", 20_000L, expiryWindowDays = 366L).isEmpty())
+        assertTrue(GardenPurchaseRules.alerts(listOf(purchase), "g", 20_000L, lowStockThreshold = Double.NaN).isEmpty())
+        assertTrue(GardenPurchaseRules.alerts(listOf(purchase), " ", 20_000L).isEmpty())
+    }
+
     @Test fun validNegativeExpiryDaysRemainSupported() {
         val purchase = GardenPurchaseRules.normalize(GardenPurchase(gardenId = "g", name = "Seeds", quantity = 1.0, purchasedEpochDay = 10L, expiryEpochDay = -1L))
         assertEquals(-1L, purchase.expiryEpochDay)
