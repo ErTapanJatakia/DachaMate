@@ -150,6 +150,20 @@ class GardenRecommendationRulesTest {
     }
 
     @Test
+    fun soilReviewRecommendationsIgnoreNonPositiveConfiguredIntervals() {
+        val profile = SoilProfile(id = "invalid-interval", gardenId = "g1", zoneId = "bed-1", testedEpochDay = today - 400)
+        listOf(0L, -1L).forEach { interval ->
+            assertTrue(
+                GardenRecommendationRules.forGarden(
+                    emptyList(), emptyList(), "g1", today, listOf(profile),
+                    soilReviewIntervalDays = interval
+                ).none { it.id == "soil-review:invalid-interval" }
+            )
+            assertEquals(null, SoilTestReviewRules.review(profile, today, interval))
+        }
+    }
+
+    @Test
     fun soilReviewRecommendationIsDueAtDefaultIntervalBoundary() {
         val profile = SoilProfile(id = "due", gardenId = "g1", zoneId = "bed-1", testedEpochDay = today - 365)
         val result = GardenRecommendationRules.forGarden(emptyList(), emptyList(), "g1", today, listOf(profile))
