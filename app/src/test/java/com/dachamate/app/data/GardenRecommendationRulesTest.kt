@@ -75,7 +75,7 @@ class GardenRecommendationRulesTest {
     @Test
     fun lifecycleFeedingPromptsRemainLimitedToFloweringAndFruitingStages() {
         val plants = listOf("SEEDLING", "GROWING", "HARVEST_READY", "DORMANT").map { stage ->
-            GardenPlant(id = stage, name = "Tomato", gardenId = "g1", lifecycleStage = stage, nextWateringEpochDay = today + 20)
+            GardenPlant(id = stage, name = "Tomato", gardenId = "g1", plantedEpochDay = today - 10, lifecycleStage = stage, nextWateringEpochDay = today + 20)
         }
         val results = GardenRecommendationRules.forGarden(plants, emptyList(), "g1", today)
         assertTrue(results.none { it.id.startsWith("feeding:") })
