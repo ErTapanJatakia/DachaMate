@@ -221,5 +221,13 @@ class V1EnhancementRulesTest {
         assertTrue(OfflineKnowledgeExpansion.search("root rot").any { it.id == "root-rot-risk" })
         assertTrue(OfflineKnowledgeExpansion.search("гусеницы капусты").any { it.id == "cabbage-white-caterpillars" })
         assertTrue(OfflineKnowledgeExpansion.search("weed control").any { it.id == "weed-suppression" })
+        assertTrue(OfflineKnowledgeExpansion.topics().containsAll(listOf("PEST", "SOIL", "NUTRIENT")))
+        assertEquals(
+            OfflineKnowledgeExpansion.all().filter { it.topic == "PEST" }.map { it.id }.toSet(),
+            OfflineKnowledgeExpansion.search("", "pest").map { it.id }.toSet(),
+        )
+        assertTrue(OfflineKnowledgeExpansion.search("гусеницы", "PEST").any { it.id == "cabbage-white-caterpillars" })
+        assertTrue(OfflineKnowledgeExpansion.search("weed control", "PEST").isEmpty())
+        assertTrue(OfflineKnowledgeExpansion.search("", "unknown-topic").isEmpty())
     }
 }
