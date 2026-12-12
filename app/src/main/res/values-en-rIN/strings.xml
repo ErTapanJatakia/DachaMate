@@ -567,4 +567,6 @@
     <string name="analytics_dashboard_expenses">Recorded expenses — %1$s: %2$s</string>
     <string name="analytics_dashboard_revenue">Produce revenue — %1$s: %2$s</string>
     <string name="calendar_agenda_summary">%1$d activities across %2$d days · Watering %3$d · Harvest %4$d · Care %5$d · Tasks %6$d · Irrigation %7$d · Planting %8$d</string>
+    <string name="privacy_policy_title">How does DachaMate process your Data?</string>
+    <string name="accessibility_statement_title">Accessibility Statement</string>
 </resources>
