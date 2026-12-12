@@ -72,8 +72,8 @@ class CropRotationRulesTest {
     @Test
     fun rotationHistoryClampsLookbackAndExcludesCurrentYear() {
         val current = CropRotationRecord(id = "new", gardenId = "g", zoneId = "z1", zoneName = "North", cropName = "Tomato", cropFamily = "", year = 2026)
-        val boundary = current.copy(id = "boundary", year = 2016)
-        val included = current.copy(id = "included", year = 2017)
+        val boundary = current.copy(id = "boundary", year = 2015)
+        val included = current.copy(id = "included", year = 2016)
         val sameYear = current.copy(id = "same-year", year = 2026)
         val history = CropRotationRules.recentFamilyHistory(current, listOf(boundary, included, sameYear), lookbackYears = 99)
         assertEquals(listOf("included"), history.map { it.id })
