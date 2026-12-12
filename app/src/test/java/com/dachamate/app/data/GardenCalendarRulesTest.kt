@@ -89,13 +89,16 @@ class GardenCalendarRulesTest {
         assertEquals(3, agenda.count { it.kind == "WATERING" })
         assertEquals(3, agenda.count { it.kind == "CARE" })
         assertEquals(1, agenda.count { it.kind == "TASK" })
-        val summary = GardenCalendarRules.agendaSummary(agenda)
-        assertEquals(agenda.size, summary.total)
+        val plantingDay = start + 4
+        val withPlanting = agenda + GardenAgendaItem(plantingDay, "PLANTING", "tomato", "OUTDOOR_PLANTING")
+        val summary = GardenCalendarRules.agendaSummary(withPlanting)
+        assertEquals(withPlanting.size, summary.total)
         assertEquals(3, summary.watering)
         assertEquals(1, summary.tasks)
         assertEquals(0, summary.harvest)
-        assertEquals(agenda.map { it.epochDay }.distinct().size, summary.activeDays)
-        assertEquals(agenda.minOf { it.epochDay }, summary.nextEpochDay)
+        assertEquals(1, summary.planting)
+        assertEquals(withPlanting.map { it.epochDay }.distinct().size, summary.activeDays)
+        assertEquals(withPlanting.minOf { it.epochDay }, summary.nextEpochDay)
     }
 
     @Test

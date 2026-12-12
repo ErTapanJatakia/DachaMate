@@ -601,6 +601,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     agendaSummary.care,
                                     agendaSummary.tasks,
                                     agendaSummary.irrigation,
+                                    agendaSummary.planting,
                                 ),
                                 color = Muted,
                                 style = MaterialTheme.typography.bodySmall,
