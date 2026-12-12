@@ -12,6 +12,7 @@ data class GardenAgendaSummary(
     val care: Int,
     val tasks: Int,
     val irrigation: Int,
+    val planting: Int,
     val activeDays: Int,
     val nextEpochDay: Long?,
 )
@@ -35,6 +36,7 @@ object GardenCalendarRules {
         care = items.count { it.kind == "CARE" },
         tasks = items.count { it.kind == "TASK" },
         irrigation = items.count { it.kind == "IRRIGATION" },
+        planting = items.count { it.kind == "PLANTING" },
         activeDays = items.map { it.epochDay }.distinct().size,
         nextEpochDay = items.minOfOrNull { it.epochDay },
     )
