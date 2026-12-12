@@ -24,4 +24,21 @@ class GardenPlantLifecycleTest {
         assertNull(GardenPlantLifecycle.transitionFromNote("FLOWERING"))
         assertNull(GardenPlantLifecycle.transitionFromNote("FLOWERING->UNKNOWN"))
     }
+    @Test fun stageGuidanceCoversEverySupportedLifecycleStageInBothLocales() {
+        listOf("SEEDLING", "GROWING", "FLOWERING", "FRUITING", "HARVEST_READY", "DORMANT").forEach { stage ->
+            val guidance = PlantStageGuidanceRules.forStage(stage)
+            assertEquals(stage, guidance?.stage)
+            assertEquals(false, guidance?.detailEn.isNullOrBlank())
+            assertEquals(false, guidance?.detailRu.isNullOrBlank())
+            assertEquals(false, guidance?.titleEn.isNullOrBlank())
+            assertEquals(false, guidance?.titleRu.isNullOrBlank())
+        }
+    }
+
+    @Test fun stageGuidanceNormalizesInputAndRejectsUnknownStages() {
+        assertEquals("FLOWERING", PlantStageGuidanceRules.forStage(" flowering ")?.stage)
+        assertNull(PlantStageGuidanceRules.forStage("unknown"))
+        assertNull(PlantStageGuidanceRules.forStage(""))
+    }
+
 }

@@ -43,6 +43,8 @@ object PlantStageGuidanceRules {
         ),
     ).associateBy { it.stage }
 
-    fun forStage(stage: String): PlantStageGuidance? =
-        guidance[GardenPlantLifecycle.normalize(stage)]
+    fun forStage(stage: String): PlantStageGuidance? {
+        val canonicalStage = stage.trim().uppercase().replace(' ', '_')
+        return guidance[canonicalStage]
+    }
 }
