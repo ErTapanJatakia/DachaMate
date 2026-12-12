@@ -77,6 +77,7 @@ object GardenCalendarRules {
         plantingRegion: PlantingRegion? = null,
         plantingCropIds: Collection<String> = emptyList(),
         plantingPhases: Collection<PlantingPhase> = emptyList(),
+        languageTag: String = "ru-RU",
     ): List<GardenAgendaItem> {
         val scope = gardenId.trim()
         if (scope.isBlank()) return emptyList()
@@ -93,7 +94,26 @@ object GardenCalendarRules {
         } else {
             plantingAgenda(plantingCropIds, plantingRegion, plantingPhases, fromEpochDay, throughEpochDay)
         }
-        return (scheduled + planting).sortedWith(
+        val estimatedHarvests = plants.asSequence()
+            .filter { it.gardenId.trim() == scope && it.expectedHarvestEpochDay == null }
+            .mapNotNull { plant ->
+                val estimate = HarvestEstimateRules.estimate(plant, fromEpochDay) ?: return@mapNotNull null
+                val day = estimate.expectedEpochDay
+                if (!isValidEpochDay(day) || day !in fromEpochDay..throughEpochDay) return@mapNotNull null
+                val english = LanguageRules.normalize(languageTag) == "en-IN"
+                GardenAgendaItem(
+                    epochDay = day,
+                    kind = "HARVEST",
+                    title = if (english) "Harvest estimate: ${plant.name}" else "Ориентир сбора: ${plant.name}",
+                    detail = if (english) {
+                        "Estimated from the offline crop guide; inspect actual ripeness before harvesting."
+                    } else {
+                        "Оценка по офлайн-справочнику; проверьте фактическую зрелость перед сбором."
+                    },
+                )
+            }
+            .toList()
+        return (scheduled + planting + estimatedHarvests).sortedWith(
             compareBy<GardenAgendaItem> { it.epochDay }.thenBy { it.kind }.thenBy { it.title.lowercase() },
         )
     }

@@ -171,6 +171,48 @@ class GardenCalendarRulesTest {
     }
 
     @Test
+    fun gardenAgendaIncludesOfflineHarvestEstimateWithoutDuplicatingUserDate() {
+        val start = LocalDate.of(2026, 4, 1).toEpochDay()
+        val plant = GardenPlant(
+            id = "tomato-estimate",
+            gardenId = "north",
+            name = "Tomato",
+            plantedEpochDay = start,
+        )
+        val estimate = HarvestEstimateRules.estimate(plant, start)
+        assertTrue("Tomato should have an offline maturity estimate", estimate != null)
+        val expectedDay = estimate!!.expectedEpochDay
+        val agenda = GardenCalendarRules.agendaForGarden(
+            gardenId = "north",
+            plants = listOf(plant),
+            reminders = emptyList(),
+            tasks = emptyList(),
+            irrigationSystems = emptyList(),
+            fromEpochDay = start,
+            throughEpochDay = start + 365,
+            languageTag = "en-IN",
+        )
+        val harvest = agenda.single { it.title == "Harvest estimate: Tomato" }
+        assertEquals(expectedDay, harvest.epochDay)
+        assertTrue(harvest.detail.contains("offline crop guide"))
+        assertEquals(1, GardenCalendarRules.agendaSummary(agenda).harvest)
+
+        val manuallyScheduled = plant.copy(expectedHarvestEpochDay = expectedDay)
+        val manualAgenda = GardenCalendarRules.agendaForGarden(
+            gardenId = "north",
+            plants = listOf(manuallyScheduled),
+            reminders = emptyList(),
+            tasks = emptyList(),
+            irrigationSystems = emptyList(),
+            fromEpochDay = start,
+            throughEpochDay = start + 365,
+            languageTag = "ru-RU",
+        )
+        assertEquals(1, manualAgenda.count { it.kind == "HARVEST" })
+        assertEquals("Tomato", manualAgenda.single { it.kind == "HARVEST" }.title)
+    }
+
+    @Test
     fun plantingAgendaRejectsInvalidOrUnboundedDateRanges() {
         assertTrue(GardenCalendarRules.plantingAgenda(
             listOf("tomato"), PlantingRegion.CENTRAL_RUSSIA,
