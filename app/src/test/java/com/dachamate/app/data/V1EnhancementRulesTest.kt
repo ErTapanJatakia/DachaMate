@@ -184,11 +184,33 @@ class V1EnhancementRulesTest {
     }
 
     @Test
+    fun taskHistoryAppliesFiltersBeforeLimitAndRejectsInvalidDateBounds() {
+        val olderMatching = DachaTask(
+            id = "old-match", gardenId = "g", title = "Old garden work",
+            category = "GARDEN", completed = true, completedEpochDay = 10L,
+        )
+        val recentNonMatching = (1..110).map { index ->
+            DachaTask(
+                id = "recent-$index", gardenId = "g", title = "Property $index",
+                category = "PROPERTY", completed = true, completedEpochDay = 1000L + index,
+            )
+        }
+        val all = recentNonMatching + olderMatching
+        assertEquals(listOf("old-match"), TaskHistoryFilterRules.filter(all, "g", "GARDEN", 10L, 10L).map { it.id })
+        assertTrue(TaskHistoryFilterRules.filter(all, "g", "GARDEN", Long.MAX_VALUE, null).isEmpty())
+        assertTrue(TaskHistoryFilterRules.filter(all, "  ", null).isEmpty())
+    }
+
+    @Test
     fun specialistOfflineKnowledgeSearchesEnglishAndRussianTerms() {
         assertTrue(OfflineKnowledgeExpansion.search("blossom-end").any { it.id == "blossom-end-rot" })
         assertTrue(OfflineKnowledgeExpansion.search("мучнистая роса").any { it.id == "powdery-mildew" })
         assertTrue(OfflineKnowledgeExpansion.search("transplant").any { it.id == "transplant-shock" })
-        assertEquals(16, OfflineKnowledgeExpansion.all().size)
+        assertEquals(20, OfflineKnowledgeExpansion.all().size)
+        assertTrue(OfflineKnowledgeExpansion.search("potassium").any { it.id == "potassium-deficiency" })
+        assertTrue(OfflineKnowledgeExpansion.search("листовые минёры").any { it.id == "leaf-miner" })
+        assertTrue(OfflineKnowledgeExpansion.search("botrytis").any { it.id == "botrytis" })
+        assertTrue(OfflineKnowledgeExpansion.search("закаливание").any { it.id == "seedling-hardening" })
         assertTrue(OfflineKnowledgeExpansion.search("alternaria").any { it.id == "early-blight" })
         assertTrue(OfflineKnowledgeExpansion.search("чёрная ножка").any { it.id == "damping-off" })
         assertTrue(OfflineKnowledgeExpansion.search("pollinators").any { it.id == "pollination" })
