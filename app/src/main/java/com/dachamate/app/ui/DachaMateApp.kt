@@ -2684,6 +2684,7 @@ private fun PlantGuideCard(guide: PlantGuide, languageTag: String, region: Plant
             CompanionPlantingRules.cautionsFor(guide.id, languageTag).takeIf { it.isNotEmpty() }?.let { cautions ->
                 GuideLine(if (english) "Use separation / rotation caution" else "Учитывайте раздельную посадку и севооборот", cautions.joinToString(", "))
             }
+            CompanionPairCheck(guide = guide, languageTag = languageTag)
             GuideLine(
                 if (english) "Companion data note" else "Примечание о совместимости",
                 if (english) "Only curated pairs are listed. An unlisted pairing means no curated guidance is available; it does not mean the plants are incompatible."
@@ -4133,4 +4134,60 @@ private fun AddCropRotationDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+
+@Composable
+private fun CompanionPairCheck(guide: PlantGuide, languageTag: String) {
+    val english = languageTag == "en-IN"
+    val candidates = remember(languageTag) {
+        PlantKnowledgeBase.all(languageTag).filterNot { it.id == guide.id }
+    }
+    var expanded by rememberSaveable(guide.id) { mutableStateOf(false) }
+    var selectedCropId by rememberSaveable(guide.id) { mutableStateOf("") }
+    val selected = candidates.firstOrNull { it.id == selectedCropId }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            if (english) "Check another crop pairing" else "Проверить сочетание с другой культурой",
+            fontWeight = FontWeight.SemiBold,
+            color = Forest,
+            style = MaterialTheme.typography.labelMedium,
+        )
+        Box {
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    selected?.let { if (english) it.nameEn else it.nameRu }
+                        ?: if (english) "Choose a crop" else "Выберите культуру"
+                )
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                candidates.forEach { candidate ->
+                    DropdownMenuItem(
+                        text = { Text(if (english) candidate.nameEn else candidate.nameRu) },
+                        onClick = {
+                            selectedCropId = candidate.id
+                            expanded = false
+                        },
+                    )
+                }
+            }
+        }
+        selected?.let { crop ->
+            val relationship = CompanionPlantingRules.relationshipBetween(guide.id, crop.id)
+            val message = when (relationship) {
+                com.dachamate.app.data.CompanionRelationship.BENEFICIAL ->
+                    if (english) "Curated guidance: beneficial neighbours." else "По справочнику: благоприятное соседство."
+                com.dachamate.app.data.CompanionRelationship.CAUTION ->
+                    if (english) "Caution: consider separation or crop rotation." else "Осторожно: рассмотрите раздельную посадку или севооборот."
+                com.dachamate.app.data.CompanionRelationship.NO_CURATED_RELATIONSHIP ->
+                    if (english) "No curated pairing guidance is available; this does not mean the crops are incompatible." else "Рекомендация для этой пары не составлена; это не означает несовместимость культур."
+            }
+            Text(
+                text = message,
+                color = Muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
 }
