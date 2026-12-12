@@ -952,6 +952,31 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         Text(stringResource(R.string.dacha_property_subtitle), color = Muted)
                                         Button(onClick = { showPropertyDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_property)) }
                                         val records = propertyRecords.filter { it.gardenId == selectedGardenId }
+                                        val conditionSummary = com.dachamate.app.data.PropertyConditionSummaryRules.summarize(
+                                            records, propertyInspections, selectedGardenId,
+                                        )
+                                        if (conditionSummary.total > 0) {
+                                            Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    val english = context.resources.configuration.locales[0].language == "en"
+                                                    Text(if (english) "Infrastructure condition" else "Состояние инфраструктуры", fontWeight = FontWeight.Bold, color = Forest)
+                                                    Text(
+                                                        (if (english) "Registered: " else "Объектов: ") + conditionSummary.total +
+                                                            " · " + (if (english) "Needs attention: " else "Требуют внимания: ") + conditionSummary.attentionRequired,
+                                                        color = if (conditionSummary.attentionRequired > 0) Forest else Muted,
+                                                    )
+                                                    Text(
+                                                        (if (english) "Excellent " else "Отлично ") + conditionSummary.excellent +
+                                                            " · " + (if (english) "Good " else "Хорошо ") + conditionSummary.good +
+                                                            " · " + (if (english) "Fair " else "Удовлетворительно ") + conditionSummary.fair +
+                                                            " · " + (if (english) "Poor " else "Плохо ") + conditionSummary.poor +
+                                                            " · " + (if (english) "Critical " else "Критично ") + conditionSummary.critical,
+                                                        color = Muted,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                    )
+                                                }
+                                            }
+                                        }
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
                                         records.forEach { record ->
                                             DachaPropertyCard(record)

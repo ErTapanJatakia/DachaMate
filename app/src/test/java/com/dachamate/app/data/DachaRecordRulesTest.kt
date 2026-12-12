@@ -57,4 +57,38 @@ class DachaRecordRulesTest {
         assertTrue(DachaRecordRules.isValidEpochDay(utility.recordedEpochDay))
         assertTrue(DachaRecordRules.isValidEpochDay(visit.visitEpochDay))
     }
+    @Test
+    fun propertyConditionSummaryUsesLatestInspectionAndCountsActionRequired() {
+        val properties = listOf(
+            DachaPropertyRecord(id = "shed", gardenId = "g", name = "Shed", condition = "GOOD"),
+            DachaPropertyRecord(id = "fence", gardenId = "g", name = "Fence", condition = "POOR"),
+            DachaPropertyRecord(id = "path", gardenId = "g", name = "Path", condition = "FAIR"),
+            DachaPropertyRecord(id = "other", gardenId = "other", name = "Other", condition = "CRITICAL"),
+        )
+        val inspections = listOf(
+            PropertyInspection(id = "old", gardenId = "g", propertyId = "shed", inspectedEpochDay = 100, condition = "CRITICAL"),
+            PropertyInspection(id = "new", gardenId = "g", propertyId = "shed", inspectedEpochDay = 200, condition = "EXCELLENT"),
+            PropertyInspection(id = "invalid", gardenId = "g", propertyId = "fence", inspectedEpochDay = Long.MAX_VALUE, condition = "GOOD"),
+        )
+        val summary = PropertyConditionSummaryRules.summarize(properties, inspections, " g ")
+        assertEquals(3, summary.total)
+        assertEquals(1, summary.excellent)
+        assertEquals(0, summary.good)
+        assertEquals(1, summary.fair)
+        assertEquals(1, summary.poor)
+        assertEquals(0, summary.critical)
+        assertEquals(1, summary.attentionRequired)
+    }
+
+    @Test
+    fun propertyConditionSummaryRejectsBlankScopeAndNormalizesUnknownConditions() {
+        val properties = listOf(
+            DachaPropertyRecord(id = "a", gardenId = "g", name = "Unknown state", condition = "unmapped"),
+        )
+        assertEquals(0, PropertyConditionSummaryRules.summarize(properties, emptyList(), " ").total)
+        val summary = PropertyConditionSummaryRules.summarize(properties, emptyList(), "g")
+        assertEquals(1, summary.total)
+        assertEquals(1, summary.good)
+    }
+
 }
