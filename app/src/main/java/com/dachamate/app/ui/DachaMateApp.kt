@@ -589,6 +589,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             plantingRegion = agendaRegion,
                             plantingCropIds = gardenPlants.map { it.name },
                             plantingPhases = listOf(PlantingPhase.INDOOR_SOWING, PlantingPhase.OUTDOOR_PLANTING),
+                            languageTag = if (context.resources.configuration.locales[0].language == "en") "en-IN" else "ru-RU",
                         )
                         Text(stringResource(R.string.calendar_agenda_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
                         val agendaSummary = GardenCalendarRules.agendaSummary(agenda)
