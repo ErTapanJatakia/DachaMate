@@ -98,6 +98,12 @@ object GardenCalendarRules {
         )
     }
 
+    private fun careReminderDetail(reminder: GardenCareReminder): String =
+        listOf(reminder.type, reminder.plantName, reminder.note)
+            .map(String::trim)
+            .filter(String::isNotBlank)
+            .joinToString(" · ")
+
     /** Adds verified regional planting windows without presenting them as weather forecasts. */
     fun plantingAgenda(
         cropIds: Collection<String>,
@@ -154,10 +160,10 @@ object GardenCalendarRules {
             val interval = reminder.repeatIntervalDays.coerceIn(0, 365).toLong()
             var due = if (interval > 0L) firstOccurrenceOnOrAfter(reminder.dueEpochDay, interval, fromEpochDay) else reminder.dueEpochDay
             if (interval == 0L && due in fromEpochDay..throughEpochDay) {
-                items += GardenAgendaItem(due, "CARE", reminder.title, reminder.plantName)
+                items += GardenAgendaItem(due, "CARE", reminder.title, careReminderDetail(reminder))
             } else if (interval > 0L) {
                 while (due <= throughEpochDay) {
-                    if (due >= fromEpochDay) items += GardenAgendaItem(due, "CARE", reminder.title, reminder.plantName)
+                    if (due >= fromEpochDay) items += GardenAgendaItem(due, "CARE", reminder.title, careReminderDetail(reminder))
                     due += interval
                 }
             }
