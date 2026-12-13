@@ -44,6 +44,25 @@ data class DachaVisit(
     val notes: String = "",
 )
 
+object HouseholdAssetRules {
+    /** Replace an existing garden-scoped asset by stable ID, or append a new one. */
+    fun upsert(entries: List<HouseholdAsset>, value: HouseholdAsset): List<HouseholdAsset> {
+        val normalized = DachaRecordRules.asset(value)
+        val exists = entries.any { it.id == normalized.id && it.gardenId == normalized.gardenId }
+        return if (exists) entries.map { current ->
+            if (current.id == normalized.id && current.gardenId == normalized.gardenId) normalized else current
+        } else entries + normalized
+    }
+
+    /** Remove only the matching asset in the selected garden. */
+    fun remove(entries: List<HouseholdAsset>, gardenId: String, assetId: String): List<HouseholdAsset> {
+        val scope = gardenId.trim()
+        val id = assetId.trim()
+        if (scope.isBlank() || id.isBlank()) return entries
+        return entries.filterNot { it.gardenId == scope && it.id == id }
+    }
+}
+
 object DachaRecordRules {
     fun isValidEpochDay(epochDay: Long): Boolean =
         runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
