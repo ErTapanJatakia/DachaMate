@@ -259,6 +259,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
     var stockThresholds by remember { mutableStateOf(StockThresholdStore.load(context)) }
     var stockThresholdDrafts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var maintenanceStatusFilter by rememberSaveable { mutableStateOf("ALL") }
     var taskHistoryCategory by rememberSaveable { mutableStateOf("") }
     var taskHistoryFrom by rememberSaveable { mutableStateOf("") }
     var taskHistoryThrough by rememberSaveable { mutableStateOf("") }
@@ -1168,17 +1169,52 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         Button(onClick = { showTaskDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_task)) }
                                         val todayEpochDay = LocalDate.now().toEpochDay()
                                         val records = dachaTasks.filter { it.gardenId == selectedGardenId }
-                                        val openRecords = records.filterNot { it.completed }.sortedWith(compareBy<DachaTask> { it.dueEpochDay ?: Long.MAX_VALUE }.thenBy { it.title.lowercase() })
+                                        val openRecords = DachaTaskRules.maintenanceTasks(records, selectedGardenId, todayEpochDay)
+                                        val visibleOpenRecords = DachaTaskRules.maintenanceTasks(records, selectedGardenId, todayEpochDay, maintenanceStatusFilter)
+                                        val maintenanceCounts = DachaTaskRules.maintenanceCounts(records, selectedGardenId, todayEpochDay)
                                         val completedHistory = TaskHistoryFilterRules.filter(
                                             records, selectedGardenId, taskHistoryCategory,
                                             taskHistoryFrom.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() },
                                             taskHistoryThrough.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() },
                                         )
-                                        val overdueCount = DachaTaskRules.overdueTasks(openRecords, todayEpochDay).size
-                                        val dueSoonCount = DachaTaskRules.dueWithinTasks(openRecords, todayEpochDay).size
-                                        Text(stringResource(R.string.dacha_task_maintenance_summary, overdueCount, dueSoonCount), color = if (overdueCount > 0) MaterialTheme.colorScheme.error else Forest, style = MaterialTheme.typography.bodySmall)
-                                        if (openRecords.isEmpty() && completedHistory.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
-                                        openRecords.forEach { task ->
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(stringResource(R.string.dacha_maintenance_overdue_count, maintenanceCounts["OVERDUE"] ?: 0), color = if ((maintenanceCounts["OVERDUE"] ?: 0) > 0) MaterialTheme.colorScheme.error else Forest, fontWeight = FontWeight.SemiBold)
+                                                Text(stringResource(R.string.dacha_maintenance_today_count, maintenanceCounts["TODAY"] ?: 0), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            Column(Modifier.weight(1f)) {
+                                                Text(stringResource(R.string.dacha_maintenance_upcoming_count, maintenanceCounts["UPCOMING"] ?: 0), color = Forest, fontWeight = FontWeight.SemiBold)
+                                                Text(stringResource(R.string.dacha_maintenance_scheduled_count, maintenanceCounts["SCHEDULED"] ?: 0), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                        Row(
+                                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            listOf("ALL", "OVERDUE", "TODAY", "UPCOMING", "SCHEDULED", "UNSCHEDULED").forEach { status ->
+                                                TextButton(
+                                                    onClick = { maintenanceStatusFilter = status },
+                                                    colors = ButtonDefaults.textButtonColors(
+                                                        contentColor = if (maintenanceStatusFilter == status) Forest else Muted,
+                                                    ),
+                                                ) {
+                                                    Text(
+                                                        when (status) {
+                                                            "ALL" -> stringResource(R.string.dacha_maintenance_filter_all)
+                                                            "OVERDUE" -> stringResource(R.string.dacha_maintenance_filter_overdue)
+                                                            "TODAY" -> stringResource(R.string.dacha_maintenance_filter_today)
+                                                            "UPCOMING" -> stringResource(R.string.dacha_maintenance_filter_upcoming)
+                                                            "SCHEDULED" -> stringResource(R.string.dacha_maintenance_filter_scheduled)
+                                                            else -> stringResource(R.string.dacha_maintenance_filter_unscheduled)
+                                                        },
+                                                        fontWeight = if (maintenanceStatusFilter == status) FontWeight.Bold else FontWeight.Normal,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        if (visibleOpenRecords.isEmpty() && completedHistory.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
+                                        visibleOpenRecords.forEach { task ->
                                             DachaTaskCard(task, onCompleted = { checked ->
                                                 val today = LocalDate.now().toEpochDay()
                                                 val completedTask = DachaTaskRules.setCompleted(task, checked, today)
