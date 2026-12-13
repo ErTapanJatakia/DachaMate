@@ -21,6 +21,7 @@ This record distinguishes implemented accessibility measures, automated regressi
 | Navigation labels | Compose instrumentation test checks all six visible localised bottom-navigation labels. | Runtime-verified in Run #20. |
 | Navigation state and activation | Test checks Home initial selection and Home → Garden → Calendar semantic activation/selected state. | Runtime-verified in Run #20. |
 | Navigation target size | Added test checks all six navigation targets are at least 48dp in each dimension. | Added; latest emulator execution pending. |
+| Increased text scale | Runtime workflow sets Android system font scale to 200% before Compose instrumentation checks, including all six navigation labels. | Test environment configured; latest emulator execution pending. |
 | Garden Planner cell | Occupied cells now expose a Button role; the plant name remains the visible accessible label. Added instrumentation coverage for click action and minimum 24dp bounds. | Source change and test added; latest emulator execution pending. |
 | Labelled checkbox controls | Notification preferences and task-completion controls group the visible text with a semantic Checkbox toggle action. Care-reminder type options expose selected state. | Source change and focused notification-preference semantics test added; latest runtime execution pending. |
 | Main palette contrast | Regression test covers forest, muted, warning and error text combinations against white, cream and soft-green surfaces. | Expanded test added; latest unit-test execution pending. |
