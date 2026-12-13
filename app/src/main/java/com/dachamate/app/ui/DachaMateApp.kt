@@ -85,6 +85,7 @@ import com.dachamate.app.data.PreservationBatchStore
 import com.dachamate.app.data.DachaPropertyRecord
 import com.dachamate.app.data.DachaPropertyStore
 import com.dachamate.app.data.HouseholdAsset
+import com.dachamate.app.data.HouseholdAssetRules
 import com.dachamate.app.data.HouseholdAssetStore
 import com.dachamate.app.data.UtilityReading
 import com.dachamate.app.data.UtilityReadingStore
