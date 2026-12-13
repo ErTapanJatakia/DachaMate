@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.Role
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
 import com.dachamate.app.data.GardenPlant
@@ -243,6 +244,44 @@ class GardenPlannerPlacementDialogTest {
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.save)).performClick()
 
         org.junit.Assert.assertEquals(Triple("zone-1", 10, 10), saved)
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class CareReminderTypeAccessibilityTest {
+
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun reminderTypesExposeRadioButtonRoleAndSelectedState() {
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.CareReminderDialog(
+                    onDismiss = {},
+                    onSave = { _, _, _, _, _, _ -> },
+                )
+            }
+        }
+
+        val fertilizeLabel = composeRule.activity.getString(R.string.care_type_fertilize)
+        val pruneLabel = composeRule.activity.getString(R.string.care_type_prune)
+        val fertilize = composeRule.onNodeWithText(fertilizeLabel)
+        val prune = composeRule.onNodeWithText(pruneLabel)
+
+        val initial = fertilize.fetchSemanticsNode().config
+        org.junit.Assert.assertEquals(Role.RadioButton, initial[SemanticsProperties.Role])
+        assertTrue("The default reminder type must be selected", initial[SemanticsProperties.Selected])
+
+        prune.performClick()
+        val selectedPrune = prune.fetchSemanticsNode().config
+        org.junit.Assert.assertEquals(Role.RadioButton, selectedPrune[SemanticsProperties.Role])
+        assertTrue("The activated reminder type must expose selected state", selectedPrune[SemanticsProperties.Selected])
+        assertTrue(
+            "The previous reminder type must no longer be selected",
+            !fertilize.fetchSemanticsNode().config[SemanticsProperties.Selected],
+        )
     }
 }
 
