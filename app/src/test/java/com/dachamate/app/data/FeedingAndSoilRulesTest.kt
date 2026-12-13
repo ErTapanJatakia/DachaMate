@@ -90,4 +90,55 @@ class FeedingAndSoilRulesTest {
         assertNull(SoilAssessmentRules.assessPh(14.1))
     }
 
+
+    @Test
+    fun soilAmendmentsAreNormalizedAndHistoryIsGardenAndProfileScoped() {
+        val today = java.time.LocalDate.of(2026, 12, 14).toEpochDay()
+        val first = SoilAmendmentRules.normalize(
+            SoilAmendment(
+                gardenId = " garden-a ",
+                soilProfileId = "profile-1",
+                zoneId = " zone-1 ",
+                material = "  compost  ",
+                quantity = 2.5,
+                unit = " kg ",
+                appliedEpochDay = today,
+                notes = "  mixed into topsoil  ",
+            ),
+        )
+        val otherGarden = first.copy(gardenId = "garden-b")
+        val otherProfile = first.copy(soilProfileId = "profile-2")
+        val history = SoilAmendmentRules.history(
+            listOf(first, otherGarden, otherProfile),
+            gardenId = "garden-a",
+            profileId = "profile-1",
+        )
+        assertEquals(1, history.size)
+        assertEquals("compost", history.single().material)
+        assertEquals("kg", history.single().unit)
+        assertEquals("mixed into topsoil", history.single().notes)
+        assertEquals(2.5, history.single().quantity!!, 0.001)
+    }
+
+    @Test
+    fun soilAmendmentRejectsNonFiniteOrNonPositiveQuantities() {
+        val base = SoilAmendment(gardenId = "g", soilProfileId = "p", material = "compost")
+        assertNull(SoilAmendmentRules.normalize(base.copy(quantity = Double.NaN)).quantity)
+        assertNull(SoilAmendmentRules.normalize(base.copy(quantity = Double.POSITIVE_INFINITY)).quantity)
+        assertNull(SoilAmendmentRules.normalize(base.copy(quantity = -1.0)).quantity)
+        assertNull(SoilAmendmentRules.normalize(base.copy(quantity = 0.0)).quantity)
+    }
+
+    @Test
+    fun soilAmendmentHistoryExcludesInvalidDatesAndBlankMaterials() {
+        val validDay = java.time.LocalDate.of(2026, 12, 14).toEpochDay()
+        val valid = SoilAmendment(gardenId = "g", soilProfileId = "p", material = "compost", appliedEpochDay = validDay)
+        val invalidDate = valid.copy(id = "invalid-date", appliedEpochDay = Long.MAX_VALUE)
+        val blankMaterial = valid.copy(id = "blank", material = " ")
+        assertEquals(
+            listOf(valid.id),
+            SoilAmendmentRules.history(listOf(valid, invalidDate, blankMaterial), "g", "p").map { it.id },
+        )
+    }
+
 }
