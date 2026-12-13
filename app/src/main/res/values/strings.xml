@@ -567,4 +567,6 @@
     <string name="analytics_dashboard_expenses">Расходы — %1$s: %2$s</string>
     <string name="analytics_dashboard_revenue">Выручка от урожая — %1$s: %2$s</string>
     <string name="calendar_agenda_summary">%1$d событий за %2$d дн. · Полив %3$d · Урожай %4$d · Уход %5$d · Задачи %6$d · Орошение %7$d · Посадка %8$d</string>
+    <string name="privacy_policy_title">Как DachaMate обрабатывает ваши данные?</string>
+    <string name="accessibility_statement_title">Заявление о доступности</string>
 </resources>

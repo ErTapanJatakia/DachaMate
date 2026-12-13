@@ -187,6 +187,8 @@ private val Muted = Color(0xFF626F66)
 @Composable
 fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     val context = LocalContext.current
+    var showPrivacyStatement by rememberSaveable { mutableStateOf(false) }
+    var showAccessibilityStatement by rememberSaveable { mutableStateOf(false) }
     var plants by remember { mutableStateOf(GardenStore.load(context)) }
     var careEvents by remember { mutableStateOf(GardenCareStore.load(context)) }
     var showCareEventDialog by remember { mutableStateOf(false) }
@@ -1589,6 +1591,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         Text(stringResource(R.string.about_title), fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.about_body), color = Muted)
                         Text(stringResource(R.string.data_local), color = Forest)
+                        Button(onClick = { showPrivacyStatement = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.privacy_policy_title))
+                        }
+                        Button(onClick = { showAccessibilityStatement = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.accessibility_statement_title))
+                        }
                         Button(
                             onClick = {
                                 val exportText = GardenExportFormatter.build(
@@ -1656,6 +1664,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     }
                 }
             }
+        }
+
+        if (showPrivacyStatement) {
+            PrivacyStatementDialog(onDismiss = { showPrivacyStatement = false })
+        }
+        if (showAccessibilityStatement) {
+            AccessibilityStatementDialog(onDismiss = { showAccessibilityStatement = false })
         }
 
         if (plantPendingPlacement != null) {
