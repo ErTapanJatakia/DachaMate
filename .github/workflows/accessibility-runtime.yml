@@ -22,7 +22,9 @@ concurrency:
 jobs:
   compose-accessibility-runtime:
     name: Optional Emulator Accessibility Tests (non-blocking)
-    runs-on: ubuntu-latest
+    # macOS provides native virtualisation; GitHub's standard Ubuntu runner
+    # does not expose KVM to the emulator process.
+    runs-on: macos-14
     timeout-minutes: 40
     continue-on-error: true
     steps:
@@ -44,13 +46,10 @@ jobs:
         id: runtime_tests
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           arch: x86_64
           profile: pixel_6
-          disable-linux-hw-accel: false
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           script: gradle --no-daemon :app:connectedDebugAndroidTest
