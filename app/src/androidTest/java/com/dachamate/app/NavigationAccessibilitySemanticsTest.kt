@@ -20,6 +20,8 @@ import org.junit.Assert.assertTrue
 import com.dachamate.app.data.GardenPlant
 import com.dachamate.app.data.GardenZone
 import com.dachamate.app.ui.PlantPlacementDialog
+import com.dachamate.app.ui.DachaPropertyDialog
+import androidx.compose.material3.MaterialTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -333,5 +335,45 @@ class MaintenanceRecurrencePickerAccessibilityTest {
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.save)).performClick()
 
         org.junit.Assert.assertEquals(30, savedRepeatDays)
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class PropertyRegisterPickerTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun propertyTypeAndConditionPickersSaveStructuredValues() {
+        var saved: List<String>? = null
+        composeRule.activity.runOnUiThread {
+            composeRule.activity.setContent {
+                MaterialTheme {
+                    DachaPropertyDialog(
+                        onDismiss = {},
+                        onSave = { name, type, location, condition, notes ->
+                            saved = listOf(name, type, location, condition, notes)
+                        },
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.dacha_name))
+            .performTextInput("North boundary fence")
+        composeRule.onNodeWithTag("property_type_picker").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.property_type_fence))
+            .performClick()
+        composeRule.onNodeWithTag("property_condition_picker").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.property_condition_critical))
+            .performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.save)).performClick()
+
+        org.junit.Assert.assertEquals(
+            listOf("North boundary fence", "FENCE", "", "CRITICAL", ""),
+            saved,
+        )
     }
 }
