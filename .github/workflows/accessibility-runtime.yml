@@ -51,7 +51,9 @@ jobs:
           profile: pixel_6
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
-          script: gradle --no-daemon :app:connectedDebugAndroidTest
+          script: |
+            adb shell settings put system font_scale 2.0
+            gradle --no-daemon :app:connectedDebugAndroidTest
 
       - name: Upload instrumentation test reports
         if: always()
