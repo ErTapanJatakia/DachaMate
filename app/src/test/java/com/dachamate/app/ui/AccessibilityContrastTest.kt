@@ -22,6 +22,10 @@ class AccessibilityContrastTest {
             "alternate error on white" to (ERROR_ALT_ARGB to 0xFFFFFFFFL),
             "alternate error on cream" to (ERROR_ALT_ARGB to CREAM_ARGB),
             "alternate error on soft green" to (ERROR_ALT_ARGB to 0xFFE5EFE7L),
+            "enhancement forest on white" to (ENHANCEMENT_FOREST_ARGB to 0xFFFFFFFFL),
+            "enhancement forest on cream" to (ENHANCEMENT_FOREST_ARGB to CREAM_ARGB),
+            "enhancement muted on white" to (ENHANCEMENT_MUTED_ARGB to 0xFFFFFFFFL),
+            "enhancement muted on cream" to (ENHANCEMENT_MUTED_ARGB to CREAM_ARGB),
         )
 
         combinations.forEach { (description, pair) ->
