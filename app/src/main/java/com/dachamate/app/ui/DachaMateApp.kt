@@ -180,9 +180,13 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val Forest = Color(0xFF1E513B)
-private val Cream = Color(0xFFF7F5EC)
-private val Muted = Color(0xFF626F66)
+internal const val FOREST_ARGB: Long = 0xFF1E513B
+internal const val CREAM_ARGB: Long = 0xFFF7F5EC
+internal const val MUTED_ARGB: Long = 0xFF626F66
+
+private val Forest = Color(FOREST_ARGB)
+private val Cream = Color(CREAM_ARGB)
+private val Muted = Color(MUTED_ARGB)
 
 @Composable
 fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
