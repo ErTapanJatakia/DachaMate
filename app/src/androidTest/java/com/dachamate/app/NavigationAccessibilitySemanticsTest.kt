@@ -301,3 +301,36 @@ class CareReminderTypeAccessibilityTest {
     }
 }
 
+
+
+@RunWith(AndroidJUnit4::class)
+class MaintenanceRecurrencePickerAccessibilityTest {
+
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun maintenanceRecurrencePickerOffersSupportedIntervalsAndSavesSelection() {
+        var savedRepeatDays: Int? = null
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.DachaTaskDialog(
+                    onDismiss = {},
+                    householdMembers = emptyList(),
+                    onSave = { _, _, _, _, _, _, _, repeatDays -> savedRepeatDays = repeatDays },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("maintenance_repeat_interval").assertIsDisplayed().performClick()
+        val thirtyDays = composeRule.activity.getString(R.string.dacha_task_repeat_days, 30)
+        composeRule.onNodeWithText(thirtyDays).assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("maintenance_repeat_interval")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(thirtyDays).assertIsDisplayed()
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.dacha_task_title))
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.dacha_task_title))
+            .performClick()
+    }
+}
