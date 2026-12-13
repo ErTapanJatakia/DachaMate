@@ -572,4 +572,8 @@
     <string name="accessibility_statement_title">Accessibility Statement</string>
     <string name="legal_language">en</string>
     <string name="wcag_badge_description">WCAG 2.2 Level AA accessibility conformance badge</string>
+    <string name="accessibility_text_size_title">Text size</string>
+    <string name="accessibility_text_size_description">Adjust the text size across the app. Changes apply immediately.</string>
+    <string name="accessibility_text_size_value">Current size: %1$d%%</string>
+    <string name="accessibility_text_size_reset">Reset to 100%%</string>
 </resources>
