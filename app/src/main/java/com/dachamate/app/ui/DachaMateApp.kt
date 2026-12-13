@@ -52,6 +52,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -883,6 +885,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
                                             Checkbox(
+                                                modifier = Modifier.semantics {
+                                                    contentDescription = if (languageTag == "en-IN") task.titleEn else task.titleRu
+                                                },
                                                 checked = task.id in completedTaskIds,
                                                 onCheckedChange = { checked ->
                                                     completedTaskIds = SeasonalChecklistStore.setCompleted(context, selectedGardenId, task.id, checked, checklistYear)
@@ -3893,7 +3898,11 @@ private fun DachaTaskCard(task: DachaTask, onCompleted: (Boolean) -> Unit) {
     val due = task.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrNull() }
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Checkbox(checked = task.completed, onCheckedChange = onCompleted)
+            Checkbox(
+                modifier = Modifier.semantics { contentDescription = task.title },
+                checked = task.completed,
+                onCheckedChange = onCompleted,
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(task.title, fontWeight = FontWeight.Bold, color = Forest)
                 Text("${task.category} · ${task.priority}", color = Muted, style = MaterialTheme.typography.labelSmall)
