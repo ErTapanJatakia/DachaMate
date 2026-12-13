@@ -99,6 +99,41 @@ object DachaTaskRules {
 
     fun dueWithinTasks(tasks: List<DachaTask>, todayEpochDay: Long, days: Long = 7L): List<DachaTask> =
         tasks.filter { isDueWithin(it, todayEpochDay, days) }.sortedBy { it.dueEpochDay }
+
+    fun maintenanceStatus(task: DachaTask, todayEpochDay: Long): String {
+        if (task.completed) return "COMPLETED"
+        val due = task.dueEpochDay?.takeIf(::isValidEpochDay) ?: return "UNSCHEDULED"
+        if (!isValidEpochDay(todayEpochDay)) return "UNSCHEDULED"
+        return when {
+            due < todayEpochDay -> "OVERDUE"
+            due == todayEpochDay -> "TODAY"
+            due <= runCatching { Math.addExact(todayEpochDay, 7L) }.getOrDefault(Long.MIN_VALUE) -> "UPCOMING"
+            else -> "SCHEDULED"
+        }
+    }
+
+    fun maintenanceTasks(
+        tasks: List<DachaTask>,
+        gardenId: String,
+        todayEpochDay: Long,
+        status: String = "ALL",
+    ): List<DachaTask> = tasks.asSequence()
+        .map(::normalize)
+        .filter { it.gardenId == gardenId.trim() && !it.completed }
+        .filter { status == "ALL" || maintenanceStatus(it, todayEpochDay) == status }
+        .sortedWith(
+            compareByDescending<DachaTask> { it.priority == "HIGH" }
+                .thenBy { it.dueEpochDay ?: Long.MAX_VALUE }
+                .thenBy { it.title.lowercase() },
+        )
+        .toList()
+
+    fun maintenanceCounts(tasks: List<DachaTask>, gardenId: String, todayEpochDay: Long): Map<String, Int> {
+        val open = maintenanceTasks(tasks, gardenId, todayEpochDay)
+        return listOf("OVERDUE", "TODAY", "UPCOMING", "SCHEDULED", "UNSCHEDULED").associateWith { status ->
+            open.count { maintenanceStatus(it, todayEpochDay) == status }
+        }
+    }
 }
 
 object DachaTaskStore {
