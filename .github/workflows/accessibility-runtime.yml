@@ -17,14 +17,14 @@ permissions:
 
 concurrency:
   group: accessibility-runtime-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   compose-accessibility-runtime:
     name: Optional Emulator Accessibility Tests (non-blocking)
-    # macOS provides native virtualisation; GitHub's standard Ubuntu runner
-    # does not expose KVM to the emulator process.
-    runs-on: macos-14
+    # macOS 14 was retired by GitHub in November 2026. Use the supported
+    # Intel macOS 15 runner, which provides native virtualisation for Android Emulator.
+    runs-on: macos-15-intel
     timeout-minutes: 40
     continue-on-error: true
     steps:
