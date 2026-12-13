@@ -2,6 +2,7 @@ package com.dachamate.app.data
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -131,7 +132,19 @@ object GardenReminderScheduler {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-        NotificationManagerCompat.from(context).notify(reminder.id.hashCode(), notification)
+        postNotification(context, reminder.id.hashCode(), notification)
+    }
+
+    private fun postNotification(context: Context, notificationId: Int, notification: Notification) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
+        } catch (_: SecurityException) {
+            // Permission can be revoked between the check and notify; reminders must fail safely.
+        }
     }
 
     fun cancel(context: Context, plantId: String) {
@@ -183,7 +196,7 @@ object GardenReminderScheduler {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-        NotificationManagerCompat.from(context).notify(plantId.hashCode(), notification)
+        postNotification(context, plantId.hashCode(), notification)
     }
 }
 
