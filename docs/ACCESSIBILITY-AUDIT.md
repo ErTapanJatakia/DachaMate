@@ -54,3 +54,7 @@ The first completed advisory Android Lint scan finished successfully and generat
 The backup-policy notice has been addressed with explicit Android data-extraction rules that preserve the app's existing no-system-backup posture. Redundant Android 8 notification-channel version guards were also removed because the app's minimum supported Android version is API 26. These changes are being rechecked by the existing advisory scan and normal APK build.
 
 Warnings that could cause unnecessary churn—such as newer SDK/dependency suggestions, locale-delivery hints for app bundles, and resource-use heuristics—are being reviewed individually rather than bulk-upgraded or auto-suppressed. The current Android Lint run did not report any dedicated Compose accessibility issue IDs; this should not be interpreted as a complete accessibility assessment. Compose semantics and assistive-technology behavior remain separate validation work.
+
+### Compose semantics regression tests
+
+A focused Android instrumentation test suite now checks that the five bottom-navigation destinations expose visible, localised text labels and that navigation items expose selected state and can be activated through Compose semantics actions. The advisory workflow compiles these tests without booting an emulator. Compilation is an early validation stage; execution on an Android emulator or physical device remains a separate runtime check and is not represented as completed by a compile-only result.
