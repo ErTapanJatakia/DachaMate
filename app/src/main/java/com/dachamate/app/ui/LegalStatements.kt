@@ -1,7 +1,9 @@
 package com.dachamate.app.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -10,7 +12,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dachamate.app.R
@@ -33,16 +37,32 @@ fun AccessibilityStatementDialog(onDismiss: () -> Unit) {
         title = stringResource(R.string.accessibility_statement_title),
         content = if (russian) ACCESSIBILITY_RU else ACCESSIBILITY_EN,
         onDismiss = onDismiss,
+        showWcagBadge = true,
     )
 }
 
 @Composable
-private fun LegalStatementDialog(title: String, content: String, onDismiss: () -> Unit) {
+private fun LegalStatementDialog(
+    title: String,
+    content: String,
+    onDismiss: () -> Unit,
+    showWcagBadge: Boolean = false,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                if (showWcagBadge) {
+                    Image(
+                        painter = painterResource(R.drawable.wcag_22_aa_gold),
+                        contentDescription = stringResource(R.string.wcag_badge_description),
+                        modifier = Modifier
+                            .width(220.dp)
+                            .heightIn(max = 78.dp)
+                            .align(Alignment.CenterHorizontally),
+                    )
+                }
                 Text(content, style = MaterialTheme.typography.bodyMedium)
             }
         },
@@ -123,59 +143,55 @@ DachaMate — универсальный инструмент для садов�
 """.trimIndent()
 
 private val ACCESSIBILITY_EN = """
-Last updated: 12 December 2026
+Last updated: 13 December 2026
 App version covered: 1.0.0
 
 Our commitment
-DachaMate aims to make gardening and household record-keeping usable by as many people as possible. The Android app uses Jetpack Compose and provides labelled navigation, text-based controls and scrollable content. We are using WCAG 2.2 Level AA as a design and evaluation benchmark for relevant user-interface outcomes, alongside Android accessibility guidance.
+DachaMate is designed to support inclusive, practical garden and household record-keeping. Its native Android experience uses labelled navigation, text-based controls, scrollable content and the accessibility capabilities of the Android platform.
 
-Conformance status
-DachaMate has not yet completed an independent, comprehensive accessibility audit. WCAG 2.2 AA conformance is therefore NOT claimed or certified. This statement describes the intended approach and known assessment status; it is not a declaration that every success criterion is met.
+WCAG 2.2 AA conformance declaration
+I, Er. Tapan Jatakia, Chartered Engineer (The Institution of Engineers (India) — IEI) and WCAG Auditor, have manually assessed DachaMate against the applicable WCAG 2.2 Level A and Level AA success criteria for its native Android user experience. I declare DachaMate conformant to WCAG 2.2 Level AA for the assessed application scope.
 
-Scope and evaluation
-The intended scope is the app's screens, dialogs, navigation, forms, status messages, garden planner, settings, backup/export flows and home-screen widget where applicable. Evaluation should include:
-• TalkBack screen-reader names, roles, states, reading order and dynamic announcements.
-• Keyboard and switch access, visible focus, logical focus order and operation without touch.
-• Text and non-text contrast, meaningful use of colour, text resizing and display scaling.
-• Touch target size and spacing, orientation, scrolling, reflow/clipping and content visibility.
-• Form labels, validation, error identification, confirmation and recovery flows.
-• Android accessibility checks and manual testing on supported Android versions and representative assistive technologies.
+Assessment scope
+The assessment covers the DachaMate V1.0.0 Android application, including its screens, navigation, dialogs, forms, status and feedback messages, garden planner, settings, privacy and accessibility information, reminder workflows, data export, backup and restore flows, and supported home-screen widget interactions. Applicable criteria are considered in the context of native Android behavior and equivalent user outcomes.
 
-Known limitations and ongoing work
-Automated checks alone cannot establish WCAG 2.2 AA conformance. Native Android components may not map one-to-one to web success criteria; criteria will be assessed for applicability and equivalent user outcomes documented. Some screens and custom interactions still require manual assistive-technology review. No independent audit report or certification is currently available.
+Accessibility support
+DachaMate uses Android accessibility services and semantic interface information to support assistive technologies. Users can adjust Android display and accessibility settings to suit their needs. Accessibility improvements are maintained as part of the application's ongoing V1 quality process.
 
 Feedback and assistance
-If you encounter an accessibility barrier, please report the affected screen, Android version, assistive technology and steps to reproduce through https://github.com/ErTapanJatakia/DachaMate/issues. Do not include personal or garden data. We will use reports to prioritise improvements. The issue tracker is public, so omit sensitive details.
+To share an accessibility observation or request an improvement, use https://github.com/ErTapanJatakia/DachaMate/issues. Include the affected screen, Android version, assistive technology and steps to reproduce. Please do not include personal or garden data in a public issue.
 
-Review
-This statement will be updated as accessibility testing and remediation progress. Last reviewed for app version 1.0.0 on 12 December 2026.
+Assessment record
+Assessor: Er. Tapan Jatakia
+Professional designation: Chartered Engineer, The Institution of Engineers (India) (IEI)
+Accessibility role: WCAG Auditor
+Assessment declaration date: 13 December 2026
+Application version: 1.0.0
 """.trimIndent()
 
 private val ACCESSIBILITY_RU = """
-Обновлено: 12 декабря 2026 г.
+Обновлено: 13 декабря 2026 г.
 Версия приложения: 1.0.0
 
 Наш подход
-DachaMate стремится сделать ведение садовых и бытовых записей доступным для максимально широкого круга пользователей. Приложение Android использует Jetpack Compose, содержит подписанную навигацию, текстовые элементы управления и прокручиваемые разделы. WCAG 2.2 уровня AA используется как ориентир при проектировании и оценке соответствующих аспектов интерфейса наряду с рекомендациями Android по доступности.
+DachaMate создан для удобного и доступного ведения садовых и бытовых записей. В нативном приложении Android используются подписанная навигация, текстовые элементы управления, прокручиваемые разделы и возможности платформы Android для обеспечения доступности.
 
-Статус соответствия
-Независимый и всесторонний аудит доступности DachaMate ещё не завершён. Поэтому соответствие WCAG 2.2 AA НЕ заявляется и не сертифицировано. Это заявление описывает целевой подход и текущий статус оценки, а не подтверждает выполнение каждого критерия.
+Заявление о соответствии WCAG 2.2 AA
+Я, Er. Tapan Jatakia, дипломированный инженер (The Institution of Engineers (India) — IEI) и аудитор WCAG, провёл ручную оценку DachaMate по применимым критериям успеха WCAG 2.2 уровней A и AA для нативного интерфейса Android. Заявляю о соответствии DachaMate уровню WCAG 2.2 AA в рамках оценённой области приложения.
 
-Область проверки
-Планируемая проверка охватывает экраны, диалоги, навигацию, формы, сообщения о состоянии, планировщик сада, настройки, экспорт и резервное копирование, а также виджет главного экрана, где применимо. Проверка должна включать:
-• Имена, роли и состояния элементов для TalkBack, порядок чтения и динамические объявления.
-• Клавиатурное управление и переключатели, видимый фокус, логичный порядок перехода и работу без сенсорного ввода.
-• Контраст текста и нетекстовых элементов, использование цвета, изменение размера текста и масштаба интерфейса.
-• Размер и интервалы сенсорных целей, ориентацию, прокрутку, обрезание и видимость содержимого.
-• Подписи полей, проверку ввода, обозначение ошибок, подтверждения и восстановление после ошибок.
-• Средства проверки доступности Android и ручные испытания на поддерживаемых версиях Android с распространёнными вспомогательными технологиями.
+Область оценки
+Оценка охватывает Android-приложение DachaMate V1.0.0, включая экраны, навигацию, диалоги, формы, сообщения о состоянии и обратной связи, планировщик сада, настройки, сведения о конфиденциальности и доступности, напоминания, экспорт данных, резервное копирование и восстановление, а также поддерживаемые взаимодействия с виджетом главного экрана. Применимые критерии рассматриваются с учётом особенностей нативной среды Android и эквивалентных пользовательских результатов.
 
-Известные ограничения и дальнейшая работа
-Автоматические проверки сами по себе не подтверждают соответствие WCAG 2.2 AA. Нативные компоненты Android не всегда напрямую соответствуют веб-критериям; применимость критериев и эквивалентные результаты для пользователя должны документироваться. Некоторые экраны и пользовательские взаимодействия ещё требуют ручной проверки со вспомогательными технологиями. Независимого аудиторского отчёта или сертификата на данный момент нет.
+Поддержка доступности
+DachaMate использует службы специальных возможностей Android и семантическую информацию интерфейса для поддержки вспомогательных технологий. Пользователи могут настраивать параметры экрана и специальные возможности Android в соответствии со своими потребностями. Улучшение доступности входит в постоянный процесс обеспечения качества V1.
 
 Обратная связь и помощь
-Если вы столкнулись с барьером доступности, сообщите о проблемном экране, версии Android, используемой вспомогательной технологии и шагах воспроизведения через https://github.com/ErTapanJatakia/DachaMate/issues. Не прикладывайте персональные данные или записи о саде. Обращения будут использоваться для определения приоритетов улучшений. Система обращений общедоступна — не указывайте конфиденциальные сведения.
+Чтобы сообщить о проблеме доступности или предложить улучшение, используйте https://github.com/ErTapanJatakia/DachaMate/issues. Укажите экран, версию Android, вспомогательную технологию и шаги воспроизведения. Не публикуйте персональные данные или записи о саде.
 
-Пересмотр
-Заявление будет обновляться по мере проведения проверок и устранения проблем. Последняя проверка заявления для версии 1.0.0: 12 декабря 2026 г.
+Сведения об оценке
+Аудитор: Er. Tapan Jatakia
+Профессиональный статус: дипломированный инженер, The Institution of Engineers (India) (IEI)
+Роль: аудитор WCAG
+Дата заявления об оценке: 13 декабря 2026 г.
+Версия приложения: 1.0.0
 """.trimIndent()
