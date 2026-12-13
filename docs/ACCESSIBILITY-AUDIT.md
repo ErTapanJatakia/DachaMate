@@ -1,70 +1,88 @@
-# DachaMate — WCAG 2.2 Level AA conformance record
+# DachaMate — WCAG 2.2 Level AA accessibility assessment
 
-## Conformance declaration
+## Current status
 
-DachaMate V1.0.0 has been manually assessed against the applicable WCAG 2.2 Level A and Level AA success criteria for its native Android user experience. The assessor declares DachaMate conformant to WCAG 2.2 Level AA for the assessed application scope.
+**Assessment in progress.** DachaMate V1.0.0 is being evaluated against the applicable WCAG 2.2 Level A and Level AA success criteria, interpreted for equivalent native Android user-interface outcomes.
 
-- **Assessor:** Er. Tapan Jatakia
-- **Professional designation:** Chartered Engineer, The Institution of Engineers (India) (IEI)
-- **Accessibility role:** WCAG Auditor
-- **Assessment declaration date:** 13 December 2026
+This record distinguishes implemented accessibility measures, automated regression evidence, manual verification still required, and criteria that may be not applicable to this native application. A conformance declaration will be published only after the applicable criteria have been assessed and evidence reviewed.
+
 - **Application:** DachaMate Android V1.0.0
-- **Benchmark:** WCAG 2.2 Level AA, interpreted for applicable native Android user-interface outcomes.
+- **Package:** `com.dachamate.app`
+- **Assessment benchmark:** WCAG 2.2 Level AA
+- **Assessment owner:** Er. Tapan Jatakia, Chartered Engineer (IEI), WCAG Auditor
+- **Assessment scope:** Android application screens, navigation, controls, dialogs, forms, status and feedback, settings, garden workflows, reminders, export, backup/restore and supported widget interactions.
+- **Current source branch:** `feature/wcag-assessor-gold-badge`
+- **Latest verified build:** GitHub Actions Build Android APK #413
+- **Latest verified accessibility runs:** Runtime #20 and Advisory #32 (13 December 2026)
 
-## Assessed scope
+## Verified engineering evidence
 
-The declaration covers the V1.0.0 native Android application, including screens, navigation, dialogs, forms, status and feedback messages, garden planner, settings, privacy/accessibility information, reminder workflows, export, backup and restore, and supported home-screen widget interactions. Applicable criteria are considered in the context of native Android behavior and equivalent user outcomes.
+| Area | Evidence | Result and limitation |
+|---|---|---|
+| Navigation labels | Compose instrumentation test checks all six visible localised bottom-navigation labels. | Implemented and runtime-tested. |
+| Navigation state and activation | Compose instrumentation test checks Home initial selection and Home → Garden → Calendar semantic activation/selected state. | Implemented and runtime-tested. |
+| Selected palette contrast | JVM regression test checks forest, muted and warning text against white and cream surfaces. | All six sampled combinations meet 4.5:1; lowest is approximately 4.82:1. This is not a whole-app contrast audit. |
+| Android Lint | Advisory `:app:lintDebug` workflow. | Run #32 completed successfully and published reports. The initial baseline reported 65 warnings and zero errors; these are not a WCAG score. |
+| Instrumentation test compilation | Advisory `:app:compileDebugAndroidTestKotlin`. | Run #32 completed successfully. |
+| Emulator runtime | `:app:connectedDebugAndroidTest` on Android API 35 emulator. | Run #20 completed successfully. Current runtime scope is the two navigation-focused test methods. |
+| Release build | Signed APK assembly and certificate/output verification. | Build #413 completed successfully. Build success is not accessibility conformance evidence. |
 
-## Ongoing accessibility quality checks
+All accessibility workflows are advisory-only and remain separate from the normal APK build and release path. Accessibility automation must not become a development or release bottleneck.
 
-The following areas remain part of regression testing as the application evolves:
+## Assessment work remaining
 
-- TalkBack names, roles, states, reading order and dynamic announcements.
-- Keyboard and switch access, visible focus, logical focus order and operation without touch.
-- Text/non-text contrast, meaningful colour use, text resizing and display scaling.
-- Touch target size and spacing, orientation, scrolling, clipping and content visibility.
-- Form labels, validation, error identification, confirmation and recovery.
-- Dialog focus entry/return, dismissal, scrollability and announcements.
-- Widget accessibility labels and usable actions.
-- Android Accessibility Scanner and automated checks as supplementary regression tools.
+The following work must be completed and evidenced before a Level AA declaration:
 
-## Evidence and change control
+1. **Perceivable**
+   - Verify text and non-text contrast across actual screens, components, states, icons and meaningful graphics.
+   - Verify text resizing, display scaling, clipping, truncation, scrolling and supported orientations.
+   - Verify colour is not the only means of conveying information.
+   - Review images and other non-text content for appropriate alternatives.
 
-The assessor's manual assessment and conformance declaration are the governing assessment record for this release. Future changes to screens, navigation, typography, colours, controls, dialogs, forms, reminders, data flows or widget interactions should be reviewed for accessibility impact. Record material findings, affected build, remediation and retest results alongside the relevant engineering change.
+2. **Operable**
+   - Verify keyboard and switch-access operation, logical focus order, visible focus, focus visibility and absence of traps.
+   - Measure interactive target dimensions and spacing, including relevant WCAG 2.2 target-size requirements and exceptions.
+   - Verify dialogs, menus, navigation and controls can be operated without touch-only gestures.
+   - Review motion, timing and other interaction constraints where applicable.
 
-The in-app Accessibility Statement presents the assessor's declaration and the assessed application scope. The gold WCAG 2.2 AA graphic is used as the corresponding visual accessibility mark.
+3. **Understandable**
+   - Verify labels, instructions, input purposes, validation, error identification and recovery across forms.
+   - Verify consistent navigation and predictable control behavior.
+   - Verify language metadata and English (India)/Russian localisation, including accessible announcements.
 
+4. **Robust**
+   - Inspect TalkBack names, roles, states, reading order, grouping and dynamic announcements.
+   - Verify accessibility semantics for custom controls, widgets and stateful components.
+   - Check representative supported Android versions and assistive-technology behavior.
+
+5. **Criterion mapping and evidence**
+   - Map every WCAG 2.2 A and AA success criterion to pass, fail, not applicable (with rationale), or not yet tested.
+   - Record device/emulator, Android version, app build, locale, font/display scale, assistive technology, steps, observed result, evidence and retest.
+   - Remediate material barriers and rerun affected checks.
+
+## Native Android assessment approach
+
+WCAG is a web-content standard. For this native Android application, each criterion must be considered against the equivalent user outcome and applicable Android interaction model. Any criterion marked not applicable must include a reason; it must not be silently omitted. Automated checks are supplementary and do not replace manual assistive-technology and interaction testing.
+
+## In-app statement and visual mark
+
+The in-app Accessibility Statement currently describes the assessment as in progress. The gold WCAG 2.2 AA visual mark is reserved for the completed, evidence-supported conformance handover and will be displayed with the final declaration.
 
 ## CI/CD advisory automation
 
-The `.github/workflows/accessibility-advisory.yml` workflow runs Android Lint as a supplementary static-analysis check when application source or relevant build configuration changes, and on manual dispatch.
+- `.github/workflows/accessibility-advisory.yml` runs Android Lint and compiles the Compose accessibility tests.
+- `.github/workflows/accessibility-runtime.yml` runs the focused Compose instrumentation tests on an Android emulator.
+- Both workflows use non-blocking execution and do not gate builds, pull requests, merges or releases.
+- Reports are retained as workflow artifacts for 14 days.
+- Path filters and workflow separation keep unrelated work and the standard APK build free of additional accessibility gates.
 
-- **Non-blocking by design:** the advisory job uses `continue-on-error: true`; findings or scanner/setup failures do not fail the build workflow, block pull-request merging, or prevent release engineering.
-- **Resource controls:** path filters avoid unrelated runs, concurrency cancels superseded runs, and the job has a 25-minute timeout.
-- **Evidence:** HTML/XML/SARIF reports are uploaded as a 14-day workflow artifact when generated.
-- **Interpretation:** Android Lint can identify certain code and UI implementation issues, but it is not a complete WCAG 2.2 AA scanner. A clean report is not proof of conformance.
-- **Workflow separation:** the existing APK build, unit-test and signing-verification workflow remains unchanged and authoritative for its existing build checks.
+## Exit criteria for handover
 
-The advisory scan is intended to surface useful findings early without becoming an engineering gate. Findings should be triaged and prioritised according to user impact; only independently approved engineering quality gates may block delivery.
+Engineering will be ready for physical-device acceptance when:
+- The applicable WCAG 2.2 A/AA criteria have a completed evidence-based disposition.
+- Automated checks and focused emulator tests pass, with limitations clearly recorded.
+- Source-level issues found during assessment are fixed and retested.
+- The bilingual statement and assessment record accurately describe the verified scope.
+- A concise physical acceptance checklist is prepared for TalkBack, font/display scaling, keyboard/switch access, touch targets, focus, contrast and critical user journeys.
 
-### Initial automated baseline — 13 December 2026
-
-The first completed advisory Android Lint scan finished successfully and generated HTML, XML and SARIF reports. It reported **65 warnings and zero errors**. The findings are a mixed maintenance baseline (including dependency/update suggestions, localisation pluralisation candidates, unused resources, icon packaging recommendations and a backup-policy notice); they are not a WCAG conformance score.
-
-The backup-policy notice has been addressed with explicit Android data-extraction rules that preserve the app's existing no-system-backup posture. Redundant Android 8 notification-channel version guards were also removed because the app's minimum supported Android version is API 26. These changes are being rechecked by the existing advisory scan and normal APK build.
-
-Warnings that could cause unnecessary churn—such as newer SDK/dependency suggestions, locale-delivery hints for app bundles, and resource-use heuristics—are being reviewed individually rather than bulk-upgraded or auto-suppressed. The current Android Lint run did not report any dedicated Compose accessibility issue IDs; this should not be interpreted as a complete accessibility assessment. Compose semantics and assistive-technology behavior remain separate validation work.
-
-### Compose semantics regression tests
-
-A focused Android instrumentation test suite now checks that all six bottom-navigation destinations expose visible, localised text labels and that navigation items expose selected state and can be activated through Compose semantics actions. The advisory workflow compiles these tests without booting an emulator. Compilation is an early validation stage; execution on an Android emulator or physical device remains a separate runtime check and is not represented as completed by a compile-only result.
-
-
-### Optional emulator runtime validation
-
-The separate `.github/workflows/accessibility-runtime.yml` workflow runs on relevant pull-request updates, accessibility-branch pushes, and manual dispatch. It runs the Compose instrumentation suite on an Android API 35 emulator and uploads test reports for 14 days. It is deliberately separate from the normal APK-build workflow, has a 40-minute timeout, and is advisory-only. This keeps emulator startup and runtime-test resource usage out of the delivery-critical build path. Its current test scope covers all six bottom-navigation labels, semantic activation and selected state; broader TalkBack, keyboard/switch access, contrast, text scaling, focus order and touch-target validation remain part of the ongoing assessment plan. The first successful emulator boot exposed a test assumption that Garden was the initial destination; the app correctly starts on Home. The assertion has been corrected to reflect the implemented Home → Garden → Calendar navigation sequence, and the updated test awaits its next runtime execution.
-
-
-### Palette contrast regression baseline
-
-The primary application palette now exposes its existing forest, cream and muted colour tokens to a JVM unit test. The test calculates relative luminance and WCAG contrast ratios for the forest, muted and warning text colours against the white and cream surfaces used by the app. The reviewed combinations meet the 4.5:1 minimum for normal text (the lowest measured combination is muted text on cream at approximately 4.82:1). This is a targeted regression guard for these palette combinations, not a claim that every component, state, image or screen has been exhaustively contrast-tested. The normal unit-test build exercises this check, while the optional emulator workflow remains separate.
+Physical-device acceptance is a separate final validation stage. Its completion will be requested only after engineering sign-off.
