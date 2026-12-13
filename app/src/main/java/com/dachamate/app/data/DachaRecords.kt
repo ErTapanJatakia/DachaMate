@@ -79,7 +79,7 @@ object DachaRecordRules {
 
     fun asset(value: HouseholdAsset) = value.copy(
         id = value.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = value.gardenId.ifBlank { "garden-default" },
+        gardenId = value.gardenId.trim().ifBlank { "garden-default" },
         name = value.name.trim().take(80),
         category = value.category.trim().take(40),
         room = value.room.trim().take(40),
