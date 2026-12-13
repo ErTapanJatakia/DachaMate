@@ -1,5 +1,17 @@
 # DachaMate V1 build and validation status
 
+## Privacy and accessibility statements — merged to main (PR #122)
+
+- Added Settings entry points for **How does DachaMate process your Data?** and **Accessibility Statement**.
+- Both statements are available in English (India) and Russian and use scrollable native dialogs.
+- Privacy disclosure is based on source review of local SharedPreferences stores, private plant-photo files, manifest permissions, local reminders/widget, export, and JSON backup/restore behavior.
+- Explicitly documents that user-created JSON backups are not encrypted by DachaMate and that externally saved exports/backups must be deleted separately.
+- WCAG 2.2 Level AA is an evaluation benchmark only; no conformance or certification claim is made pending full manual/assistive-technology assessment.
+- Added `docs/ACCESSIBILITY-AUDIT.md` with manual test scope, evidence requirements and AA exit criteria.
+- No application ID, version, storage schema, signing identity, permissions, network capability or dependency changes.
+- PR #122 merged as `e03a85aa9b68a22afc8a667b5f6af96d10d0d542`. Main Build Android APK #376 is running; signed release artifact is pending verification.
+
+
 
 ## Latest integrated engineering batch — property and equipment maintenance (PR in progress)
 
