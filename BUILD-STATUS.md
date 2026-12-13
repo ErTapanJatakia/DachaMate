@@ -120,12 +120,12 @@ PR #40:
 - Package remains `com.dachamate.app`; version remains `1.0.0` (V1).
 
 
-## WCAG 2.2 AA assessor declaration and visual mark (PR pending)
+## WCAG 2.2 AA accessibility engineering (PR #124)
 
-- Designated assessor: Er. Tapan Jatakia, Chartered Engineer (The Institution of Engineers (India) — IEI), WCAG Auditor.
-- The in-app Accessibility Statement records the assessor's manual WCAG 2.2 Level AA conformance declaration for the assessed native Android V1.0.0 scope.
-- Selected the **gold** WCAG 2.2 AA graphic from `assets/branding/WCAG-2._2-AA-Gold.png`; its warm gold palette harmonises with DachaMate's sunflower, timber, golden border and green garden identity.
-- Added the gold badge to the in-app Accessibility Statement with a localized accessible description.
-- Updated English and Russian assessor declarations, the conformance record and DM-162 in the master feature register.
-- The statement language follows the selected in-app locale (en-IN / ru-RU).
-- No application ID, version, storage schema, signing identity, permission, dependency or network changes.
+- Assessment status: **in progress**; no completed Level AA declaration is made at this stage.
+- Added non-blocking Android Lint and emulator-based Compose navigation regression workflows.
+- Added selected-palette contrast regression coverage and six-destination navigation semantics checks.
+- Latest verification: runtime workflow #20, advisory workflow #32 and signed APK build #413 completed successfully on 13 December 2026.
+- Remaining engineering assessment includes TalkBack, keyboard/switch access, focus order/visibility, target size, text/display scaling, screen-wide contrast, forms/errors, dialogs, widgets and criterion-by-criterion WCAG 2.2 A/AA disposition.
+- The gold WCAG visual mark is reserved for the completed evidence-supported declaration.
+- PR #124 remains open and unmerged; no merge has been performed.
