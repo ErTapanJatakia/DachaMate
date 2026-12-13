@@ -12,7 +12,7 @@ This record distinguishes implemented accessibility measures, automated regressi
 - **Assessment owner:** Er. Tapan Jatakia, Chartered Engineer (IEI), WCAG Auditor
 - **Assessment scope:** Android application screens, navigation, controls, dialogs, forms, status and feedback, garden workflows, reminders, export, backup/restore and supported widget interactions.
 - **Assessment branch:** `feature/wcag-assessor-gold-badge`
-- **Last verified signed APK:** Build #420 (source snapshot before the latest widget accessibility description change); current source validation is pending.
+- **Last verified signed APK:** Build #442; signed APK assembly, unit tests, certificate verification and output checks passed.
 
 ## Verified evidence and latest implementation
 
@@ -25,12 +25,12 @@ This record distinguishes implemented accessibility measures, automated regressi
 | Interactive accessible names | Added a Compose instrumentation scan for visible clickable controls across all six main tabs; it checks for visible text or a content description. | Test added; latest emulator execution pending. |
 | Garden Planner cell | Occupied cells now expose a Button role; the plant name remains the visible accessible label. Added instrumentation coverage for click action, minimum 24dp width and 48dp height; cell height now grows with content to support text scaling. | Source change and test added; latest emulator execution pending. |
 | Labelled checkbox controls | Notification preferences and task-completion controls group the visible text with a semantic Checkbox toggle action. Care-reminder type options expose selected state. | Source change and focused notification-preference semantics test added; latest runtime execution pending. |
-| Main palette contrast | Regression test covers forest, muted, warning and error text combinations against white, cream and soft-green surfaces. | Expanded test added; latest unit-test execution pending. |
-| Enhancement component palette | Regression test now includes the separate soil-amendment/property-history forest and muted text tokens against white and cream surfaces. | Expanded test added; latest unit-test execution pending. |
-| Soil-review warning colour | Replaced the low-contrast amber text token (approximately 3.64:1 on white) with the darker warning token. | Source remediation added; included in latest unit-test validation pending. |
-| Home-screen widget | Added a bilingual dynamic content description to the clickable widget root, including garden name and due-task counts. | Source change added; latest build validation pending. |
-| Android Lint | Advisory `:app:lintDebug` workflow. | Run #32 completed successfully and published reports. Initial baseline: 65 warnings and zero errors; not a WCAG score. |
-| Release build | Signed APK assembly, unit tests and certificate/output verification. | Build #420 completed successfully for the prior source snapshot. Latest widget change requires a fresh build. |
+| Main palette contrast | Regression test covers forest, muted, warning and error text combinations against white, cream and soft-green surfaces. | Unit tests passed in Advisory #69 and APK Build #442. |
+| Enhancement component palette | Regression test now includes the separate soil-amendment/property-history forest and muted text tokens against white and cream surfaces. | Unit tests passed in Advisory #69 and APK Build #442. |
+| Soil-review warning colour | Replaced the low-contrast amber text token (approximately 3.64:1 on white) with the darker warning token. | Source remediation included in passing unit tests. |
+| Home-screen widget | Added a bilingual dynamic content description to the clickable widget root, including garden name and due-task counts. | Included in successful APK Build #442. |
+| Android Lint | Advisory `:app:lintDebug` workflow. | Run #69 completed successfully and published reports. Initial baseline: 65 warnings and zero errors; not a WCAG score. |
+| Release build | Signed APK assembly, unit tests and certificate/output verification. | Build #442 completed successfully for the current app source. |
 
 ## Assessment work remaining
 
