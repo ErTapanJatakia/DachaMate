@@ -54,7 +54,7 @@ DachaMate has its own dedicated signing identity, independent of every other app
 
 The in-app Settings section includes **How does DachaMate process your Data?** and an **Accessibility Statement**, in English (India) and Russian. The privacy notice explains local app-private storage, plant photos, local notifications and widgets, user-initiated export, unencrypted JSON backups, restore behavior, and deletion boundaries.
 
-DachaMate does not request Internet permission and does not provide an account, remote database or cloud synchronisation. WCAG 2.2 Level AA conformance for the assessed native Android V1.0.0 scope has been manually declared by Er. Tapan Jatakia, Chartered Engineer (The Institution of Engineers (India) — IEI) and WCAG Auditor. The in-app statement includes the assessor declaration and the gold WCAG 2.2 AA visual mark. See [docs/ACCESSIBILITY-AUDIT.md](docs/ACCESSIBILITY-AUDIT.md) for the conformance record and ongoing regression checks.
+DachaMate does not request Internet permission and does not provide an account, remote database or cloud synchronisation. Accessibility engineering and evidence-based assessment against WCAG 2.2 Level AA are in progress for the native Android V1.0.0 experience. The current automated baseline covers selected navigation semantics and sampled palette contrast; broader screen, assistive-technology, scaling, focus and touch-target validation remains in the assessment plan. See [docs/ACCESSIBILITY-AUDIT.md](docs/ACCESSIBILITY-AUDIT.md) for verified evidence and completion criteria.
 
 ## Local data
 
