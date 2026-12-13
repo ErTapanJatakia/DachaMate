@@ -57,7 +57,7 @@ Warnings that could cause unnecessary churn—such as newer SDK/dependency sugge
 
 ### Compose semantics regression tests
 
-A focused Android instrumentation test suite now checks that the five bottom-navigation destinations expose visible, localised text labels and that navigation items expose selected state and can be activated through Compose semantics actions. The advisory workflow compiles these tests without booting an emulator. Compilation is an early validation stage; execution on an Android emulator or physical device remains a separate runtime check and is not represented as completed by a compile-only result.
+A focused Android instrumentation test suite now checks that all six bottom-navigation destinations expose visible, localised text labels and that navigation items expose selected state and can be activated through Compose semantics actions. The advisory workflow compiles these tests without booting an emulator. Compilation is an early validation stage; execution on an Android emulator or physical device remains a separate runtime check and is not represented as completed by a compile-only result.
 
 
 ### Optional emulator runtime validation
