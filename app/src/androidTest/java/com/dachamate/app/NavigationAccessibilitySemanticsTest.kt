@@ -136,7 +136,7 @@ class GardenPlannerAccessibilitySemanticsTest {
         val widthDp = with(composeRule.density) { bounds.width.toDp() }
         val heightDp = with(composeRule.density) { bounds.height.toDp() }
         assertTrue("Planner cell width must be at least 24dp; was $widthDp", widthDp >= 24.dp)
-        assertTrue("Planner cell height must be at least 24dp; was $heightDp", heightDp >= 24.dp)
+        assertTrue("Planner cell height must be at least 48dp; was $heightDp", heightDp >= 48.dp)
 
         plantCell.performClick()
         org.junit.Assert.assertEquals(plant, selectedPlant)
