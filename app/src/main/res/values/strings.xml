@@ -578,4 +578,19 @@
     <string name="accessibility_text_size_reset">Сбросить до 100%%</string>
     <string name="dacha_task_repeat_once">Без повтора (один раз)</string>
     <string name="dacha_task_repeat_days">Каждые %1$d дн.</string>
+
+    <string name="property_type_building">Здание</string>
+    <string name="property_type_fence">Забор</string>
+    <string name="property_type_shed">Сарай / хозблок</string>
+    <string name="property_type_greenhouse">Теплица</string>
+    <string name="property_type_path">Дорожка</string>
+    <string name="property_type_gate">Ворота / калитка</string>
+    <string name="property_type_well">Колодец</string>
+    <string name="property_type_water_tank">Резервуар для воды</string>
+    <string name="property_type_other">Другое</string>
+    <string name="property_condition_excellent">Отличное</string>
+    <string name="property_condition_good">Хорошее</string>
+    <string name="property_condition_fair">Удовлетворительное</string>
+    <string name="property_condition_poor">Плохое</string>
+    <string name="property_condition_critical">Критическое</string>
 </resources>
