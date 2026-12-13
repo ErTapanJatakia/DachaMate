@@ -40,10 +40,12 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,9 +61,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import com.dachamate.app.R
@@ -198,6 +202,13 @@ private val Muted = Color(MUTED_ARGB)
 @Composable
 fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     val context = LocalContext.current
+    val accessibilityPreferences = remember {
+        context.getSharedPreferences("dachamate_accessibility", Context.MODE_PRIVATE)
+    }
+    var textScalePercent by rememberSaveable {
+        mutableIntStateOf(accessibilityPreferences.getInt("text_scale_percent", 100).coerceIn(50, 200))
+    }
+    val baseDensity = LocalDensity.current
     var showPrivacyStatement by rememberSaveable { mutableStateOf(false) }
     var showAccessibilityStatement by rememberSaveable { mutableStateOf(false) }
     var plants by remember { mutableStateOf(GardenStore.load(context)) }
@@ -392,6 +403,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     )
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Forest, background = Cream, surface = Color.White)) {
+        CompositionLocalProvider(
+            LocalDensity provides Density(
+                density = baseDensity.density,
+                fontScale = baseDensity.fontScale * (textScalePercent / 100f),
+            ),
+        ) {
         Scaffold(
             containerColor = Cream,
             topBar = {
@@ -2595,6 +2612,7 @@ private fun markWatered(plants: List<GardenPlant>, id: String): List<GardenPlant
                 timesWatered = plant.timesWatered + 1,
             )
         } else plant
+    }
     }
 }
 
