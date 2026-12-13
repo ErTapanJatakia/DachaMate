@@ -41,7 +41,31 @@ jobs:
         with:
           gradle-version: "9.6.0"
 
-      - name: Run Compose accessibility tests on Android emulator
+      # Cache a clean API 35 Pixel 6 AVD with its boot snapshot. The first
+      # run on a cache miss pays the one-time cold-boot cost; later runs can
+      # restore the snapshot instead of recreating and cold-booting the AVD.
+      - name: Cache Android emulator AVD
+        id: avd-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: dachamate-avd-macos-15-intel-api35-x86_64-pixel6-v1
+
+      - name: Create clean emulator snapshot for cache
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+          script: echo "Prepared clean API 35 Pixel 6 emulator snapshot for reuse."
+
+      - name: Run Compose accessibility tests on cached Android emulator
         id: runtime_tests
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
@@ -49,9 +73,10 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_6
+          force-avd-creation: false
           emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           script: |
             adb shell settings put system font_scale 2.0
             gradle --no-daemon --build-cache --parallel :app:connectedDebugAndroidTest
