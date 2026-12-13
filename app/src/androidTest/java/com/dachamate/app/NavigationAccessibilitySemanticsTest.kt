@@ -115,3 +115,30 @@ class GardenPlannerAccessibilitySemanticsTest {
         org.junit.Assert.assertEquals(plant, selectedPlant)
     }
 }
+
+
+@RunWith(AndroidJUnit4::class)
+class NotificationPreferenceRowAccessibilityTest {
+
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun preferenceLabelAndToggleActionAreExposedTogether() {
+        var checked = false
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.NotificationPreferenceRow(
+                    label = "Daily watering reminders",
+                    checked = checked,
+                    onCheckedChange = { checked = it },
+                )
+            }
+        }
+
+        val preference = composeRule.onNodeWithText("Daily watering reminders")
+        preference.assertHasClickAction()
+        preference.performClick()
+        org.junit.Assert.assertTrue("The labelled preference should toggle on activation", checked)
+    }
+}
