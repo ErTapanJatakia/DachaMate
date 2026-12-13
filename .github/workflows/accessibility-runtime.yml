@@ -1,0 +1,68 @@
+name: Accessibility Runtime Tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: accessibility-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose-accessibility-runtime:
+    name: Optional Emulator Accessibility Tests (non-blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle 9.6.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Run Compose accessibility tests on Android emulator
+        id: runtime_tests
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: gradle --no-daemon :app:connectedDebugAndroidTest
+
+      - name: Upload instrumentation test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DachaMate-Accessibility-Runtime-${{ github.run_number }}
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Summarise runtime test result
+        if: always()
+        env:
+          RUNTIME_OUTCOME: ${{ steps.runtime_tests.outcome }}
+        run: |
+          {
+            echo "## Accessibility runtime test"
+            echo
+            echo "- Emulator instrumentation outcome: **${RUNTIME_OUTCOME}**"
+            echo "- This workflow is manually dispatched and advisory-only."
+            echo "- It does not gate builds, pull requests, merges, or releases."
+            echo "- Runtime results cover the included Compose navigation semantics tests only; they are not a complete WCAG 2.2 AA audit."
+          } >> "$GITHUB_STEP_SUMMARY"
