@@ -62,6 +62,79 @@ This record distinguishes implemented accessibility measures, automated regressi
    - Record device/emulator, Android version, app build, locale, font/display scale, assistive technology, steps, observed result, evidence and retest.
    - Remediate material barriers and rerun affected checks.
 
+
+## WCAG 2.2 A/AA criterion disposition matrix
+
+This matrix enumerates the 55 Level A and Level AA success criteria in WCAG 2.2. It is an assessment worklist, not a claim that all criteria apply directly to native Android or that any criterion has passed. A criterion may be marked not applicable only after recording a reason tied to the app's actual content and interaction model. “Evidence present” below means limited source/test evidence exists; it is not a full criterion pass.
+
+| WCAG criterion | Success criterion | Level | DachaMate assessment scope | Current disposition |
+|---|---|---|---|---|
+| 1.1.1 | Non-text Content | A | Review meaningful images, icons, controls and widget descriptions. | Not yet assessed |
+| 1.2.1 | Audio-only and Video-only (Prerecorded) | A | Confirm whether any app-provided prerecorded audio/video content exists. | Applicability / implementation review pending |
+| 1.2.2 | Captions (Prerecorded) | A | Confirm whether any prerecorded video with audio exists. | Applicability / implementation review pending |
+| 1.2.3 | Audio Description or Media Alternative (Prerecorded) | A | Confirm whether prerecorded video content exists. | Applicability / implementation review pending |
+| 1.2.4 | Captions (Live) | AA | Confirm whether live audiovisual content exists. | Applicability / implementation review pending |
+| 1.2.5 | Audio Description (Prerecorded) | AA | Confirm whether prerecorded video content exists. | Applicability / implementation review pending |
+| 1.3.1 | Info and Relationships | A | Inspect labels, groups, headings, tables, forms and semantic relationships. | Not yet assessed |
+| 1.3.2 | Meaningful Sequence | A | Verify TalkBack and keyboard reading/focus sequence. | Not yet assessed |
+| 1.3.3 | Sensory Characteristics | A | Ensure instructions do not rely only on shape, location, size or sound. | Not yet assessed |
+| 1.3.4 | Orientation | AA | Check portrait/landscape behavior and orientation restrictions. | Not yet assessed |
+| 1.3.5 | Identify Input Purpose | AA | Review fields that collect personal/user information and input purpose semantics. | Not yet assessed |
+| 1.4.1 | Use of Color | A | Check status, warnings, charts and selection cues for non-colour alternatives. | Not yet assessed |
+| 1.4.2 | Audio Control | A | Confirm no automatically playing audio and review any audio controls if present. | Applicability / implementation review pending |
+| 1.4.3 | Contrast (Minimum) | AA | Extend sampled token tests to actual text and component states across screens. | Not yet assessed |
+| 1.4.4 | Resize Text | AA | Verify text scaling, clipping, scrolling and retained functionality at 200%. | Not yet assessed |
+| 1.4.5 | Images of Text | AA | Review logos, badges and graphics for text embedded in images. | Not yet assessed |
+| 1.4.10 | Reflow | AA | Verify narrow viewport and large-text layouts without two-dimensional scrolling where applicable. | Not yet assessed |
+| 1.4.11 | Non-text Contrast | AA | Check control boundaries, focus indicators, icons and meaningful graphical objects. | Not yet assessed |
+| 1.4.12 | Text Spacing | AA | Verify user-adjusted line, paragraph, letter and word spacing. | Not yet assessed |
+| 1.4.13 | Content on Hover or Focus | AA | Review any hover/focus-triggered supplementary content; confirm applicability for native UI. | Applicability / implementation review pending |
+| 2.1.1 | Keyboard | A | Operate all screens, controls, dialogs and navigation without touch. | Not yet assessed |
+| 2.1.2 | No Keyboard Trap | A | Verify focus can enter and leave every component and dialog. | Not yet assessed |
+| 2.1.4 | Character Key Shortcuts | A | Confirm whether single-character shortcuts exist and can be disabled/remapped. | Not yet assessed |
+| 2.2.1 | Timing Adjustable | A | Review any time limits or timed interactions; local reminder timing is not itself a session timeout. | Not yet assessed |
+| 2.2.2 | Pause, Stop, Hide | A | Review moving, blinking, scrolling or auto-updating content. | Not yet assessed |
+| 2.3.1 | Three Flashes or Below Threshold | A | Review all visual effects and animated content for flashing. | Not yet assessed |
+| 2.4.1 | Bypass Blocks | A | Assess applicability to native screen navigation and repeated content. | Applicability / implementation review pending |
+| 2.4.2 | Page Titled | A | Assess equivalent screen/activity identification for native Android. | Applicability / implementation review pending |
+| 2.4.3 | Focus Order | A | Verify logical focus order across screens, dialogs and dynamic content. | Not yet assessed |
+| 2.4.4 | Link Purpose (In Context) | A | Review repository/contact links and any other actionable links. | Not yet assessed |
+| 2.4.5 | Multiple Ways | AA | Assess whether equivalent in-app destinations can be found through more than one method. | Not yet assessed |
+| 2.4.6 | Headings and Labels | AA | Review screen titles, section headings, field labels and accessible control names. | Not yet assessed |
+| 2.4.7 | Focus Visible | AA | Verify visible focus indication for keyboard and switch navigation. | Not yet assessed |
+| 2.4.11 | Focus Not Obscured (Minimum) | AA | Ensure focused controls are not fully hidden by overlays, dialogs or system UI. | Not yet assessed |
+| 2.5.1 | Pointer Gestures | A | Review multi-point and path-based gestures; provide single-pointer alternatives. | Not yet assessed |
+| 2.5.2 | Pointer Cancellation | A | Verify activation behavior, cancellation and up-event handling. | Not yet assessed |
+| 2.5.3 | Label in Name | A | Ensure accessible names contain the visible label text. | Not yet assessed |
+| 2.5.4 | Motion Actuation | A | Review motion/sensor-triggered actions and alternatives. | Not yet assessed |
+| 2.5.7 | Dragging Movements | AA | Assess drag-and-drop if/when introduced; provide non-drag alternatives. | Applicability / implementation review pending |
+| 2.5.8 | Target Size (Minimum) | AA | Verify applicable 24×24 CSS-pixel equivalent targets or spacing exceptions across controls. | Not yet assessed |
+| 3.1.1 | Language of Page | A | Assess locale/language metadata equivalent for the active Android UI. | Not yet assessed |
+| 3.1.2 | Language of Parts | AA | Verify mixed-language strings and announcements identify language changes appropriately. | Not yet assessed |
+| 3.2.1 | On Focus | A | Ensure focus alone does not unexpectedly change context. | Not yet assessed |
+| 3.2.2 | On Input | A | Ensure changing controls does not unexpectedly change context without warning. | Not yet assessed |
+| 3.2.3 | Consistent Navigation | AA | Compare navigation order and presentation across app destinations. | Not yet assessed |
+| 3.2.4 | Consistent Identification | AA | Verify controls with the same function are identified consistently. | Not yet assessed |
+| 3.2.6 | Consistent Help | A | Review availability and placement of help/contact mechanisms. | Not yet assessed |
+| 3.3.1 | Error Identification | A | Review validation errors and identify affected fields in text. | Not yet assessed |
+| 3.3.2 | Labels or Instructions | A | Verify all input fields and required formats have visible and accessible instructions. | Not yet assessed |
+| 3.3.3 | Error Suggestion | AA | Ensure errors provide correction guidance when known. | Not yet assessed |
+| 3.3.4 | Error Prevention (Legal, Financial, Data) | AA | Review irreversible changes, financial records, exports, restore and deletion confirmation. | Not yet assessed |
+| 3.3.7 | Redundant Entry | A | Check whether users must re-enter information during the same process. | Not yet assessed |
+| 3.3.8 | Accessible Authentication (Minimum) | AA | Assess applicability; app currently has no sign-in or cognitive-function test. | Applicability / implementation review pending |
+| 4.1.2 | Name, Role, Value | A | Verify Compose semantics and dynamic states for custom controls. | Not yet assessed |
+| 4.1.3 | Status Messages | AA | Verify non-focus-moving announcements for save, error, reminder and result status messages. | Not yet assessed |
+
+### Limited evidence currently present
+
+- **1.1.1 / 1.3.1 / 4.1.2:** selected content descriptions, labelled navigation, grouped toggles and button semantics have source or focused-test evidence; screen-wide and TalkBack review remains.
+- **1.4.3:** selected palette combinations have contrast regression tests; full screen/component/state coverage remains.
+- **1.4.4:** an in-app 50%–200% text-size control exists on the assessment branch; full reflow, clipping and task completion review remains.
+- **2.4.6 / 2.5.3:** selected visible labels and interactive-control names have Compose test coverage; full navigation and control inventory remains.
+- **2.5.8:** selected navigation and planner targets have dimension tests; all controls and applicable exceptions remain to be assessed.
+
+The next assessment pass must replace each pending disposition with **Pass**, **Fail**, or **Not applicable** plus a concise rationale and evidence reference. Criteria without a valid applicability rationale must remain open.
+
 ## Native Android assessment approach
 
 WCAG is a web-content standard. For this native Android application, each criterion must be considered against the equivalent user outcome and applicable Android interaction model. Any criterion marked not applicable must include a reason; it must not be silently omitted. Automated checks are supplementary and do not replace manual assistive-technology and interaction testing.
