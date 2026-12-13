@@ -63,3 +63,8 @@ A focused Android instrumentation test suite now checks that the five bottom-nav
 ### Optional emulator runtime validation
 
 The separate `.github/workflows/accessibility-runtime.yml` workflow is manually dispatched only. It runs the Compose instrumentation suite on an Android API 35 emulator and uploads test reports for 14 days. It is deliberately separate from normal pull-request and APK-build workflows, has a 40-minute timeout, and is advisory-only. This keeps emulator startup and runtime-test resource usage out of routine engineering runs. Its current test scope covers bottom-navigation labels, semantic activation and selected state; broader TalkBack, keyboard/switch access, contrast, text scaling, focus order and touch-target validation remain part of the ongoing assessment plan.
+
+
+### Palette contrast regression baseline
+
+The primary application palette now exposes its existing forest, cream and muted colour tokens to a JVM unit test. The test calculates relative luminance and WCAG contrast ratios for the forest, muted and warning text colours against the white and cream surfaces used by the app. The reviewed combinations meet the 4.5:1 minimum for normal text (the lowest measured combination is muted text on cream at approximately 4.82:1). This is a targeted regression guard for these palette combinations, not a claim that every component, state, image or screen has been exhaustively contrast-tested. The normal unit-test build exercises this check, while the optional emulator workflow remains separate.
