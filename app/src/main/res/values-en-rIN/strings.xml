@@ -593,4 +593,15 @@
     <string name="property_condition_fair">Fair</string>
     <string name="property_condition_poor">Poor</string>
     <string name="property_condition_critical">Critical</string>
+
+    <string name="dacha_maintenance_overdue_count">Overdue: %1$d</string>
+    <string name="dacha_maintenance_today_count">Due today: %1$d</string>
+    <string name="dacha_maintenance_upcoming_count">Next 7 days: %1$d</string>
+    <string name="dacha_maintenance_scheduled_count">Later: %1$d</string>
+    <string name="dacha_maintenance_filter_all">All</string>
+    <string name="dacha_maintenance_filter_overdue">Overdue</string>
+    <string name="dacha_maintenance_filter_today">Today</string>
+    <string name="dacha_maintenance_filter_upcoming">Next 7 days</string>
+    <string name="dacha_maintenance_filter_scheduled">Later</string>
+    <string name="dacha_maintenance_filter_unscheduled">No due date</string>
 </resources>
