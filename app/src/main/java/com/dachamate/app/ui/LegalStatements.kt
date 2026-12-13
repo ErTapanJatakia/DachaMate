@@ -17,8 +17,7 @@ import com.dachamate.app.R
 
 @Composable
 fun PrivacyStatementDialog(onDismiss: () -> Unit) {
-    val russian = stringResource(R.string.app_name) == "DachaMate" &&
-        java.util.Locale.getDefault().language == "ru"
+    val russian = stringResource(R.string.legal_language) == "ru"
     val content = if (russian) PRIVACY_RU else PRIVACY_EN
     LegalStatementDialog(
         title = stringResource(R.string.privacy_policy_title),
@@ -29,7 +28,7 @@ fun PrivacyStatementDialog(onDismiss: () -> Unit) {
 
 @Composable
 fun AccessibilityStatementDialog(onDismiss: () -> Unit) {
-    val russian = java.util.Locale.getDefault().language == "ru"
+    val russian = stringResource(R.string.legal_language) == "ru"
     LegalStatementDialog(
         title = stringResource(R.string.accessibility_statement_title),
         content = if (russian) ACCESSIBILITY_RU else ACCESSIBILITY_EN,
@@ -48,7 +47,7 @@ private fun LegalStatementDialog(title: String, content: String, onDismiss: () -
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(if (java.util.Locale.getDefault().language == "ru") "Закрыть" else "Close") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }
