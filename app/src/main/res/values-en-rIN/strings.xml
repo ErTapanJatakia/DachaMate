@@ -110,8 +110,8 @@
     <string name="garden_planner_view">Garden planner</string>
     <string name="garden_add_zone">Add zone</string>
     <string name="garden_zone_label">Garden zone</string>
-    <string name="garden_position_x">Column 1–6</string>
-    <string name="garden_position_y">Row 1–6</string>
+    <string name="garden_position_x">Column 1–10</string>
+    <string name="garden_position_y">Row 1–10</string>
     <string name="garden_planner_empty">Add a zone to start planning your garden.</string>
     <string name="garden_zone_type">Zone type: %1$s</string>
     <string name="garden_zone_plants">Plants in zone: %1$d</string>
