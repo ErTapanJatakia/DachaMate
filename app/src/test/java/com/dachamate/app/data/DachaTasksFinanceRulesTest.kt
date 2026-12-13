@@ -191,6 +191,56 @@ class DachaTasksFinanceRulesTest {
         assertTrue(runCatching { LocalDate.ofEpochDay(normalized.spentEpochDay) }.isSuccess)
     }
     @Test
+    fun householdMaintenanceDashboardSeparatesStatusesAndCountsByGarden() {
+        val today = LocalDate.of(2026, 12, 14).toEpochDay()
+        val tasks = listOf(
+            DachaTask(gardenId = "g1", title = "Overdue boiler", category = "PROPERTY", dueEpochDay = today - 1, priority = "HIGH"),
+            DachaTask(gardenId = "g1", title = "Today roof check", dueEpochDay = today),
+            DachaTask(gardenId = "g1", title = "Upcoming septic service", dueEpochDay = today + 5),
+            DachaTask(gardenId = "g1", title = "Scheduled fence paint", dueEpochDay = today + 20),
+            DachaTask(gardenId = "g1", title = "No due date", dueEpochDay = null),
+            DachaTask(gardenId = "g1", title = "Completed task", dueEpochDay = today, completed = true),
+            DachaTask(gardenId = "g2", title = "Other garden overdue", dueEpochDay = today - 2),
+        )
+        val counts = DachaTaskRules.maintenanceCounts(tasks, "g1", today)
+        assertEquals(1, counts["OVERDUE"])
+        assertEquals(1, counts["TODAY"])
+        assertEquals(1, counts["UPCOMING"])
+        assertEquals(1, counts["SCHEDULED"])
+        assertEquals(1, counts["UNSCHEDULED"])
+        assertEquals(listOf("Overdue boiler"), DachaTaskRules.maintenanceTasks(tasks, "g1", today, "OVERDUE").map { it.title })
+        assertEquals(listOf("Today roof check"), DachaTaskRules.maintenanceTasks(tasks, "g1", today, "TODAY").map { it.title })
+        assertEquals(listOf("Upcoming septic service"), DachaTaskRules.maintenanceTasks(tasks, "g1", today, "UPCOMING").map { it.title })
+        assertEquals(listOf("No due date"), DachaTaskRules.maintenanceTasks(tasks, "g1", today, "UNSCHEDULED").map { it.title })
+        assertEquals(5, DachaTaskRules.maintenanceTasks(tasks, "g1", today).size)
+    }
+
+    @Test
+    fun householdMaintenancePrioritizesHighPriorityThenEarliestDueDate() {
+        val today = LocalDate.of(2026, 12, 14).toEpochDay()
+        val tasks = listOf(
+            DachaTask(gardenId = "g", title = "Normal urgent", dueEpochDay = today - 2),
+            DachaTask(gardenId = "g", title = "High later", dueEpochDay = today + 4, priority = "HIGH"),
+            DachaTask(gardenId = "g", title = "High sooner", dueEpochDay = today + 1, priority = "HIGH"),
+        )
+        assertEquals(
+            listOf("High sooner", "High later", "Normal urgent"),
+            DachaTaskRules.maintenanceTasks(tasks, "g", today).map { it.title },
+        )
+    }
+
+    @Test
+    fun maintenanceStatusTreatsInvalidDatesAsUnscheduledAndKeepsCompletedSeparate() {
+        val today = LocalDate.of(2026, 12, 14).toEpochDay()
+        assertEquals("UNSCHEDULED", DachaTaskRules.maintenanceStatus(
+            DachaTask(gardenId = "g", title = "Invalid", dueEpochDay = Long.MAX_VALUE), today,
+        ))
+        assertEquals("COMPLETED", DachaTaskRules.maintenanceStatus(
+            DachaTask(gardenId = "g", title = "Done", completed = true, dueEpochDay = today - 1), today,
+        ))
+    }
+
+    @Test
     fun completionHistoryPreservesValidPreEpochCompletionDates() {
         val task = DachaTask(gardenId = "north", title = "Historic pruning", completed = true, completedEpochDay = -1L)
         val completed = DachaTaskRules.setCompleted(task, true, -2L)
