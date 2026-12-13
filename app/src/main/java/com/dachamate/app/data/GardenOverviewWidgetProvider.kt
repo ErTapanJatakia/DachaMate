@@ -63,6 +63,15 @@ class GardenOverviewWidgetProvider : AppWidgetProvider() {
                     localized.getString(R.string.widget_empty)
                 }
                 setTextViewText(R.id.widget_next_watering, nextText)
+                setContentDescription(
+                    R.id.widget_root,
+                    localized.getString(
+                        R.string.widget_accessibility_description,
+                        summary.gardenName,
+                        summary.wateringDueCount,
+                        summary.careDueCount,
+                    ),
+                )
                 val launch = PendingIntent.getActivity(
                     context,
                     0,
