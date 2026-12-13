@@ -37,7 +37,6 @@ fun AccessibilityStatementDialog(onDismiss: () -> Unit) {
         title = stringResource(R.string.accessibility_statement_title),
         content = if (russian) ACCESSIBILITY_RU else ACCESSIBILITY_EN,
         onDismiss = onDismiss,
-        showWcagBadge = true,
     )
 }
 
@@ -149,11 +148,11 @@ App version covered: 1.0.0
 Our commitment
 DachaMate is designed to support inclusive, practical garden and household record-keeping. Its native Android experience uses labelled navigation, text-based controls, scrollable content and the accessibility capabilities of the Android platform.
 
-WCAG 2.2 AA conformance declaration
-I, Er. Tapan Jatakia, Chartered Engineer (The Institution of Engineers (India) — IEI) and WCAG Auditor, have manually assessed DachaMate against the applicable WCAG 2.2 Level A and Level AA success criteria for its native Android user experience. I declare DachaMate conformant to WCAG 2.2 Level AA for the assessed application scope.
+Accessibility assessment status
+DachaMate V1.0.0 is being assessed against the applicable WCAG 2.2 Level A and Level AA success criteria for equivalent native Android user experiences. Accessibility improvements and automated regression checks are being implemented in stages. The assessment remains in progress while screen-wide contrast, text and display scaling, touch-target dimensions, keyboard and switch access, focus behavior, TalkBack announcements, forms, dialogs and widget interactions are verified.
 
 Assessment scope
-The assessment covers the DachaMate V1.0.0 Android application, including its screens, navigation, dialogs, forms, status and feedback messages, garden planner, settings, privacy and accessibility information, reminder workflows, data export, backup and restore flows, and supported home-screen widget interactions. Applicable criteria are considered in the context of native Android behavior and equivalent user outcomes.
+The planned assessment covers the DachaMate V1.0.0 Android application, including screens, navigation, dialogs, forms, status and feedback messages, garden planner, settings, privacy and accessibility information, reminder workflows, data export, backup and restore flows, and supported home-screen widget interactions. Each WCAG criterion will be evaluated for applicability to native Android behavior and equivalent user outcomes.
 
 Accessibility support
 DachaMate uses Android accessibility services and semantic interface information to support assistive technologies. Users can adjust Android display and accessibility settings to suit their needs. Accessibility improvements are maintained as part of the application's ongoing V1 quality process.
@@ -162,10 +161,10 @@ Feedback and assistance
 To share an accessibility observation or request an improvement, use https://github.com/ErTapanJatakia/DachaMate/issues. Include the affected screen, Android version, assistive technology and steps to reproduce. Please do not include personal or garden data in a public issue.
 
 Assessment record
-Assessor: Er. Tapan Jatakia
+Assessment owner: Er. Tapan Jatakia
 Professional designation: Chartered Engineer, The Institution of Engineers (India) (IEI)
 Accessibility role: WCAG Auditor
-Assessment declaration date: 13 December 2026
+Assessment status: In progress
 Application version: 1.0.0
 """.trimIndent()
 
@@ -176,11 +175,11 @@ private val ACCESSIBILITY_RU = """
 Наш подход
 DachaMate создан для удобного и доступного ведения садовых и бытовых записей. В нативном приложении Android используются подписанная навигация, текстовые элементы управления, прокручиваемые разделы и возможности платформы Android для обеспечения доступности.
 
-Заявление о соответствии WCAG 2.2 AA
-Я, Er. Tapan Jatakia, дипломированный инженер (The Institution of Engineers (India) — IEI) и аудитор WCAG, провёл ручную оценку DachaMate по применимым критериям успеха WCAG 2.2 уровней A и AA для нативного интерфейса Android. Заявляю о соответствии DachaMate уровню WCAG 2.2 AA в рамках оценённой области приложения.
+Статус оценки доступности
+DachaMate V1.0.0 проходит оценку по применимым критериям WCAG 2.2 уровней A и AA с учётом эквивалентных пользовательских сценариев нативного приложения Android. Улучшения доступности и автоматизированные регрессионные проверки внедряются поэтапно. Оценка продолжается: предстоит проверить контраст на всех экранах, масштабирование текста и интерфейса, размеры интерактивных областей, управление с клавиатуры и переключателей, фокус, объявления TalkBack, формы, диалоги и виджеты.
 
 Область оценки
-Оценка охватывает Android-приложение DachaMate V1.0.0, включая экраны, навигацию, диалоги, формы, сообщения о состоянии и обратной связи, планировщик сада, настройки, сведения о конфиденциальности и доступности, напоминания, экспорт данных, резервное копирование и восстановление, а также поддерживаемые взаимодействия с виджетом главного экрана. Применимые критерии рассматриваются с учётом особенностей нативной среды Android и эквивалентных пользовательских результатов.
+Планируемая оценка охватывает Android-приложение DachaMate V1.0.0, включая экраны, навигацию, диалоги, формы, сообщения о состоянии и обратной связи, планировщик сада, настройки, сведения о конфиденциальности и доступности, напоминания, экспорт данных, резервное копирование и восстановление, а также поддерживаемые взаимодействия с виджетом главного экрана. Применимость каждого критерия рассматривается с учётом особенностей нативной среды Android и эквивалентных пользовательских сценариев.
 
 Поддержка доступности
 DachaMate использует службы специальных возможностей Android и семантическую информацию интерфейса для поддержки вспомогательных технологий. Пользователи могут настраивать параметры экрана и специальные возможности Android в соответствии со своими потребностями. Улучшение доступности входит в постоянный процесс обеспечения качества V1.
@@ -189,9 +188,9 @@ DachaMate использует службы специальных возмож�
 Чтобы сообщить о проблеме доступности или предложить улучшение, используйте https://github.com/ErTapanJatakia/DachaMate/issues. Укажите экран, версию Android, вспомогательную технологию и шаги воспроизведения. Не публикуйте персональные данные или записи о саде.
 
 Сведения об оценке
-Аудитор: Er. Tapan Jatakia
+Ответственный за оценку: Er. Tapan Jatakia
 Профессиональный статус: дипломированный инженер, The Institution of Engineers (India) (IEI)
 Роль: аудитор WCAG
-Дата заявления об оценке: 13 декабря 2026 г.
+Статус оценки: в процессе
 Версия приложения: 1.0.0
 """.trimIndent()
