@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
 import com.dachamate.app.data.GardenPlant
@@ -65,10 +66,25 @@ class NavigationAccessibilitySemanticsTest {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
         slider.assertIsDisplayed()
-        val range = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
-        assertTrue("Text scale minimum must be 50%", range.range.start == 50f)
-        assertTrue("Text scale maximum must be 200%", range.range.endInclusive == 200f)
+        val initialRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertTrue("Text scale minimum must be 50%", initialRange.range.start == 50f)
+        assertTrue("Text scale maximum must be 200%", initialRange.range.endInclusive == 200f)
+        assertTrue("Text scale must start at 100%", initialRange.current == 100f)
+
+        // Exercise the semantic adjustable action used by assistive technologies,
+        // rather than changing the slider only through pointer gestures.
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+            assertTrue("The text-size slider must accept an adjustable value", setProgress(150f))
+        }
+        val adjustedRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertTrue("The slider must expose its updated 150% value", adjustedRange.current == 150f)
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.accessibility_text_size_value, 150),
+        ).assertIsDisplayed()
+
         composeRule.onNodeWithTag("accessibility_text_scale_reset").assertIsDisplayed().performClick()
+        val resetRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertTrue("Reset must return the slider to 100%", resetRange.current == 100f)
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.accessibility_text_size_value, 100),
         ).assertIsDisplayed()
