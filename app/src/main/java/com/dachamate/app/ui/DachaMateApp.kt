@@ -51,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -399,6 +400,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 NavigationBar {
                     labels.forEachIndexed { index, label ->
                         NavigationBarItem(
+                            modifier = Modifier.testTag("bottom_navigation_$index"),
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
                             icon = { Icon(imageVector = navigationIcons[index], contentDescription = null) },
