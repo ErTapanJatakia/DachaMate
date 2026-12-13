@@ -1169,7 +1169,6 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         Button(onClick = { showTaskDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_task)) }
                                         val todayEpochDay = LocalDate.now().toEpochDay()
                                         val records = dachaTasks.filter { it.gardenId == selectedGardenId }
-                                        val openRecords = DachaTaskRules.maintenanceTasks(records, selectedGardenId, todayEpochDay)
                                         val visibleOpenRecords = DachaTaskRules.maintenanceTasks(records, selectedGardenId, todayEpochDay, maintenanceStatusFilter)
                                         val maintenanceCounts = DachaTaskRules.maintenanceCounts(records, selectedGardenId, todayEpochDay)
                                         val completedHistory = TaskHistoryFilterRules.filter(
