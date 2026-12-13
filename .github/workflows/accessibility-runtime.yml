@@ -83,7 +83,7 @@ jobs:
             echo "## Accessibility runtime test"
             echo
             echo "- Emulator instrumentation outcome: **${RUNTIME_OUTCOME}**"
-            echo "- This workflow is push-triggered on the accessibility branch or manually dispatched, and advisory-only."
+            echo "- This workflow runs on relevant pull-request updates, accessibility-branch pushes, or manual dispatch, and is advisory-only."
             echo "- It does not gate builds, pull requests, merges, or releases."
             echo "- Runtime results cover the included Compose navigation semantics tests only; they are not a complete WCAG 2.2 AA audit."
           } >> "$GITHUB_STEP_SUMMARY"
