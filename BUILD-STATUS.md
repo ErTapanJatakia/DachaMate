@@ -130,4 +130,5 @@ PR #40:
 - Advisory #69 passed Android Lint, expanded palette contrast unit tests and Compose instrumentation-test compilation. The expanded emulator run (interactive names, target sizes, Garden Planner, notification toggle and 200% text scale) is queued.
 - Remaining assessment includes TalkBack, keyboard/switch access, focus order/visibility, text/display scaling, screen-wide contrast, forms/errors, dialogs, widgets and criterion-by-criterion WCAG 2.2 A/AA disposition.
 - The gold WCAG visual mark is reserved for the completed evidence-supported declaration.
+- Added a persistent Settings text-size slider (50%–200%, 5% increments, default 100%) with immediate app-wide Compose text scaling, local preference persistence, accessible naming, bilingual labels and a reset-to-default action; instrumentation now checks the slider range and reset.
 - PR #124 remains open and unmerged.
