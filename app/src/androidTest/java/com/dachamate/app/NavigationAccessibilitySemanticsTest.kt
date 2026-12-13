@@ -252,7 +252,7 @@ class GardenPlannerPlacementDialogTest {
 class CareReminderTypeAccessibilityTest {
 
     @get:Rule
-    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+    val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun reminderTypesExposeRadioButtonRoleAndSelectedState() {
