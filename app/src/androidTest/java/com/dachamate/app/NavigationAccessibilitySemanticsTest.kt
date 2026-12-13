@@ -4,11 +4,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
 import com.dachamate.app.data.GardenPlant
@@ -57,6 +59,31 @@ class NavigationAccessibilitySemanticsTest {
         tab(2).assertIsSelected()
         tab(1).assertIsNotSelected()
     }
+
+    @Test
+    fun visibleInteractiveControlsExposeAnAccessibleNameAcrossMainTabs() {
+        fun assertVisibleActionsAreNamed(tabIndex: Int) {
+            val interactiveNodes = composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+            val unnamedNodes = interactiveNodes.filter { node ->
+                val hasText = node.config.getOrNull(SemanticsProperties.Text)
+                    ?.any { it.text.isNotBlank() } == true
+                val hasDescription = node.config.getOrNull(SemanticsProperties.ContentDescription)
+                    ?.any { it.isNotBlank() } == true
+                !hasText && !hasDescription
+            }
+            assertTrue(
+                "Main tab $tabIndex contains ${unnamedNodes.size} interactive control(s) without a text label or content description",
+                unnamedNodes.isEmpty(),
+            )
+        }
+
+        repeat(6) { index ->
+            composeRule.onNodeWithTag("bottom_navigation_$index").performClick()
+            composeRule.waitForIdle()
+            assertVisibleActionsAreNamed(index)
+        }
+    }
+
     @Test
     fun bottomNavigationTargetsMeetFortyEightDpMinimum() {
         val density = composeRule.density
