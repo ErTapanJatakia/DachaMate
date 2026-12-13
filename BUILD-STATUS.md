@@ -132,3 +132,13 @@ PR #40:
 - The gold WCAG visual mark is reserved for the completed evidence-supported declaration.
 - Added a persistent Settings text-size slider (50%–200%, 5% increments, default 100%) with immediate app-wide Compose text scaling, local preference persistence, accessible naming, bilingual labels and a reset-to-default action; instrumentation now checks the slider range and reset.
 - PR #124 remains open and unmerged.
+
+
+## Current engineering batch — household tool inventory (PR #124)
+
+- Household asset records now support editing existing entries without changing their stable IDs.
+- Added garden-scoped deletion with a confirmation prompt; maintenance tasks already created for an asset are retained.
+- Added shared inventory rules for insert/update/remove, including normalized garden identifiers and bounded fields.
+- Added unit coverage for stable-ID updates, new inserts, normalization, and deletion isolation between gardens.
+- Existing local preference storage is retained; no permission, network, cloud, dependency or backup-schema changes.
+- DM-133 advanced from 60% to 75%; automated build and advisory verification are pending.
