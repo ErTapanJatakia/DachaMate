@@ -3993,7 +3993,7 @@ private fun GardenExpenseCard(expense: GardenExpense) {
 }
 
 @Composable
-private fun DachaTaskDialog(
+internal fun DachaTaskDialog(
     initialTitle: String = "",
     initialCategory: String = "PROPERTY",
     initialNotes: String = "",
@@ -4010,6 +4010,7 @@ private fun DachaTaskDialog(
     var priority by rememberSaveable { mutableStateOf("NORMAL") }
     var notes by rememberSaveable(initialNotes) { mutableStateOf(initialNotes) }
     var repeatDays by rememberSaveable { mutableStateOf("0") }
+    var repeatMenuExpanded by remember { mutableStateOf(false) }
     val parsedRepeatDays = repeatDays.toIntOrNull()?.takeIf { it in DachaTaskRules.recurrenceIntervalsDays }
     val dueDateValid = dueDate.isBlank() || runCatching { LocalDate.parse(dueDate) }.isSuccess
     SimpleRecordDialog(
@@ -4020,7 +4021,6 @@ private fun DachaTaskDialog(
             RecordField(assignee, { assignee = it; assigneeMemberId = "" }, stringResource(R.string.dacha_task_assignee)),
             RecordField(dueDate, { dueDate = it.take(10) }, stringResource(R.string.dacha_task_due_input)),
             RecordField(priority, { priority = it.uppercase() }, stringResource(R.string.dacha_task_priority)),
-            RecordField(repeatDays, { repeatDays = it.filter(Char::isDigit).take(3) }, stringResource(R.string.dacha_task_repeat_interval)),
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
@@ -4028,6 +4028,29 @@ private fun DachaTaskDialog(
         enabled = title.isNotBlank() && parsedRepeatDays != null && dueDateValid &&
             (parsedRepeatDays == 0 || dueDate.isNotBlank()),
         extraContent = {
+            Text(stringResource(R.string.dacha_task_repeat_interval), style = MaterialTheme.typography.labelLarge)
+            Box {
+                OutlinedButton(
+                    onClick = { repeatMenuExpanded = true },
+                    modifier = Modifier.fillMaxWidth().testTag("maintenance_repeat_interval"),
+                ) {
+                    Text(
+                        if (parsedRepeatDays == 0) stringResource(R.string.dacha_task_repeat_once)
+                        else stringResource(R.string.dacha_task_repeat_days, parsedRepeatDays ?: 0),
+                    )
+                }
+                DropdownMenu(expanded = repeatMenuExpanded, onDismissRequest = { repeatMenuExpanded = false }) {
+                    DachaTaskRules.recurrenceIntervalsDays.forEach { days ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(if (days == 0) stringResource(R.string.dacha_task_repeat_once)
+                                    else stringResource(R.string.dacha_task_repeat_days, days))
+                            },
+                            onClick = { repeatDays = days.toString(); repeatMenuExpanded = false },
+                        )
+                    }
+                }
+            }
             if (householdMembers.isNotEmpty()) {
                 Box {
                     OutlinedButton(onClick = { memberMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
