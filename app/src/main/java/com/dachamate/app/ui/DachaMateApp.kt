@@ -2887,7 +2887,7 @@ private fun UpdateGerminationDialog(batch: SeedBatch, onDismiss: () -> Unit, onS
 
 
 @Composable
-private fun GardenPlanner(
+internal fun GardenPlanner(
     zones: List<GardenZone>,
     plants: List<GardenPlant>,
     onPosition: (GardenPlant) -> Unit,
