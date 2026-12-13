@@ -24,9 +24,9 @@ concurrency:
 
 jobs:
   advisory-accessibility:
-    name: Advisory Android Lint (non-blocking)
+    name: Advisory Lint + Compose Test Compilation (non-blocking)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     continue-on-error: true
     steps:
       - name: Check out source
@@ -56,6 +56,11 @@ jobs:
         continue-on-error: true
         run: gradle --no-daemon :app:lintDebug
 
+      - name: Compile Compose accessibility tests (no emulator)
+        id: compose_tests
+        continue-on-error: true
+        run: gradle --no-daemon :app:compileDebugAndroidTestKotlin
+
       - name: Publish lint report
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,11 +77,13 @@ jobs:
         if: always()
         env:
           LINT_OUTCOME: ${{ steps.lint.outcome }}
+          COMPOSE_TEST_OUTCOME: ${{ steps.compose_tests.outcome }}
         run: |
           {
             echo "## Accessibility advisory scan"
             echo
             echo "- Android Lint outcome: **${LINT_OUTCOME}**"
+            echo "- Compose accessibility test compilation: **${COMPOSE_TEST_OUTCOME}** (compile-only; no emulator required)"
             echo "- This job is advisory and does not gate builds, merges, releases, or other engineering workflows."
             echo "- Review the uploaded Android Lint report for actionable findings."
             echo "- Static analysis is supplementary; it does not establish WCAG 2.2 AA conformance."
