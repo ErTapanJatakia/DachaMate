@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -2907,7 +2908,7 @@ private fun GardenPlanner(
                         (1..10).forEach { x ->
                             val occupants = zonePlants.filter { it.positionX == x && it.positionY == y }
                             Card(
-                                modifier = Modifier.weight(1f).height(34.dp).clickable(enabled = occupants.isNotEmpty(), role = Role.Button) {
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = occupants.isNotEmpty(), role = Role.Button) {
                                     onPosition(occupants.first())
                                 },
                                 colors = CardDefaults.cardColors(containerColor = if (occupants.isEmpty()) Cream else Color(0xFFE5EFE7)),
