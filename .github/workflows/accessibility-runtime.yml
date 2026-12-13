@@ -11,22 +11,12 @@ on:
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle/**'
-  push:
-    branches:
-      - feature/wcag-assessor-gold-badge
-    paths:
-      - '.github/workflows/accessibility-runtime.yml'
-      - 'app/**'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle/**'
-
 permissions:
   contents: read
 
 concurrency:
   group: accessibility-runtime-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   compose-accessibility-runtime:
