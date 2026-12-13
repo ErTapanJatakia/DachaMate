@@ -184,6 +184,9 @@ import java.util.Locale
 internal const val FOREST_ARGB: Long = 0xFF1E513B
 internal const val CREAM_ARGB: Long = 0xFFF7F5EC
 internal const val MUTED_ARGB: Long = 0xFF626F66
+internal const val WARNING_ARGB: Long = 0xFF9A5A00
+internal const val ERROR_ARGB: Long = 0xFFB3261E
+internal const val ERROR_ALT_ARGB: Long = 0xFFB42318
 
 private val Forest = Color(FOREST_ARGB)
 private val Cream = Color(CREAM_ARGB)
@@ -844,7 +847,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     coldAlerts.forEach { alert ->
                                         Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                Text(stringResource(R.string.climate_frost_alert, alert.plantName, alert.greenhouseName, "%.1f".format(alert.temperatureCelsius), "%.1f".format(alert.minimumSafeCelsius)), color = if (alert.severity == "CRITICAL") Color(0xFFB3261E) else Forest, fontWeight = FontWeight.SemiBold)
+                                                Text(stringResource(R.string.climate_frost_alert, alert.plantName, alert.greenhouseName, "%.1f".format(alert.temperatureCelsius), "%.1f".format(alert.minimumSafeCelsius)), color = if (alert.severity == "CRITICAL") Color(ERROR_ARGB) else Forest, fontWeight = FontWeight.SemiBold)
                                                 Text(if (languageTag == "en-IN") alert.actionEn else alert.actionRu, color = Muted, style = MaterialTheme.typography.bodySmall)
                                                 Text(stringResource(R.string.climate_frost_reading_age, alert.readingAgeDays), color = Muted, style = MaterialTheme.typography.labelSmall)
                                             }
@@ -908,8 +911,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         val reviewDetail = if (languageTag == "en-IN") soilReview.detailEn else soilReview.detailRu
                                         val reviewColor = when (soilReview.status) {
                                             SoilTestReviewStatus.CURRENT -> Forest
-                                            SoilTestReviewStatus.REVIEW_DUE -> Color(0xFFB7791F)
-                                            SoilTestReviewStatus.REVIEW_OVERDUE -> Color(0xFFB42318)
+                                            SoilTestReviewStatus.REVIEW_DUE -> Color(WARNING_ARGB)
+                                            SoilTestReviewStatus.REVIEW_OVERDUE -> Color(ERROR_ALT_ARGB)
                                         }
                                         Text(reviewTitle, color = reviewColor, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                         Text(reviewDetail, color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -3524,7 +3527,7 @@ private fun GreenhouseCard(
                         color = Forest,
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    if (GreenhouseRules.frostRisk(reading)) Text(stringResource(R.string.greenhouse_frost_warning), color = Color(0xFF9A5A00), style = MaterialTheme.typography.bodySmall)
+                    if (GreenhouseRules.frostRisk(reading)) Text(stringResource(R.string.greenhouse_frost_warning), color = Color(WARNING_ARGB), style = MaterialTheme.typography.bodySmall)
                     if (GreenhouseRules.highHumidity(reading)) Text(stringResource(R.string.greenhouse_humidity_warning), color = Color(0xFF9A5A00), style = MaterialTheme.typography.bodySmall)
                     if (reading.notes.isNotBlank()) Text(reading.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
