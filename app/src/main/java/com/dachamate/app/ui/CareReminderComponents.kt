@@ -87,7 +87,10 @@ fun CareReminderDialog(
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     typeOptions.forEach { (key, label) ->
                         TextButton(
-                            modifier = Modifier.semantics { selected = type == key },
+                            modifier = Modifier.semantics {
+                                role = Role.RadioButton
+                                selected = type == key
+                            },
                             onClick = { type = key },
                         ) {
                             Text(if (type == key) "✓ $label" else label, color = if (type == key) CareForest else CareMuted)
