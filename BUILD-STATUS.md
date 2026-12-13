@@ -123,9 +123,11 @@ PR #40:
 ## WCAG 2.2 AA accessibility engineering (PR #124)
 
 - Assessment status: **in progress**; no completed Level AA declaration is made at this stage.
-- Added non-blocking Android Lint and emulator-based Compose navigation regression workflows.
-- Added selected-palette contrast regression coverage and six-destination navigation semantics checks.
-- Latest verification: runtime workflow #20, advisory workflow #32 and signed APK build #413 completed successfully on 13 December 2026.
-- Remaining engineering assessment includes TalkBack, keyboard/switch access, focus order/visibility, target size, text/display scaling, screen-wide contrast, forms/errors, dialogs, widgets and criterion-by-criterion WCAG 2.2 A/AA disposition.
+- Non-blocking Android Lint, palette contrast unit tests, Compose test compilation and emulator runtime workflows are configured separately from the APK delivery path.
+- Implemented selected-palette contrast regression coverage, navigation semantics checks, navigation/planner target-size checks, a Button role for occupied Garden Planner cells, and a bilingual dynamic accessibility description for the home-screen widget.
+- Corrected the soil-review warning text colour after identifying a 3.64:1 contrast ratio against white.
+- Last verified build: APK Build #420 passed unit tests, signed release certificate verification and APK output checks. It predates the latest widget accessibility description change; a fresh build is pending.
+- Latest emulator scope expansion (navigation targets and Garden Planner action/target semantics) is awaiting runtime results.
+- Remaining assessment includes TalkBack, keyboard/switch access, focus order/visibility, text/display scaling, screen-wide contrast, forms/errors, dialogs, widgets and criterion-by-criterion WCAG 2.2 A/AA disposition.
 - The gold WCAG visual mark is reserved for the completed evidence-supported declaration.
-- PR #124 remains open and unmerged; no merge has been performed.
+- PR #124 remains open and unmerged.
