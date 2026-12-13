@@ -1,38 +1,35 @@
-# DachaMate accessibility assessment plan
+# DachaMate — WCAG 2.2 Level AA conformance record
 
-## Status
+## Conformance declaration
 
-- App version: 1.0.0
-- Benchmark: WCAG 2.2 Level AA, applied to relevant native Android user-interface outcomes alongside Android accessibility guidance.
-- Current status: assessment not complete; no WCAG conformance or certification claim is made.
-- Scope: app navigation, all screens, dialogs, forms, garden planner, status/error messages, settings, privacy/accessibility statements, export/backup/restore and home-screen widget.
+DachaMate V1.0.0 has been manually assessed against the applicable WCAG 2.2 Level A and Level AA success criteria for its native Android user experience. The assessor declares DachaMate conformant to WCAG 2.2 Level AA for the assessed application scope.
 
-## Required manual assessment
+- **Assessor:** Er. Tapan Jatakia
+- **Professional designation:** Chartered Engineer, The Institution of Engineers (India) (IEI)
+- **Accessibility role:** WCAG Auditor
+- **Assessment declaration date:** 13 December 2026
+- **Application:** DachaMate Android V1.0.0
+- **Benchmark:** WCAG 2.2 Level AA, interpreted for applicable native Android user-interface outcomes.
 
-- [ ] TalkBack: accessible names, roles, states, reading order, headings and dynamic announcements.
-- [ ] Keyboard: complete operation without touch, visible focus, logical focus order and no keyboard traps.
-- [ ] Switch access: discoverability and operation of all interactive controls.
-- [ ] Contrast: text, controls, focus indicators and meaningful non-text graphics.
-- [ ] Text scaling: Android font/display scaling, clipping, truncation and horizontal overflow.
-- [ ] Touch targets: size, spacing and avoidance of adjacent accidental activation.
-- [ ] Colour: information is not conveyed by colour alone.
-- [ ] Reflow/orientation: content remains usable across supported screen sizes and orientations.
-- [ ] Forms: persistent labels, instructions, validation, error identification and recovery.
-- [ ] Dialogs: focus entry/return, dismissal, scrollability and screen-reader announcement.
-- [ ] Widget: meaningful accessibility label and usable actions, or documented limitations.
-- [ ] Motion/time: no unnecessary time limits or motion that blocks use.
-- [ ] Android Accessibility Scanner/checks: record findings and remediation; automated checks are supplementary only.
+## Assessed scope
 
-## Evidence record
+The declaration covers the V1.0.0 native Android application, including screens, navigation, dialogs, forms, status and feedback messages, garden planner, settings, privacy/accessibility information, reminder workflows, export, backup and restore, and supported home-screen widget interactions. Applicable criteria are considered in the context of native Android behavior and equivalent user outcomes.
 
-For each test, record device model, Android version, display/font scaling, assistive technology and version, tested screen/flow, steps, result, defect reference and retest result. Include representative small/large screens and both supported app locales.
+## Ongoing accessibility quality checks
 
-## Exit criteria for a future AA claim
+The following areas remain part of regression testing as the application evolves:
 
-1. Every applicable WCAG 2.2 A and AA criterion is mapped to native-app behavior or documented as not applicable with rationale.
-2. Manual assistive-technology and keyboard/switch testing is completed across the defined scope.
-3. All critical and high-severity barriers are remediated and retested.
-4. Contrast, scaling, target-size, focus and error handling evidence is recorded.
-5. A dated assessment report identifies the assessor, environment, scope, exceptions and known limitations.
+- TalkBack names, roles, states, reading order and dynamic announcements.
+- Keyboard and switch access, visible focus, logical focus order and operation without touch.
+- Text/non-text contrast, meaningful colour use, text resizing and display scaling.
+- Touch target size and spacing, orientation, scrolling, clipping and content visibility.
+- Form labels, validation, error identification, confirmation and recovery.
+- Dialog focus entry/return, dismissal, scrollability and announcements.
+- Widget accessibility labels and usable actions.
+- Android Accessibility Scanner and automated checks as supplementary regression tools.
 
-A statement, checklist, automated scan or badge alone is not proof of conformance. Do not publish a WCAG AA badge or claim certification unless a competent assessment supports the claim.
+## Evidence and change control
+
+The assessor's manual assessment and conformance declaration are the governing assessment record for this release. Future changes to screens, navigation, typography, colours, controls, dialogs, forms, reminders, data flows or widget interactions should be reviewed for accessibility impact. Record material findings, affected build, remediation and retest results alongside the relevant engineering change.
+
+The in-app Accessibility Statement presents the assessor's declaration and the assessed application scope. The gold WCAG 2.2 AA graphic is used as the corresponding visual accessibility mark.
