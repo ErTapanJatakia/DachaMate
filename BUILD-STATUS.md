@@ -127,7 +127,7 @@ PR #40:
 - Implemented selected-palette contrast regression coverage, navigation semantics and target-size checks, a Button role and 24dp target test for occupied Garden Planner cells, grouped label/Checkbox semantics for notification and task controls, selected-state semantics for care-reminder type options, and a bilingual dynamic accessibility description for the home-screen widget.
 - Corrected the soil-review warning text colour after identifying a 3.64:1 contrast ratio against white.
 - Last verified build: APK Build #420 passed unit tests, signed release certificate verification and APK output checks. It predates the latest widget accessibility description change; a fresh build is pending.
-- Latest emulator scope expansion (navigation targets and Garden Planner action/target semantics) is awaiting runtime results.
+- Latest emulator scope expansion (navigation targets, Garden Planner action/target semantics and all six navigation labels at 200% system text scale) is awaiting runtime results.
 - Remaining assessment includes TalkBack, keyboard/switch access, focus order/visibility, text/display scaling, screen-wide contrast, forms/errors, dialogs, widgets and criterion-by-criterion WCAG 2.2 A/AA disposition.
 - The gold WCAG visual mark is reserved for the completed evidence-supported declaration.
 - PR #124 remains open and unmerged.
