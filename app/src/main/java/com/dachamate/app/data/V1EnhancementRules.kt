@@ -25,7 +25,7 @@ object SoilAmendmentRules {
 
     fun normalize(value: SoilAmendment): SoilAmendment = value.copy(
         id = value.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = value.gardenId.ifBlank { "garden-default" },
+        gardenId = value.gardenId.trim().ifBlank { "garden-default" },
         soilProfileId = value.soilProfileId.trim().take(80),
         zoneId = value.zoneId.trim().take(80),
         material = value.material.trim().take(80),
