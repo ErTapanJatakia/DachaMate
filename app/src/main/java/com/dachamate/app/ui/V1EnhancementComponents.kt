@@ -30,8 +30,11 @@ import com.dachamate.app.data.SoilProfile
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private val EnhancementForest = Color(0xFF315C45)
-private val EnhancementMuted = Color(0xFF66736B)
+internal const val ENHANCEMENT_FOREST_ARGB: Long = 0xFF315C45
+internal const val ENHANCEMENT_MUTED_ARGB: Long = 0xFF66736B
+
+private val EnhancementForest = Color(ENHANCEMENT_FOREST_ARGB)
+private val EnhancementMuted = Color(ENHANCEMENT_MUTED_ARGB)
 
 @Composable
 fun SoilAmendmentHistoryCard(profile: SoilProfile, entries: List<SoilAmendment>, onAdd: () -> Unit) {
