@@ -69,6 +69,14 @@ WCAG is a web-content standard. For this native Android application, each criter
 
 The in-app Accessibility Statement describes the assessment as in progress. The gold WCAG 2.2 AA visual mark is reserved for the completed, evidence-supported conformance handover and will be displayed with the final declaration.
 
+## In-app text scaling control
+
+- Settings includes a labelled, keyboard/screen-reader adjustable text-size slider from 50% to 200% in 5% increments, defaulting to 100%.
+- The selected scale is applied immediately across Compose text while preserving Android's system font-scale multiplier.
+- The preference is stored locally on-device and survives app restarts; a reset action returns it to 100%.
+- English (India) and Russian labels are provided. Emulator instrumentation checks the slider's 50%–200% range and reset action.
+- The 200% runtime test remains complementary coverage; visual reflow, clipping and task completion still require review across the full app at representative scale settings.
+
 ## CI/CD advisory automation
 
 - `.github/workflows/accessibility-advisory.yml` runs Android Lint, the palette contrast unit tests and Compose accessibility-test compilation.
