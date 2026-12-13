@@ -2649,7 +2649,6 @@ private fun markWatered(plants: List<GardenPlant>, id: String): List<GardenPlant
             )
         } else plant
     }
-    }
 }
 
 
