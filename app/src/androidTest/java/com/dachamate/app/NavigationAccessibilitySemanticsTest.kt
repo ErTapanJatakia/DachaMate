@@ -1,6 +1,7 @@
 package com.dachamate.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -10,6 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
+import com.dachamate.app.data.GardenPlant
+import com.dachamate.app.data.GardenZone
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,4 +71,47 @@ class NavigationAccessibilitySemanticsTest {
         }
     }
 
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class GardenPlannerAccessibilitySemanticsTest {
+
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun occupiedPlannerCellExposesAnActionableNamedButtonTarget() {
+        val zone = GardenZone(id = "zone-1", gardenId = "garden-1", name = "Vegetable bed")
+        val plant = GardenPlant(
+            id = "plant-1",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = "zone-1",
+            positionX = 1,
+            positionY = 1,
+        )
+        var selectedPlant: GardenPlant? = null
+
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = listOf(plant),
+                    onPosition = { selectedPlant = it },
+                )
+            }
+        }
+
+        val plantCell = composeRule.onNodeWithText("Tomato")
+        plantCell.assertHasClickAction()
+        val bounds = plantCell.fetchSemanticsNode().boundsInRoot
+        val widthDp = with(composeRule.density) { bounds.width.toDp() }
+        val heightDp = with(composeRule.density) { bounds.height.toDp() }
+        assertTrue("Planner cell width must be at least 24dp; was $widthDp", widthDp >= 24.dp)
+        assertTrue("Planner cell height must be at least 24dp; was $heightDp", heightDp >= 24.dp)
+
+        plantCell.performClick()
+        org.junit.Assert.assertEquals(plant, selectedPlant)
+    }
 }
