@@ -348,16 +348,14 @@ class PropertyRegisterPickerTest {
     @Test
     fun propertyTypeAndConditionPickersSaveStructuredValues() {
         var saved: List<String>? = null
-        composeRule.activity.runOnUiThread {
-            composeRule.activity.setContent {
-                MaterialTheme {
-                    DachaPropertyDialog(
-                        onDismiss = {},
-                        onSave = { name, type, location, condition, notes ->
-                            saved = listOf(name, type, location, condition, notes)
-                        },
-                    )
-                }
+        composeRule.setContent {
+            MaterialTheme {
+                DachaPropertyDialog(
+                    onDismiss = {},
+                    onSave = { name, type, location, condition, notes ->
+                        saved = listOf(name, type, location, condition, notes)
+                    },
+                )
             }
         }
 
