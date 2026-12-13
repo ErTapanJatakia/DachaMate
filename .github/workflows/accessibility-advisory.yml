@@ -9,7 +9,7 @@ on:
       - "docs/ACCESSIBILITY-AUDIT.md"
       - ".github/workflows/accessibility-advisory.yml"
   push:
-    branches: [main, feature/wcag-assessor-gold-badge]
+    branches: [main]
     paths:
       - "app/src/**"
       - "app/build.gradle.kts"
