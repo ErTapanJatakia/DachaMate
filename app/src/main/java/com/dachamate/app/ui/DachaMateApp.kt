@@ -3033,7 +3033,7 @@ private fun AddZoneDialog(onDismiss: () -> Unit, onSave: (String, String) -> Uni
 
 
 @Composable
-private fun PlantPlacementDialog(
+internal fun PlantPlacementDialog(
     plant: GardenPlant,
     zones: List<GardenZone>,
     onDismiss: () -> Unit,
@@ -3053,14 +3053,14 @@ private fun PlantPlacementDialog(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(positionX, { positionX = it.filter(Char::isDigit).take(1) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
-                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(1) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
+                    OutlinedTextField(positionX, { positionX = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_placement_x"), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
+                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_placement_y"), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
                 }
             }
         },
         confirmButton = {
             Button(onClick = {
-                onSave(selectedZoneId, positionX.toIntOrNull()?.coerceIn(1, 6) ?: 1, positionY.toIntOrNull()?.coerceIn(1, 6) ?: 1)
+                onSave(selectedZoneId, positionX.toIntOrNull()?.coerceIn(1, 10) ?: 1, positionY.toIntOrNull()?.coerceIn(1, 10) ?: 1)
             }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
