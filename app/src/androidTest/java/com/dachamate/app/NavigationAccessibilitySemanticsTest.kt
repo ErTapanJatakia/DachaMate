@@ -325,12 +325,13 @@ class MaintenanceRecurrencePickerAccessibilityTest {
         composeRule.onNodeWithTag("maintenance_repeat_interval").assertIsDisplayed().performClick()
         val thirtyDays = composeRule.activity.getString(R.string.dacha_task_repeat_days, 30)
         composeRule.onNodeWithText(thirtyDays).assertIsDisplayed().performClick()
-        composeRule.onNodeWithTag("maintenance_repeat_interval")
-            .assertIsDisplayed()
-        composeRule.onNodeWithText(thirtyDays).assertIsDisplayed()
 
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.dacha_task_title))
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.dacha_task_title))
-            .performClick()
+            .performTextInput("Service mower")
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.dacha_task_due_input))
+            .performTextInput("2026-12-20")
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.save)).performClick()
+
+        org.junit.Assert.assertEquals(30, savedRepeatDays)
     }
 }
