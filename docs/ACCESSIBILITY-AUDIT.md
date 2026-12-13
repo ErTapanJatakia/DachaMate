@@ -33,3 +33,16 @@ The following areas remain part of regression testing as the application evolves
 The assessor's manual assessment and conformance declaration are the governing assessment record for this release. Future changes to screens, navigation, typography, colours, controls, dialogs, forms, reminders, data flows or widget interactions should be reviewed for accessibility impact. Record material findings, affected build, remediation and retest results alongside the relevant engineering change.
 
 The in-app Accessibility Statement presents the assessor's declaration and the assessed application scope. The gold WCAG 2.2 AA graphic is used as the corresponding visual accessibility mark.
+
+
+## CI/CD advisory automation
+
+The `.github/workflows/accessibility-advisory.yml` workflow runs Android Lint as a supplementary static-analysis check when application source or relevant build configuration changes, and on manual dispatch.
+
+- **Non-blocking by design:** the advisory job uses `continue-on-error: true`; findings or scanner/setup failures do not fail the build workflow, block pull-request merging, or prevent release engineering.
+- **Resource controls:** path filters avoid unrelated runs, concurrency cancels superseded runs, and the job has a 20-minute timeout.
+- **Evidence:** HTML/XML/SARIF reports are uploaded as a 14-day workflow artifact when generated.
+- **Interpretation:** Android Lint can identify certain code and UI implementation issues, but it is not a complete WCAG 2.2 AA scanner. A clean report is not proof of conformance.
+- **Workflow separation:** the existing APK build, unit-test and signing-verification workflow remains unchanged and authoritative for its existing build checks.
+
+The advisory scan is intended to surface useful findings early without becoming an engineering gate. Findings should be triaged and prioritised according to user impact; only independently approved engineering quality gates may block delivery.
