@@ -6,6 +6,7 @@ on:
     paths:
       - "app/src/**"
       - "app/build.gradle.kts"
+      - "docs/ACCESSIBILITY-AUDIT.md"
       - ".github/workflows/accessibility-advisory.yml"
   push:
     branches: [main]
