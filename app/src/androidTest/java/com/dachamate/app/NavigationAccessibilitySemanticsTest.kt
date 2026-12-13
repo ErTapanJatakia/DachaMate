@@ -255,7 +255,7 @@ class CareReminderTypeAccessibilityTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun reminderTypesExposeRadioButtonRoleAndSelectedState() {
+    fun everyReminderTypeExposesRadioRoleAndExactlyOneSelectedOption() {
         composeRule.setContent {
             androidx.compose.material3.MaterialTheme {
                 com.dachamate.app.ui.CareReminderDialog(
@@ -265,23 +265,39 @@ class CareReminderTypeAccessibilityTest {
             }
         }
 
-        val fertilizeLabel = composeRule.activity.getString(R.string.care_type_fertilize)
-        val pruneLabel = composeRule.activity.getString(R.string.care_type_prune)
-        val fertilize = composeRule.onNodeWithText(fertilizeLabel)
-        val prune = composeRule.onNodeWithText(pruneLabel)
-
-        val initial = fertilize.fetchSemanticsNode().config
-        org.junit.Assert.assertEquals(Role.RadioButton, initial[SemanticsProperties.Role])
-        assertTrue("The default reminder type must be selected", initial[SemanticsProperties.Selected])
-
-        prune.performClick()
-        val selectedPrune = prune.fetchSemanticsNode().config
-        org.junit.Assert.assertEquals(Role.RadioButton, selectedPrune[SemanticsProperties.Role])
-        assertTrue("The activated reminder type must expose selected state", selectedPrune[SemanticsProperties.Selected])
-        assertTrue(
-            "The previous reminder type must no longer be selected",
-            !fertilize.fetchSemanticsNode().config[SemanticsProperties.Selected],
+        val optionResources = listOf(
+            R.string.care_type_fertilize,
+            R.string.care_type_prune,
+            R.string.care_type_pest,
+            R.string.care_type_harvest,
+            R.string.care_type_custom,
         )
+        val options = optionResources.map { resource ->
+            composeRule.onNodeWithText(composeRule.activity.getString(resource))
+        }
+
+        fun assertSingleSelection(expectedIndex: Int) {
+            val configs = options.map { it.fetchSemanticsNode().config }
+            configs.forEachIndexed { index, config ->
+                org.junit.Assert.assertEquals(
+                    "Reminder option $index must expose the RadioButton role",
+                    Role.RadioButton,
+                    config[SemanticsProperties.Role],
+                )
+                org.junit.Assert.assertEquals(
+                    "Exactly the active reminder option must be selected",
+                    index == expectedIndex,
+                    config[SemanticsProperties.Selected],
+                )
+            }
+        }
+
+        assertSingleSelection(expectedIndex = 0)
+        options.drop(1).forEachIndexed { offset, option ->
+            val selectedIndex = offset + 1
+            option.performClick()
+            assertSingleSelection(expectedIndex = selectedIndex)
+        }
     }
 }
 
