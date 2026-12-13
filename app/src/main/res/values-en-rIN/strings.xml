@@ -497,6 +497,7 @@
     <string name="widget_care_due">Care tasks due or overdue: %1$d</string>
     <string name="widget_next_watering">Next watering: %1$s · %2$s</string>
     <string name="widget_empty">Add plants to see your watering schedule.</string>
+    <string name="widget_accessibility_description">Open DachaMate. Garden: %1$s. Watering due or overdue: %2$d. Care tasks due or overdue: %3$d.</string>
 
 
     <string name="purchase_consume_stock">Record consumption</string>
