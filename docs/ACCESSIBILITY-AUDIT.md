@@ -46,3 +46,11 @@ The `.github/workflows/accessibility-advisory.yml` workflow runs Android Lint as
 - **Workflow separation:** the existing APK build, unit-test and signing-verification workflow remains unchanged and authoritative for its existing build checks.
 
 The advisory scan is intended to surface useful findings early without becoming an engineering gate. Findings should be triaged and prioritised according to user impact; only independently approved engineering quality gates may block delivery.
+
+### Initial automated baseline — 13 December 2026
+
+The first completed advisory Android Lint scan finished successfully and generated HTML, XML and SARIF reports. It reported **65 warnings and zero errors**. The findings are a mixed maintenance baseline (including dependency/update suggestions, localisation pluralisation candidates, unused resources, icon packaging recommendations and a backup-policy notice); they are not a WCAG conformance score.
+
+The backup-policy notice has been addressed with explicit Android data-extraction rules that preserve the app's existing no-system-backup posture. Redundant Android 8 notification-channel version guards were also removed because the app's minimum supported Android version is API 26. These changes are being rechecked by the existing advisory scan and normal APK build.
+
+Warnings that could cause unnecessary churn—such as newer SDK/dependency suggestions, locale-delivery hints for app bundles, and resource-use heuristics—are being reviewed individually rather than bulk-upgraded or auto-suppressed. The current Android Lint run did not report any dedicated Compose accessibility issue IDs; this should not be interpreted as a complete accessibility assessment. Compose semantics and assistive-technology behavior remain separate validation work.
