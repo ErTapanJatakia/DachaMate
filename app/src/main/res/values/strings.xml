@@ -572,4 +572,8 @@
     <string name="accessibility_statement_title">Заявление о доступности</string>
     <string name="legal_language">ru</string>
     <string name="wcag_badge_description">Знак соответствия требованиям доступности WCAG 2.2 уровня AA</string>
+    <string name="accessibility_text_size_title">Размер текста</string>
+    <string name="accessibility_text_size_description">Настройте размер текста в приложении. Изменения применяются сразу.</string>
+    <string name="accessibility_text_size_value">Текущий размер: %1$d%%</string>
+    <string name="accessibility_text_size_reset">Сбросить до 100%%</string>
 </resources>
