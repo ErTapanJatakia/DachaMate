@@ -19,6 +19,42 @@ class DachaRecordRulesTest {
     }
 
     @Test
+    fun householdAssetUpsertEditsOnlyMatchingGardenAndStableId() {
+        val original = HouseholdAsset(id = "asset-1", gardenId = "g1", name = "Mower", category = "TOOLS")
+        val otherGarden = HouseholdAsset(id = "asset-1", gardenId = "g2", name = "Other mower")
+        val updated = HouseholdAssetRules.upsert(
+            listOf(original, otherGarden),
+            original.copy(name = "Electric mower", condition = "FAIR"),
+        )
+        assertEquals(2, updated.size)
+        assertEquals("Electric mower", updated.first { it.gardenId == "g1" }.name)
+        assertEquals("Other mower", updated.first { it.gardenId == "g2" }.name)
+    }
+
+    @Test
+    fun householdAssetUpsertAddsNewAndNormalizesValues() {
+        val added = HouseholdAssetRules.upsert(
+            emptyList(),
+            HouseholdAsset(id = "new", gardenId = " g ", name = "  Spade  ", notes = "N".repeat(1200)),
+        ).single()
+        assertEquals("g", added.gardenId)
+        assertEquals("Spade", added.name)
+        assertEquals(1000, added.notes.length)
+    }
+
+    @Test
+    fun householdAssetRemoveIsGardenScopedAndBlankScopeIsSafe() {
+        val values = listOf(
+            HouseholdAsset(id = "same", gardenId = "g1", name = "Mower"),
+            HouseholdAsset(id = "same", gardenId = "g2", name = "Other mower"),
+        )
+        assertEquals(2, HouseholdAssetRules.remove(values, " ", "same").size)
+        val remaining = HouseholdAssetRules.remove(values, "g1", "same")
+        assertEquals(1, remaining.size)
+        assertEquals("g2", remaining.single().gardenId)
+    }
+
+    @Test
     fun utilityReadingsRejectInvalidTypesAndNegativeValues() {
         val reading = DachaRecordRules.utility(
             UtilityReading(gardenId = "", meterType = "unknown", reading = -4.0, unit = ""),
