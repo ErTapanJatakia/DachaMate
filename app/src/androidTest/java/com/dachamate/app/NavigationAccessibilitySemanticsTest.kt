@@ -7,7 +7,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,4 +54,18 @@ class NavigationAccessibilitySemanticsTest {
         tab(2).assertIsSelected()
         tab(1).assertIsNotSelected()
     }
+    @Test
+    fun bottomNavigationTargetsMeetFortyEightDpMinimum() {
+        val density = composeRule.density
+        repeat(6) { index ->
+            val bounds = composeRule.onNodeWithTag("bottom_navigation_$index")
+                .fetchSemanticsNode()
+                .boundsInRoot
+            val widthDp = with(density) { bounds.width.toDp() }
+            val heightDp = with(density) { bounds.height.toDp() }
+            assertTrue("Navigation target $index width must be at least 48dp; was $widthDp", widthDp >= 48.dp)
+            assertTrue("Navigation target $index height must be at least 48dp; was $heightDp", heightDp >= 48.dp)
+        }
+    }
+
 }
