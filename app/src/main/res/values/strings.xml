@@ -593,4 +593,15 @@
     <string name="property_condition_fair">Удовлетворительное</string>
     <string name="property_condition_poor">Плохое</string>
     <string name="property_condition_critical">Критическое</string>
+
+    <string name="dacha_maintenance_overdue_count">Просрочено: %1$d</string>
+    <string name="dacha_maintenance_today_count">На сегодня: %1$d</string>
+    <string name="dacha_maintenance_upcoming_count">В ближайшие 7 дней: %1$d</string>
+    <string name="dacha_maintenance_scheduled_count">Позже: %1$d</string>
+    <string name="dacha_maintenance_filter_all">Все</string>
+    <string name="dacha_maintenance_filter_overdue">Просрочено</string>
+    <string name="dacha_maintenance_filter_today">Сегодня</string>
+    <string name="dacha_maintenance_filter_upcoming">7 дней</string>
+    <string name="dacha_maintenance_filter_scheduled">Позже</string>
+    <string name="dacha_maintenance_filter_unscheduled">Без срока</string>
 </resources>
