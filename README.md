@@ -50,9 +50,15 @@ The V1 release line remains version `1.0.0`. The current main branch includes th
 
 DachaMate has its own dedicated signing identity, independent of every other application in the portfolio. Its private keystore must never be committed to Git. See [docs/SIGNING.md](docs/SIGNING.md) for the actual key identity, GitHub Actions secret names and signed-build verification process. CI #341 verified the release APK signature and certificate match for the PR #107 source tree; the post-merge main build is pending.
 
+## Privacy and accessibility
+
+The in-app Settings section includes **How does DachaMate process your Data?** and an **Accessibility Statement**, in English (India) and Russian. The privacy notice explains local app-private storage, plant photos, local notifications and widgets, user-initiated export, unencrypted JSON backups, restore behavior, and deletion boundaries.
+
+DachaMate does not request Internet permission and does not provide an account, remote database or cloud synchronisation. WCAG 2.2 Level AA is an assessment benchmark, not a conformance claim. The accessibility assessment is not complete; see [docs/ACCESSIBILITY-AUDIT.md](docs/ACCESSIBILITY-AUDIT.md) for scope and exit criteria.
+
 ## Local data
 
-Plant records and the language preference are stored locally in Android app-private preferences. This initial release does not synchronise data between devices and does not include cloud backup or accounts.
+Garden and household records and preferences are stored in Android app-private SharedPreferences; plant photos are stored in app-private files. The app does not synchronise data between devices. User-created JSON backups are not encrypted by DachaMate and may include plant photos.
 
 ## Ownership
 
