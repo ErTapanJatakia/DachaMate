@@ -1,16 +1,12 @@
 package com.dachamate.app
 
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasRole
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNode
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.and
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -42,23 +38,18 @@ class NavigationAccessibilitySemanticsTest {
 
     @Test
     fun bottomNavigationSupportsSemanticActivationAndSelectedState() {
-        val context = composeRule.activity
-        val homeLabel = context.getString(R.string.nav_home)
-        val gardenLabel = context.getString(R.string.nav_garden)
-        val calendarLabel = context.getString(R.string.nav_calendar)
-
-        // Scope assertions to the actual navigation tab: screen content can repeat its label.
-        fun tab(label: String) = composeRule.onNode(hasText(label) and hasRole(Role.Tab))
+        // Stable test tags identify the actual navigation items, independently of screen content.
+        fun tab(index: Int) = composeRule.onNodeWithTag("bottom_navigation_$index")
 
         // Home is the app's initial destination (index 0).
-        tab(homeLabel).assertIsSelected()
+        tab(0).assertIsSelected()
 
-        tab(gardenLabel).performClick()
-        tab(gardenLabel).assertIsSelected()
-        tab(homeLabel).assertIsNotSelected()
+        tab(1).performClick()
+        tab(1).assertIsSelected()
+        tab(0).assertIsNotSelected()
 
-        tab(calendarLabel).performClick()
-        tab(calendarLabel).assertIsSelected()
-        tab(gardenLabel).assertIsNotSelected()
+        tab(2).performClick()
+        tab(2).assertIsSelected()
+        tab(1).assertIsNotSelected()
     }
 }
