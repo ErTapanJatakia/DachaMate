@@ -923,6 +923,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         }
                                     }
                                 }
+                                SeasonalPropertyChecklistCard(
+                                    context = context,
+                                    gardenId = selectedGardenId,
+                                    year = checklistYear,
+                                    season = selectedSeason,
+                                    languageTag = languageTag,
+                                )
                             }
                             "SOIL" -> {
                                 Text(stringResource(R.string.soil_title), color = Muted)
