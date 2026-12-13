@@ -2440,6 +2440,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         }
     }
 }
+}
 
 @Composable
 private fun MetricCard(modifier: Modifier, label: String, value: String) {
