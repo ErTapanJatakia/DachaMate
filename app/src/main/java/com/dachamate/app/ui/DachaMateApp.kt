@@ -3232,7 +3232,15 @@ private fun SoilProfileCard(profile: SoilProfile) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(profile.zoneName.ifBlank { stringResource(R.string.soil_general_zone) }, fontWeight = FontWeight.Bold, color = Forest)
-            profile.ph?.let { Text(stringResource(R.string.soil_ph_value, it), color = Forest) }
+            profile.ph?.let { ph ->
+                Text(stringResource(R.string.soil_ph_value, ph), color = Forest)
+                SoilAssessmentRules.assessPh(ph)?.let { assessment ->
+                    val english = locale.language == "en"
+                    Text(if (english) assessment.titleEn else assessment.titleRu, fontWeight = FontWeight.SemiBold, color = Forest)
+                    Text(if (english) assessment.guidanceEn else assessment.guidanceRu, color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text(if (english) assessment.cautionEn else assessment.cautionRu, color = Color(ERROR_ALT_ARGB), style = MaterialTheme.typography.bodySmall)
+                }
+            }
             if (profile.texture.isNotBlank()) Text(stringResource(R.string.soil_texture_value, profile.texture), color = Muted)
             if (profile.organicMatter.isNotBlank()) Text(stringResource(R.string.soil_organic_value, profile.organicMatter), color = Muted)
             if (profile.notes.isNotBlank()) Text(profile.notes, color = Muted)
