@@ -279,6 +279,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var dachaMode by rememberSaveable { mutableStateOf("PROPERTY") }
     var showPropertyDialog by remember { mutableStateOf(false) }
     var showAssetDialog by remember { mutableStateOf(false) }
+    var assetBeingEdited by remember { mutableStateOf<HouseholdAsset?>(null) }
+    var assetPendingDeletion by remember { mutableStateOf<HouseholdAsset?>(null) }
     var showUtilityDialog by remember { mutableStateOf(false) }
     var showWaterSupplyDialog by remember { mutableStateOf(false) }
     var waterSupplyPendingUpdate by remember { mutableStateOf<WaterSupplyRecord?>(null) }
@@ -1092,11 +1094,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                     "ASSETS" -> {
                                         Text(stringResource(R.string.dacha_inventory_subtitle), color = Muted)
-                                        Button(onClick = { showAssetDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_asset)) }
+                                        Button(onClick = { assetBeingEdited = null; showAssetDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_asset)) }
                                         val records = householdAssets.filter { it.gardenId == selectedGardenId }
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
                                         records.forEach { asset ->
-                                            HouseholdAssetCard(asset, onScheduleMaintenance = {
+                                            HouseholdAssetCard(asset,
+                                                onEdit = { assetBeingEdited = asset; showAssetDialog = true },
+                                                onDelete = { assetPendingDeletion = asset },
+                                                onScheduleMaintenance = {
                                                 taskDialogInitialTitle = "Maintain ${asset.name}"
                                                 taskDialogInitialCategory = "EQUIPMENT"
                                                 taskDialogInitialNotes = "Asset: ${asset.name}; category: ${asset.category}; room: ${asset.room}. Record service performed and parts used."
@@ -2107,11 +2112,40 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         }
         if (showAssetDialog) {
             HouseholdAssetDialog(
-                onDismiss = { showAssetDialog = false },
+                asset = assetBeingEdited,
+                onDismiss = { showAssetDialog = false; assetBeingEdited = null },
                 onSave = { name, category, room, condition, notes ->
-                    householdAssets = householdAssets + DachaRecordRules.asset(HouseholdAsset(gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes))
+                    val existing = assetBeingEdited
+                    householdAssets = if (existing == null) {
+                        householdAssets + DachaRecordRules.asset(HouseholdAsset(gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes))
+                    } else {
+                        householdAssets.map { current ->
+                            if (current.id == existing.id && current.gardenId == selectedGardenId) {
+                                DachaRecordRules.asset(existing.copy(name = name, category = category, room = room, condition = condition, notes = notes))
+                            } else current
+                        }
+                    }
                     HouseholdAssetStore.save(context, householdAssets)
                     showAssetDialog = false
+                    assetBeingEdited = null
+                },
+            )
+        }
+        assetPendingDeletion?.let { pending ->
+            val english = context.resources.configuration.locales[0].language == "en"
+            AlertDialog(
+                onDismissRequest = { assetPendingDeletion = null },
+                title = { Text(if (english) "Delete inventory item?" else "Удалить запись инвентаря?") },
+                text = { Text(if (english) "“${pending.name}” will be removed from this garden's local inventory. Existing maintenance tasks are kept." else "«${pending.name}» будет удалено из локального инвентаря этой дачи. Существующие задачи обслуживания сохранятся.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        householdAssets = householdAssets.filterNot { it.id == pending.id && it.gardenId == selectedGardenId }
+                        HouseholdAssetStore.save(context, householdAssets)
+                        assetPendingDeletion = null
+                    }) { Text(if (english) "Delete" else "Удалить") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { assetPendingDeletion = null }) { Text(if (english) "Cancel" else "Отмена") }
                 },
             )
         }
@@ -3825,12 +3859,16 @@ private fun DachaPropertyCard(record: DachaPropertyRecord) {
 }
 
 @Composable
-private fun HouseholdAssetCard(asset: HouseholdAsset, onScheduleMaintenance: () -> Unit) {
+private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDelete: () -> Unit, onScheduleMaintenance: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(asset.name, fontWeight = FontWeight.Bold, color = Forest)
             Text(listOf(asset.category, asset.room, asset.condition).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
             if (asset.notes.isNotBlank()) Text(asset.notes, color = Muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit" else "Изменить") }
+                OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) { Text(if (LocalContext.current.resources.configuration.locales[0].language == "en") "Delete" else "Удалить") }
+            }
             OutlinedButton(onClick = onScheduleMaintenance, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.dacha_asset_schedule_maintenance))
             }
@@ -3950,14 +3988,14 @@ internal fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String,
 }
 
 @Composable
-private fun HouseholdAssetDialog(onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf("") }
-    var room by rememberSaveable { mutableStateOf("") }
-    var condition by rememberSaveable { mutableStateOf("GOOD") }
-    var notes by rememberSaveable { mutableStateOf("") }
+private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
+    var name by rememberSaveable(asset?.id) { mutableStateOf(asset?.name.orEmpty()) }
+    var category by rememberSaveable(asset?.id) { mutableStateOf(asset?.category.orEmpty()) }
+    var room by rememberSaveable(asset?.id) { mutableStateOf(asset?.room.orEmpty()) }
+    var condition by rememberSaveable(asset?.id) { mutableStateOf(asset?.condition ?: "GOOD") }
+    var notes by rememberSaveable(asset?.id) { mutableStateOf(asset?.notes.orEmpty()) }
     SimpleRecordDialog(
-        title = stringResource(R.string.dacha_add_asset),
+        title = if (asset == null) stringResource(R.string.dacha_add_asset) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit asset" else "Изменить вещь",
         fields = listOf(
             RecordField(name, { name = it }, stringResource(R.string.dacha_name)),
             RecordField(category, { category = it }, stringResource(R.string.dacha_category)),
