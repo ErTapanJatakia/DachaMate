@@ -1574,6 +1574,40 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     }
                     else -> {
                         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
+                        Text(stringResource(R.string.accessibility_text_size_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                        Text(stringResource(R.string.accessibility_text_size_description), color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            text = stringResource(R.string.accessibility_text_size_value, textScalePercent),
+                            modifier = Modifier.testTag("accessibility_text_scale_value"),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Slider(
+                            value = textScalePercent.toFloat(),
+                            onValueChange = { value ->
+                                val updated = (value / 5f).toInt() * 5
+                                textScalePercent = updated.coerceIn(50, 200)
+                                accessibilityPreferences.edit().putInt("text_scale_percent", textScalePercent).apply()
+                            },
+                            valueRange = 50f..200f,
+                            steps = 29,
+                            modifier = Modifier.fillMaxWidth().testTag("accessibility_text_scale_slider"),
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text("50%", color = Muted, style = MaterialTheme.typography.labelSmall)
+                            Text("200%", color = Muted, style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(
+                            onClick = {
+                                textScalePercent = 100
+                                accessibilityPreferences.edit().putInt("text_scale_percent", 100).apply()
+                            },
+                            modifier = Modifier.testTag("accessibility_text_scale_reset"),
+                        ) {
+                            Text(stringResource(R.string.accessibility_text_size_reset))
+                        }
                         Text(stringResource(R.string.language_title), fontWeight = FontWeight.SemiBold)
                         Button(onClick = { onLanguageSelected("ru-RU") }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.language_ru))
