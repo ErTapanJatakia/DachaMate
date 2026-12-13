@@ -77,7 +77,7 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 ## Progress snapshot
 
 - **Tracked features:** 62 (DM-101–DM-162); no IDs removed or renumbered.
-- **Estimated overall implementation:** 92.4% (simple unweighted average of the feature estimates; not a release-readiness or WCAG score).
+- **Estimated overall implementation:** 92.7% (simple unweighted average of the feature estimates; not a release-readiness or WCAG score).
 - **Progress bar:** `██████████████████░░`.
 - **Priority definitions:** P0 critical, P1 high, P2 medium, P3 low.
 - **Highest-priority open work:** DM-162 accessibility assessment and remediation; DM-103 placement-coordinate correction and visual-planner expansion; and the remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140, DM-142, DM-144–DM-145.
