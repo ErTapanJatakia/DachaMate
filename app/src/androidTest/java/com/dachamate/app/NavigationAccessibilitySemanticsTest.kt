@@ -9,6 +9,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
@@ -16,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
 import com.dachamate.app.data.GardenPlant
 import com.dachamate.app.data.GardenZone
+import com.dachamate.app.ui.PlantPlacementDialog
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -199,3 +202,47 @@ class NotificationPreferenceRowAccessibilityTest {
         org.junit.Assert.assertTrue("The labelled preference should toggle on activation", checked)
     }
 }
+
+
+@RunWith(AndroidJUnit4::class)
+class GardenPlannerPlacementDialogTest {
+
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun placementDialogAcceptsTenByTenGridCoordinates() {
+        val plant = GardenPlant(
+            id = "plant-edge",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = "zone-1",
+            positionX = 1,
+            positionY = 1,
+        )
+        val zone = GardenZone(id = "zone-1", gardenId = "garden-1", name = "North bed")
+        var saved: Triple<String, Int, Int>? = null
+
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                PlantPlacementDialog(
+                    plant = plant,
+                    zones = listOf(zone),
+                    onDismiss = {},
+                    onSave = { zoneId, x, y -> saved = Triple(zoneId, x, y) },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("garden_placement_x")
+            .performTextClearance()
+            .performTextInput("10")
+        composeRule.onNodeWithTag("garden_placement_y")
+            .performTextClearance()
+            .performTextInput("10")
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.save)).performClick()
+
+        org.junit.Assert.assertEquals(Triple("zone-1", 10, 10), saved)
+    }
+}
+
