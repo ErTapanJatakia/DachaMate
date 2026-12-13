@@ -1,11 +1,16 @@
 package com.dachamate.app
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasRole
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.and
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -42,15 +47,18 @@ class NavigationAccessibilitySemanticsTest {
         val gardenLabel = context.getString(R.string.nav_garden)
         val calendarLabel = context.getString(R.string.nav_calendar)
 
+        // Scope assertions to the actual navigation tab: screen content can repeat its label.
+        fun tab(label: String) = composeRule.onNode(hasText(label) and hasRole(Role.Tab))
+
         // Home is the app's initial destination (index 0).
-        composeRule.onNodeWithText(homeLabel).assertIsSelected()
+        tab(homeLabel).assertIsSelected()
 
-        composeRule.onNodeWithText(gardenLabel).performClick()
-        composeRule.onNodeWithText(gardenLabel).assertIsSelected()
-        composeRule.onNodeWithText(homeLabel).assertIsNotSelected()
+        tab(gardenLabel).performClick()
+        tab(gardenLabel).assertIsSelected()
+        tab(homeLabel).assertIsNotSelected()
 
-        composeRule.onNodeWithText(calendarLabel).performClick()
-        composeRule.onNodeWithText(calendarLabel).assertIsSelected()
-        composeRule.onNodeWithText(gardenLabel).assertIsNotSelected()
+        tab(calendarLabel).performClick()
+        tab(calendarLabel).assertIsSelected()
+        tab(gardenLabel).assertIsNotSelected()
     }
 }
