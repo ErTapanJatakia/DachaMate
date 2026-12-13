@@ -61,6 +61,20 @@ class NavigationAccessibilitySemanticsTest {
     }
 
     @Test
+    fun settingsExposePersistentTextScaleSliderFromFiftyToTwoHundredPercent() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        slider.assertIsDisplayed()
+        val range = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertTrue("Text scale minimum must be 50%", range.range.start == 50f)
+        assertTrue("Text scale maximum must be 200%", range.range.endInclusive == 200f)
+        composeRule.onNodeWithTag("accessibility_text_scale_reset").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.accessibility_text_size_value, 100),
+        ).assertIsDisplayed()
+    }
+
+    @Test
     fun visibleInteractiveControlsExposeAnAccessibleNameAcrossMainTabs() {
         fun assertVisibleActionsAreNamed(tabIndex: Int) {
             val interactiveNodes = composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
