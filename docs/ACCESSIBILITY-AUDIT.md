@@ -40,7 +40,7 @@ The in-app Accessibility Statement presents the assessor's declaration and the a
 The `.github/workflows/accessibility-advisory.yml` workflow runs Android Lint as a supplementary static-analysis check when application source or relevant build configuration changes, and on manual dispatch.
 
 - **Non-blocking by design:** the advisory job uses `continue-on-error: true`; findings or scanner/setup failures do not fail the build workflow, block pull-request merging, or prevent release engineering.
-- **Resource controls:** path filters avoid unrelated runs, concurrency cancels superseded runs, and the job has a 20-minute timeout.
+- **Resource controls:** path filters avoid unrelated runs, concurrency cancels superseded runs, and the job has a 25-minute timeout.
 - **Evidence:** HTML/XML/SARIF reports are uploaded as a 14-day workflow artifact when generated.
 - **Interpretation:** Android Lint can identify certain code and UI implementation issues, but it is not a complete WCAG 2.2 AA scanner. A clean report is not proof of conformance.
 - **Workflow separation:** the existing APK build, unit-test and signing-verification workflow remains unchanged and authoritative for its existing build checks.
@@ -58,3 +58,8 @@ Warnings that could cause unnecessary churn—such as newer SDK/dependency sugge
 ### Compose semantics regression tests
 
 A focused Android instrumentation test suite now checks that the five bottom-navigation destinations expose visible, localised text labels and that navigation items expose selected state and can be activated through Compose semantics actions. The advisory workflow compiles these tests without booting an emulator. Compilation is an early validation stage; execution on an Android emulator or physical device remains a separate runtime check and is not represented as completed by a compile-only result.
+
+
+### Optional emulator runtime validation
+
+The separate `.github/workflows/accessibility-runtime.yml` workflow is manually dispatched only. It runs the Compose instrumentation suite on an Android API 35 emulator and uploads test reports for 14 days. It is deliberately separate from normal pull-request and APK-build workflows, has a 40-minute timeout, and is advisory-only. This keeps emulator startup and runtime-test resource usage out of routine engineering runs. Its current test scope covers bottom-navigation labels, semantic activation and selected state; broader TalkBack, keyboard/switch access, contrast, text scaling, focus order and touch-target validation remain part of the ongoing assessment plan.
