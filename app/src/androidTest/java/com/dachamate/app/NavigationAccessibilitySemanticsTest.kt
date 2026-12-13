@@ -21,6 +21,7 @@ class NavigationAccessibilitySemanticsTest {
     fun bottomNavigationItemsExposeVisibleLocalisedLabels() {
         val context = composeRule.activity
         val navigationLabels = listOf(
+            R.string.nav_home,
             R.string.nav_garden,
             R.string.nav_calendar,
             R.string.nav_journal,
@@ -37,10 +38,17 @@ class NavigationAccessibilitySemanticsTest {
     @Test
     fun bottomNavigationSupportsSemanticActivationAndSelectedState() {
         val context = composeRule.activity
+        val homeLabel = context.getString(R.string.nav_home)
         val gardenLabel = context.getString(R.string.nav_garden)
         val calendarLabel = context.getString(R.string.nav_calendar)
 
+        // Home is the app's initial destination (index 0).
+        composeRule.onNodeWithText(homeLabel).assertIsSelected()
+
+        composeRule.onNodeWithText(gardenLabel).performClick()
         composeRule.onNodeWithText(gardenLabel).assertIsSelected()
+        composeRule.onNodeWithText(homeLabel).assertIsNotSelected()
+
         composeRule.onNodeWithText(calendarLabel).performClick()
         composeRule.onNodeWithText(calendarLabel).assertIsSelected()
         composeRule.onNodeWithText(gardenLabel).assertIsNotSelected()
