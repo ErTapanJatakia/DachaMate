@@ -65,10 +65,10 @@ class NavigationAccessibilitySemanticsTest {
         fun assertVisibleActionsAreNamed(tabIndex: Int) {
             val interactiveNodes = composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
             val unnamedNodes = interactiveNodes.filter { node ->
-                val hasText = node.config.getOrNull(SemanticsProperties.Text)
-                    ?.any { it.text.isNotBlank() } == true
-                val hasDescription = node.config.getOrNull(SemanticsProperties.ContentDescription)
-                    ?.any { it.isNotBlank() } == true
+                val hasText = node.config.contains(SemanticsProperties.Text) &&
+                    node.config[SemanticsProperties.Text].any { it.text.isNotBlank() }
+                val hasDescription = node.config.contains(SemanticsProperties.ContentDescription) &&
+                    node.config[SemanticsProperties.ContentDescription].any { it.isNotBlank() }
                 !hasText && !hasDescription
             }
             assertTrue(
