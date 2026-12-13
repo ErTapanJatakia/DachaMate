@@ -54,7 +54,7 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 | DM-142 | Resource usage analytics | Analyse seed, fertilizer, utility and other resource consumption. | P2 | 85% · █████████████████░░░ Partially implemented — includes auditable stock movement history and crop-attributed consumed-stock valuation, monthly irrigation-water totals, seed sowing/germination, fertilizer spend by currency and dated utility-meter consumption analytics. |
 | DM-143 | Dacha property register | Maintain records of dacha property and structures. | P2 | 100% · ████████████████████ Implemented |
 | DM-144 | Household maintenance | Schedule and prioritise household and property upkeep. | P2 | 85% · █████████████████░░░ Expanded — existing property/equipment maintenance tasks now have an actionable dashboard for overdue, due-today, next-seven-day, later and unscheduled work; quick status filters, high-priority-first ordering, due-date ordering, recurring task generation, household-member assignment and completion history are supported. Added regression coverage for garden scoping, all status buckets, priority ordering and invalid dates. Editing/deletion and richer asset-linked service history remain refinements. |
-| DM-145 | Seasonal property checklist | Prepare and close the property seasonally. | P2 | 70% · ██████████████░░░░░░ Partially implemented — expanded safety, machinery and seasonal property checks. |
+| DM-145 | Seasonal property checklist | Prepare and close the property seasonally. | P2 | 85% · █████████████████░░░ Expanded — persistent, garden/year/season-scoped property-readiness checklist with bilingual safety, building/structure, utility and machinery checks; seasonal completion progress and category grouping; local offline persistence and regression tests. Final runtime and physical acceptance remain deferred to the final acceptance phase. |
 | DM-146 | Electricity and utilities log | Record utility meter readings and consumption. | P2 | 100% · ████████████████████ Implemented — electricity, water, gas and other manual meter readings. |
 | DM-147 | Water supply management | Track wells, tanks and water storage. | P2 | 100% · ████████████████████ Implemented — garden-scoped wells, tanks, rainwater, mains and pond sources; capacity/current-level tracking, low-reserve status, validation, local persistence, export and backup compatibility. |
 | DM-148 | Household inventory | Record household possessions and equipment. | P2 | 100% · ████████████████████ Implemented |
@@ -77,10 +77,10 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 ## Progress snapshot
 
 - **Tracked features:** 62 (DM-101–DM-162); no IDs removed or renumbered.
-- **Estimated overall implementation:** 92.9% (simple unweighted average of the feature estimates; not a release-readiness or WCAG score).
+- **Estimated overall implementation:** 93.1% (simple unweighted average of the feature estimates; not a release-readiness or WCAG score).
 - **Progress bar:** `██████████████████░░`.
 - **Priority definitions:** P0 critical, P1 high, P2 medium, P3 low.
-- **Highest-priority open work:** DM-162 accessibility assessment and remediation; DM-103 placement-coordinate correction and visual-planner expansion; and the remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140, DM-142, DM-145.
+- **Highest-priority open work:** DM-162 accessibility assessment and remediation; DM-103 placement-coordinate correction and visual-planner expansion; and the remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140 and DM-142.
 - **Release/merge discipline:** PR #124 is not merged; no feature present only on that branch is counted as implemented on main.
 
 ## Engineering controls
