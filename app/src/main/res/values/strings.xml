@@ -497,6 +497,7 @@
     <string name="widget_care_due">Задачи по уходу, срок сегодня или ранее: %1$d</string>
     <string name="widget_next_watering">Ближайший полив: %1$s · %2$s</string>
     <string name="widget_empty">Добавьте растения, чтобы увидеть график полива.</string>
+    <string name="widget_accessibility_description">Открыть DachaMate. Сад: %1$s. Полив сегодня или просрочен: %2$d. Задачи по уходу: %3$d.</string>
 
 
     <string name="purchase_consume_stock">Списать со склада</string>
