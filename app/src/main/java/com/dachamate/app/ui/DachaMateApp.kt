@@ -3814,7 +3814,7 @@ private fun DachaVisitCard(visit: DachaVisit) {
 }
 
 @Composable
-private fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
+internal fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf("BUILDING") }
     var location by rememberSaveable { mutableStateOf("") }
