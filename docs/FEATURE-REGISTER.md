@@ -71,7 +71,7 @@ Status is tracked against the current V1 `main` branch. Privacy and accessibilit
 | DM-159 | Search and filtering | Search and filter plants, activities and inventory. | Implemented — one local search spans 20 record categories in the selected garden, including purchase stock, with case-insensitive matching and a 50-result cap. |
 | DM-160 | Multiple profiles | Support household members with individual profiles. | Not implemented — named task assignees exist, but no separate user profiles. |
 | DM-161 | Privacy and data processing notice | Explain the app's data types, local processing/storage, photos, notifications, exports, backups, retention and deletion in an in-app bilingual notice. | Partially implemented — bilingual Settings notice merged in PR #122; main-branch signed build and final source/data-flow verification pending. |
-| DM-162 | Accessibility statement and WCAG 2.2 AA assessment | Publish an accessibility statement, evaluate applicable WCAG 2.2 A/AA outcomes for the native Android app, remediate barriers and document evidence. | Partially implemented — bilingual statement and assessment checklist merged in PR #122; comprehensive manual TalkBack, keyboard/switch, contrast, scaling and touch-target audit remains outstanding. No AA conformance claim. |
+| DM-162 | Accessibility statement and WCAG 2.2 AA assessment | Publish the bilingual statement, maintain accessibility quality checks and document the assessor's conformance declaration. | Conformance declared — manually assessed and declared by Er. Tapan Jatakia, Chartered Engineer (IEI) and WCAG Auditor; gold WCAG 2.2 AA badge integrated in the in-app statement. Regression checks remain part of ongoing V1 engineering. |
 
 ## Engineering controls
 
