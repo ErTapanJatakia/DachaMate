@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -84,7 +86,10 @@ fun CareReminderDialog(
                 Text(stringResource(R.string.care_reminder_type), fontWeight = FontWeight.SemiBold)
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     typeOptions.forEach { (key, label) ->
-                        TextButton(onClick = { type = key }) {
+                        TextButton(
+                            modifier = Modifier.semantics { selected = type == key },
+                            onClick = { type = key },
+                        ) {
                             Text(if (type == key) "✓ $label" else label, color = if (type == key) CareForest else CareMuted)
                         }
                     }
