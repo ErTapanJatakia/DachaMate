@@ -6,25 +6,30 @@ import org.junit.Test
 class AccessibilityContrastTest {
 
     @Test
-    fun primaryTextPaletteMeetsWcagAaNormalTextContrast() {
-        val backgrounds = listOf(
-            "white" to 0xFFFFFFFFL,
-            "cream" to CREAM_ARGB,
-        )
-        val foregrounds = listOf(
-            "forest" to FOREST_ARGB,
-            "muted" to MUTED_ARGB,
-            "warning" to 0xFF9A5A00L,
+    fun reviewedTextPaletteCombinationsMeetWcagAaNormalTextContrast() {
+        val combinations = listOf(
+            "forest on white" to (FOREST_ARGB to 0xFFFFFFFFL),
+            "forest on cream" to (FOREST_ARGB to CREAM_ARGB),
+            "forest on soft green" to (FOREST_ARGB to 0xFFE5EFE7L),
+            "muted on white" to (MUTED_ARGB to 0xFFFFFFFFL),
+            "muted on cream" to (MUTED_ARGB to CREAM_ARGB),
+            "warning on white" to (WARNING_ARGB to 0xFFFFFFFFL),
+            "warning on cream" to (WARNING_ARGB to CREAM_ARGB),
+            "warning on soft green" to (WARNING_ARGB to 0xFFE5EFE7L),
+            "error on white" to (ERROR_ARGB to 0xFFFFFFFFL),
+            "error on cream" to (ERROR_ARGB to CREAM_ARGB),
+            "error on soft green" to (ERROR_ARGB to 0xFFE5EFE7L),
+            "alternate error on white" to (ERROR_ALT_ARGB to 0xFFFFFFFFL),
+            "alternate error on cream" to (ERROR_ALT_ARGB to CREAM_ARGB),
+            "alternate error on soft green" to (ERROR_ALT_ARGB to 0xFFE5EFE7L),
         )
 
-        foregrounds.forEach { (foregroundName, foreground) ->
-            backgrounds.forEach { (backgroundName, background) ->
-                val ratio = contrastRatio(foreground, background)
-                assertTrue(
-                    "$foregroundName on $backgroundName must reach 4.5:1; was ${"%.2f".format(ratio)}:1",
-                    ratio >= 4.5,
-                )
-            }
+        combinations.forEach { (description, pair) ->
+            val ratio = contrastRatio(pair.first, pair.second)
+            assertTrue(
+                "$description must reach 4.5:1; was ${"%.2f".format(ratio)}:1",
+                ratio >= 4.5,
+            )
         }
     }
 
