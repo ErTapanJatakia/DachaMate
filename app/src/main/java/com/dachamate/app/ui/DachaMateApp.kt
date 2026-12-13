@@ -3819,19 +3819,81 @@ private fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String, 
     var type by rememberSaveable { mutableStateOf("BUILDING") }
     var location by rememberSaveable { mutableStateOf("") }
     var condition by rememberSaveable { mutableStateOf("GOOD") }
+    var typeMenuExpanded by remember { mutableStateOf(false) }
+    var conditionMenuExpanded by remember { mutableStateOf(false) }
     var notes by rememberSaveable { mutableStateOf("") }
+    val propertyTypes = listOf("BUILDING", "FENCE", "SHED", "GREENHOUSE", "PATH", "GATE", "WELL", "WATER_TANK", "OTHER")
+    val conditions = listOf("EXCELLENT", "GOOD", "FAIR", "POOR", "CRITICAL")
+    val typeLabel = when (type) {
+        "BUILDING" -> stringResource(R.string.property_type_building)
+        "FENCE" -> stringResource(R.string.property_type_fence)
+        "SHED" -> stringResource(R.string.property_type_shed)
+        "GREENHOUSE" -> stringResource(R.string.property_type_greenhouse)
+        "PATH" -> stringResource(R.string.property_type_path)
+        "GATE" -> stringResource(R.string.property_type_gate)
+        "WELL" -> stringResource(R.string.property_type_well)
+        "WATER_TANK" -> stringResource(R.string.property_type_water_tank)
+        else -> stringResource(R.string.property_type_other)
+    }
+    val conditionLabel = when (condition) {
+        "EXCELLENT" -> stringResource(R.string.property_condition_excellent)
+        "FAIR" -> stringResource(R.string.property_condition_fair)
+        "POOR" -> stringResource(R.string.property_condition_poor)
+        "CRITICAL" -> stringResource(R.string.property_condition_critical)
+        else -> stringResource(R.string.property_condition_good)
+    }
     SimpleRecordDialog(
         title = stringResource(R.string.dacha_add_property),
         fields = listOf(
             RecordField(name, { name = it }, stringResource(R.string.dacha_name)),
-            RecordField(type, { type = it }, stringResource(R.string.dacha_type)),
             RecordField(location, { location = it }, stringResource(R.string.dacha_location)),
-            RecordField(condition, { condition = it }, stringResource(R.string.dacha_condition)),
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
         onSave = { onSave(name, type, location, condition, notes) },
         enabled = name.isNotBlank(),
+        extraContent = {
+            Text(stringResource(R.string.dacha_type), style = MaterialTheme.typography.labelLarge)
+            Box {
+                OutlinedButton(onClick = { typeMenuExpanded = true }, modifier = Modifier.fillMaxWidth().testTag("property_type_picker")) {
+                    Text(typeLabel)
+                }
+                DropdownMenu(expanded = typeMenuExpanded, onDismissRequest = { typeMenuExpanded = false }) {
+                    propertyTypes.forEach { value ->
+                        val label = when (value) {
+                            "BUILDING" -> stringResource(R.string.property_type_building)
+                            "FENCE" -> stringResource(R.string.property_type_fence)
+                            "SHED" -> stringResource(R.string.property_type_shed)
+                            "GREENHOUSE" -> stringResource(R.string.property_type_greenhouse)
+                            "PATH" -> stringResource(R.string.property_type_path)
+                            "GATE" -> stringResource(R.string.property_type_gate)
+                            "WELL" -> stringResource(R.string.property_type_well)
+                            "WATER_TANK" -> stringResource(R.string.property_type_water_tank)
+                            else -> stringResource(R.string.property_type_other)
+                        }
+                        DropdownMenuItem(text = { Text(label) }, onClick = { type = value; typeMenuExpanded = false })
+                    }
+                }
+            }
+            Text(stringResource(R.string.dacha_condition), style = MaterialTheme.typography.labelLarge)
+            Box {
+                OutlinedButton(onClick = { conditionMenuExpanded = true }, modifier = Modifier.fillMaxWidth().testTag("property_condition_picker")) {
+                    Text(conditionLabel)
+                }
+                DropdownMenu(expanded = conditionMenuExpanded, onDismissRequest = { conditionMenuExpanded = false }) {
+                    conditions.forEach { value ->
+                        val label = when (value) {
+                            "EXCELLENT" -> stringResource(R.string.property_condition_excellent)
+                            "FAIR" -> stringResource(R.string.property_condition_fair)
+                            "POOR" -> stringResource(R.string.property_condition_poor)
+                            "CRITICAL" -> stringResource(R.string.property_condition_critical)
+                            else -> stringResource(R.string.property_condition_good)
+                        }
+                        DropdownMenuItem(text = { Text(label) }, onClick = { condition = value; conditionMenuExpanded = false })
+                    }
+                }
+            }
+        },
     )
 }
 
