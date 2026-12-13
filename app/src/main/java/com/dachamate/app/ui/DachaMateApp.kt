@@ -2116,15 +2116,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 onDismiss = { showAssetDialog = false; assetBeingEdited = null },
                 onSave = { name, category, room, condition, notes ->
                     val existing = assetBeingEdited
-                    householdAssets = if (existing == null) {
-                        householdAssets + DachaRecordRules.asset(HouseholdAsset(gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes))
-                    } else {
-                        householdAssets.map { current ->
-                            if (current.id == existing.id && current.gardenId == selectedGardenId) {
-                                DachaRecordRules.asset(existing.copy(name = name, category = category, room = room, condition = condition, notes = notes))
-                            } else current
-                        }
-                    }
+                    householdAssets = HouseholdAssetRules.upsert(
+                        householdAssets,
+                        if (existing == null) HouseholdAsset(gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes)
+                        else existing.copy(name = name, category = category, room = room, condition = condition, notes = notes),
+                    )
                     HouseholdAssetStore.save(context, householdAssets)
                     showAssetDialog = false
                     assetBeingEdited = null
@@ -2139,7 +2135,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 text = { Text(if (english) "“${pending.name}” will be removed from this garden's local inventory. Existing maintenance tasks are kept." else "«${pending.name}» будет удалено из локального инвентаря этой дачи. Существующие задачи обслуживания сохранятся.") },
                 confirmButton = {
                     TextButton(onClick = {
-                        householdAssets = householdAssets.filterNot { it.id == pending.id && it.gardenId == selectedGardenId }
+                        householdAssets = HouseholdAssetRules.remove(householdAssets, selectedGardenId, pending.id)
                         HouseholdAssetStore.save(context, householdAssets)
                         assetPendingDeletion = null
                     }) { Text(if (english) "Delete" else "Удалить") }
