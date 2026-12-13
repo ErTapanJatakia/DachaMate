@@ -578,4 +578,19 @@
     <string name="accessibility_text_size_reset">Reset to 100%</string>
     <string name="dacha_task_repeat_once">One-time (no repeat)</string>
     <string name="dacha_task_repeat_days">Every %1$d days</string>
+
+    <string name="property_type_building">Building</string>
+    <string name="property_type_fence">Fence</string>
+    <string name="property_type_shed">Shed / outbuilding</string>
+    <string name="property_type_greenhouse">Greenhouse</string>
+    <string name="property_type_path">Path / walkway</string>
+    <string name="property_type_gate">Gate</string>
+    <string name="property_type_well">Well</string>
+    <string name="property_type_water_tank">Water tank</string>
+    <string name="property_type_other">Other</string>
+    <string name="property_condition_excellent">Excellent</string>
+    <string name="property_condition_good">Good</string>
+    <string name="property_condition_fair">Fair</string>
+    <string name="property_condition_poor">Poor</string>
+    <string name="property_condition_critical">Critical</string>
 </resources>
