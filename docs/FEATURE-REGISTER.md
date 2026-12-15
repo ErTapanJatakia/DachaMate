@@ -51,7 +51,7 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 | DM-137 | Garden expenditure tracker | Record gardening expenses and purchases. | P2 | 100% · ████████████████████ Implemented |
 | DM-138 | Budget planner | Set seasonal and annual gardening budgets. | P2 | 100% · ████████████████████ Implemented — annual per-garden budget and year-to-date spend. |
 | DM-139 | Purchase inventory | Track seeds, fertilizers and gardening supplies. | P2 | 92% · ██████████████████░░ Expanded — purchase/opening-balance/consumption/adjustment ledger; garden-scoped stock balances, configurable low-stock thresholds and unit-aware suggested top-up quantities are surfaced in bilingual inventory alerts. Purchase-order creation and automatic reorder execution remain. |
-| DM-140 | Cost versus yield | Calculate production costs, sales revenue, allocated cost of sold produce, average realised selling price and gross profit/margin. | P2 | 90% · Expanded — garden-scoped crop profitability, cost allocation by sold quantity, average selling price per unit and gross-margin percentage; currency and harvest-unit mismatches withhold profit calculations. Remaining: broader overhead allocation and break-even planning. |
+| DM-140 | Cost versus yield | Calculate production costs, sales revenue, allocated cost of sold produce, average realised selling price, break-even price and gross profit/margin. | P2 | 95% · Expanded — garden-scoped crop profitability, cost allocation by sold quantity, average realised selling price, gross-margin percentage, break-even selling price per unit and realised-price variance above/below break-even. Currency and harvest-unit mismatches withhold profit calculations. Remaining: explicit shared-overhead allocation and full-period break-even analysis. |
 | DM-141 | Water consumption tracker | Record and analyse utility-meter consumption between dated readings. | P1 | 100% · ████████████████████ Implemented — merged in PR #42. Calculates cumulative and latest-period utility consumption by meter type and unit; excludes decreasing/reset intervals, handles same-day duplicate readings, and retains raw readings for export and backup. |
 | DM-142 | Resource usage analytics | Analyse seed, fertilizer, utility and other resource consumption. | P2 | 92% · ██████████████████░░ Expanded — selected-garden seed, irrigation, consumed-stock and preservation summaries; dashboard now compares dated irrigation, stock consumption by currency and preserved quantities by method/unit year over year. Seed lots lack a creation date, so seed trends are not fabricated. Broader intensity metrics remain. |
 | DM-143 | Dacha property register | Maintain records of dacha property and structures. | P2 | 100% · ████████████████████ Implemented |
@@ -77,14 +77,15 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 | DM-163 | Drag-and-drop garden layout | Move plants between cells and zones with touch drag-and-drop while retaining accessible edit controls. | P2 | 50% · ██████████░░░░░░░░░░ Partial implementation — planner now resolves drop coordinates across visible garden-zone grids and retains the non-drag Edit placement dialog. Cross-zone gesture instrumentation has been added; compile/runtime verification and edge-case coverage remain. |
 | DM-164 | Garden infrastructure overlays | Add visual overlays for paths, beds, fences and structures on the garden grid. | P2 | 75% · ███████████████░░░░░ Expanded — garden-scoped overlay records support validation, stable-ID add/edit/remove and local persistence in the existing backed-up zone store; planner cells expose row/column and marker context, bilingual marker labels, and export includes overlay records. Focused lifecycle and UI tests have been added; final build/runtime verification remains. |
 
+| DM-165 | Tracer crash and ANR diagnostics | Monitor release crashes, ANRs, crash-free sessions and release mappings. | P1 | 90% · Instrumentation and release workflow are present; live event-delivery, dashboard visibility and mapping validation remain. |
 
 ## Progress snapshot
 
-- **Tracked features:** 64 (DM-101–DM-164); existing IDs retained and new proposals appended.
-- **Estimated overall implementation:** 94.8% (simple unweighted average across all 64 tracked features; proposal-scope estimates, not test coverage).
-- **Progress bar:** `███████████████████░` (94.8%).
+- **Tracked features:** 65 (DM-101–DM-165); existing IDs retained and new proposals appended.
+- **Estimated overall implementation:** 95.4% (simple unweighted average across all 65 tracked features in this branch; proposal-scope estimates, not test coverage).
+- **Progress bar:** `███████████████████░` (95.4%).
 - **Priority definitions:** P0 critical, P1 high, P2 medium, P3 low.
-- **Highest-priority open work:** DM-162 criterion evidence and assistive-technology review; remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140 and DM-142; DM-163/DM-164 require gesture/runtime validation and final edge-case review.
+- **Highest-priority open work:** DM-162 criterion evidence and assistive-technology review; remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140 and DM-142; DM-163/DM-164 require successful build verification and final gesture/runtime edge-case review.
 - **Release/merge discipline:** PR #124 is not merged; no feature present only on that branch is counted as implemented on main.
 
 ## Engineering controls
