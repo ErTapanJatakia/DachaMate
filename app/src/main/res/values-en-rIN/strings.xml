@@ -621,4 +621,13 @@
     <string name="dacha_asset_service_history">Recent service history</string>
     <string name="dacha_asset_service_completed">Completed</string>
     <string name="dacha_asset_service_planned">Planned</string>
+    <string name="analytics_resource_comparison_title">Year-over-year resource comparison</string>
+    <string name="analytics_resource_change_line">%1$s: %2$s → %3$s (%4$s)</string>
+    <string name="analytics_resource_change_no_baseline">no previous-year baseline</string>
+    <string name="analytics_resource_compare_irrigation">Irrigation water (L)</string>
+    <string name="analytics_resource_compare_stock">Consumed stock (%1$s)</string>
+    <string name="analytics_resource_compare_preserved">Preserved by %1$s (%2$s)</string>
+    <string name="analytics_preservation_valuation_title">Preserved inventory cost basis</string>
+    <string name="analytics_preservation_valuation_line">%1$s · %2$s: %3$s %4$s; estimated cost basis %5$s %6$s</string>
+    <string name="analytics_preservation_valuation_unavailable">%1$s · %2$s: cost basis unavailable</string>
 </resources>
