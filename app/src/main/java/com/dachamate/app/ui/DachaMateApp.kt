@@ -4258,7 +4258,12 @@ private fun DachaTaskHistoryRow(task: DachaTask) {
 }
 
 @Composable
-private fun DachaTaskCard(task: DachaTask, onCompleted: (Boolean) -> Unit) {
+private fun DachaTaskCard(
+    task: DachaTask,
+    onCompleted: (Boolean) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val locale = LocalContext.current.resources.configuration.locales[0]
     val due = task.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrNull() }
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
@@ -4281,6 +4286,10 @@ private fun DachaTaskCard(task: DachaTask, onCompleted: (Boolean) -> Unit) {
                     Text(stringResource(R.string.dacha_task_overdue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                 }
                 if (task.completed) Text(stringResource(R.string.dacha_task_completed), color = Forest, style = MaterialTheme.typography.labelSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onEdit) { Text(stringResource(R.string.dacha_edit)) }
+                    TextButton(onClick = onDelete) { Text(stringResource(R.string.dacha_delete)) }
+                }
             }
         }
     }
