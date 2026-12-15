@@ -68,6 +68,7 @@ object HouseholdAssetRules {
     /** Replace an existing garden-scoped asset by stable ID, or append a new one. */
     fun upsert(entries: List<HouseholdAsset>, value: HouseholdAsset): List<HouseholdAsset> {
         val normalized = DachaRecordRules.asset(value)
+        if (normalized.name.isBlank()) return entries
         val exists = entries.any { it.id == normalized.id && it.gardenId == normalized.gardenId }
         return if (exists) entries.map { current ->
             if (current.id == normalized.id && current.gardenId == normalized.gardenId) normalized else current
