@@ -1707,12 +1707,23 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 }
                                 Text(stringResource(R.string.analytics_resources), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val gardenSeedsForAnalytics = seedBatches.filter { it.gardenId == selectedGardenId }
-                                val resourceSnapshot = GardenAnalyticsRules.resourceUsageSnapshot(
-                                    seeds = gardenSeedsForAnalytics, gardenId = selectedGardenId,
-                                    irrigationRuns = irrigationRuns.filter { it.gardenId == selectedGardenId },
-                                    movements = stockMovements.filter { it.gardenId == selectedGardenId },
-                                    preservation = preservationBatches.filter { it.gardenId == selectedGardenId },
-                                    year = LocalDate.now().year,
+                                val currentAnalyticsYear = LocalDate.now().year
+                                val gardenRunsForAnalytics = irrigationRuns.filter { it.gardenId == selectedGardenId }
+                                val gardenMovementsForAnalytics = stockMovements.filter { it.gardenId == selectedGardenId }
+                                val gardenPreservationForAnalytics = preservationBatches.filter { it.gardenId == selectedGardenId }
+                                fun resourceSnapshotFor(year: Int) = GardenAnalyticsRules.resourceUsageSnapshot(
+                                    seeds = gardenSeedsForAnalytics,
+                                    gardenId = selectedGardenId,
+                                    irrigationRuns = gardenRunsForAnalytics,
+                                    movements = gardenMovementsForAnalytics,
+                                    preservation = gardenPreservationForAnalytics,
+                                    year = year,
+                                )
+                                val resourceSnapshot = resourceSnapshotFor(currentAnalyticsYear)
+                                val previousResourceSnapshot = resourceSnapshotFor(currentAnalyticsYear - 1)
+                                val resourceComparison = GardenAnalyticsRules.compareResourceUsage(
+                                    currentAnalyticsYear - 1, previousResourceSnapshot,
+                                    currentAnalyticsYear, resourceSnapshot,
                                 )
                                 Text(stringResource(R.string.analytics_resource_overview), fontWeight = FontWeight.SemiBold, color = Forest)
                                 Text(stringResource(R.string.analytics_resource_seed_totals, resourceSnapshot.seedLots, resourceSnapshot.seedsSown, resourceSnapshot.seedsGerminated), color = Muted)
@@ -1721,11 +1732,39 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     Text(stringResource(R.string.analytics_resource_stock_total, currency, "%.2f".format(value)), color = Muted)
                                 }
                                 Text(stringResource(R.string.analytics_resource_preservation_count, resourceSnapshot.preservationBatches), color = Muted)
+                                Text(stringResource(R.string.analytics_resource_comparison_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val irrigationChange = resourceComparison.irrigationLitres.changePercent?.let { "%+.1f%%".format(it) } ?: stringResource(R.string.analytics_resource_change_no_baseline)
+                                Text(stringResource(
+                                    R.string.analytics_resource_change_line,
+                                    stringResource(R.string.analytics_resource_compare_irrigation),
+                                    "%.1f".format(resourceComparison.irrigationLitres.previous),
+                                    "%.1f".format(resourceComparison.irrigationLitres.current),
+                                    irrigationChange,
+                                ), color = Muted)
+                                resourceComparison.consumedStockByCurrency.forEach { (currency, change) ->
+                                    val percent = change.changePercent?.let { "%+.1f%%".format(it) } ?: stringResource(R.string.analytics_resource_change_no_baseline)
+                                    Text(stringResource(
+                                        R.string.analytics_resource_change_line,
+                                        stringResource(R.string.analytics_resource_compare_stock, currency),
+                                        "%.2f".format(change.previous),
+                                        "%.2f".format(change.current),
+                                        percent,
+                                    ), color = Muted)
+                                }
+                                resourceComparison.preservedByMethodAndUnit.forEach { (methodAndUnit, change) ->
+                                    val percent = change.changePercent?.let { "%+.1f%%".format(it) } ?: stringResource(R.string.analytics_resource_change_no_baseline)
+                                    Text(stringResource(
+                                        R.string.analytics_resource_change_line,
+                                        stringResource(R.string.analytics_resource_compare_preserved, methodAndUnit.first, methodAndUnit.second),
+                                        "%.2f".format(change.previous),
+                                        "%.2f".format(change.current),
+                                        percent,
+                                    ), color = Muted)
+                                }
                                 GardenAnalyticsRules.seedUsageByCrop(gardenSeedsForAnalytics).forEach { summary ->
                                     Text(stringResource(R.string.analytics_seed_usage, summary.crop, summary.sownCount, summary.germinatedCount, summary.germinationPercent), color = Muted)
                                 }
-                                val gardenRunsForAnalytics = irrigationRuns.filter { it.gardenId == selectedGardenId }
-                                GardenAnalyticsRules.irrigationWaterByMonth(gardenRunsForAnalytics, LocalDate.now().year).forEach { (month, litres) ->
+                                GardenAnalyticsRules.irrigationWaterByMonth(gardenRunsForAnalytics, currentAnalyticsYear).forEach { (month, litres) ->
                                     Text(stringResource(R.string.analytics_water_usage, month, "%.1f".format(litres)), color = Muted)
                                 }
                                 Text(stringResource(R.string.analytics_preservation_batches), fontWeight = FontWeight.SemiBold, color = Forest)
@@ -1739,6 +1778,25 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 }
                                 Text(stringResource(R.string.analytics_crop_economics), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val cropOperationalCosts = GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(gardenExpensesForReport, stockMovements.filter { it.gardenId == selectedGardenId }, gardenHarvest, gardenId = selectedGardenId)
+                                Text(stringResource(R.string.analytics_preservation_valuation_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val preservationValuations = GardenAnalyticsRules.preservationValuation(gardenPreservationForAnalytics, cropOperationalCosts, selectedGardenId)
+                                if (preservationValuations.isEmpty()) {
+                                    Text(stringResource(R.string.analytics_preservation_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    preservationValuations.forEach { valuation ->
+                                        val basis = valuation.estimatedCostBasis
+                                        if (basis != null && valuation.currency != null) {
+                                            Text(stringResource(
+                                                R.string.analytics_preservation_valuation_line,
+                                                valuation.method, valuation.crop,
+                                                "%.2f".format(valuation.quantity), valuation.unit,
+                                                "%.2f".format(basis), valuation.currency,
+                                            ), color = Muted)
+                                        } else {
+                                            Text(stringResource(R.string.analytics_preservation_valuation_unavailable, valuation.method, valuation.crop), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
                                 val cropEconomics = GardenAnalyticsRules.cropCostPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
                                 if (cropEconomics.isEmpty()) {
                                     Text(stringResource(R.string.analytics_crop_economics_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
