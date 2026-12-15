@@ -339,4 +339,22 @@ class DachaTasksFinanceRulesTest {
         assertEquals(null, next.completedEpochDay)
     }
 
+    @Test
+    fun maintenanceCostFieldsAreBoundedAndCurrencyIsNormalized() {
+        val task = DachaTaskRules.normalize(DachaTask(
+            gardenId = "north", title = "Repair", partsCost = 12.5, labourCost = 8.0,
+            maintenanceCurrency = " inr ",
+        ))
+        assertEquals(12.5, task.partsCost, 0.001)
+        assertEquals(8.0, task.labourCost, 0.001)
+        assertEquals("INR", task.maintenanceCurrency)
+
+        val malformed = DachaTaskRules.normalize(task.copy(
+            partsCost = Double.NaN, labourCost = -5.0, maintenanceCurrency = "US",
+        ))
+        assertEquals(0.0, malformed.partsCost, 0.0)
+        assertEquals(0.0, malformed.labourCost, 0.0)
+        assertEquals("INR", malformed.maintenanceCurrency)
+    }
 }
+

@@ -100,6 +100,7 @@ import com.dachamate.app.data.UtilityReadingStore
 import com.dachamate.app.data.UtilityConsumptionRules
 import com.dachamate.app.data.DachaVisit
 import com.dachamate.app.data.DachaVisitStore
+import com.dachamate.app.data.AssetMaintenanceForecastRules
 import com.dachamate.app.data.DachaTask
 import com.dachamate.app.data.DachaTaskRules
 import com.dachamate.app.data.DachaTaskStore
@@ -1282,6 +1283,54 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                     )
                                                 }
                                             }
+                                            val forecast = AssetMaintenanceForecastRules.summarize(
+                                                dachaTasks, selectedGardenId, listOf(asset.id), LocalDate.now().toEpochDay(),
+                                            ).firstOrNull()
+                                            if (forecast != null) {
+                                                val english = context.resources.configuration.locales[0].language == "en"
+                                                val dateLabel: (Long?) -> String = { day ->
+                                                    day?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }
+                                                        ?: if (english) "Not scheduled" else "Не запланировано"
+                                                }
+                                                Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(if (english) "Maintenance forecast" else "Прогноз обслуживания",
+                                                        color = Forest, fontWeight = FontWeight.SemiBold)
+                                                    Text(
+                                                        (if (english) "Last service: " else "Последнее обслуживание: ") + dateLabel(forecast.lastServiceEpochDay),
+                                                        color = Muted, style = MaterialTheme.typography.bodySmall,
+                                                    )
+                                                    Text(
+                                                        (if (english) "Next due: " else "Следующий срок: ") + dateLabel(forecast.nextDueEpochDay),
+                                                        color = if (forecast.status == AssetMaintenanceForecastRules.OVERDUE) MaterialTheme.colorScheme.error else Muted,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                    )
+                                                    val statusLabel = when (forecast.status) {
+                                                        AssetMaintenanceForecastRules.OVERDUE -> if (english) "Overdue by ${forecast.overdueByDays} days" else "Просрочено на ${forecast.overdueByDays} дн."
+                                                        AssetMaintenanceForecastRules.DUE_SOON -> if (english) "Due within 30 days" else "Срок в течение 30 дней"
+                                                        AssetMaintenanceForecastRules.SCHEDULED -> if (english) "Scheduled" else "Запланировано"
+                                                        else -> if (english) "No service schedule" else "График не задан"
+                                                    }
+                                                    Text(statusLabel, color = if (forecast.status == AssetMaintenanceForecastRules.OVERDUE) MaterialTheme.colorScheme.error else Forest,
+                                                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                                    Text(
+                                                        (if (english) "Completed services: " else "Выполнено обслуживаний: ") + forecast.completedServiceCount +
+                                                            " · " + (if (english) "Open tasks: " else "Открытых задач: ") + forecast.openTaskCount,
+                                                        color = Muted, style = MaterialTheme.typography.bodySmall,
+                                                    )
+                                                    if (forecast.currency == "MIXED") {
+                                                        Text(if (english) "Recorded costs: mixed currencies (not totalled)" else "Расходы: разные валюты (не суммируются)",
+                                                            color = Muted, style = MaterialTheme.typography.bodySmall)
+                                                    } else if (forecast.maintenanceCostTotal != null && forecast.maintenanceCostTotal > 0.0) {
+                                                        Text(
+                                                            (if (english) "Recorded maintenance costs: " else "Учтённые расходы на обслуживание: ") +
+                                                                "%.2f".format(Locale.ROOT, forecast.maintenanceCostTotal) + " " + forecast.currency +
+                                                                " (parts " + "%.2f".format(Locale.ROOT, forecast.partsCostTotal ?: 0.0) +
+                                                                ", labour " + "%.2f".format(Locale.ROOT, forecast.labourCostTotal ?: 0.0) + ")",
+                                                            color = Forest, style = MaterialTheme.typography.bodySmall,
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                     "UTILITIES" -> {
@@ -2307,17 +2356,19 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 householdMembers = HouseholdMemberRules.activeForGarden(householdMembers, selectedGardenId),
                 householdAssets = householdAssets.filter { it.gardenId == selectedGardenId },
                 initialLinkedAssetId = taskBeingEdited?.linkedAssetId ?: taskDialogLinkedAssetId,
-                onSave = { title, category, assignee, assigneeMemberId, dueDate, priority, notes, recurrenceDays, linkedAssetId ->
+                onSave = { title, category, assignee, assigneeMemberId, dueDate, priority, notes, recurrenceDays, linkedAssetId, partsCost, labourCost, currency ->
                     val dueDay = dueDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
                     val existing = taskBeingEdited
                     val task = if (existing == null) DachaTask(
                         gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee,
                         assigneeMemberId = assigneeMemberId, dueEpochDay = dueDay, priority = priority, notes = notes,
                         recurrenceIntervalDays = recurrenceDays, linkedAssetId = linkedAssetId,
+                        partsCost = partsCost, labourCost = labourCost, maintenanceCurrency = currency,
                     ) else existing.copy(
                         title = title, category = category, assignedTo = assignee, assigneeMemberId = assigneeMemberId,
                         dueEpochDay = dueDay, priority = priority, notes = notes, recurrenceIntervalDays = recurrenceDays,
-                        linkedAssetId = linkedAssetId,
+                        linkedAssetId = linkedAssetId, partsCost = partsCost, labourCost = labourCost,
+                        maintenanceCurrency = currency,
                     )
                     dachaTasks = DachaTaskRules.upsert(dachaTasks, DachaTaskRules.assignMember(task, assigneeMemberId, householdMembers))
                     DachaTaskStore.save(context, dachaTasks)
@@ -4706,6 +4757,13 @@ private fun DachaTaskCard(
                     Text("${task.category} · ${task.priority}", color = Muted, style = MaterialTheme.typography.labelSmall)
                     if (task.assignedTo.isNotBlank()) Text(stringResource(R.string.dacha_assigned_to, task.assignedTo), color = Muted)
                     if (due != null) Text(stringResource(R.string.dacha_task_due, due), color = Muted)
+                    if (task.partsCost > 0.0 || task.labourCost > 0.0) {
+                        Text(
+                            (if (isRussian) "Расходы: " else "Recorded cost: ") +
+                                "parts ${"%.2f".format(Locale.ROOT, task.partsCost)} + labour ${"%.2f".format(Locale.ROOT, task.labourCost)} ${task.maintenanceCurrency}",
+                            color = Muted, style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     if (DachaTaskRules.isOverdue(task, LocalDate.now().toEpochDay())) {
                         Text(stringResource(R.string.dacha_task_overdue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                     }
@@ -4746,7 +4804,7 @@ internal fun DachaTaskDialog(
     onDismiss: () -> Unit,
     householdMembers: List<HouseholdMember>,
     householdAssets: List<HouseholdAsset> = emptyList(),
-    onSave: (String, String, String, String, String, String, String, Int, String) -> Unit,
+    onSave: (String, String, String, String, String, String, String, Int, String, Double, Double, String) -> Unit,
 ) {
     var title by rememberSaveable(task?.id, initialTitle) { mutableStateOf(task?.title ?: initialTitle) }
     var category by rememberSaveable(task?.id, initialCategory) { mutableStateOf(task?.category ?: initialCategory) }
@@ -4758,10 +4816,18 @@ internal fun DachaTaskDialog(
     var notes by rememberSaveable(task?.id, initialNotes) { mutableStateOf(task?.notes ?: initialNotes) }
     var repeatDays by rememberSaveable(task?.id) { mutableStateOf((task?.recurrenceIntervalDays ?: 0).toString()) }
     var linkedAssetId by rememberSaveable(task?.id, initialLinkedAssetId) { mutableStateOf(task?.linkedAssetId ?: initialLinkedAssetId) }
+    var partsCost by rememberSaveable(task?.id) { mutableStateOf(if (task == null || task.partsCost == 0.0) "" else task.partsCost.toString()) }
+    var labourCost by rememberSaveable(task?.id) { mutableStateOf(if (task == null || task.labourCost == 0.0) "" else task.labourCost.toString()) }
+    var maintenanceCurrency by rememberSaveable(task?.id) { mutableStateOf(task?.maintenanceCurrency ?: "INR") }
     var assetMenuExpanded by remember { mutableStateOf(false) }
     var repeatMenuExpanded by remember { mutableStateOf(false) }
     val parsedRepeatDays = repeatDays.toIntOrNull()?.takeIf { it in DachaTaskRules.recurrenceIntervalsDays }
     val dueDateValid = dueDate.isBlank() || runCatching { LocalDate.parse(dueDate) }.isSuccess
+    val parsedPartsCost = partsCost.trim().ifBlank { "0" }.toDoubleOrNull()
+    val parsedLabourCost = labourCost.trim().ifBlank { "0" }.toDoubleOrNull()
+    val costsValid = listOfNotNull(parsedPartsCost, parsedLabourCost).size == 2 &&
+        listOf(parsedPartsCost, parsedLabourCost).all { it != null && it.isFinite() && it in 0.0..1_000_000_000.0 } &&
+        maintenanceCurrency.trim().matches(Regex("[A-Za-z]{3}"))
     SimpleRecordDialog(
         title = if (task == null) stringResource(R.string.dacha_add_task) else if (LocalContext.current.resources.configuration.locales[0].language == "ru") "Изменить задачу" else "Edit maintenance task",
         fields = listOf(
@@ -4773,10 +4839,38 @@ internal fun DachaTaskDialog(
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
-        onSave = { parsedRepeatDays?.let { onSave(title, category, assignee, assigneeMemberId, dueDate, priority, notes, it, linkedAssetId) } },
-        enabled = title.isNotBlank() && parsedRepeatDays != null && dueDateValid &&
+        onSave = {
+            parsedRepeatDays?.let {
+                onSave(title, category, assignee, assigneeMemberId, dueDate, priority, notes, it, linkedAssetId,
+                    parsedPartsCost ?: 0.0, parsedLabourCost ?: 0.0, maintenanceCurrency.trim().uppercase())
+            }
+        },
+        enabled = title.isNotBlank() && parsedRepeatDays != null && dueDateValid && costsValid &&
             (parsedRepeatDays == 0 || dueDate.isNotBlank()),
         extraContent = {
+            val english = LocalContext.current.resources.configuration.locales[0].language == "en"
+            Text(if (english) "Recorded maintenance costs (optional)" else "Учёт расходов на обслуживание (необязательно)",
+                style = MaterialTheme.typography.labelLarge)
+            OutlinedTextField(
+                value = partsCost, onValueChange = { partsCost = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
+                modifier = Modifier.fillMaxWidth().testTag("maintenance_parts_cost"),
+                label = { Text(if (english) "Parts cost" else "Стоимость запчастей") }, singleLine = true,
+            )
+            OutlinedTextField(
+                value = labourCost, onValueChange = { labourCost = it.filter { ch -> ch.isDigit() || ch == '.' }.take(14) },
+                modifier = Modifier.fillMaxWidth().testTag("maintenance_labour_cost"),
+                label = { Text(if (english) "Labour cost" else "Стоимость работ") }, singleLine = true,
+            )
+            OutlinedTextField(
+                value = maintenanceCurrency, onValueChange = { maintenanceCurrency = it.filter(Char::isLetter).take(3).uppercase() },
+                modifier = Modifier.fillMaxWidth().testTag("maintenance_currency"),
+                label = { Text(if (english) "Currency (3-letter code)" else "Валюта (3 буквы)") }, singleLine = true,
+            )
+            if (!costsValid) Text(
+                if (english) "Enter non-negative amounts up to 1,000,000,000 and a three-letter currency code."
+                else "Введите неотрицательные суммы до 1 000 000 000 и код валюты из трёх букв.",
+                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
+            )
             Text(stringResource(R.string.dacha_task_repeat_interval), style = MaterialTheme.typography.labelLarge)
             Box {
                 OutlinedButton(

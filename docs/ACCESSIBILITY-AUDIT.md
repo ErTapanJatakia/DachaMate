@@ -189,3 +189,18 @@ Engineering will be ready for physical-device acceptance when:
 - A concise physical acceptance checklist is prepared for TalkBack, font/display scaling, keyboard/switch access, touch targets, focus, contrast and critical user journeys.
 
 Physical-device acceptance is a separate final validation stage. Its completion will be requested only after engineering sign-off.
+
+
+## Asset maintenance lifecycle forecast — 15 December 2026
+
+A new offline forecast derives each asset's last recorded service, completed-service count, next due date and overdue days from garden-scoped maintenance tasks. The next due date uses the latest completed service's configured recurrence interval and the earliest explicitly scheduled open task; the earlier valid date is surfaced. Assets with no recorded service or scheduled task remain explicitly unscheduled. Invalid dates, blank garden scope and negative warning windows are rejected. This is a planning aid, not a safety certification. Source and unit regression tests are in PR #138; UI presentation and runtime acceptance remain open.
+
+
+## Asset maintenance forecast and service-cost capture — 15 December 2026
+
+The maintenance task record now supports backward-compatible optional parts cost, labour cost and three-letter currency fields. Values are bounded and invalid/negative amounts normalise to zero; malformed currency codes fall back to INR. Task persistence reads absent fields with legacy-safe defaults and writes the new values. Per-asset summaries aggregate parts, labour and total maintenance costs only when all linked records share one currency; mixed-currency records retain the MIXED marker and expose no misleading combined numeric total. Regression coverage includes valid totals, mixed currencies and malformed values. The summary remains a domain projection; inventory UI integration and user-facing entry controls are still pending. No schema migration, network dependency or new permission is introduced.
+
+
+## Maintenance forecast and cost-entry UI — 15 December 2026
+
+The asset inventory now presents an offline maintenance forecast per selected-garden asset: last service date, next due date (or explicitly unscheduled), overdue days, completed-service count and open-task count. Maintenance task create/edit captures optional parts and labour costs and a three-letter currency; values are bounded and validated before saving. Task cards expose recorded amounts, while asset summaries total them only when all linked records use one currency. Mixed currencies are identified without producing a misleading combined amount. UI labels are bilingual and key cost controls have stable test tags. Changes are in the maintenance UI follow-up PR; standard APK build verification is pending. No device acceptance is claimed.
