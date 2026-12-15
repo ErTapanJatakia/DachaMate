@@ -64,6 +64,9 @@ object HouseholdAssetRules {
 }
 
 object DachaRecordRules {
+    val propertyTypes = listOf("BUILDING", "FENCE", "SHED", "GREENHOUSE", "PATH", "GATE", "WELL", "WATER_TANK", "OTHER")
+    val conditions = listOf("EXCELLENT", "GOOD", "FAIR", "POOR", "CRITICAL")
+
     fun isValidEpochDay(epochDay: Long): Boolean =
         runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
 
@@ -71,9 +74,9 @@ object DachaRecordRules {
         id = value.id.ifBlank { UUID.randomUUID().toString() },
         gardenId = value.gardenId.ifBlank { "garden-default" },
         name = value.name.trim().take(80),
-        type = value.type.trim().take(40).ifBlank { "BUILDING" },
+        type = value.type.trim().uppercase().takeIf { it in propertyTypes } ?: "OTHER",
         location = value.location.trim().take(80),
-        condition = value.condition.trim().take(40).ifBlank { "GOOD" },
+        condition = value.condition.trim().uppercase().takeIf { it in conditions } ?: "GOOD",
         notes = value.notes.trim().take(1000),
     )
 
@@ -83,7 +86,7 @@ object DachaRecordRules {
         name = value.name.trim().take(80),
         category = value.category.trim().take(40),
         room = value.room.trim().take(40),
-        condition = value.condition.trim().take(40).ifBlank { "GOOD" },
+        condition = value.condition.trim().uppercase().takeIf { it in conditions } ?: "GOOD",
         notes = value.notes.trim().take(1000),
     )
 
