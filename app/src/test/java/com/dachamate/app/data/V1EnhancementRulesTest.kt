@@ -58,7 +58,11 @@ class V1EnhancementRulesTest {
             StockThreshold("other", "elsewhere", 4.0),
             StockThreshold("depleted", "g", 1.0),
         )
-        assertEquals(listOf("depleted", "low"), LowStockRules.alerts(purchases, thresholds, "g").map { it.purchase.id })
+        val alerts = LowStockRules.alerts(purchases, thresholds, "g")
+        assertEquals(listOf("depleted", "low"), alerts.map { it.purchase.id })
+        assertEquals(1.0, alerts.first { it.purchase.id == "low" }.suggestedRestockQuantity, 0.001)
+        assertEquals(1.0, alerts.first { it.purchase.id == "depleted" }.suggestedRestockQuantity, 0.001)
+        assertTrue(LowStockRules.alerts(purchases, thresholds, " ").isEmpty())
     }
 
     @Test
