@@ -280,6 +280,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var householdMembers by remember { mutableStateOf(HouseholdMemberStore.load(context)) }
     var showHouseholdMemberDialog by remember { mutableStateOf(false) }
     var memberBeingEdited by remember { mutableStateOf<HouseholdMember?>(null) }
+    var memberPendingDeletion by remember { mutableStateOf<HouseholdMember?>(null) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
     var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
     var stockThresholds by remember { mutableStateOf(StockThresholdStore.load(context)) }
@@ -1341,6 +1342,15 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                     Text(member.name, fontWeight = FontWeight.Bold, color = Forest)
                                                     if (member.relationship.isNotBlank()) Text(member.relationship, color = Muted)
                                                     Text(if (member.active) stringResource(R.string.dacha_member_active) else stringResource(R.string.dacha_member_inactive), color = Muted, style = MaterialTheme.typography.labelSmall)
+                                                    val workload = HouseholdMemberRules.workload(member, dachaTasks, LocalDate.now().toEpochDay())
+                                                    Text(
+                                                        if (LanguageStore.getLanguageTag(context) == "en-IN")
+                                                            "Tasks: ${workload.open} open · ${workload.overdue} overdue · ${workload.dueToday} due today · ${workload.completed} completed"
+                                                        else
+                                                            "Задачи: ${workload.open} открыто · ${workload.overdue} просрочено · ${workload.dueToday} на сегодня · ${workload.completed} выполнено",
+                                                        color = if (workload.overdue > 0) MaterialTheme.colorScheme.error else Muted,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                    )
                                                     if (member.notes.isNotBlank()) Text(member.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
                                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                         TextButton(onClick = {
@@ -1351,9 +1361,23 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                             householdMembers = householdMembers.map { if (it.id == member.id && it.gardenId == selectedGardenId) it.copy(active = !it.active) else it }
                                                             HouseholdMemberStore.save(context, householdMembers)
                                                         }) { Text(stringResource(if (member.active) R.string.dacha_member_deactivate else R.string.dacha_member_activate)) }
+                                                        TextButton(onClick = { memberPendingDeletion = member }) {
+                                                            Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Delete" else "Удалить")
+                                                        }
                                                     }
                                                 }
                                             }
+                                        }
+                                        val unassignedCount = HouseholdMemberRules.unassignedOpenTaskCount(dachaTasks, selectedGardenId)
+                                        if (unassignedCount > 0) {
+                                            Text(
+                                                if (LanguageStore.getLanguageTag(context) == "en-IN")
+                                                    "Unassigned open tasks: $unassignedCount"
+                                                else
+                                                    "Неназначенные открытые задачи: $unassignedCount",
+                                                color = Muted,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
                                         }
                                         Text(stringResource(R.string.dacha_member_assignment_hint), color = Muted, style = MaterialTheme.typography.bodySmall)
                                     }
@@ -2246,6 +2270,29 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 enabled = memberName.isNotBlank() && householdMembers.none {
                     it.gardenId == selectedGardenId && it.id != editingMember?.id &&
                         it.name.equals(memberName.trim(), ignoreCase = true)
+                },
+            )
+        }
+        memberPendingDeletion?.let { pending ->
+            AlertDialog(
+                onDismissRequest = { memberPendingDeletion = null },
+                title = { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Delete household profile?" else "Удалить профиль члена семьи?") },
+                text = { Text(if (LanguageStore.getLanguageTag(context) == "en-IN")
+                    "This removes the profile only from the selected garden. Existing tasks keep the saved assignee name but are detached from this profile."
+                    else "Профиль будет удалён только из выбранного сада. В существующих задачах сохранится имя исполнителя, но связь с профилем будет удалена.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        householdMembers = HouseholdMemberRules.remove(householdMembers, selectedGardenId, pending.id)
+                        dachaTasks = DachaTaskRules.unassignMember(dachaTasks, selectedGardenId, pending.id)
+                        HouseholdMemberStore.save(context, householdMembers)
+                        DachaTaskStore.save(context, dachaTasks)
+                        memberPendingDeletion = null
+                    }) { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Delete" else "Удалить") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { memberPendingDeletion = null }) {
+                        Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Cancel" else "Отмена")
+                    }
                 },
             )
         }
