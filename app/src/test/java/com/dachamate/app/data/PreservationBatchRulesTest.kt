@@ -18,6 +18,29 @@ class PreservationBatchRulesTest {
     }
 
     @Test
+    fun upsertPreservesStableIdAndUpdatesOnlyMatchingGarden() {
+        val original = PreservationBatch(id = "batch-1", gardenId = "north", cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg")
+        val otherGarden = original.copy(gardenId = "south", cropName = "Pepper")
+        val updated = PreservationBatchRules.upsert(listOf(original, otherGarden), original.copy(cropName = "Cherry tomato", quantity = 3.0))
+        assertEquals(2, updated.size)
+        assertEquals("Cherry tomato", updated.first { it.gardenId == "north" }.cropName)
+        assertEquals("Pepper", updated.first { it.gardenId == "south" }.cropName)
+        assertEquals("batch-1", updated.first { it.gardenId == "north" }.id)
+    }
+
+    @Test
+    fun removeIsGardenScopedAndBlankScopeIsSafe() {
+        val entries = listOf(
+            PreservationBatch(id = "same", gardenId = "north", cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg"),
+            PreservationBatch(id = "same", gardenId = "south", cropName = "Pepper", method = "Freezing", quantity = 1.0, unit = "kg"),
+        )
+        assertEquals(2, PreservationBatchRules.remove(entries, " ", "same").size)
+        val remaining = PreservationBatchRules.remove(entries, "north", "same")
+        assertEquals(1, remaining.size)
+        assertEquals("south", remaining.single().gardenId)
+    }
+
+    @Test
     fun rejectsNonPositiveAndNonFiniteQuantities() {
         assertEquals(0.0, PreservationBatchRules.normalize(PreservationBatch(gardenId = "g", cropName = "Tomato", method = "Drying", quantity = Double.NaN, unit = "kg")).quantity, 0.0)
         assertEquals(0.0, PreservationBatchRules.normalize(PreservationBatch(gardenId = "g", cropName = "Tomato", method = "Drying", quantity = -1.0, unit = "kg")).quantity, 0.0)
