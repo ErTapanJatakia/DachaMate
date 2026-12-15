@@ -24,6 +24,13 @@ data class HouseholdAsset(
     val room: String = "",
     val condition: String = "GOOD",
     val notes: String = "",
+    val manufacturerModel: String = "",
+    val serialNumber: String = "",
+    val purchaseDate: String = "",
+    val warrantyUntil: String = "",
+    val serviceIntervalDays: Int = 0,
+    val lastServiceDate: String = "",
+    val nextServiceDate: String = "",
 )
 
 data class UtilityReading(
@@ -82,6 +89,30 @@ object HouseholdAssetRules {
         if (scope.isBlank() || id.isBlank()) return entries
         return entries.filterNot { it.gardenId == scope && it.id == id }
     }
+
+    fun warrantyStatus(asset: HouseholdAsset, today: LocalDate = LocalDate.now()): String {
+        val expiry = runCatching { LocalDate.parse(asset.warrantyUntil) }.getOrNull() ?: return "UNSPECIFIED"
+        return if (expiry.isBefore(today)) "EXPIRED" else "ACTIVE"
+    }
+
+    fun serviceStatus(asset: HouseholdAsset, today: LocalDate = LocalDate.now()): String {
+        val due = runCatching { LocalDate.parse(asset.nextServiceDate) }.getOrNull() ?: return "UNSCHEDULED"
+        return when {
+            due.isBefore(today) -> "OVERDUE"
+            due == today -> "DUE_TODAY"
+            !due.isAfter(today.plusDays(30)) -> "UPCOMING"
+            else -> "SCHEDULED"
+        }
+    }
+
+    /** Records completed maintenance and calculates the next service date from the configured interval. */
+    fun recordService(asset: HouseholdAsset, servicedOn: LocalDate): HouseholdAsset {
+        val normalized = DachaRecordRules.asset(asset)
+        val next = if (normalized.serviceIntervalDays > 0) {
+            runCatching { servicedOn.plusDays(normalized.serviceIntervalDays.toLong()).toString() }.getOrDefault("")
+        } else ""
+        return DachaRecordRules.asset(normalized.copy(lastServiceDate = servicedOn.toString(), nextServiceDate = next))
+    }
 }
 
 object DachaRecordRules {
@@ -109,7 +140,17 @@ object DachaRecordRules {
         room = value.room.trim().take(40),
         condition = value.condition.trim().uppercase().takeIf { it in conditions } ?: "GOOD",
         notes = value.notes.trim().take(1000),
+        manufacturerModel = value.manufacturerModel.trim().take(100),
+        serialNumber = value.serialNumber.trim().take(80),
+        purchaseDate = normalizeIsoDate(value.purchaseDate),
+        warrantyUntil = normalizeIsoDate(value.warrantyUntil),
+        serviceIntervalDays = value.serviceIntervalDays.coerceIn(0, 3650),
+        lastServiceDate = normalizeIsoDate(value.lastServiceDate),
+        nextServiceDate = normalizeIsoDate(value.nextServiceDate),
     )
+
+    private fun normalizeIsoDate(value: String): String =
+        value.trim().takeIf { it.isNotBlank() && runCatching { LocalDate.parse(it) }.isSuccess }.orEmpty()
 
     fun utility(value: UtilityReading) = value.copy(
         id = value.id.ifBlank { UUID.randomUUID().toString() },
@@ -197,11 +238,19 @@ object HouseholdAssetStore {
             id = item.optString("id"), gardenId = item.optString("gardenId"), name = item.optString("name"),
             category = item.optString("category"), room = item.optString("room"),
             condition = item.optString("condition"), notes = item.optString("notes"),
+            manufacturerModel = item.optString("manufacturerModel"), serialNumber = item.optString("serialNumber"),
+            purchaseDate = item.optString("purchaseDate"), warrantyUntil = item.optString("warrantyUntil"),
+            serviceIntervalDays = item.optInt("serviceIntervalDays", 0),
+            lastServiceDate = item.optString("lastServiceDate"), nextServiceDate = item.optString("nextServiceDate"),
         ))
     }
     fun save(context: Context, values: List<HouseholdAsset>) = write(context, PREFS, KEY, values.map(DachaRecordRules::asset)) { value ->
         JSONObject().put("id", value.id).put("gardenId", value.gardenId).put("name", value.name)
             .put("category", value.category).put("room", value.room).put("condition", value.condition).put("notes", value.notes)
+            .put("manufacturerModel", value.manufacturerModel).put("serialNumber", value.serialNumber)
+            .put("purchaseDate", value.purchaseDate).put("warrantyUntil", value.warrantyUntil)
+            .put("serviceIntervalDays", value.serviceIntervalDays)
+            .put("lastServiceDate", value.lastServiceDate).put("nextServiceDate", value.nextServiceDate)
     }
 }
 

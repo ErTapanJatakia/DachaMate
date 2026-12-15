@@ -296,6 +296,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var taskDialogInitialTitle by remember { mutableStateOf("") }
     var taskDialogInitialCategory by remember { mutableStateOf("PROPERTY") }
     var taskDialogInitialNotes by remember { mutableStateOf("") }
+    var taskDialogInitialDueDate by remember { mutableStateOf("") }
+    var taskDialogInitialRepeatDays by remember { mutableIntStateOf(0) }
     var taskDialogLinkedAssetId by remember { mutableStateOf("") }
     var taskBeingEdited by remember { mutableStateOf<DachaTask?>(null) }
     var taskPendingDeletion by remember { mutableStateOf<DachaTask?>(null) }
@@ -1264,7 +1266,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 onScheduleMaintenance = {
                                                 taskDialogInitialTitle = "Maintain ${asset.name}"
                                                 taskDialogInitialCategory = "EQUIPMENT"
-                                                taskDialogInitialNotes = "Asset: ${asset.name}; category: ${asset.category}; room: ${asset.room}. Record service performed and parts used."
+                                                taskDialogInitialNotes = "Asset: ${asset.name}; category: ${asset.category}; room: ${asset.room}. Record service performed and parts used. Configured interval: ${asset.serviceIntervalDays} days. Next service target: ${asset.nextServiceDate.ifBlank { "not set" }}."
+                                                taskDialogInitialDueDate = asset.nextServiceDate.ifBlank {
+                                                    if (asset.serviceIntervalDays > 0) LocalDate.now().plusDays(asset.serviceIntervalDays.toLong()).toString() else ""
+                                                }
+                                                taskDialogInitialRepeatDays = asset.serviceIntervalDays.takeIf { it in DachaTaskRules.recurrenceIntervalsDays } ?: 0
                                                 taskDialogLinkedAssetId = asset.id
                                                 dachaMode = "TASKS"
                                                 showTaskDialog = true
@@ -1413,7 +1419,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                     val today = LocalDate.now().toEpochDay()
                                                     val completedTask = DachaTaskRules.setCompleted(task, checked, today)
                                                     val updatedTasks = dachaTasks.map { if (it.id == task.id && it.gardenId == selectedGardenId) completedTask else it }.toMutableList()
-                                                    if (checked) DachaTaskRules.nextOccurrence(completedTask, today)?.let(updatedTasks::add)
+                                                    if (checked) {
+                                                        DachaTaskRules.nextOccurrence(completedTask, today)?.let(updatedTasks::add)
+                                                        if (task.linkedAssetId.isNotBlank()) {
+                                                            householdAssets = householdAssets.map { asset ->
+                                                                if (asset.id == task.linkedAssetId && asset.gardenId == selectedGardenId) {
+                                                                    HouseholdAssetRules.recordService(asset, LocalDate.ofEpochDay(today))
+                                                                } else asset
+                                                            }
+                                                            HouseholdAssetStore.save(context, householdAssets)
+                                                        }
+                                                    }
                                                     dachaTasks = updatedTasks
                                                     DachaTaskStore.save(context, updatedTasks)
                                                 },
@@ -2272,12 +2288,16 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 initialTitle = taskBeingEdited?.title ?: taskDialogInitialTitle,
                 initialCategory = taskBeingEdited?.category ?: taskDialogInitialCategory,
                 initialNotes = taskBeingEdited?.notes ?: taskDialogInitialNotes,
+                initialDueDate = taskBeingEdited?.dueEpochDay?.let { LocalDate.ofEpochDay(it).toString() } ?: taskDialogInitialDueDate,
+                initialRepeatDays = taskBeingEdited?.recurrenceIntervalDays ?: taskDialogInitialRepeatDays,
                 onDismiss = {
                     showTaskDialog = false
                     taskBeingEdited = null
                     taskDialogInitialTitle = ""
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
+                    taskDialogInitialDueDate = ""
+                    taskDialogInitialRepeatDays = 0
                     taskDialogLinkedAssetId = ""
                 },
                 householdMembers = HouseholdMemberRules.activeForGarden(householdMembers, selectedGardenId),
@@ -2302,6 +2322,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     taskDialogInitialTitle = ""
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
+                    taskDialogInitialDueDate = ""
+                    taskDialogInitialRepeatDays = 0
                     taskDialogLinkedAssetId = ""
                 },
             )
@@ -2403,12 +2425,21 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             HouseholdAssetDialog(
                 asset = assetBeingEdited,
                 onDismiss = { showAssetDialog = false; assetBeingEdited = null },
-                onSave = { name, category, room, condition, notes ->
+                onSave = { name, category, room, condition, notes, manufacturerModel, serialNumber, purchaseDate, warrantyUntil, serviceIntervalDays ->
                     val existing = assetBeingEdited
                     householdAssets = HouseholdAssetRules.upsert(
                         householdAssets,
-                        if (existing == null) HouseholdAsset(gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes)
-                        else existing.copy(name = name, category = category, room = room, condition = condition, notes = notes),
+                        if (existing == null) HouseholdAsset(
+                            gardenId = selectedGardenId, name = name, category = category, room = room,
+                            condition = condition, notes = notes, manufacturerModel = manufacturerModel,
+                            serialNumber = serialNumber, purchaseDate = purchaseDate, warrantyUntil = warrantyUntil,
+                            serviceIntervalDays = serviceIntervalDays,
+                        ) else existing.copy(
+                            name = name, category = category, room = room, condition = condition, notes = notes,
+                            manufacturerModel = manufacturerModel, serialNumber = serialNumber,
+                            purchaseDate = purchaseDate, warrantyUntil = warrantyUntil,
+                            serviceIntervalDays = serviceIntervalDays,
+                        ),
                     )
                     HouseholdAssetStore.save(context, householdAssets)
                     showAssetDialog = false
@@ -4416,10 +4447,34 @@ private fun DachaPropertyCard(record: DachaPropertyRecord, latestInspection: Pro
 
 @Composable
 private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDelete: () -> Unit, onScheduleMaintenance: () -> Unit) {
+    val english = LocalContext.current.resources.configuration.locales[0].language == "en"
+    val serviceStatus = HouseholdAssetRules.serviceStatus(asset)
+    val serviceLabel = when (serviceStatus) {
+        "OVERDUE" -> if (english) "Service overdue" else "Срок обслуживания пропущен"
+        "DUE_TODAY" -> if (english) "Service due today" else "Обслуживание требуется сегодня"
+        "UPCOMING" -> if (english) "Service due within 30 days" else "Обслуживание в течение 30 дней"
+        "SCHEDULED" -> if (english) "Service scheduled" else "Обслуживание запланировано"
+        else -> if (english) "No service date set" else "Дата обслуживания не задана"
+    }
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(asset.name, fontWeight = FontWeight.Bold, color = Forest)
             Text(listOf(asset.category, asset.room, asset.condition).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
+            if (asset.manufacturerModel.isNotBlank()) Text((if (english) "Make / model: " else "Марка / модель: ") + asset.manufacturerModel, color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (asset.serialNumber.isNotBlank()) Text((if (english) "Serial: " else "Серийный номер: ") + asset.serialNumber, color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (asset.purchaseDate.isNotBlank()) Text((if (english) "Purchased: " else "Дата покупки: ") + asset.purchaseDate, color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (asset.warrantyUntil.isNotBlank()) {
+                val warrantyExpired = HouseholdAssetRules.warrantyStatus(asset) == "EXPIRED"
+                Text(
+                    (if (english) "Warranty until: " else "Гарантия до: ") + asset.warrantyUntil +
+                        (if (warrantyExpired) (if (english) " · expired" else " · истекла") else (if (english) " · active" else " · действует")),
+                    color = if (warrantyExpired) MaterialTheme.colorScheme.error else Muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (asset.serviceIntervalDays > 0) Text((if (english) "Service interval: " else "Интервал обслуживания: ") + asset.serviceIntervalDays + (if (english) " days" else " дн."), color = Muted, style = MaterialTheme.typography.bodySmall)
+            Text(serviceLabel + if (asset.nextServiceDate.isNotBlank()) " · ${asset.nextServiceDate}" else "", color = if (serviceStatus == "OVERDUE" || serviceStatus == "DUE_TODAY") MaterialTheme.colorScheme.error else Muted, style = MaterialTheme.typography.bodySmall)
+            if (asset.lastServiceDate.isNotBlank()) Text((if (english) "Last service: " else "Последнее обслуживание: ") + asset.lastServiceDate, color = Muted, style = MaterialTheme.typography.bodySmall)
             if (asset.notes.isNotBlank()) Text(asset.notes, color = Muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit" else "Изменить") }
@@ -4544,27 +4599,45 @@ internal fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String,
 }
 
 @Composable
-private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
+private fun HouseholdAssetDialog(
+    asset: HouseholdAsset?,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String, String, String, String, String, String, Int) -> Unit,
+) {
     var name by rememberSaveable(asset?.id) { mutableStateOf(asset?.name.orEmpty()) }
     var category by rememberSaveable(asset?.id) { mutableStateOf(asset?.category.orEmpty()) }
     var room by rememberSaveable(asset?.id) { mutableStateOf(asset?.room.orEmpty()) }
     var condition by rememberSaveable(asset?.id) { mutableStateOf(asset?.condition ?: "GOOD") }
     var notes by rememberSaveable(asset?.id) { mutableStateOf(asset?.notes.orEmpty()) }
+    var manufacturerModel by rememberSaveable(asset?.id) { mutableStateOf(asset?.manufacturerModel.orEmpty()) }
+    var serialNumber by rememberSaveable(asset?.id) { mutableStateOf(asset?.serialNumber.orEmpty()) }
+    var purchaseDate by rememberSaveable(asset?.id) { mutableStateOf(asset?.purchaseDate.orEmpty()) }
+    var warrantyUntil by rememberSaveable(asset?.id) { mutableStateOf(asset?.warrantyUntil.orEmpty()) }
+    var serviceInterval by rememberSaveable(asset?.id) { mutableStateOf(asset?.serviceIntervalDays?.takeIf { it > 0 }?.toString().orEmpty()) }
+    val english = LocalContext.current.resources.configuration.locales[0].language == "en"
+    val dateFieldsValid = listOf(purchaseDate, warrantyUntil).all { value ->
+        value.isBlank() || runCatching { LocalDate.parse(value) }.isSuccess
+    }
+    val intervalDays = serviceInterval.toIntOrNull() ?: 0
     SimpleRecordDialog(
-        title = if (asset == null) stringResource(R.string.dacha_add_asset) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit asset" else "Изменить вещь",
+        title = if (asset == null) stringResource(R.string.dacha_add_asset) else if (english) "Edit asset" else "Изменить вещь",
         fields = listOf(
             RecordField(name, { name = it }, stringResource(R.string.dacha_name)),
             RecordField(category, { category = it }, stringResource(R.string.dacha_category)),
             RecordField(room, { room = it }, stringResource(R.string.dacha_room)),
             RecordField(condition, { condition = it }, stringResource(R.string.dacha_condition)),
+            RecordField(manufacturerModel, { manufacturerModel = it }, if (english) "Manufacturer / model" else "Производитель / модель"),
+            RecordField(serialNumber, { serialNumber = it }, if (english) "Serial number" else "Серийный номер"),
+            RecordField(purchaseDate, { purchaseDate = it.take(10) }, if (english) "Purchase date (YYYY-MM-DD)" else "Дата покупки (ГГГГ-ММ-ДД)"),
+            RecordField(warrantyUntil, { warrantyUntil = it.take(10) }, if (english) "Warranty until (YYYY-MM-DD)" else "Гарантия до (ГГГГ-ММ-ДД)"),
+            RecordField(serviceInterval, { serviceInterval = it.filter(Char::isDigit).take(4) }, if (english) "Service interval in days (0 = none)" else "Интервал обслуживания в днях (0 = нет)"),
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
-        onSave = { onSave(name, category, room, condition, notes) },
-        enabled = name.isNotBlank(),
+        onSave = { onSave(name, category, room, condition, notes, manufacturerModel, serialNumber, purchaseDate, warrantyUntil, intervalDays) },
+        enabled = name.isNotBlank() && dateFieldsValid && intervalDays in 0..3650,
     )
 }
-
 @Composable
 private fun UtilityReadingDialog(onDismiss: () -> Unit, onSave: (String, Double, String, String) -> Unit) {
     var type by rememberSaveable { mutableStateOf("ELECTRICITY") }
@@ -4718,6 +4791,8 @@ internal fun DachaTaskDialog(
     initialTitle: String = "",
     initialCategory: String = "PROPERTY",
     initialNotes: String = "",
+    initialDueDate: String = "",
+    initialRepeatDays: Int = 0,
     initialLinkedAssetId: String = "",
     onDismiss: () -> Unit,
     householdMembers: List<HouseholdMember>,
@@ -4729,10 +4804,10 @@ internal fun DachaTaskDialog(
     var assignee by rememberSaveable(task?.id) { mutableStateOf(task?.assignedTo.orEmpty()) }
     var assigneeMemberId by rememberSaveable(task?.id) { mutableStateOf(task?.assigneeMemberId.orEmpty()) }
     var memberMenuExpanded by remember { mutableStateOf(false) }
-    var dueDate by rememberSaveable(task?.id) { mutableStateOf(task?.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
+    var dueDate by rememberSaveable(task?.id, initialDueDate) { mutableStateOf(task?.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") } ?: initialDueDate) }
     var priority by rememberSaveable(task?.id) { mutableStateOf(task?.priority ?: "NORMAL") }
     var notes by rememberSaveable(task?.id, initialNotes) { mutableStateOf(task?.notes ?: initialNotes) }
-    var repeatDays by rememberSaveable(task?.id) { mutableStateOf((task?.recurrenceIntervalDays ?: 0).toString()) }
+    var repeatDays by rememberSaveable(task?.id, initialRepeatDays) { mutableStateOf((task?.recurrenceIntervalDays ?: initialRepeatDays).toString()) }
     var linkedAssetId by rememberSaveable(task?.id, initialLinkedAssetId) { mutableStateOf(task?.linkedAssetId ?: initialLinkedAssetId) }
     var assetMenuExpanded by remember { mutableStateOf(false) }
     var repeatMenuExpanded by remember { mutableStateOf(false) }
