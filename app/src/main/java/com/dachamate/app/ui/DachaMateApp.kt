@@ -3506,7 +3506,7 @@ internal fun GardenPlanner(
                         "${it.name} (${it.positionX},${it.positionY})"
                     }, color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
-                                zonePlants.sortedWith(compareBy<GardenPlant> { it.positionY }.thenBy { it.positionX }.thenBy { it.name }).forEach { plant ->
+                zonePlants.sortedWith(compareBy<GardenPlant> { it.positionY }.thenBy { it.positionX }.thenBy { it.name }).forEach { plant ->
                     TextButton(
                         onClick = { onPosition(plant) },
                         modifier = Modifier.fillMaxWidth().testTag("garden_move_plant_${plant.id}"),
