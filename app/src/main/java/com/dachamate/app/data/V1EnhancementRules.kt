@@ -77,6 +77,8 @@ data class PropertyInspection(
     val defects: String = "",
     val recommendedAction: String = "",
     val followUpTaskId: String = "",
+    /** Optional next inspection date; absent on legacy records. */
+    val nextReviewEpochDay: Long? = null,
 )
 
 object PropertyInspectionRules {
@@ -94,6 +96,7 @@ object PropertyInspectionRules {
         defects = value.defects.trim().take(700),
         recommendedAction = value.recommendedAction.trim().take(700),
         followUpTaskId = value.followUpTaskId.trim().take(80),
+        nextReviewEpochDay = value.nextReviewEpochDay?.takeIf(::isValidEpochDay),
     )
 
     fun history(entries: List<PropertyInspection>, gardenId: String, propertyId: String): List<PropertyInspection> =
@@ -127,6 +130,14 @@ object PropertyInspectionRules {
         }
     }
 
+    fun scheduledReviews(entries: List<PropertyInspection>, gardenId: String, todayEpochDay: Long): List<PropertyInspection> {
+        val scope = gardenId.trim()
+        if (scope.isBlank() || !isValidEpochDay(todayEpochDay)) return emptyList()
+        return entries.map(::normalize)
+            .filter { it.gardenId == scope && it.nextReviewEpochDay != null && it.nextReviewEpochDay <= todayEpochDay }
+            .sortedWith(compareBy<PropertyInspection> { it.nextReviewEpochDay }.thenBy { it.propertyId })
+    }
+
     /** Latest valid inspection per property for a selected garden. */
     fun latestByProperty(entries: List<PropertyInspection>, gardenId: String): Map<String, PropertyInspection> =
         entries.map(::normalize)
@@ -146,6 +157,8 @@ object PropertyInspectionStore {
                 propertyId = item.optString("propertyId"), inspectedEpochDay = item.optLong("inspectedEpochDay", 0L),
                 condition = item.optString("condition"), defects = item.optString("defects"),
                 recommendedAction = item.optString("recommendedAction"), followUpTaskId = item.optString("followUpTaskId"),
+                nextReviewEpochDay = item.optLong("nextReviewEpochDay", Long.MIN_VALUE)
+                    .takeIf { it != Long.MIN_VALUE && PropertyInspectionRules.isValidEpochDay(it) },
             ),
         )
     }.filter { it.propertyId.isNotBlank() && PropertyInspectionRules.isValidEpochDay(it.inspectedEpochDay) }
@@ -156,6 +169,7 @@ object PropertyInspectionStore {
                 .put("propertyId", value.propertyId).put("inspectedEpochDay", value.inspectedEpochDay)
                 .put("condition", value.condition).put("defects", value.defects)
                 .put("recommendedAction", value.recommendedAction).put("followUpTaskId", value.followUpTaskId)
+                .put("nextReviewEpochDay", value.nextReviewEpochDay ?: JSONObject.NULL)
         }
     }
 }
