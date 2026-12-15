@@ -660,4 +660,52 @@ class AdvancedResourceAnalyticsRulesTest {
         assertEquals(-50.0, comparison.preservedByMethodAndUnit["Freezing" to "kg"]!!.changePercent!!, 0.001)
         assertTrue(comparison.preservedByMethodAndUnit["Drying" to "kg"]!!.changePercent == null)
     }
+    @Test
+    fun cropRevenueWithholdsCostAndProfitWhenCostBasisOverflows() {
+        val harvest = listOf(
+            HarvestRecord(id = "overflow-h", gardenId = "g", plantName = "Tomato", quantity = 2.0, unit = "kg"),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g", harvestRecordId = "overflow-h", cropName = "Tomato", quantity = 2.0, unit = "kg", amount = 100.0),
+        )
+        val costs = listOf(
+            CropOperationalCostSummary(
+                crop = "Tomato", directExpenseCost = Double.MAX_VALUE,
+                stockConsumedCost = 0.0, totalCost = Double.MAX_VALUE,
+                totalHarvest = 1.0, harvestUnit = "kg", currency = "INR",
+                costPerUnit = Double.MAX_VALUE,
+            ),
+        )
+
+        val result = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs).single()
+        assertEquals(100.0, result.revenue, 0.001)
+        assertNull("Overflowing estimated cost must not be reported as a valid number", result.estimatedCost)
+        assertNull("Profit must be withheld when its cost basis is unavailable", result.grossProfit)
+    }
+
+    @Test
+    fun cropRevenueRetainsRevenueButWithholdsIncompatibleOrInvalidCostBasis() {
+        val harvest = listOf(
+            HarvestRecord(id = "basis-h", gardenId = "g", plantName = "Tomato", quantity = 5.0, unit = "kg"),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g", harvestRecordId = "basis-h", cropName = "Tomato", quantity = 2.0, unit = "kg", amount = 80.0),
+        )
+        val incompatible = listOf(
+            CropOperationalCostSummary("Tomato", 20.0, 0.0, 20.0, 5.0, "pcs", "INR", 4.0),
+        )
+        val invalid = listOf(
+            CropOperationalCostSummary("Tomato", 20.0, 0.0, 20.0, 5.0, "kg", "INR", Double.NaN),
+        )
+
+        val incompatibleResult = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, incompatible).single()
+        val invalidResult = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, invalid).single()
+        assertEquals(80.0, incompatibleResult.revenue, 0.001)
+        assertNull(incompatibleResult.estimatedCost)
+        assertNull(incompatibleResult.grossProfit)
+        assertEquals(80.0, invalidResult.revenue, 0.001)
+        assertNull(invalidResult.estimatedCost)
+        assertNull(invalidResult.grossProfit)
+    }
+
 }
