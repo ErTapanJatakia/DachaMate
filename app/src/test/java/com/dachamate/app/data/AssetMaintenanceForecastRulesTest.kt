@@ -78,4 +78,26 @@ class AssetMaintenanceForecastRulesTest {
         assertTrue(AssetMaintenanceForecastRules.summarize(emptyList(), "north", listOf("a"), Long.MAX_VALUE).isEmpty())
         assertTrue(AssetMaintenanceForecastRules.summarize(emptyList(), "north", listOf("a"), today, -1).isEmpty())
     }
+    @Test
+    fun reportsPartsAndLabourCostsAndAvoidsSummingDifferentCurrencies() {
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "Pump repair", linkedAssetId = "pump",
+                partsCost = 120.50, labourCost = 80.0, maintenanceCurrency = "INR"),
+            DachaTask(gardenId = "north", title = "Pump inspection", linkedAssetId = "pump",
+                partsCost = 10.0, labourCost = 20.0, maintenanceCurrency = "INR"),
+        )
+        val result = AssetMaintenanceForecastRules.summarize(tasks, "north", emptyList(), today).single()
+        assertEquals(130.50, result.partsCostTotal!!, 0.001)
+        assertEquals(100.0, result.labourCostTotal!!, 0.001)
+        assertEquals(230.50, result.maintenanceCostTotal!!, 0.001)
+        assertEquals("INR", result.currency)
+
+        val mixed = AssetMaintenanceForecastRules.summarize(
+            tasks + tasks.first().copy(id = "usd", maintenanceCurrency = "USD"),
+            "north", emptyList(), today,
+        ).single()
+        assertEquals("MIXED", mixed.currency)
+        assertEquals(null, mixed.maintenanceCostTotal)
+    }
 }
+
