@@ -217,10 +217,10 @@ object HouseholdAssetStore {
             condition = item.optString("condition"), notes = item.optString("notes"),
             manufacturer = item.optString("manufacturer"), model = item.optString("model"),
             serialNumber = item.optString("serialNumber"),
-            purchaseEpochDay = if (item.has("purchaseEpochDay")) item.optLong("purchaseEpochDay").takeIf(DachaRecordRules::isValidEpochDay) else null,
+            purchaseEpochDay = if (!item.isNull("purchaseEpochDay")) item.optLong("purchaseEpochDay").takeIf(DachaRecordRules::isValidEpochDay) else null,
             purchaseCost = item.optDouble("purchaseCost", 0.0), assetCurrency = item.optString("assetCurrency", "INR"),
             expectedUsefulLifeYears = item.optInt("expectedUsefulLifeYears", 0),
-            warrantyExpiryEpochDay = if (item.has("warrantyExpiryEpochDay")) item.optLong("warrantyExpiryEpochDay").takeIf(DachaRecordRules::isValidEpochDay) else null,
+            warrantyExpiryEpochDay = if (!item.isNull("warrantyExpiryEpochDay")) item.optLong("warrantyExpiryEpochDay").takeIf(DachaRecordRules::isValidEpochDay) else null,
             maintenanceIntervalDays = item.optInt("maintenanceIntervalDays", 0),
         ))
     }
