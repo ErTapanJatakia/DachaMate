@@ -2297,6 +2297,22 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 },
             )
         }
+        preservationBatchPendingDeletion?.let { pending ->
+            val english = context.resources.configuration.locales[0].language == "en"
+            AlertDialog(
+                onDismissRequest = { preservationBatchPendingDeletion = null },
+                title = { Text(if (english) "Delete preservation batch?" else "Удалить заготовку?") },
+                text = { Text(if (english) "“${pending.cropName}” will be removed from this garden's preservation journal." else "«${pending.cropName}» будет удалено из журнала заготовок этой дачи.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        preservationBatches = PreservationBatchRules.remove(preservationBatches, selectedGardenId, pending.id)
+                        PreservationBatchStore.save(context, preservationBatches)
+                        preservationBatchPendingDeletion = null
+                    }) { Text(if (english) "Delete" else "Удалить") }
+                },
+                dismissButton = { TextButton(onClick = { preservationBatchPendingDeletion = null }) { Text(if (english) "Cancel" else "Отмена") } },
+            )
+        }
         if (showHarvestDialog) {
             AddHarvestDialog(
                 onDismiss = { showHarvestDialog = false },
@@ -2431,6 +2447,24 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     showSoilProfileDialog = false
                     soilProfileBeingEdited = null
                 },
+            )
+        }
+        soilProfilePendingDeletion?.let { pending ->
+            val english = context.resources.configuration.locales[0].language == "en"
+            AlertDialog(
+                onDismissRequest = { soilProfilePendingDeletion = null },
+                title = { Text(if (english) "Delete soil profile?" else "Удалить профиль почвы?") },
+                text = { Text(if (english) "The profile and its linked amendment history for this garden will be removed." else "Профиль и связанная с ним история внесения добавок для этой дачи будут удалены.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        soilProfiles = SoilProfileRules.remove(soilProfiles, selectedGardenId, pending.id)
+                        soilAmendments = soilAmendments.filterNot { it.gardenId == selectedGardenId && it.soilProfileId == pending.id }
+                        SoilProfileStore.save(context, soilProfiles)
+                        SoilAmendmentStore.save(context, soilAmendments)
+                        soilProfilePendingDeletion = null
+                    }) { Text(if (english) "Delete" else "Удалить") }
+                },
+                dismissButton = { TextButton(onClick = { soilProfilePendingDeletion = null }) { Text(if (english) "Cancel" else "Отмена") } },
             )
         }
         if (showSeedBatchDialog) {
