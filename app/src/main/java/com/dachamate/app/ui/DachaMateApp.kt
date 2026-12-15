@@ -3520,8 +3520,18 @@ internal fun GardenPlanner(
                 zoneOverlays.forEach { overlay ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("${overlay.label} · ${overlayTypeLabels[overlay.id].orEmpty()} (${overlay.positionX},${overlay.positionY})", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { overlayBeingEdited = overlay; showOverlayDialog = true }) { Text(stringResource(R.string.garden_overlay_edit)) }
-                        TextButton(onClick = { onRemoveOverlay(overlay.id) }) { Text(stringResource(R.string.garden_overlay_remove)) }
+                        TextButton(
+                            onClick = { overlayBeingEdited = overlay; showOverlayDialog = true },
+                            modifier = Modifier
+                                .testTag("garden_overlay_edit_${overlay.id}")
+                                .semantics { contentDescription = stringResource(R.string.garden_overlay_edit_named, overlay.label) },
+                        ) { Text(stringResource(R.string.garden_overlay_edit)) }
+                        TextButton(
+                            onClick = { onRemoveOverlay(overlay.id) },
+                            modifier = Modifier
+                                .testTag("garden_overlay_remove_${overlay.id}")
+                                .semantics { contentDescription = stringResource(R.string.garden_overlay_remove_named, overlay.label) },
+                        ) { Text(stringResource(R.string.garden_overlay_remove)) }
                     }
                 }
             }
