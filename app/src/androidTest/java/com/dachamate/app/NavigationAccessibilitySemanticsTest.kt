@@ -473,7 +473,7 @@ class GardenPlannerDragAndOverlayEditTest {
             }
         }
         composeRule.onNodeWithText("Edit infrastructure overlay").performClick()
-        composeRule.onNodeWithText("Water point").performTextClearance().performTextInput("Garden tap")
+        composeRule.onNodeWithTag("garden_overlay_label_input").performTextClearance().performTextInput("Garden tap")
         composeRule.onNodeWithText("Save").performClick()
         org.junit.Assert.assertEquals("stable-overlay-id", saved?.id)
         org.junit.Assert.assertEquals("Garden tap", saved?.label)
