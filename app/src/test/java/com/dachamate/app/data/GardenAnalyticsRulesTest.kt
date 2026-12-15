@@ -629,6 +629,40 @@ class AdvancedResourceAnalyticsRulesTest {
 }
 
 
+class CropOperationalCostOverflowTest {
+    @Test
+    fun withholdsOperationalCostWhenConsumedStockValueOverflows() {
+        val harvest = listOf(HarvestRecord(
+            id = "h", gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg",
+        ))
+        val movements = listOf(
+            GardenStockMovement(
+                gardenId = "g", movementType = "CONSUMPTION", quantityChange = -1.0e308,
+                unit = "kg", cropName = "Tomato", unitCost = 10.0,
+            ),
+        )
+        assertTrue(GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(
+            emptyList(), movements, harvest, gardenId = "g",
+        ).isEmpty())
+    }
+
+    @Test
+    fun withholdsOperationalCostWhenDirectExpenseTotalsOverflow() {
+        val harvest = listOf(HarvestRecord(
+            id = "h", gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg",
+        ))
+        val expenses = listOf(
+            GardenExpense(gardenId = "g", description = "A", amount = Double.MAX_VALUE * 0.75,
+                cropName = "Tomato", currency = "INR"),
+            GardenExpense(gardenId = "g", description = "B", amount = Double.MAX_VALUE * 0.75,
+                cropName = "Tomato", currency = "INR"),
+        )
+        assertTrue(GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(
+            expenses, emptyList(), harvest, gardenId = "g",
+        ).isEmpty())
+    }
+}
+
 class CropProfitabilityMarginRulesTest {
     @Test
     fun reportsAverageSellingPriceAndGrossMarginWithoutMixingGardenData() {
