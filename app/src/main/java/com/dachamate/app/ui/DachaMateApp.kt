@@ -11,6 +11,9 @@ import android.content.Intent
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -3358,6 +3362,8 @@ internal fun GardenPlanner(
     onAddOverlay: (GardenInfrastructureOverlay) -> Unit = {},
     onRemoveOverlay: (String) -> Unit = {},
 ) {
+    var gridBounds by remember { mutableStateOf<Map<String, Rect>>(emptyMap()) }
+    val latestGridBounds = rememberUpdatedState(gridBounds)
     if (zones.isEmpty()) {
         Text(stringResource(R.string.garden_planner_empty), color = Muted)
         return
@@ -3373,32 +3379,56 @@ internal fun GardenPlanner(
                 Text(stringResource(R.string.garden_zone_type, zone.type.lowercase()), color = Muted, style = MaterialTheme.typography.labelSmall)
                 Text(stringResource(R.string.garden_drag_hint), color = Muted, style = MaterialTheme.typography.labelSmall)
                 var draggedPlant by remember(zone.id) { mutableStateOf<GardenPlant?>(null) }
-                var dragTarget by remember(zone.id) { mutableStateOf(Offset.Zero) }
+                var dragTargetRoot by remember(zone.id) { mutableStateOf(Offset.Zero) }
+                var sourceBounds by remember(zone.id) { mutableStateOf<Rect?>(null) }
+                val latestSourceBounds = rememberUpdatedState(sourceBounds)
                 Box(
-                    Modifier.fillMaxWidth().height(480.dp).testTag("garden_planner_grid_${zone.id}").pointerInput(zone.id, zonePlants) {
-                        detectDragGestures(
-                            onDragStart = { start ->
-                                val x = ((start.x / size.width) * 10).toInt().coerceIn(0, 9) + 1
-                                val y = ((start.y / size.height) * 10).toInt().coerceIn(0, 9) + 1
-                                draggedPlant = zonePlants.firstOrNull { it.positionX == x && it.positionY == y }
-                                dragTarget = start
-                            },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                dragTarget = change.position
-                            },
-                            onDragEnd = {
-                                val moving = draggedPlant
-                                if (moving != null) {
-                                    val x = ((dragTarget.x / size.width) * 10).toInt().coerceIn(0, 9) + 1
-                                    val y = ((dragTarget.y / size.height) * 10).toInt().coerceIn(0, 9) + 1
-                                    onMove(moving, zone.id, x, y)
-                                }
-                                draggedPlant = null
-                            },
-                            onDragCancel = { draggedPlant = null },
-                        )
-                    },
+                    Modifier.fillMaxWidth().height(480.dp)
+                        .testTag("garden_planner_grid_${zone.id}")
+                        .onGloballyPositioned { coordinates ->
+                            val bounds = coordinates.boundsInRoot()
+                            sourceBounds = bounds
+                            if (gridBounds[zone.id] != bounds) gridBounds = gridBounds + (zone.id to bounds)
+                        }
+                        .pointerInput(zone.id, zonePlants) {
+                            detectDragGestures(
+                                onDragStart = { start ->
+                                    val source = latestSourceBounds.value
+                                    if (source != null) {
+                                        val x = ((start.x / size.width) * 10).toInt().coerceIn(0, 9) + 1
+                                        val y = ((start.y / size.height) * 10).toInt().coerceIn(0, 9) + 1
+                                        draggedPlant = zonePlants.firstOrNull { it.positionX == x && it.positionY == y }
+                                        dragTargetRoot = Offset(source.left + start.x, source.top + start.y)
+                                    } else {
+                                        draggedPlant = null
+                                    }
+                                },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    latestSourceBounds.value?.let { source ->
+                                        dragTargetRoot = Offset(source.left + change.position.x, source.top + change.position.y)
+                                    }
+                                },
+                                onDragEnd = {
+                                    val moving = draggedPlant
+                                    if (moving != null) {
+                                        val destination = zones.firstNotNullOfOrNull { candidate ->
+                                            latestGridBounds.value[candidate.id]
+                                                ?.takeIf { it.contains(dragTargetRoot) }
+                                                ?.let { candidate to it }
+                                        }
+                                        if (destination != null) {
+                                            val (targetZone, bounds) = destination
+                                            val x = (((dragTargetRoot.x - bounds.left) / bounds.width) * 10).toInt().coerceIn(0, 9) + 1
+                                            val y = (((dragTargetRoot.y - bounds.top) / bounds.height) * 10).toInt().coerceIn(0, 9) + 1
+                                            onMove(moving, targetZone.id, x, y)
+                                        }
+                                    }
+                                    draggedPlant = null
+                                },
+                                onDragCancel = { draggedPlant = null },
+                            )
+                        },
                 ) {
                     Column(Modifier.fillMaxSize()) {
                         (1..10).forEach { y ->
