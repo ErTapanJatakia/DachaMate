@@ -266,6 +266,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var dachaTasks by remember { mutableStateOf(DachaTaskStore.load(context)) }
     var householdMembers by remember { mutableStateOf(HouseholdMemberStore.load(context)) }
     var showHouseholdMemberDialog by remember { mutableStateOf(false) }
+    var memberBeingEdited by remember { mutableStateOf<HouseholdMember?>(null) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
     var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
     var stockThresholds by remember { mutableStateOf(StockThresholdStore.load(context)) }
@@ -1291,10 +1292,16 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                     if (member.relationship.isNotBlank()) Text(member.relationship, color = Muted)
                                                     Text(if (member.active) stringResource(R.string.dacha_member_active) else stringResource(R.string.dacha_member_inactive), color = Muted, style = MaterialTheme.typography.labelSmall)
                                                     if (member.notes.isNotBlank()) Text(member.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
-                                                    TextButton(onClick = {
-                                                        householdMembers = householdMembers.map { if (it.id == member.id) it.copy(active = !it.active) else it }
-                                                        HouseholdMemberStore.save(context, householdMembers)
-                                                    }) { Text(stringResource(if (member.active) R.string.dacha_member_deactivate else R.string.dacha_member_activate)) }
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                        TextButton(onClick = {
+                                                            memberBeingEdited = member
+                                                            showHouseholdMemberDialog = true
+                                                        }) { Text(if (context.resources.configuration.locales[0].language == "en") "Edit" else "Изменить") }
+                                                        TextButton(onClick = {
+                                                            householdMembers = householdMembers.map { if (it.id == member.id && it.gardenId == selectedGardenId) it.copy(active = !it.active) else it }
+                                                            HouseholdMemberStore.save(context, householdMembers)
+                                                        }) { Text(stringResource(if (member.active) R.string.dacha_member_deactivate else R.string.dacha_member_activate)) }
+                                                    }
                                                 }
                                             }
                                         }
@@ -2092,30 +2099,31 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             )
         }
         if (showHouseholdMemberDialog) {
-            var memberName by rememberSaveable { mutableStateOf("") }
-            var memberRelationship by rememberSaveable { mutableStateOf("") }
-            var memberNotes by rememberSaveable { mutableStateOf("") }
+            val editingMember = memberBeingEdited
+            var memberName by rememberSaveable(editingMember?.id) { mutableStateOf(editingMember?.name.orEmpty()) }
+            var memberRelationship by rememberSaveable(editingMember?.id) { mutableStateOf(editingMember?.relationship.orEmpty()) }
+            var memberNotes by rememberSaveable(editingMember?.id) { mutableStateOf(editingMember?.notes.orEmpty()) }
             SimpleRecordDialog(
-                title = stringResource(R.string.dacha_add_member),
+                title = if (editingMember == null) stringResource(R.string.dacha_add_member) else if (context.resources.configuration.locales[0].language == "en") "Edit household member" else "Изменить профиль члена семьи",
                 fields = listOf(
                     RecordField(memberName, { memberName = it.take(60) }, stringResource(R.string.dacha_member_name)),
                     RecordField(memberRelationship, { memberRelationship = it.take(40) }, stringResource(R.string.dacha_member_relationship)),
                     RecordField(memberNotes, { memberNotes = it.take(500) }, stringResource(R.string.dacha_notes)),
                 ),
-                onDismiss = { showHouseholdMemberDialog = false },
+                onDismiss = { showHouseholdMemberDialog = false; memberBeingEdited = null },
                 onSave = {
                     val member = HouseholdMemberRules.normalize(HouseholdMember(
-                        gardenId = selectedGardenId, name = memberName,
-                        relationship = memberRelationship, notes = memberNotes,
+                        id = editingMember?.id.orEmpty(), gardenId = selectedGardenId, name = memberName,
+                        relationship = memberRelationship, notes = memberNotes, active = editingMember?.active ?: true,
                     ))
-                    if (member.name.isNotBlank()) {
-                        householdMembers = householdMembers + member
-                        HouseholdMemberStore.save(context, householdMembers)
-                    }
+                    householdMembers = HouseholdMemberRules.upsert(householdMembers, member)
+                    HouseholdMemberStore.save(context, householdMembers)
                     showHouseholdMemberDialog = false
+                    memberBeingEdited = null
                 },
                 enabled = memberName.isNotBlank() && householdMembers.none {
-                    it.gardenId == selectedGardenId && it.name.equals(memberName.trim(), ignoreCase = true)
+                    it.gardenId == selectedGardenId && it.id != editingMember?.id &&
+                        it.name.equals(memberName.trim(), ignoreCase = true)
                 },
             )
         }
