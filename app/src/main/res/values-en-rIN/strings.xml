@@ -604,4 +604,16 @@
     <string name="dacha_maintenance_filter_upcoming">Next 7 days</string>
     <string name="dacha_maintenance_filter_scheduled">Later</string>
     <string name="dacha_maintenance_filter_unscheduled">No due date</string>
+    <string name="garden_drag_hint">Drag a plant from its cell to a new cell. You can also use Edit placement for precise accessible positioning.</string>
+    <string name="garden_overlay_add">Add infrastructure overlay</string>
+    <string name="garden_overlay_remove">Remove</string>
+    <string name="garden_overlay_label">Label</string>
+    <string name="garden_overlay_type">Overlay type</string>
+    <string name="garden_overlay_path">Path</string>
+    <string name="garden_overlay_bed">Bed</string>
+    <string name="garden_overlay_fence">Fence</string>
+    <string name="garden_overlay_shed">Shed</string>
+    <string name="garden_overlay_water">Water point</string>
+    <string name="garden_overlay_greenhouse">Greenhouse</string>
+    <string name="garden_overlay_other">Other</string>
 </resources>
