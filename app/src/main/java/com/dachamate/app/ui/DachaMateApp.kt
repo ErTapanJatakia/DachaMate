@@ -1078,6 +1078,61 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         }
                                     }
                                 }
+                                val linkedHarvests = harvestRecords.filter {
+                                    it.gardenId == selectedGardenId &&
+                                        preservationBatches.any { batch -> batch.gardenId == selectedGardenId && batch.harvestRecordId == it.id }
+                                }
+                                if (linkedHarvests.isNotEmpty()) {
+                                    Text(
+                                        if (languageTag == "en-IN") "Harvest allocation review" else "Проверка распределения урожая",
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Forest,
+                                    )
+                                    Text(
+                                        if (languageTag == "en-IN")
+                                            "Read-only reconciliation. These figures do not change harvest stock or sales."
+                                        else
+                                            "Сводка только для просмотра. Эти значения не изменяют запасы урожая или продажи.",
+                                        color = Muted,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                    linkedHarvests.forEach { harvest ->
+                                        val allocation = PreservationBatchRules.allocationForHarvest(
+                                            preservationBatches, selectedGardenId, harvest.id, harvest.quantity, harvest.unit,
+                                        )
+                                        if (allocation != null) {
+                                            Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                    Text(harvest.plantName, fontWeight = FontWeight.SemiBold, color = Forest)
+                                                    Text(
+                                                        if (languageTag == "en-IN")
+                                                            "Harvested: %.2f %s · Preserved: %.2f %s · Balance after preservation: %.2f %s".format(
+                                                                allocation.harvestedQuantity, allocation.unit,
+                                                                allocation.preservedQuantity, allocation.unit,
+                                                                allocation.remainingQuantity, allocation.unit,
+                                                            )
+                                                        else
+                                                            "Собрано: %.2f %s · Заготовлено: %.2f %s · Остаток после заготовки: %.2f %s".format(
+                                                                allocation.harvestedQuantity, allocation.unit,
+                                                                allocation.preservedQuantity, allocation.unit,
+                                                                allocation.remainingQuantity, allocation.unit,
+                                                            ),
+                                                        color = Muted,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                    )
+                                                    if (allocation.overAllocated) {
+                                                        Text(
+                                                            if (languageTag == "en-IN") "Review required: preserved quantity exceeds this harvest." else "Требуется проверка: объём заготовки превышает этот урожай.",
+                                                            color = MaterialTheme.colorScheme.error,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                                 val preservationSummary = GardenAnalyticsRules.preservationByMethod(gardenHarvests)
                                 if (preservationSummary.isEmpty()) Text(stringResource(R.string.harvest_preservation_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 preservationSummary.forEach { item ->
