@@ -48,6 +48,13 @@ object PreservationBatchRules {
         )
     }
 
+    /** Aggregate preservation totals for one garden only; blank scope returns no data. */
+    fun totalsByMethod(batches: List<PreservationBatch>, gardenId: String): Map<Pair<String, String>, Double> {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return emptyMap()
+        return totalsByMethod(batches.filter { it.gardenId.trim() == scope })
+    }
+
     fun totalsByMethod(batches: List<PreservationBatch>): Map<Pair<String, String>, Double> =
         batches.map(::normalize).filter { it.quantity > 0.0 }
             .groupBy { it.method to it.unit }
