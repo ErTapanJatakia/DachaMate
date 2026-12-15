@@ -631,4 +631,7 @@
     <string name="analytics_preservation_valuation_line">%1$s · %2$s: %3$s %4$s; расчётная себестоимость %5$s %6$s</string>
     <string name="analytics_preservation_valuation_unavailable">%1$s · %2$s: себестоимость недоступна</string>
     <string name="garden_overlay_edit">Изменить объект инфраструктуры</string>
+    <string name="launch_overlay_subtitle">Время для вашего сада. Планируйте, выращивайте и заботьтесь о даче.</string>
+    <string name="launch_overlay_tap">Нажмите в любом месте, чтобы продолжить</string>
+    <string name="launch_overlay_countdown">Продолжение через %1$d сек.</string>
 </resources>
