@@ -56,4 +56,19 @@ class SeasonalPropertyChecklistTest {
             assertTrue(check.detailRu.isNotBlank())
         }
     }
+    @Test
+    fun closeOutRequiresEverySeasonalCheckAndRejectsUnknownSeason() {
+        SeasonalPropertyChecklist.seasons.forEach { season ->
+            val checks = SeasonalPropertyChecklist.forSeason(season)
+            assertTrue(checks.isNotEmpty())
+            assertEquals(checks.size, SeasonalPropertyChecklist.remainingChecks(season, emptySet()))
+            assertEquals(false, SeasonalPropertyChecklist.isReadyForCloseOut(season, emptySet()))
+            val completedIds = checks.map { it.id }.toSet()
+            assertEquals(0, SeasonalPropertyChecklist.remainingChecks(season, completedIds))
+            assertEquals(true, SeasonalPropertyChecklist.isReadyForCloseOut(season, completedIds))
+        }
+        assertEquals(0, SeasonalPropertyChecklist.remainingChecks("UNKNOWN", emptySet()))
+        assertEquals(false, SeasonalPropertyChecklist.isReadyForCloseOut("UNKNOWN", emptySet()))
+    }
+
 }
