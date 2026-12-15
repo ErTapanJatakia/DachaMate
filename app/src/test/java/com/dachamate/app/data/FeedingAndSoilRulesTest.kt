@@ -25,6 +25,29 @@ class FeedingAndSoilRulesTest {
     }
 
     @Test
+    fun soilProfileUpsertPreservesStableIdAndGardenIsolation() {
+        val original = SoilProfile(id = "profile-1", gardenId = "north", zoneName = "North bed", ph = 6.2)
+        val otherGarden = original.copy(gardenId = "south", zoneName = "South bed")
+        val updated = SoilProfileRules.upsert(listOf(original, otherGarden), original.copy(ph = 6.8, notes = "Updated"))
+        assertEquals(2, updated.size)
+        assertEquals(6.8, updated.first { it.gardenId == "north" }.ph!!, 0.001)
+        assertEquals("South bed", updated.first { it.gardenId == "south" }.zoneName)
+        assertEquals("profile-1", updated.first { it.gardenId == "north" }.id)
+    }
+
+    @Test
+    fun soilProfileRemovalIsGardenScopedAndBlankScopeIsSafe() {
+        val profiles = listOf(
+            SoilProfile(id = "same", gardenId = "north", zoneName = "North"),
+            SoilProfile(id = "same", gardenId = "south", zoneName = "South"),
+        )
+        assertEquals(2, SoilProfileRules.remove(profiles, " ", "same").size)
+        val remaining = SoilProfileRules.remove(profiles, "north", "same")
+        assertEquals(1, remaining.size)
+        assertEquals("south", remaining.single().gardenId)
+    }
+
+    @Test
     fun soilPhIsAcceptedOnlyWithinValidRange() {
         val valid = SoilProfileRules.normalize(SoilProfile(gardenId = "garden-default", zoneName = "North", ph = 6.5))
         assertEquals(6.5, valid.ph!!, 0.001)
