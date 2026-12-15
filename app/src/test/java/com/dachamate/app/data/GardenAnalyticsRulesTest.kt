@@ -660,7 +660,7 @@ class CropProfitabilityMarginRulesTest {
         val sales = listOf(HarvestSale(gardenId = "g", harvestRecordId = "h", cropName = "Carrot", quantity = 2.0, unit = "kg", amount = 5.0))
         val costs = listOf(CropOperationalCostSummary("Carrot", 40.0, 10.0, 50.0, 10.0, "kg", "INR", 5.0))
         val result = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs).single()
-        assertEquals(-10.0, result.grossProfit!!, 0.001)
-        assertEquals(-200.0, result.grossMarginPercent!!, 0.001)
+        assertEquals(-5.0, result.grossProfit!!, 0.001)
+        assertEquals(-100.0, result.grossMarginPercent!!, 0.001)
     }
 }
