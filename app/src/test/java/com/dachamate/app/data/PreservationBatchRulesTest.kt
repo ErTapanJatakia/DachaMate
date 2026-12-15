@@ -29,6 +29,20 @@ class PreservationBatchRulesTest {
     }
 
     @Test
+    fun editingBatchRetainsHarvestLinkAndPreservationDate() {
+        val day = java.time.LocalDate.of(2026, 12, 15).toEpochDay()
+        val original = PreservationBatch(
+            id = "linked-batch", gardenId = "north", harvestRecordId = "harvest-7",
+            cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg",
+            preservedEpochDay = day,
+        )
+        val edited = PreservationBatchRules.upsert(listOf(original), original.copy(cropName = "Cherry tomato", quantity = 2.5)).single()
+        assertEquals("harvest-7", edited.harvestRecordId)
+        assertEquals(day, edited.preservedEpochDay)
+        assertEquals("linked-batch", edited.id)
+    }
+
+    @Test
     fun removeIsGardenScopedAndBlankScopeIsSafe() {
         val entries = listOf(
             PreservationBatch(id = "same", gardenId = "north", cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg"),
