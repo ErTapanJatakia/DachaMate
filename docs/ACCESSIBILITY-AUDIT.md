@@ -35,7 +35,7 @@ This record distinguishes implemented accessibility measures, automated regressi
 
 ## Current engineering batch (15 December 2026)
 
-The following source-level improvements have been added to PR #124. They remain unverified until the standard APK build and relevant instrumentation tests complete.
+The following source-level improvements are included in PR #130. Standard APK build verification has passed for the earlier planner batch; the newest overlay-action accessibility regression is awaiting the current standard build.
 
 | Area | Implementation added | Validation state |
 |---|---|---|
