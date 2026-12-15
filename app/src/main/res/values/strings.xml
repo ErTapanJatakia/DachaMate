@@ -616,4 +616,9 @@
     <string name="garden_overlay_water">Точка воды</string>
     <string name="garden_overlay_greenhouse">Теплица</string>
     <string name="garden_overlay_other">Другое</string>
+    <string name="dacha_task_linked_asset">Связанный объект имущества</string>
+    <string name="dacha_task_no_linked_asset">Без связанного объекта</string>
+    <string name="dacha_asset_service_history">Недавняя история обслуживания</string>
+    <string name="dacha_asset_service_completed">Выполнено</string>
+    <string name="dacha_asset_service_planned">Запланировано</string>
 </resources>
