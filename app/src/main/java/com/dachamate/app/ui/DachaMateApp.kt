@@ -296,6 +296,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var taskDialogInitialTitle by remember { mutableStateOf("") }
     var taskDialogInitialCategory by remember { mutableStateOf("PROPERTY") }
     var taskDialogInitialNotes by remember { mutableStateOf("") }
+    var taskDialogInitialDueDate by remember { mutableStateOf("") }
+    var taskDialogInitialRepeatDays by remember { mutableIntStateOf(0) }
     var taskDialogLinkedAssetId by remember { mutableStateOf("") }
     var taskBeingEdited by remember { mutableStateOf<DachaTask?>(null) }
     var taskPendingDeletion by remember { mutableStateOf<DachaTask?>(null) }
@@ -1265,6 +1267,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 taskDialogInitialTitle = "Maintain ${asset.name}"
                                                 taskDialogInitialCategory = "EQUIPMENT"
                                                 taskDialogInitialNotes = "Asset: ${asset.name}; category: ${asset.category}; room: ${asset.room}. Record service performed and parts used. Configured interval: ${asset.serviceIntervalDays} days. Next service target: ${asset.nextServiceDate.ifBlank { "not set" }}."
+                                                taskDialogInitialDueDate = asset.nextServiceDate.ifBlank {
+                                                    if (asset.serviceIntervalDays > 0) LocalDate.now().plusDays(asset.serviceIntervalDays.toLong()).toString() else ""
+                                                }
+                                                taskDialogInitialRepeatDays = asset.serviceIntervalDays.takeIf { it in DachaTaskRules.recurrenceIntervalsDays } ?: 0
                                                 taskDialogLinkedAssetId = asset.id
                                                 dachaMode = "TASKS"
                                                 showTaskDialog = true
@@ -2282,12 +2288,16 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 initialTitle = taskBeingEdited?.title ?: taskDialogInitialTitle,
                 initialCategory = taskBeingEdited?.category ?: taskDialogInitialCategory,
                 initialNotes = taskBeingEdited?.notes ?: taskDialogInitialNotes,
+                initialDueDate = taskBeingEdited?.dueEpochDay?.let { LocalDate.ofEpochDay(it).toString() } ?: taskDialogInitialDueDate,
+                initialRepeatDays = taskBeingEdited?.recurrenceIntervalDays ?: taskDialogInitialRepeatDays,
                 onDismiss = {
                     showTaskDialog = false
                     taskBeingEdited = null
                     taskDialogInitialTitle = ""
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
+                    taskDialogInitialDueDate = ""
+                    taskDialogInitialRepeatDays = 0
                     taskDialogLinkedAssetId = ""
                 },
                 householdMembers = HouseholdMemberRules.activeForGarden(householdMembers, selectedGardenId),
@@ -4779,6 +4789,8 @@ internal fun DachaTaskDialog(
     initialTitle: String = "",
     initialCategory: String = "PROPERTY",
     initialNotes: String = "",
+    initialDueDate: String = "",
+    initialRepeatDays: Int = 0,
     initialLinkedAssetId: String = "",
     onDismiss: () -> Unit,
     householdMembers: List<HouseholdMember>,
@@ -4790,10 +4802,10 @@ internal fun DachaTaskDialog(
     var assignee by rememberSaveable(task?.id) { mutableStateOf(task?.assignedTo.orEmpty()) }
     var assigneeMemberId by rememberSaveable(task?.id) { mutableStateOf(task?.assigneeMemberId.orEmpty()) }
     var memberMenuExpanded by remember { mutableStateOf(false) }
-    var dueDate by rememberSaveable(task?.id) { mutableStateOf(task?.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
+    var dueDate by rememberSaveable(task?.id, initialDueDate) { mutableStateOf(task?.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") } ?: initialDueDate) }
     var priority by rememberSaveable(task?.id) { mutableStateOf(task?.priority ?: "NORMAL") }
     var notes by rememberSaveable(task?.id, initialNotes) { mutableStateOf(task?.notes ?: initialNotes) }
-    var repeatDays by rememberSaveable(task?.id) { mutableStateOf((task?.recurrenceIntervalDays ?: 0).toString()) }
+    var repeatDays by rememberSaveable(task?.id, initialRepeatDays) { mutableStateOf((task?.recurrenceIntervalDays ?: initialRepeatDays).toString()) }
     var linkedAssetId by rememberSaveable(task?.id, initialLinkedAssetId) { mutableStateOf(task?.linkedAssetId ?: initialLinkedAssetId) }
     var assetMenuExpanded by remember { mutableStateOf(false) }
     var repeatMenuExpanded by remember { mutableStateOf(false) }
