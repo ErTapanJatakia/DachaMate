@@ -339,4 +339,27 @@ class DachaTasksFinanceRulesTest {
         assertEquals(null, next.completedEpochDay)
     }
 
+    @Test
+    fun deletingHouseholdProfileIsGardenScopedAndPreservesTaskAssigneeLabels() {
+        val north = HouseholdMember(id = "member-1", gardenId = "north", name = "Alex")
+        val south = HouseholdMember(id = "member-1", gardenId = "south", name = "South Alex")
+        val members = listOf(north, south)
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "Water beds", assignedTo = "Alex", assigneeMemberId = "member-1"),
+            DachaTask(gardenId = "south", title = "Repair gate", assignedTo = "South Alex", assigneeMemberId = "member-1"),
+            DachaTask(gardenId = "north", title = "Legacy task", assignedTo = "Grandpa"),
+        )
+
+        val remainingMembers = HouseholdMemberRules.remove(members, " north ", "member-1")
+        val remainingTasks = DachaTaskRules.unassignMember(tasks, "north", "member-1")
+
+        assertEquals(listOf("south"), remainingMembers.map { it.gardenId })
+        assertEquals("Alex", remainingTasks[0].assignedTo)
+        assertEquals("", remainingTasks[0].assigneeMemberId)
+        assertEquals("member-1", remainingTasks[1].assigneeMemberId)
+        assertEquals("Grandpa", remainingTasks[2].assignedTo)
+        assertEquals(tasks, DachaTaskRules.unassignMember(tasks, " ", "member-1"))
+        assertEquals(tasks, DachaTaskRules.unassignMember(tasks, "north", " "))
+    }
+
 }

@@ -61,6 +61,16 @@ object DachaTaskRules {
         return tasks.filterNot { it.id == id && it.gardenId.trim() == scope }
     }
 
+    /** Detach a removed profile from tasks in one garden without erasing the saved assignee label. */
+    fun unassignMember(tasks: List<DachaTask>, gardenId: String, memberId: String): List<DachaTask> {
+        val scope = gardenId.trim()
+        val id = memberId.trim()
+        if (scope.isBlank() || id.isBlank()) return tasks
+        return tasks.map { task ->
+            if (task.gardenId.trim() == scope && task.assigneeMemberId == id) task.copy(assigneeMemberId = "") else task
+        }
+    }
+
     fun assignMember(task: DachaTask, memberId: String, members: List<HouseholdMember>): DachaTask {
         val normalized = normalize(task)
         val member = HouseholdMemberRules.activeForGarden(members, normalized.gardenId).firstOrNull { it.id == memberId }
@@ -275,6 +285,14 @@ object HouseholdMemberRules {
         }
         return if (index < 0) members + normalized
         else members.mapIndexed { position, current -> if (position == index) normalized else current }
+    }
+
+    /** Remove one profile in one garden; assignments retain their readable legacy display name. */
+    fun remove(members: List<HouseholdMember>, gardenId: String, memberId: String): List<HouseholdMember> {
+        val scope = gardenId.trim()
+        val id = memberId.trim()
+        if (scope.isBlank() || id.isBlank()) return members
+        return members.filterNot { it.gardenId.trim() == scope && it.id == id }
     }
 
     fun activeForGarden(members: List<HouseholdMember>, gardenId: String): List<HouseholdMember> =
