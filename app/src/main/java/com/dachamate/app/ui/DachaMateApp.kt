@@ -2118,6 +2118,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     ))
                     householdMembers = HouseholdMemberRules.upsert(householdMembers, member)
                     HouseholdMemberStore.save(context, householdMembers)
+                    dachaTasks = DachaTaskRules.refreshAssigneeNames(dachaTasks, householdMembers, selectedGardenId)
+                    DachaTaskStore.save(context, dachaTasks)
                     showHouseholdMemberDialog = false
                     memberBeingEdited = null
                 },
