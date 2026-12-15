@@ -136,4 +136,17 @@ class PreservationBatchRulesTest {
         assertEquals(null, PreservationBatchRules.allocationForHarvest(batches, " ", "h", 2.0, "kg"))
         assertEquals(null, PreservationBatchRules.allocationForHarvest(batches, "g", "h", Double.NaN, "kg"))
     }
+    @Test
+    fun preservationMethodTotalsCanBeScopedToOneGarden() {
+        val batches = listOf(
+            PreservationBatch(gardenId = "north", cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg"),
+            PreservationBatch(gardenId = "south", cropName = "Pepper", method = "Drying", quantity = 90.0, unit = "kg"),
+            PreservationBatch(gardenId = "north", cropName = "Apple", method = "Drying", quantity = 500.0, unit = "g"),
+        )
+        val totals = PreservationBatchRules.totalsByMethod(batches, " north ")
+        assertEquals(2.0, totals["Drying" to "kg"] ?: 0.0, 0.0)
+        assertEquals(500.0, totals["Drying" to "g"] ?: 0.0, 0.0)
+        assertEquals(emptyMap<Pair<String, String>, Double>(), PreservationBatchRules.totalsByMethod(batches, " "))
+    }
+
 }
