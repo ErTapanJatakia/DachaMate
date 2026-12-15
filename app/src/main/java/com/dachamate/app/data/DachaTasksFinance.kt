@@ -91,21 +91,6 @@ object DachaTaskRules {
         }
     }
 
-    /**
-     * Detach a deleted profile from live tasks while retaining the last known display name
-     * as historical attribution. Other gardens and legacy name-only tasks are untouched.
-     */
-    fun detachMemberAssignments(tasks: List<DachaTask>, gardenId: String, memberId: String): List<DachaTask> {
-        val garden = gardenId.trim()
-        val member = memberId.trim()
-        if (garden.isBlank() || member.isBlank()) return tasks
-        return tasks.map { task ->
-            if (task.gardenId.trim() == garden && task.assigneeMemberId == member) {
-                task.copy(assigneeMemberId = "")
-            } else task
-        }
-    }
-
     fun setCompleted(task: DachaTask, completed: Boolean, todayEpochDay: Long): DachaTask =
         normalize(task.copy(
             completed = completed && isValidEpochDay(todayEpochDay),
@@ -294,14 +279,6 @@ object HouseholdMemberRules {
 
     fun activeForGarden(members: List<HouseholdMember>, gardenId: String): List<HouseholdMember> =
         members.map(::normalize).filter { it.gardenId == gardenId.trim() && it.active }.sortedBy { it.name.lowercase() }
-
-    /** Remove only one garden's profile; callers can retain historical task assignee text. */
-    fun remove(members: List<HouseholdMember>, gardenId: String, memberId: String): List<HouseholdMember> {
-        val garden = gardenId.trim()
-        val id = memberId.trim()
-        if (garden.isBlank() || id.isBlank()) return members
-        return members.filterNot { it.id == id && it.gardenId.trim() == garden }
-    }
 }
 
 object HouseholdMemberStore {
