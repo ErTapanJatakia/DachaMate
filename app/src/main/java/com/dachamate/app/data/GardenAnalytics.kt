@@ -358,7 +358,14 @@ object GardenAnalyticsRules {
             val stockCost = consumed.sumOf { -it.quantityChange * it.unitCost }
             val totalCost = directCost + stockCost
             val totalHarvest = yields.sumOf { it.quantity }
-            if (totalCost <= 0.0 || totalHarvest <= 0.0) return@mapNotNull null
+            val costPerUnit = totalCost / totalHarvest
+            // Individually valid records can still overflow when aggregated or multiplied.
+            // Withhold the estimate rather than persisting NaN/Infinity into downstream margins.
+            if (!directCost.isFinite() || !stockCost.isFinite() || !totalCost.isFinite() ||
+                !totalHarvest.isFinite() || !costPerUnit.isFinite() ||
+                directCost < 0.0 || stockCost < 0.0 || totalCost <= 0.0 ||
+                totalHarvest <= 0.0 || costPerUnit < 0.0
+            ) return@mapNotNull null
 
             CropOperationalCostSummary(
                 crop = yields.first().plantName,
@@ -368,7 +375,7 @@ object GardenAnalyticsRules {
                 totalHarvest = totalHarvest,
                 harvestUnit = units.single(),
                 currency = currencies.single(),
-                costPerUnit = totalCost / totalHarvest,
+                costPerUnit = costPerUnit,
             )
         }
     }
