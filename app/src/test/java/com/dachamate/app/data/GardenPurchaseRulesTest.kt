@@ -275,10 +275,11 @@ class GardenPurchaseRulesTest {
             id = "dated", gardenId = "g", name = "Seed mix",
             quantity = 10.0, remainingQuantity = 8.0, unit = "kg", expiryEpochDay = 20_000L,
         )
-        val onExpiryDay = GardenPurchaseRules.replenishmentPlan(listOf(purchase), "g", 20_000L).single()
-        assertEquals(0.0, onExpiryDay.suggestedQuantity, 0.001)
+        val onExpiryDay = GardenPurchaseRules.replenishmentPlan(listOf(purchase), "g", 20_000L)
+        assertTrue("Stock remains usable through its expiry date, so no restock is needed", onExpiryDay.isEmpty())
         val afterExpiry = GardenPurchaseRules.replenishmentPlan(listOf(purchase), "g", 20_001L).single()
-        assertEquals(8.0, afterExpiry.currentQuantity, 0.001)
+        assertEquals(0.0, afterExpiry.currentQuantity, 0.001)
+        assertEquals(2.0, afterExpiry.minimumQuantity, 0.001)
         assertEquals(2.0, afterExpiry.suggestedQuantity, 0.001)
         assertEquals(1, afterExpiry.expiredLots)
     }
