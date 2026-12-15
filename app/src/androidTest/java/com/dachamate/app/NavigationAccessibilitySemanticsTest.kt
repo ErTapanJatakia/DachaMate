@@ -375,3 +375,36 @@ class PropertyRegisterPickerTest {
         )
     }
 }
+
+
+@RunWith(AndroidJUnit4::class)
+class GardenInfrastructureOverlayAccessibilityTest {
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun infrastructureMarkersRemainVisibleAndHaveReadableCellContext() {
+        val zone = GardenZone(id = "overlay-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "overlay-1",
+            gardenId = "garden-1",
+            zoneId = "overlay-zone",
+            type = "WATER",
+            label = "Water point",
+            positionX = 4,
+            positionY = 6,
+        )
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = emptyList(),
+                    overlays = listOf(overlay),
+                    onPosition = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("Water point · water").assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_planner_grid_overlay-zone").assertIsDisplayed()
+    }
+}
