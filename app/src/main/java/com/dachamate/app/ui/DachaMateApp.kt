@@ -171,6 +171,7 @@ import com.dachamate.app.data.SoilProfile
 import com.dachamate.app.data.SoilAssessmentRules
 import com.dachamate.app.data.SoilProfileRules
 import com.dachamate.app.data.SoilProfileStore
+import com.dachamate.app.data.SoilProfileTrendRules
 import com.dachamate.app.data.SoilTestReviewRules
 import com.dachamate.app.data.SoilTestReviewStatus
 import com.dachamate.app.data.SoilAmendment
