@@ -1878,6 +1878,43 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         }
                                     }
                                 }
+                                val comparisonYear = LocalDate.now().year
+                                val yearComparisons = GardenAnalyticsRules.compareCropProfitabilityByYear(
+                                    sales = gardenSales,
+                                    harvest = gardenHarvest,
+                                    expenses = gardenExpensesForReport,
+                                    movements = stockMovements,
+                                    gardenId = selectedGardenId,
+                                    currentYear = comparisonYear,
+                                )
+                                Text(
+                                    stringResource(R.string.analytics_sales_year_compare_title, comparisonYear - 1, comparisonYear),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Forest,
+                                )
+                                if (yearComparisons.isEmpty()) {
+                                    Text(stringResource(R.string.analytics_sales_year_compare_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    yearComparisons.forEach { comparison ->
+                                        Text(
+                                            stringResource(
+                                                R.string.analytics_sales_year_compare_line,
+                                                comparison.crop,
+                                                comparison.currency,
+                                                comparison.unit,
+                                                "%.2f".format(comparison.previousYearRevenue),
+                                                "%.2f".format(comparison.currentYearRevenue),
+                                                comparison.revenueChangePercent?.let { "%+.1f%%".format(it) } ?: "—",
+                                                comparison.grossProfitChange?.let { "%+.2f".format(it) } ?: "—",
+                                                comparison.previousYearGrossMarginPercent?.let { "%.1f%%".format(it) } ?: "—",
+                                                comparison.currentYearGrossMarginPercent?.let { "%.1f%%".format(it) } ?: "—",
+                                            ),
+                                            color = Muted,
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                    }
+                                    Text(stringResource(R.string.analytics_sales_year_compare_note), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                }
                                 Text(stringResource(R.string.analytics_stock_consumption), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val stockConsumption = GardenAnalyticsRules.stockConsumptionByCrop(stockMovements, gardenId = selectedGardenId)
                                 if (stockConsumption.isEmpty()) {
