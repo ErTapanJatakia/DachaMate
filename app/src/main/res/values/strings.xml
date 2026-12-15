@@ -110,8 +110,8 @@
     <string name="garden_planner_view">План сада</string>
     <string name="garden_add_zone">Добавить зону</string>
     <string name="garden_zone_label">Зона сада</string>
-    <string name="garden_position_x">Колонка 1–6</string>
-    <string name="garden_position_y">Ряд 1–6</string>
+    <string name="garden_position_x">Колонка 1–10</string>
+    <string name="garden_position_y">Ряд 1–10</string>
     <string name="garden_planner_empty">Добавьте зону, чтобы построить план сада.</string>
     <string name="garden_zone_type">Тип зоны: %1$s</string>
     <string name="garden_zone_plants">Растений в зоне: %1$d</string>
@@ -497,6 +497,7 @@
     <string name="widget_care_due">Задачи по уходу, срок сегодня или ранее: %1$d</string>
     <string name="widget_next_watering">Ближайший полив: %1$s · %2$s</string>
     <string name="widget_empty">Добавьте растения, чтобы увидеть график полива.</string>
+    <string name="widget_accessibility_description">Открыть DachaMate. Сад: %1$s. Полив сегодня или просрочен: %2$d. Задачи по уходу: %3$d.</string>
 
 
     <string name="purchase_consume_stock">Списать со склада</string>
@@ -570,4 +571,64 @@
     <string name="privacy_policy_title">Как DachaMate обрабатывает ваши данные?</string>
     <string name="accessibility_statement_title">Заявление о доступности</string>
     <string name="legal_language">ru</string>
+    <string name="wcag_badge_description">Знак соответствия требованиям доступности WCAG 2.2 уровня AA</string>
+    <string name="accessibility_text_size_title">Размер текста</string>
+    <string name="accessibility_text_size_description">Настройте размер текста в приложении. Изменения применяются сразу.</string>
+    <string name="accessibility_text_size_value">Текущий размер: %1$d%%</string>
+    <string name="accessibility_text_size_reset">Сбросить до 100%%</string>
+    <string name="dacha_task_repeat_once">Без повтора (один раз)</string>
+    <string name="dacha_task_repeat_days">Каждые %1$d дн.</string>
+
+    <string name="property_type_building">Здание</string>
+    <string name="property_type_fence">Забор</string>
+    <string name="property_type_shed">Сарай / хозблок</string>
+    <string name="property_type_greenhouse">Теплица</string>
+    <string name="property_type_path">Дорожка</string>
+    <string name="property_type_gate">Ворота / калитка</string>
+    <string name="property_type_well">Колодец</string>
+    <string name="property_type_water_tank">Резервуар для воды</string>
+    <string name="property_type_other">Другое</string>
+    <string name="property_condition_excellent">Отличное</string>
+    <string name="property_condition_good">Хорошее</string>
+    <string name="property_condition_fair">Удовлетворительное</string>
+    <string name="property_condition_poor">Плохое</string>
+    <string name="property_condition_critical">Критическое</string>
+
+    <string name="dacha_maintenance_overdue_count">Просрочено: %1$d</string>
+    <string name="dacha_maintenance_today_count">На сегодня: %1$d</string>
+    <string name="dacha_maintenance_upcoming_count">В ближайшие 7 дней: %1$d</string>
+    <string name="dacha_maintenance_scheduled_count">Позже: %1$d</string>
+    <string name="dacha_maintenance_filter_all">Все</string>
+    <string name="dacha_maintenance_filter_overdue">Просрочено</string>
+    <string name="dacha_maintenance_filter_today">Сегодня</string>
+    <string name="dacha_maintenance_filter_upcoming">7 дней</string>
+    <string name="dacha_maintenance_filter_scheduled">Позже</string>
+    <string name="dacha_maintenance_filter_unscheduled">Без срока</string>
+    <string name="garden_drag_hint">Перетащите растение из его ячейки в новую. Для точного доступного размещения используйте «Изменить размещение».</string>
+    <string name="garden_overlay_add">Добавить объект инфраструктуры</string>
+    <string name="garden_overlay_remove">Удалить</string>
+    <string name="garden_overlay_label">Название</string>
+    <string name="garden_overlay_type">Тип объекта</string>
+    <string name="garden_overlay_path">Дорожка</string>
+    <string name="garden_overlay_bed">Грядка</string>
+    <string name="garden_overlay_fence">Забор</string>
+    <string name="garden_overlay_shed">Сарай</string>
+    <string name="garden_overlay_water">Точка воды</string>
+    <string name="garden_overlay_greenhouse">Теплица</string>
+    <string name="garden_overlay_other">Другое</string>
+    <string name="dacha_task_linked_asset">Связанный объект имущества</string>
+    <string name="dacha_task_no_linked_asset">Без связанного объекта</string>
+    <string name="dacha_asset_service_history">Недавняя история обслуживания</string>
+    <string name="dacha_asset_service_completed">Выполнено</string>
+    <string name="dacha_asset_service_planned">Запланировано</string>
+    <string name="analytics_resource_comparison_title">Сравнение ресурсов по годам</string>
+    <string name="analytics_resource_change_line">%1$s: %2$s → %3$s (%4$s)</string>
+    <string name="analytics_resource_change_no_baseline">нет данных за предыдущий год</string>
+    <string name="analytics_resource_compare_irrigation">Поливная вода (л)</string>
+    <string name="analytics_resource_compare_stock">Расход материалов (%1$s)</string>
+    <string name="analytics_resource_compare_preserved">Заготовлено методом %1$s (%2$s)</string>
+    <string name="analytics_preservation_valuation_title">Себестоимость запасов заготовок</string>
+    <string name="analytics_preservation_valuation_line">%1$s · %2$s: %3$s %4$s; расчётная себестоимость %5$s %6$s</string>
+    <string name="analytics_preservation_valuation_unavailable">%1$s · %2$s: себестоимость недоступна</string>
+    <string name="garden_overlay_edit">Изменить объект инфраструктуры</string>
 </resources>

@@ -7,10 +7,21 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - '.github/workflows/build-android.yml'
+      - 'app/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle/**'
+      - 'gradle.properties'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: android-build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 env:
   GRADLE_OPTS: -Dorg.gradle.daemon=false

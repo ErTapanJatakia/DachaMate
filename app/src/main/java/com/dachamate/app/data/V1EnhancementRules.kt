@@ -25,7 +25,7 @@ object SoilAmendmentRules {
 
     fun normalize(value: SoilAmendment): SoilAmendment = value.copy(
         id = value.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = value.gardenId.ifBlank { "garden-default" },
+        gardenId = value.gardenId.trim().ifBlank { "garden-default" },
         soilProfileId = value.soilProfileId.trim().take(80),
         zoneId = value.zoneId.trim().take(80),
         material = value.material.trim().take(80),
@@ -87,7 +87,7 @@ object PropertyInspectionRules {
 
     fun normalize(value: PropertyInspection): PropertyInspection = value.copy(
         id = value.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = value.gardenId.ifBlank { "garden-default" },
+        gardenId = value.gardenId.trim().ifBlank { "garden-default" },
         propertyId = value.propertyId.trim().take(80),
         inspectedEpochDay = value.inspectedEpochDay,
         condition = value.condition.trim().uppercase().takeIf { it in conditions } ?: "GOOD",
@@ -97,8 +97,42 @@ object PropertyInspectionRules {
     )
 
     fun history(entries: List<PropertyInspection>, gardenId: String, propertyId: String): List<PropertyInspection> =
-        entries.map(::normalize).filter { it.gardenId == gardenId && it.propertyId == propertyId && isValidEpochDay(it.inspectedEpochDay) }
-            .sortedByDescending { it.inspectedEpochDay }
+        entries.map(::normalize).filter { it.gardenId == gardenId.trim() && it.propertyId == propertyId.trim() && isValidEpochDay(it.inspectedEpochDay) }
+            .sortedWith(compareByDescending<PropertyInspection> { it.inspectedEpochDay }.thenByDescending { it.id })
+
+    /** Insert/update a dated inspection while preserving stable identity and garden boundaries. */
+    fun upsert(entries: List<PropertyInspection>, value: PropertyInspection): List<PropertyInspection> {
+        val normalized = normalize(value)
+        if (normalized.propertyId.isBlank() || !isValidEpochDay(normalized.inspectedEpochDay)) return entries
+        val index = entries.indexOfFirst {
+            it.id == normalized.id && it.gardenId.trim() == normalized.gardenId
+        }
+        return if (index < 0) entries + normalized
+        else entries.mapIndexed { position, current -> if (position == index) normalized else current }
+    }
+
+    /** Remove only one inspection belonging to the requested garden and property. */
+    fun remove(
+        entries: List<PropertyInspection>,
+        gardenId: String,
+        propertyId: String,
+        inspectionId: String,
+    ): List<PropertyInspection> {
+        val scope = gardenId.trim()
+        val property = propertyId.trim()
+        val id = inspectionId.trim()
+        if (scope.isBlank() || property.isBlank() || id.isBlank()) return entries
+        return entries.filterNot {
+            it.gardenId.trim() == scope && it.propertyId.trim() == property && it.id == id
+        }
+    }
+
+    /** Latest valid inspection per property for a selected garden. */
+    fun latestByProperty(entries: List<PropertyInspection>, gardenId: String): Map<String, PropertyInspection> =
+        entries.map(::normalize)
+            .filter { it.gardenId == gardenId.trim() && it.propertyId.isNotBlank() && isValidEpochDay(it.inspectedEpochDay) }
+            .groupBy { it.propertyId }
+            .mapValues { (_, inspections) -> inspections.maxBy { it.inspectedEpochDay } }
 }
 
 object PropertyInspectionStore {
@@ -136,6 +170,8 @@ data class StockThreshold(
 data class LowStockAlert(
     val purchase: GardenPurchase,
     val minimumQuantity: Double,
+    /** Quantity needed to restore the item to its configured minimum threshold. */
+    val suggestedRestockQuantity: Double,
 )
 
 object LowStockRules {
@@ -152,7 +188,10 @@ object LowStockRules {
             .filter { it.gardenId == gardenId }
             .mapNotNull { purchase ->
                 val threshold = byId[purchase.id]?.minimumQuantity
-                if (threshold != null && purchase.remainingQuantity <= threshold) LowStockAlert(purchase, threshold) else null
+                if (threshold != null && purchase.remainingQuantity <= threshold) {
+                    val needed = (threshold - purchase.remainingQuantity).coerceAtLeast(0.0)
+                    LowStockAlert(purchase, threshold, needed.takeIf { it.isFinite() } ?: 0.0)
+                } else null
             }
             .sortedBy { it.purchase.remainingQuantity / it.minimumQuantity }
     }

@@ -1,0 +1,99 @@
+name: Accessibility Runtime Tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: accessibility-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose-accessibility-runtime:
+    name: Optional Emulator Accessibility Tests (non-blocking)
+    # macOS 14 was retired by GitHub in November 2026. Use the supported
+    # Intel macOS 15 runner, which provides native virtualisation for Android Emulator.
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle 9.6.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      # Cache a clean API 35 Pixel 6 AVD with its boot snapshot. The first
+      # run on a cache miss pays the one-time cold-boot cost; later runs can
+      # restore the snapshot instead of recreating and cold-booting the AVD.
+      - name: Cache Android emulator AVD
+        id: avd-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: dachamate-avd-macos-15-intel-api35-x86_64-pixel6-v1
+
+      - name: Create clean emulator snapshot for cache
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+          script: echo "Prepared clean API 35 Pixel 6 emulator snapshot for reuse."
+
+      - name: Run Compose accessibility tests on cached Android emulator
+        id: runtime_tests
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+          script: |
+            adb shell settings put system font_scale 2.0
+            gradle --no-daemon --build-cache --parallel :app:connectedDebugAndroidTest
+
+      - name: Upload instrumentation test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DachaMate-Accessibility-Runtime-${{ github.run_number }}
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Summarise runtime test result
+        if: always()
+        env:
+          RUNTIME_OUTCOME: ${{ steps.runtime_tests.outcome }}
+        run: |
+          {
+            echo "## Accessibility runtime test"
+            echo
+            echo "- Emulator instrumentation outcome: **${RUNTIME_OUTCOME}**"
+            echo "- This workflow runs on relevant pull-request updates or manual dispatch, and is advisory-only."
+            echo "- It does not gate builds, pull requests, merges, or releases."
+            echo "- Runtime checks cover navigation labels, selected state, activation, target dimensions, Garden Planner cell semantics, and a labelled notification toggle at 200% system text scale; they are not a complete WCAG 2.2 AA audit."
+          } >> "$GITHUB_STEP_SUMMARY"

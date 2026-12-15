@@ -1,38 +1,191 @@
-# DachaMate accessibility assessment plan
+# DachaMate — WCAG 2.2 Level AA accessibility assessment
 
-## Status
+## Current status
 
-- App version: 1.0.0
-- Benchmark: WCAG 2.2 Level AA, applied to relevant native Android user-interface outcomes alongside Android accessibility guidance.
-- Current status: assessment not complete; no WCAG conformance or certification claim is made.
-- Scope: app navigation, all screens, dialogs, forms, garden planner, status/error messages, settings, privacy/accessibility statements, export/backup/restore and home-screen widget.
+**Assessment in progress.** DachaMate V1.0.0 is being evaluated against the applicable WCAG 2.2 Level A and Level AA success criteria, interpreted for equivalent native Android user-interface outcomes.
 
-## Required manual assessment
+This record distinguishes implemented accessibility measures, automated regression evidence, manual verification still required, and criteria that may be not applicable to this native application. A conformance declaration will be published only after the applicable criteria have been assessed and evidence reviewed.
 
-- [ ] TalkBack: accessible names, roles, states, reading order, headings and dynamic announcements.
-- [ ] Keyboard: complete operation without touch, visible focus, logical focus order and no keyboard traps.
-- [ ] Switch access: discoverability and operation of all interactive controls.
-- [ ] Contrast: text, controls, focus indicators and meaningful non-text graphics.
-- [ ] Text scaling: Android font/display scaling, clipping, truncation and horizontal overflow.
-- [ ] Touch targets: size, spacing and avoidance of adjacent accidental activation.
-- [ ] Colour: information is not conveyed by colour alone.
-- [ ] Reflow/orientation: content remains usable across supported screen sizes and orientations.
-- [ ] Forms: persistent labels, instructions, validation, error identification and recovery.
-- [ ] Dialogs: focus entry/return, dismissal, scrollability and screen-reader announcement.
-- [ ] Widget: meaningful accessibility label and usable actions, or documented limitations.
-- [ ] Motion/time: no unnecessary time limits or motion that blocks use.
-- [ ] Android Accessibility Scanner/checks: record findings and remediation; automated checks are supplementary only.
+- **Application:** DachaMate Android V1.0.0
+- **Package:** `com.dachamate.app`
+- **Assessment benchmark:** WCAG 2.2 Level AA
+- **Assessment owner:** Er. Tapan Jatakia, Chartered Engineer (IEI), WCAG Auditor
+- **Assessment scope:** Android application screens, navigation, controls, dialogs, forms, status and feedback, garden workflows, reminders, export, backup/restore and supported widget interactions.
+- **Assessment branch:** `feature/wcag-assessor-gold-badge`
+- **Last verified signed APK before the current engineering batch:** Build #570; signed APK assembly, unit tests, certificate verification and output checks passed. The current accessibility/planner source batch is awaiting standard APK build verification (Actions run #49500045323).
 
-## Evidence record
+## Verified evidence and latest implementation
 
-For each test, record device model, Android version, display/font scaling, assistive technology and version, tested screen/flow, steps, result, defect reference and retest result. Include representative small/large screens and both supported app locales.
+| Area | Evidence / implementation | Result and limitation |
+|---|---|---|
+| Navigation labels | Compose instrumentation test checks all six visible localised bottom-navigation labels. | Runtime-verified in Run #20. |
+| Navigation state and activation | Test checks Home initial selection and Home → Garden → Calendar semantic activation/selected state. | Runtime-verified in Run #20. |
+| Navigation target size | Added test checks all six navigation targets are at least 48dp in each dimension. | Runtime-verified in Accessibility Runtime Tests #49153004178 on commit `442178ed40a6eb60c08a3c5df904ccf8d2df2f3b`. |
+| Increased text scale | Runtime workflow sets Android system font scale to 200% before Compose instrumentation checks, including all six navigation labels. | Runtime-verified in Accessibility Runtime Tests #49153004178 on commit `442178ed40a6eb60c08a3c5df904ccf8d2df2f3b`; the run configured Android system font scale to 200% and exercised the navigation labels. Full-screen reflow review remains open. |
+| In-app text-size slider semantics | Compose instrumentation reads the exposed 50%–200% range and 100% initial value, invokes the semantic `SetProgress` action at 150%, verifies the exposed current value and visible percentage, then checks reset to 100%. | Test added in the current engineering batch; Runtime-verified in Accessibility Runtime Tests #49153004178 on commit `442178ed40a6eb60c08a3c5df904ccf8d2df2f3b`. This verifies the accessibility adjustment action and range, not full visual reflow at every scale. |
+| Interactive accessible names | Added a Compose instrumentation scan for visible clickable controls across all six main tabs; it checks for visible text or a content description. | Runtime-verified in Accessibility Runtime Tests #49153004178 on commit `442178ed40a6eb60c08a3c5df904ccf8d2df2f3b`. |
+| Garden Planner cell | Occupied cells now expose a Button role; the plant name remains the visible accessible label. Added instrumentation coverage for click action, minimum 24dp width and 48dp height; cell height now grows with content to support text scaling. | Source change and focused test runtime-verified in Accessibility Runtime Tests #49153004178 on commit `442178ed40a6eb60c08a3c5df904ccf8d2df2f3b`. |
+| Labelled checkbox controls | Notification preferences and task-completion controls group the visible text with a semantic Checkbox toggle action. Care-reminder type options expose selected state. | Source change and focused notification-preference semantics test runtime-verified in Accessibility Runtime Tests #49153004178 on commit `442178ed40a6eb60c08a3c5df904ccf8d2df2f3b`. The five-option care-reminder radio-role/state regression test was expanded in commit `406d35389942e95b91a3a174a651cf07c56361b2`; its workflow validation is currently running. |
+| Main palette contrast | Regression test covers forest, muted, warning and error text combinations against white, cream and soft-green surfaces. | Unit tests passed in Advisory #69 and APK Build #442. |
+| Enhancement component palette | Regression test now includes the separate soil-amendment/property-history forest and muted text tokens against white and cream surfaces. | Unit tests passed in Advisory #69 and APK Build #442. |
+| Soil-review warning colour | Replaced the low-contrast amber text token (approximately 3.64:1 on white) with the darker warning token. | Source remediation included in passing unit tests. |
+| Home-screen widget | Added a bilingual dynamic content description to the clickable widget root, including garden name and due-task counts. | Included in successful APK Build #442. |
+| Android Lint | Advisory `:app:lintDebug` workflow. | Run #69 completed successfully and published reports. Initial baseline: 65 warnings and zero errors; not a WCAG score. |
+| Release build | Signed APK assembly, unit tests and certificate/output verification. | Build #442 completed successfully for the current app source. |
 
-## Exit criteria for a future AA claim
+## Current engineering batch (15 December 2026)
 
-1. Every applicable WCAG 2.2 A and AA criterion is mapped to native-app behavior or documented as not applicable with rationale.
-2. Manual assistive-technology and keyboard/switch testing is completed across the defined scope.
-3. All critical and high-severity barriers are remediated and retested.
-4. Contrast, scaling, target-size, focus and error handling evidence is recorded.
-5. A dated assessment report identifies the assessor, environment, scope, exceptions and known limitations.
+The following source-level improvements have been added to PR #124. They remain unverified until the standard APK build and relevant instrumentation tests complete.
 
-A statement, checklist, automated scan or badge alone is not proof of conformance. Do not publish a WCAG AA badge or claim certification unless a competent assessment supports the claim.
+| Area | Implementation added | Validation state |
+|---|---|---|
+| Planner drag interaction | Garden Planner grid now supports moving a plant by dragging from its current cell to a destination cell; the existing Edit placement dialog remains as a non-drag alternative. | Standard APK build #49500045323 pending at the time of this update; gesture runtime coverage remains to be completed. |
+| Infrastructure overlay semantics | Planner cells render named infrastructure markers and expose row/column plus marker context through semantics. | Focused Compose test added; awaiting the same build/test run. |
+| Overlay lifecycle | Garden-scoped overlays support bounded labels, enumerated types, stable-ID upsert/removal and 1–10 coordinate validation. Records share the existing zone preference file, preserving the current backup-store allowlist and requiring no new preference-store migration. | Unit test added; awaiting build verification. |
+| Property inspection lifecycle | Dated inspections now have stable-ID garden-scoped upsert/removal, validated dates, sorted history and latest-inspection roll-up. | Unit test added; awaiting build verification. |
+
+The latest source commit included in the standard build queue is `7c2618f2829ca47c948c1fb653921f8f771bff48` (Actions run #49505094072). Routine commits continue to run the standard APK workflow only; the separate accessibility workflows remain manual-dispatch only.
+
+
+
+### Source-review applicability decisions (15 December 2026)
+
+The criterion matrix now records nine source-review applicability decisions rather than leaving them as untriaged. The app contains no prerecorded/live audio-video feature, audio playback, single-character keyboard shortcut implementation, motion/sensor-actuated command, or authentication flow. These decisions are conditional on the current V1.0.0 source and must be revisited if those capabilities are introduced. They are not a blanket pass for the remaining WCAG criteria.
+
+## Assessment work remaining
+
+1. **Perceivable**
+   - Verify text and non-text contrast across actual screens, components, states, icons and meaningful graphics.
+   - Verify text resizing, display scaling, clipping, truncation, scrolling and supported orientations.
+   - Verify colour is not the only means of conveying information.
+   - Review images and other non-text content for appropriate alternatives.
+
+2. **Operable**
+   - Verify keyboard and switch-access operation, logical focus order, visible focus, focus visibility and absence of traps.
+   - Verify interactive target dimensions and spacing across controls, including relevant WCAG 2.2 target-size requirements and exceptions.
+   - Verify dialogs, menus, navigation, garden planner and widgets can be operated without touch-only gestures.
+   - Review motion, timing and other interaction constraints where applicable.
+
+3. **Understandable**
+   - Verify labels, instructions, input purposes, validation, error identification and recovery across forms.
+   - Verify consistent navigation and predictable control behavior.
+   - Verify language metadata and English (India)/Russian localisation, including accessible announcements.
+
+4. **Robust**
+   - Inspect TalkBack names, roles, states, reading order, grouping and dynamic announcements.
+   - Verify accessibility semantics for custom controls, widgets and stateful components.
+   - Check representative supported Android versions and assistive-technology behavior.
+
+5. **Criterion mapping and evidence**
+   - Map every WCAG 2.2 A and AA success criterion to pass, fail, not applicable (with rationale), or not yet tested.
+   - Record device/emulator, Android version, app build, locale, font/display scale, assistive technology, steps, observed result, evidence and retest.
+   - Remediate material barriers and rerun affected checks.
+
+
+## WCAG 2.2 A/AA criterion disposition matrix
+
+This matrix enumerates the 55 Level A and Level AA success criteria in WCAG 2.2. It is an assessment worklist, not a claim that all criteria apply directly to native Android or that any criterion has passed. A criterion may be marked not applicable only after recording a reason tied to the app's actual content and interaction model. “Evidence present” below means limited source/test evidence exists; it is not a full criterion pass.
+
+| WCAG criterion | Success criterion | Level | DachaMate assessment scope | Current disposition |
+|---|---|---|---|---|
+| 1.1.1 | Non-text Content | A | Review meaningful images, icons, controls and widget descriptions. | Not yet assessed |
+| 1.2.1 | Audio-only and Video-only (Prerecorded) | A | Review app-provided media assets and playback components. | Not applicable — source review found no app-provided prerecorded audio or video content (15 Dec 2026). Reassess if media content is added. |
+| 1.2.2 | Captions (Prerecorded) | A | Review prerecorded video with audio. | Not applicable — no prerecorded video content is shipped (15 Dec 2026). Reassess if media content is added. |
+| 1.2.3 | Audio Description or Media Alternative (Prerecorded) | A | Review prerecorded video content. | Not applicable — no prerecorded video content is shipped (15 Dec 2026). Reassess if media content is added. |
+| 1.2.4 | Captions (Live) | AA | Review live audiovisual content. | Not applicable — no live audiovisual feature or stream exists in the app (15 Dec 2026). Reassess if one is introduced. |
+| 1.2.5 | Audio Description (Prerecorded) | AA | Review prerecorded video content. | Not applicable — no prerecorded video content is shipped (15 Dec 2026). Reassess if media content is added. |
+| 1.3.1 | Info and Relationships | A | Inspect labels, groups, headings, tables, forms and semantic relationships. | Not yet assessed |
+| 1.3.2 | Meaningful Sequence | A | Verify TalkBack and keyboard reading/focus sequence. | Not yet assessed |
+| 1.3.3 | Sensory Characteristics | A | Ensure instructions do not rely only on shape, location, size or sound. | Not yet assessed |
+| 1.3.4 | Orientation | AA | Check portrait/landscape behavior and orientation restrictions. | Not yet assessed |
+| 1.3.5 | Identify Input Purpose | AA | Review fields that collect personal/user information and input purpose semantics. | Not yet assessed |
+| 1.4.1 | Use of Color | A | Check status, warnings, charts and selection cues for non-colour alternatives. | Not yet assessed |
+| 1.4.2 | Audio Control | A | Review automatically playing audio and audio controls. | Not applicable — source review found no app audio playback or automatically playing audio (15 Dec 2026). Reassess if audio is introduced. |
+| 1.4.3 | Contrast (Minimum) | AA | Extend sampled token tests to actual text and component states across screens. | Not yet assessed |
+| 1.4.4 | Resize Text | AA | Verify text scaling, clipping, scrolling and retained functionality at 200%. | Not yet assessed |
+| 1.4.5 | Images of Text | AA | Review logos, badges and graphics for text embedded in images. | Not yet assessed |
+| 1.4.10 | Reflow | AA | Verify narrow viewport and large-text layouts without two-dimensional scrolling where applicable. | Not yet assessed |
+| 1.4.11 | Non-text Contrast | AA | Check control boundaries, focus indicators, icons and meaningful graphical objects. | Not yet assessed |
+| 1.4.12 | Text Spacing | AA | Verify user-adjusted line, paragraph, letter and word spacing. | Not yet assessed |
+| 1.4.13 | Content on Hover or Focus | AA | Review any hover/focus-triggered supplementary content; confirm applicability for native UI. | Applicability / implementation review pending |
+| 2.1.1 | Keyboard | A | Operate all screens, controls, dialogs and navigation without touch. | Not yet assessed |
+| 2.1.2 | No Keyboard Trap | A | Verify focus can enter and leave every component and dialog. | Not yet assessed |
+| 2.1.4 | Character Key Shortcuts | A | Review single-character keyboard shortcuts. | Not applicable — source review found no single-character keyboard shortcut implementation (15 Dec 2026). Reassess if shortcuts are added. |
+| 2.2.1 | Timing Adjustable | A | Review any time limits or timed interactions; local reminder timing is not itself a session timeout. | Not yet assessed |
+| 2.2.2 | Pause, Stop, Hide | A | Review moving, blinking, scrolling or auto-updating content. | Not yet assessed |
+| 2.3.1 | Three Flashes or Below Threshold | A | Review all visual effects and animated content for flashing. | Not yet assessed |
+| 2.4.1 | Bypass Blocks | A | Assess applicability to native screen navigation and repeated content. | Applicability / implementation review pending |
+| 2.4.2 | Page Titled | A | Assess equivalent screen/activity identification for native Android. | Applicability / implementation review pending |
+| 2.4.3 | Focus Order | A | Verify logical focus order across screens, dialogs and dynamic content. | Not yet assessed |
+| 2.4.4 | Link Purpose (In Context) | A | Review repository/contact links and any other actionable links. | Not yet assessed |
+| 2.4.5 | Multiple Ways | AA | Assess whether equivalent in-app destinations can be found through more than one method. | Not yet assessed |
+| 2.4.6 | Headings and Labels | AA | Review screen titles, section headings, field labels and accessible control names. | Not yet assessed |
+| 2.4.7 | Focus Visible | AA | Verify visible focus indication for keyboard and switch navigation. | Not yet assessed |
+| 2.4.11 | Focus Not Obscured (Minimum) | AA | Ensure focused controls are not fully hidden by overlays, dialogs or system UI. | Not yet assessed |
+| 2.5.1 | Pointer Gestures | A | Review multi-point and path-based gestures; provide single-pointer alternatives. | Not yet assessed |
+| 2.5.2 | Pointer Cancellation | A | Verify activation behavior, cancellation and up-event handling. | Not yet assessed |
+| 2.5.3 | Label in Name | A | Ensure accessible names contain the visible label text. | Not yet assessed |
+| 2.5.4 | Motion Actuation | A | Review motion- or sensor-triggered actions. | Not applicable — source review found no motion/sensor-actuated commands or actions (15 Dec 2026). Reassess if sensor interaction is introduced. |
+| 2.5.7 | Dragging Movements | AA | Assess drag-and-drop if/when introduced; provide non-drag alternatives. | Applicability / implementation review pending |
+| 2.5.8 | Target Size (Minimum) | AA | Verify applicable 24×24 CSS-pixel equivalent targets or spacing exceptions across controls. | Not yet assessed |
+| 3.1.1 | Language of Page | A | Assess locale/language metadata equivalent for the active Android UI. | Not yet assessed |
+| 3.1.2 | Language of Parts | AA | Verify mixed-language strings and announcements identify language changes appropriately. | Not yet assessed |
+| 3.2.1 | On Focus | A | Ensure focus alone does not unexpectedly change context. | Not yet assessed |
+| 3.2.2 | On Input | A | Ensure changing controls does not unexpectedly change context without warning. | Not yet assessed |
+| 3.2.3 | Consistent Navigation | AA | Compare navigation order and presentation across app destinations. | Not yet assessed |
+| 3.2.4 | Consistent Identification | AA | Verify controls with the same function are identified consistently. | Not yet assessed |
+| 3.2.6 | Consistent Help | A | Review availability and placement of help/contact mechanisms. | Not yet assessed |
+| 3.3.1 | Error Identification | A | Review validation errors and identify affected fields in text. | Not yet assessed |
+| 3.3.2 | Labels or Instructions | A | Verify all input fields and required formats have visible and accessible instructions. | Not yet assessed |
+| 3.3.3 | Error Suggestion | AA | Ensure errors provide correction guidance when known. | Not yet assessed |
+| 3.3.4 | Error Prevention (Legal, Financial, Data) | AA | Review irreversible changes, financial records, exports, restore and deletion confirmation. | Not yet assessed |
+| 3.3.7 | Redundant Entry | A | Check whether users must re-enter information during the same process. | Not yet assessed |
+| 3.3.8 | Accessible Authentication (Minimum) | AA | Review authentication flows. | Not applicable — the app has no sign-in, account creation or authentication flow (15 Dec 2026). Reassess if authentication is introduced. |
+| 4.1.2 | Name, Role, Value | A | Verify Compose semantics and dynamic states for custom controls. | Not yet assessed |
+| 4.1.3 | Status Messages | AA | Verify non-focus-moving announcements for save, error, reminder and result status messages. | Not yet assessed |
+
+### Limited evidence currently present
+
+- **1.1.1 / 1.3.1 / 4.1.2:** selected content descriptions, labelled navigation, grouped toggles and button semantics have source or focused-test evidence; screen-wide and TalkBack review remains.
+- **1.4.3:** selected palette combinations have contrast regression tests; full screen/component/state coverage remains.
+- **1.4.4:** an in-app 50%–200% text-size control exists on the assessment branch; full reflow, clipping and task completion review remains.
+- **2.4.6 / 2.5.3:** selected visible labels and interactive-control names have Compose test coverage; full navigation and control inventory remains.
+- **2.5.8:** selected navigation and planner targets have dimension tests; all controls and applicable exceptions remain to be assessed.
+
+The next assessment pass must replace each pending disposition with **Pass**, **Fail**, or **Not applicable** plus a concise rationale and evidence reference. Criteria without a valid applicability rationale must remain open.
+
+## Native Android assessment approach
+
+WCAG is a web-content standard. For this native Android application, each criterion must be considered against the equivalent user outcome and applicable Android interaction model. Any criterion marked not applicable must include a reason; it must not be silently omitted. Automated checks are supplementary and do not replace manual assistive-technology and interaction testing.
+
+## In-app statement and visual mark
+
+The in-app Accessibility Statement describes the assessment as in progress. The gold WCAG 2.2 AA visual mark is reserved for the completed, evidence-supported conformance handover and will be displayed with the final declaration.
+
+## In-app text scaling control
+
+- Settings includes a labelled, keyboard/screen-reader adjustable text-size slider from 50% to 200% in 5% increments, defaulting to 100%.
+- The selected scale is applied immediately across Compose text while preserving Android's system font-scale multiplier.
+- The preference is stored locally on-device and survives app restarts; a reset action returns it to 100%.
+- English (India) and Russian labels are provided. Emulator instrumentation checks the slider's 50%–200% range and reset action.
+- The 200% runtime test remains complementary coverage; visual reflow, clipping and task completion still require review across the full app at representative scale settings.
+
+## CI/CD advisory automation
+
+- `.github/workflows/accessibility-advisory.yml` runs Android Lint, the palette contrast unit tests and Compose accessibility-test compilation.
+- `.github/workflows/accessibility-runtime.yml` runs the focused Compose instrumentation tests on an Android emulator for relevant pull-request updates.
+- Both workflows are advisory-only and do not gate builds, pull requests, merges or releases.
+- Reports are retained as workflow artifacts for 14 days.
+- Superseded runtime runs are cancelled to avoid unnecessary emulator queueing and CI usage.
+- The normal APK build remains independent and includes the standard unit-test task.
+
+## Exit criteria for handover
+
+Engineering will be ready for physical-device acceptance when:
+- The applicable WCAG 2.2 A/AA criteria have a completed evidence-based disposition.
+- Automated checks and focused emulator tests pass, with limitations clearly recorded.
+- Source-level issues found during assessment are fixed and retested.
+- The bilingual statement and assessment record accurately describe the verified scope.
+- A concise physical acceptance checklist is prepared for TalkBack, font/display scaling, keyboard/switch access, touch targets, focus, contrast and critical user journeys.
+
+Physical-device acceptance is a separate final validation stage. Its completion will be requested only after engineering sign-off.

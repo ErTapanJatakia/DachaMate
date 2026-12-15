@@ -1,11 +1,41 @@
 package com.dachamate.app.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
 class DachaTasksFinanceRulesTest {
+    @Test
+    fun householdMemberUpsertEditsStableProfileAndPreventsDuplicateNamesPerGarden() {
+        val north = HouseholdMember(id = "member-1", gardenId = "north", name = "Alex", relationship = "Family")
+        val south = north.copy(gardenId = "south", name = "South Alex")
+        val edited = HouseholdMemberRules.upsert(
+            listOf(north, south),
+            north.copy(name = "  Alexandra ", notes = " Updated "),
+        )
+        assertEquals(2, edited.size)
+        assertEquals("member-1", edited.first { it.gardenId == "north" }.id)
+        assertEquals("Alexandra", edited.first { it.gardenId == "north" }.name)
+        assertEquals("Updated", edited.first { it.gardenId == "north" }.notes)
+        val duplicate = HouseholdMemberRules.upsert(edited, HouseholdMember(id = "member-2", gardenId = "north", name = "alexandra"))
+        assertEquals(2, duplicate.size)
+        val otherGarden = HouseholdMemberRules.upsert(edited, HouseholdMember(id = "member-2", gardenId = "south", name = "Alexandra"))
+        assertEquals(3, otherGarden.size)
+    }
+
+    @Test
+    fun householdMemberActiveListIsGardenScopedAndAlphabetical() {
+        val members = listOf(
+            HouseholdMember(id = "b", gardenId = "north", name = "  Boris "),
+            HouseholdMember(id = "a", gardenId = "north", name = " Alex "),
+            HouseholdMember(id = "inactive", gardenId = "north", name = "Inactive", active = false),
+            HouseholdMember(id = "south", gardenId = "south", name = "South"),
+        )
+        assertEquals(listOf("Alex", "Boris"), HouseholdMemberRules.activeForGarden(members, " north ").map { it.name })
+    }
+
     @Test
     fun taskCompletionRecordsAndClearsCompletionDate() {
         val task = DachaTask(gardenId = "garden-default", title = "Repair fence")
@@ -130,6 +160,21 @@ class DachaTasksFinanceRulesTest {
     }
 
     @Test
+    fun editingHouseholdProfileRefreshesAssignedTaskNamesWithinGarden() {
+        val member = HouseholdMember(id = "member-1", gardenId = "north", name = "Alexandra")
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "Water beds", assignedTo = "Alex", assigneeMemberId = "member-1"),
+            DachaTask(gardenId = "south", title = "Repair gate", assignedTo = "Alex", assigneeMemberId = "member-1"),
+            DachaTask(gardenId = "north", title = "Legacy task", assignedTo = "Grandpa"),
+        )
+        val refreshed = DachaTaskRules.refreshAssigneeNames(tasks, listOf(member), " north ")
+        assertEquals("Alexandra", refreshed[0].assignedTo)
+        assertEquals("Alex", refreshed[1].assignedTo)
+        assertEquals("Grandpa", refreshed[2].assignedTo)
+        assertEquals("member-1", refreshed[0].assigneeMemberId)
+    }
+
+    @Test
     fun legacyTaskAssigneeRemainsReadableWhenNoMemberIdExists() {
         val legacy = DachaTask(gardenId = "g1", title = "Repair fence", assignedTo = "Grandpa")
         val normalized = DachaTaskRules.normalize(legacy)
@@ -191,6 +236,56 @@ class DachaTasksFinanceRulesTest {
         assertTrue(runCatching { LocalDate.ofEpochDay(normalized.spentEpochDay) }.isSuccess)
     }
     @Test
+    fun householdMaintenanceDashboardSeparatesStatusesAndCountsByGarden() {
+        val today = LocalDate.of(2026, 12, 14).toEpochDay()
+        val tasks = listOf(
+            DachaTask(gardenId = "g1", title = "Overdue boiler", category = "PROPERTY", dueEpochDay = today - 1, priority = "HIGH"),
+            DachaTask(gardenId = "g1", title = "Today roof check", dueEpochDay = today),
+            DachaTask(gardenId = "g1", title = "Upcoming septic service", dueEpochDay = today + 5),
+            DachaTask(gardenId = "g1", title = "Scheduled fence paint", dueEpochDay = today + 20),
+            DachaTask(gardenId = "g1", title = "No due date", dueEpochDay = null),
+            DachaTask(gardenId = "g1", title = "Completed task", dueEpochDay = today, completed = true),
+            DachaTask(gardenId = "g2", title = "Other garden overdue", dueEpochDay = today - 2),
+        )
+        val counts = DachaTaskRules.maintenanceCounts(tasks, "g1", today)
+        assertEquals(1, counts["OVERDUE"])
+        assertEquals(1, counts["TODAY"])
+        assertEquals(1, counts["UPCOMING"])
+        assertEquals(1, counts["SCHEDULED"])
+        assertEquals(1, counts["UNSCHEDULED"])
+        assertEquals(listOf("Overdue boiler"), DachaTaskRules.maintenanceTasks(tasks, "g1", today, "OVERDUE").map { it.title })
+        assertEquals(listOf("Today roof check"), DachaTaskRules.maintenanceTasks(tasks, "g1", today, "TODAY").map { it.title })
+        assertEquals(listOf("Upcoming septic service"), DachaTaskRules.maintenanceTasks(tasks, "g1", today, "UPCOMING").map { it.title })
+        assertEquals(listOf("No due date"), DachaTaskRules.maintenanceTasks(tasks, "g1", today, "UNSCHEDULED").map { it.title })
+        assertEquals(5, DachaTaskRules.maintenanceTasks(tasks, "g1", today).size)
+    }
+
+    @Test
+    fun householdMaintenancePrioritizesHighPriorityThenEarliestDueDate() {
+        val today = LocalDate.of(2026, 12, 14).toEpochDay()
+        val tasks = listOf(
+            DachaTask(gardenId = "g", title = "Normal urgent", dueEpochDay = today - 2),
+            DachaTask(gardenId = "g", title = "High later", dueEpochDay = today + 4, priority = "HIGH"),
+            DachaTask(gardenId = "g", title = "High sooner", dueEpochDay = today + 1, priority = "HIGH"),
+        )
+        assertEquals(
+            listOf("High sooner", "High later", "Normal urgent"),
+            DachaTaskRules.maintenanceTasks(tasks, "g", today).map { it.title },
+        )
+    }
+
+    @Test
+    fun maintenanceStatusTreatsInvalidDatesAsUnscheduledAndKeepsCompletedSeparate() {
+        val today = LocalDate.of(2026, 12, 14).toEpochDay()
+        assertEquals("UNSCHEDULED", DachaTaskRules.maintenanceStatus(
+            DachaTask(gardenId = "g", title = "Invalid", dueEpochDay = Long.MAX_VALUE), today,
+        ))
+        assertEquals("COMPLETED", DachaTaskRules.maintenanceStatus(
+            DachaTask(gardenId = "g", title = "Done", completed = true, dueEpochDay = today - 1), today,
+        ))
+    }
+
+    @Test
     fun completionHistoryPreservesValidPreEpochCompletionDates() {
         val task = DachaTask(gardenId = "north", title = "Historic pruning", completed = true, completedEpochDay = -1L)
         val completed = DachaTaskRules.setCompleted(task, true, -2L)
@@ -198,4 +293,50 @@ class DachaTasksFinanceRulesTest {
         assertEquals(-2L, completed.completedEpochDay)
         assertEquals(-2L, DachaTaskRules.completedHistory(listOf(completed), "north").single().completedEpochDay)
     }
+
+    @Test
+    fun maintenanceTaskUpsertPreservesStableIdAndIsGardenScoped() {
+        val north = DachaTask(id = "task-1", gardenId = "north", title = "Old title")
+        val south = north.copy(gardenId = "south", title = "South task")
+        val updated = DachaTaskRules.upsert(listOf(north, south), north.copy(title = "Updated title", priority = "HIGH"))
+        assertEquals(2, updated.size)
+        assertEquals("Updated title", updated.first { it.gardenId == "north" }.title)
+        assertEquals("HIGH", updated.first { it.gardenId == "north" }.priority)
+        assertEquals("South task", updated.first { it.gardenId == "south" }.title)
+        assertEquals("task-1", updated.first { it.gardenId == "north" }.id)
+    }
+
+    @Test
+    fun maintenanceTaskRemovalCannotDeleteAcrossGardensOrWithBlankScope() {
+        val north = DachaTask(id = "shared", gardenId = "north", title = "North service")
+        val south = north.copy(gardenId = "south", title = "South service")
+        assertEquals(2, DachaTaskRules.remove(listOf(north, south), " ", "shared").size)
+        val remaining = DachaTaskRules.remove(listOf(north, south), "north", "shared")
+        assertEquals(1, remaining.size)
+        assertEquals("south", remaining.single().gardenId)
+    }
+    @Test
+    fun recurringMaintenanceCreatesNextGardenScopedOccurrenceAndPreservesAssignment() {
+        val today = LocalDate.of(2026, 12, 15).toEpochDay()
+        val original = DachaTask(
+            id = "boiler-service", gardenId = "north", title = "Annual boiler service",
+            category = "EQUIPMENT", assignedTo = "Alex", assigneeMemberId = "member-1",
+            dueEpochDay = today - 2, priority = "HIGH", completed = true,
+            completedEpochDay = today, notes = "Keep service receipt",
+            recurrenceIntervalDays = 365,
+        )
+        val next = DachaTaskRules.nextOccurrence(original, today)!!
+        assertNotEquals(original.id, next.id)
+        assertEquals(original.gardenId, next.gardenId)
+        assertEquals(original.title, next.title)
+        assertEquals(original.category, next.category)
+        assertEquals(original.assignedTo, next.assignedTo)
+        assertEquals(original.assigneeMemberId, next.assigneeMemberId)
+        assertEquals(original.priority, next.priority)
+        assertEquals(original.notes, next.notes)
+        assertEquals(today + 365, next.dueEpochDay)
+        assertEquals(false, next.completed)
+        assertEquals(null, next.completedEpochDay)
+    }
+
 }

@@ -19,6 +19,21 @@ data class PreservationBatch(
 )
 
 object PreservationBatchRules {
+    fun upsert(entries: List<PreservationBatch>, value: PreservationBatch): List<PreservationBatch> {
+        val normalized = normalize(value)
+        val exists = entries.any { it.id == normalized.id && it.gardenId.trim() == normalized.gardenId }
+        return if (exists) entries.map { current ->
+            if (current.id == normalized.id && current.gardenId.trim() == normalized.gardenId) normalized else current
+        } else entries + normalized
+    }
+
+    fun remove(entries: List<PreservationBatch>, gardenId: String, batchId: String): List<PreservationBatch> {
+        val scope = gardenId.trim()
+        val id = batchId.trim()
+        if (scope.isBlank() || id.isBlank()) return entries
+        return entries.filterNot { it.gardenId.trim() == scope && it.id == id }
+    }
+
     fun normalize(batch: PreservationBatch): PreservationBatch {
         val quantity = batch.quantity.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000.0) ?: 0.0
         return batch.copy(
@@ -33,10 +48,87 @@ object PreservationBatchRules {
         )
     }
 
+    /** Aggregate preservation totals for one garden only; blank scope returns no data. */
+    fun totalsByMethod(batches: List<PreservationBatch>, gardenId: String): Map<Pair<String, String>, Double> {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return emptyMap()
+        return totalsByMethod(batches.filter { it.gardenId.trim() == scope })
+    }
+
     fun totalsByMethod(batches: List<PreservationBatch>): Map<Pair<String, String>, Double> =
         batches.map(::normalize).filter { it.quantity > 0.0 }
             .groupBy { it.method to it.unit }
             .mapValues { (_, items) -> items.sumOf { it.quantity } }
+
+    data class HarvestAllocation(
+        val harvestRecordId: String,
+        val unit: String,
+        val harvestedQuantity: Double,
+        val preservedQuantity: Double,
+        val remainingQuantity: Double,
+        val batchCount: Int,
+        val overAllocated: Boolean,
+    )
+
+    /**
+     * Read-only reconciliation for one harvest record. It never mutates harvest stock;
+     * callers can show over-allocation for review without double-deducting inventory.
+     */
+    fun allocationForHarvest(
+        batches: List<PreservationBatch>,
+        gardenId: String,
+        harvestRecordId: String,
+        harvestedQuantity: Double,
+        unit: String,
+    ): HarvestAllocation? {
+        val scope = gardenId.trim()
+        val id = harvestRecordId.trim()
+        val normalizedUnit = unit.trim()
+        if (scope.isBlank() || id.isBlank() || normalizedUnit.isBlank() ||
+            !harvestedQuantity.isFinite() || harvestedQuantity < 0.0
+        ) return null
+        val linked = batches.asSequence().map(::normalize)
+            .filter {
+                it.gardenId == scope && it.harvestRecordId == id &&
+                    it.unit.equals(normalizedUnit, ignoreCase = true) && it.quantity > 0.0
+            }.toList()
+        val preserved = linked.sumOf { it.quantity }.takeIf { it.isFinite() } ?: Double.MAX_VALUE
+        val remaining = (harvestedQuantity - preserved).coerceAtLeast(0.0)
+        return HarvestAllocation(
+            harvestRecordId = id,
+            unit = normalizedUnit,
+            harvestedQuantity = harvestedQuantity,
+            preservedQuantity = preserved,
+            remainingQuantity = remaining,
+            batchCount = linked.size,
+            overAllocated = preserved > harvestedQuantity,
+        )
+    }
+
+    /** Quantity preserved from each linked harvest record, kept separate by unit. */
+    fun linkedHarvestUsage(
+        batches: List<PreservationBatch>,
+        gardenId: String,
+    ): Map<Pair<String, String>, Double> {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return emptyMap()
+        return batches.asSequence().map(::normalize)
+            .filter { it.gardenId == scope && it.harvestRecordId.isNotBlank() && it.quantity > 0.0 }
+            .groupBy { it.harvestRecordId to it.unit }
+            .mapValues { (_, linked) -> linked.sumOf { it.quantity } }
+    }
+
+    /** Keep a link only when its harvest record belongs to the same garden. */
+    fun validHarvestLink(
+        batch: PreservationBatch,
+        harvestRecords: List<HarvestRecord>,
+    ): String {
+        val normalized = normalize(batch)
+        if (normalized.harvestRecordId.isBlank()) return ""
+        return harvestRecords.firstOrNull {
+            it.id == normalized.harvestRecordId && it.gardenId.trim() == normalized.gardenId
+        }?.id.orEmpty()
+    }
 }
 
 object PreservationBatchStore {

@@ -6,14 +6,23 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +37,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -38,26 +48,35 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import com.dachamate.app.R
@@ -74,6 +93,7 @@ import com.dachamate.app.data.PreservationBatchStore
 import com.dachamate.app.data.DachaPropertyRecord
 import com.dachamate.app.data.DachaPropertyStore
 import com.dachamate.app.data.HouseholdAsset
+import com.dachamate.app.data.HouseholdAssetRules
 import com.dachamate.app.data.HouseholdAssetStore
 import com.dachamate.app.data.UtilityReading
 import com.dachamate.app.data.UtilityReadingStore
@@ -133,6 +153,9 @@ import com.dachamate.app.data.CropRotationStore
 import com.dachamate.app.data.GardenZone
 import com.dachamate.app.data.GardenZoneRules
 import com.dachamate.app.data.GardenZoneStore
+import com.dachamate.app.data.GardenInfrastructureOverlay
+import com.dachamate.app.data.GardenInfrastructureOverlayRules
+import com.dachamate.app.data.GardenInfrastructureOverlayStore
 import com.dachamate.app.data.GardenProfileStore
 import com.dachamate.app.data.GardenStore
 import com.dachamate.app.data.PlantGuide
@@ -145,6 +168,7 @@ import com.dachamate.app.data.GardenPlantLifecycle
 import com.dachamate.app.data.PlantStageGuidanceRules
 import com.dachamate.app.data.PlantFeedingKnowledgeBase
 import com.dachamate.app.data.SoilProfile
+import com.dachamate.app.data.SoilAssessmentRules
 import com.dachamate.app.data.SoilProfileRules
 import com.dachamate.app.data.SoilProfileStore
 import com.dachamate.app.data.SoilTestReviewRules
@@ -180,13 +204,27 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val Forest = Color(0xFF1E513B)
-private val Cream = Color(0xFFF7F5EC)
-private val Muted = Color(0xFF626F66)
+internal const val FOREST_ARGB: Long = 0xFF1E513B
+internal const val CREAM_ARGB: Long = 0xFFF7F5EC
+internal const val MUTED_ARGB: Long = 0xFF626F66
+internal const val WARNING_ARGB: Long = 0xFF9A5A00
+internal const val ERROR_ARGB: Long = 0xFFB3261E
+internal const val ERROR_ALT_ARGB: Long = 0xFFB42318
+
+private val Forest = Color(FOREST_ARGB)
+private val Cream = Color(CREAM_ARGB)
+private val Muted = Color(MUTED_ARGB)
 
 @Composable
 fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     val context = LocalContext.current
+    val accessibilityPreferences = remember {
+        context.getSharedPreferences("dachamate_accessibility", Context.MODE_PRIVATE)
+    }
+    var textScalePercent by rememberSaveable {
+        mutableIntStateOf(accessibilityPreferences.getInt("text_scale_percent", 100).coerceIn(50, 200))
+    }
+    val baseDensity = LocalDensity.current
     var showPrivacyStatement by rememberSaveable { mutableStateOf(false) }
     var showAccessibilityStatement by rememberSaveable { mutableStateOf(false) }
     var plants by remember { mutableStateOf(GardenStore.load(context)) }
@@ -195,6 +233,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showProtectionLogDialog by remember { mutableStateOf(false) }
     var gardens by remember { mutableStateOf(GardenProfileStore.load(context)) }
     var zones by remember { mutableStateOf(GardenZoneStore.load(context)) }
+    var infrastructureOverlays by remember { mutableStateOf(GardenInfrastructureOverlayStore.load(context)) }
     var showAddZoneDialog by remember { mutableStateOf(false) }
     var gardenViewMode by rememberSaveable { mutableStateOf("LIST") }
     var selectedGardenId by remember { mutableStateOf(GardenProfileStore.getSelectedGardenId(context, gardens)) }
@@ -211,14 +250,24 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var completedTaskIds by remember(selectedGardenId, checklistYear) { mutableStateOf(SeasonalChecklistStore.loadCompleted(context, selectedGardenId, checklistYear)) }
     var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
     var soilProfiles by remember { mutableStateOf(SoilProfileStore.load(context)) }
+    var soilReviewIntervalDays by rememberSaveable {
+        mutableStateOf(context.getSharedPreferences("dachamate_soil_profiles", Context.MODE_PRIVATE)
+            .getInt("soil_review_interval_days", SoilTestReviewRules.DEFAULT_REVIEW_INTERVAL_DAYS.toInt())
+            .coerceIn(SoilTestReviewRules.MIN_REVIEW_INTERVAL_DAYS.toInt(), SoilTestReviewRules.MAX_REVIEW_INTERVAL_DAYS.toInt()).toString())
+    }
     var soilAmendments by remember { mutableStateOf(SoilAmendmentStore.load(context)) }
     var selectedSoilProfile by remember { mutableStateOf<SoilProfile?>(null) }
+    var soilProfileBeingEdited by remember { mutableStateOf<SoilProfile?>(null) }
+    var soilProfilePendingDeletion by remember { mutableStateOf<SoilProfile?>(null) }
     var harvestRecords by remember { mutableStateOf(HarvestRecordStore.load(context)) }
     var harvestSales by remember { mutableStateOf(HarvestSaleStore.load(context)) }
     var preservationBatches by remember { mutableStateOf(PreservationBatchStore.load(context)) }
+    var preservationBatchBeingEdited by remember { mutableStateOf<PreservationBatch?>(null) }
+    var preservationBatchPendingDeletion by remember { mutableStateOf<PreservationBatch?>(null) }
     var propertyRecords by remember { mutableStateOf(DachaPropertyStore.load(context)) }
     var propertyInspections by remember { mutableStateOf(PropertyInspectionStore.load(context)) }
     var selectedPropertyRecord by remember { mutableStateOf<DachaPropertyRecord?>(null) }
+    var propertyInspectionPendingDeletion by remember { mutableStateOf<PropertyInspection?>(null) }
     var householdAssets by remember { mutableStateOf(HouseholdAssetStore.load(context)) }
     var utilityReadings by remember { mutableStateOf(UtilityReadingStore.load(context)) }
     var waterSupplyRecords by remember { mutableStateOf(WaterSupplyStore.load(context)) }
@@ -230,10 +279,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var dachaTasks by remember { mutableStateOf(DachaTaskStore.load(context)) }
     var householdMembers by remember { mutableStateOf(HouseholdMemberStore.load(context)) }
     var showHouseholdMemberDialog by remember { mutableStateOf(false) }
+    var memberBeingEdited by remember { mutableStateOf<HouseholdMember?>(null) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
     var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
     var stockThresholds by remember { mutableStateOf(StockThresholdStore.load(context)) }
     var stockThresholdDrafts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var maintenanceStatusFilter by rememberSaveable { mutableStateOf("ALL") }
     var taskHistoryCategory by rememberSaveable { mutableStateOf("") }
     var taskHistoryFrom by rememberSaveable { mutableStateOf("") }
     var taskHistoryThrough by rememberSaveable { mutableStateOf("") }
@@ -245,6 +296,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var taskDialogInitialTitle by remember { mutableStateOf("") }
     var taskDialogInitialCategory by remember { mutableStateOf("PROPERTY") }
     var taskDialogInitialNotes by remember { mutableStateOf("") }
+    var taskDialogLinkedAssetId by remember { mutableStateOf("") }
+    var taskBeingEdited by remember { mutableStateOf<DachaTask?>(null) }
+    var taskPendingDeletion by remember { mutableStateOf<DachaTask?>(null) }
     var showExpenseDialog by remember { mutableStateOf(false) }
     var showPurchaseDialog by remember { mutableStateOf(false) }
     var purchasePendingUpdate by remember { mutableStateOf<GardenPurchase?>(null) }
@@ -252,6 +306,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var dachaMode by rememberSaveable { mutableStateOf("PROPERTY") }
     var showPropertyDialog by remember { mutableStateOf(false) }
     var showAssetDialog by remember { mutableStateOf(false) }
+    var assetBeingEdited by remember { mutableStateOf<HouseholdAsset?>(null) }
+    var assetPendingDeletion by remember { mutableStateOf<HouseholdAsset?>(null) }
     var showUtilityDialog by remember { mutableStateOf(false) }
     var showWaterSupplyDialog by remember { mutableStateOf(false) }
     var waterSupplyPendingUpdate by remember { mutableStateOf<WaterSupplyRecord?>(null) }
@@ -360,6 +416,16 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         }
     }
 
+    fun saveInfrastructureOverlay(overlay: GardenInfrastructureOverlay) {
+        infrastructureOverlays = GardenInfrastructureOverlayRules.upsert(infrastructureOverlays, overlay)
+        GardenInfrastructureOverlayStore.save(context, infrastructureOverlays)
+    }
+
+    fun removeInfrastructureOverlay(overlayId: String) {
+        infrastructureOverlays = GardenInfrastructureOverlayRules.remove(infrastructureOverlays, selectedGardenId, overlayId)
+        GardenInfrastructureOverlayStore.save(context, infrastructureOverlays)
+    }
+
     fun addGarden(name: String) {
         val cleanName = name.trim().take(40)
         if (cleanName.isNotBlank()) {
@@ -381,6 +447,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     )
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Forest, background = Cream, surface = Color.White)) {
+        CompositionLocalProvider(
+            LocalDensity provides Density(
+                density = baseDensity.density,
+                fontScale = baseDensity.fontScale * (textScalePercent / 100f),
+            ),
+        ) {
         Scaffold(
             containerColor = Cream,
             topBar = {
@@ -395,6 +467,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 NavigationBar {
                     labels.forEachIndexed { index, label ->
                         NavigationBarItem(
+                            modifier = Modifier.testTag("bottom_navigation_$index"),
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
                             icon = { Icon(imageVector = navigationIcons[index], contentDescription = null) },
@@ -514,7 +587,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             }
                         }
                         if (gardenViewMode == "PLANNER") {
-                            GardenPlanner(zones = gardenZones, plants = gardenPlants, onPosition = { plantPendingPlacement = it })
+                            GardenPlanner(
+                                zones = gardenZones,
+                                plants = gardenPlants,
+                                overlays = infrastructureOverlays.filter { it.gardenId == selectedGardenId },
+                                onPosition = { plantPendingPlacement = it },
+                                onMove = { plant, zoneId, x, y ->
+                                    updatePlants(plants.map { if (it.id == plant.id && it.gardenId == selectedGardenId) it.copy(zoneId = zoneId, positionX = x, positionY = y) else it })
+                                },
+                                onAddOverlay = ::saveInfrastructureOverlay,
+                                onRemoveOverlay = ::removeInfrastructureOverlay,
+                            )
                         } else {
                             if (gardenPlants.isEmpty()) EmptyState()
                             OutlinedTextField(
@@ -838,7 +921,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     coldAlerts.forEach { alert ->
                                         Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                Text(stringResource(R.string.climate_frost_alert, alert.plantName, alert.greenhouseName, "%.1f".format(alert.temperatureCelsius), "%.1f".format(alert.minimumSafeCelsius)), color = if (alert.severity == "CRITICAL") Color(0xFFB3261E) else Forest, fontWeight = FontWeight.SemiBold)
+                                                Text(stringResource(R.string.climate_frost_alert, alert.plantName, alert.greenhouseName, "%.1f".format(alert.temperatureCelsius), "%.1f".format(alert.minimumSafeCelsius)), color = if (alert.severity == "CRITICAL") Color(ERROR_ARGB) else Forest, fontWeight = FontWeight.SemiBold)
                                                 Text(if (languageTag == "en-IN") alert.actionEn else alert.actionRu, color = Muted, style = MaterialTheme.typography.bodySmall)
                                                 Text(stringResource(R.string.climate_frost_reading_age, alert.readingAgeDays), color = Muted, style = MaterialTheme.typography.labelSmall)
                                             }
@@ -868,15 +951,19 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 tasks.forEach { task ->
                                     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                                         Row(
-                                            modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                            modifier = Modifier.fillMaxWidth().toggleable(
+                                                value = task.id in completedTaskIds,
+                                                role = Role.Checkbox,
+                                                onValueChange = { checked ->
+                                                    completedTaskIds = SeasonalChecklistStore.setCompleted(context, selectedGardenId, task.id, checked, checklistYear)
+                                                },
+                                            ).padding(10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
                                             Checkbox(
                                                 checked = task.id in completedTaskIds,
-                                                onCheckedChange = { checked ->
-                                                    completedTaskIds = SeasonalChecklistStore.setCompleted(context, selectedGardenId, task.id, checked, checklistYear)
-                                                },
+                                                onCheckedChange = null,
                                             )
                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                                 Text(if (languageTag == "en-IN") task.titleEn else task.titleRu, fontWeight = FontWeight.SemiBold, color = Forest)
@@ -885,25 +972,72 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         }
                                     }
                                 }
+                                SeasonalPropertyChecklistCard(
+                                    context = context,
+                                    gardenId = selectedGardenId,
+                                    year = checklistYear,
+                                    season = selectedSeason,
+                                    languageTag = languageTag,
+                                )
                             }
                             "SOIL" -> {
                                 Text(stringResource(R.string.soil_title), color = Muted)
                                 Text(stringResource(R.string.soil_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
-                                Button(onClick = { showSoilProfileDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                OutlinedTextField(
+                                    value = soilReviewIntervalDays,
+                                    onValueChange = { input ->
+                                        val digits = input.filter(Char::isDigit).take(4)
+                                        soilReviewIntervalDays = digits
+                                        digits.toLongOrNull()?.takeIf {
+                                            it in SoilTestReviewRules.MIN_REVIEW_INTERVAL_DAYS..SoilTestReviewRules.MAX_REVIEW_INTERVAL_DAYS
+                                        }?.let { days ->
+                                            context.getSharedPreferences("dachamate_soil_profiles", Context.MODE_PRIVATE)
+                                                .edit().putInt("soil_review_interval_days", days.toInt()).apply()
+                                        }
+                                    },
+                                    label = { Text(if (languageTag == "en-IN") "Soil review interval (30–1095 days)" else "Интервал проверки почвы (30–1095 дней)") },
+                                    supportingText = {
+                                        val valid = soilReviewIntervalDays.toLongOrNull()?.let {
+                                            it in SoilTestReviewRules.MIN_REVIEW_INTERVAL_DAYS..SoilTestReviewRules.MAX_REVIEW_INTERVAL_DAYS
+                                        } == true
+                                        Text(
+                                            if (!valid) {
+                                                if (languageTag == "en-IN") "Enter 30–1095 days. Until valid, reminders use the 365-day default."
+                                                else "Введите от 30 до 1095 дней. До исправления используется интервал 365 дней."
+                                            } else if (languageTag == "en-IN") {
+                                                "Default: 365 days. Changes apply to review reminders."
+                                            } else {
+                                                "По умолчанию: 365 дней. Настройка влияет на напоминания о проверке."
+                                            },
+                                            color = if (valid) Muted else Color(WARNING_ARGB),
+                                        )
+                                    },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Button(onClick = { soilProfileBeingEdited = null; showSoilProfileDialog = true }, modifier = Modifier.fillMaxWidth()) {
                                     Text(stringResource(R.string.soil_add_test))
                                 }
                                 val gardenSoilProfiles = soilProfiles.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.testedEpochDay }
                                 if (gardenSoilProfiles.isEmpty()) Text(stringResource(R.string.soil_empty), color = Muted)
                                 gardenSoilProfiles.forEach { profile ->
-                                    SoilProfileCard(profile)
-                                    val soilReview = SoilTestReviewRules.review(profile, LocalDate.now().toEpochDay())
+                                    SoilProfileCard(
+                                        profile = profile,
+                                        onEdit = { soilProfileBeingEdited = profile; showSoilProfileDialog = true },
+                                        onDelete = { soilProfilePendingDeletion = profile },
+                                    )
+                                    val soilReview = SoilTestReviewRules.review(
+                                        profile,
+                                        LocalDate.now().toEpochDay(),
+                                        SoilTestReviewRules.normalizeInterval(soilReviewIntervalDays.toLongOrNull()),
+                                    )
                                     if (soilReview != null) {
                                         val reviewTitle = if (languageTag == "en-IN") soilReview.titleEn else soilReview.titleRu
                                         val reviewDetail = if (languageTag == "en-IN") soilReview.detailEn else soilReview.detailRu
                                         val reviewColor = when (soilReview.status) {
                                             SoilTestReviewStatus.CURRENT -> Forest
-                                            SoilTestReviewStatus.REVIEW_DUE -> Color(0xFFB7791F)
-                                            SoilTestReviewStatus.REVIEW_OVERDUE -> Color(0xFFB42318)
+                                            SoilTestReviewStatus.REVIEW_DUE -> Color(WARNING_ARGB)
+                                            SoilTestReviewStatus.REVIEW_OVERDUE -> Color(ERROR_ALT_ARGB)
                                         }
                                         Text(reviewTitle, color = reviewColor, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                         Text(reviewDetail, color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -956,12 +1090,83 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     Text(stringResource(R.string.harvest_inventory_line, item.crop, "%.2f".format(item.remaining), item.unit, "%.2f".format(item.used)), color = Muted)
                                 }
                                 Text(stringResource(R.string.harvest_preservation_title), fontWeight = FontWeight.SemiBold, color = Forest)
-                                Button(onClick = { showPreservationDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preservation_add_batch)) }
+                                Button(onClick = { preservationBatchBeingEdited = null; showPreservationDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preservation_add_batch)) }
                                 val gardenBatches = preservationBatches.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.preservedEpochDay }
                                 gardenBatches.forEach { batch ->
                                     val dateLabel = runCatching { LocalDate.ofEpochDay(batch.preservedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", context.resources.configuration.locales[0])) }.getOrDefault("")
-                                    Text(stringResource(R.string.preservation_batch_line, dateLabel, batch.cropName, batch.method, "%.2f".format(batch.quantity), batch.unit), color = Muted, style = MaterialTheme.typography.bodySmall)
-                                    if (batch.notes.isNotBlank()) Text(batch.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(stringResource(R.string.preservation_batch_line, dateLabel, batch.cropName, batch.method, "%.2f".format(batch.quantity), batch.unit), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            if (batch.harvestRecordId.isNotBlank()) {
+                                                val linkedHarvest = harvestRecords.firstOrNull { it.id == batch.harvestRecordId && it.gardenId == selectedGardenId }
+                                                Text(
+                                                    if (languageTag == "en-IN") "Linked harvest: " + (linkedHarvest?.plantName ?: "Record unavailable")
+                                                    else "Связанный урожай: " + (linkedHarvest?.plantName ?: "Запись недоступна"),
+                                                    color = Muted, style = MaterialTheme.typography.bodySmall,
+                                                )
+                                            }
+                                            if (batch.notes.isNotBlank()) Text(batch.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                TextButton(onClick = { preservationBatchBeingEdited = batch; showPreservationDialog = true }) { Text(if (languageTag == "en-IN") "Edit" else "Изменить") }
+                                                TextButton(onClick = { preservationBatchPendingDeletion = batch }) { Text(if (languageTag == "en-IN") "Delete" else "Удалить") }
+                                            }
+                                        }
+                                    }
+                                }
+                                val linkedHarvests = harvestRecords.filter {
+                                    it.gardenId == selectedGardenId &&
+                                        preservationBatches.any { batch -> batch.gardenId == selectedGardenId && batch.harvestRecordId == it.id }
+                                }
+                                if (linkedHarvests.isNotEmpty()) {
+                                    Text(
+                                        if (languageTag == "en-IN") "Harvest allocation review" else "Проверка распределения урожая",
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Forest,
+                                    )
+                                    Text(
+                                        if (languageTag == "en-IN")
+                                            "Read-only reconciliation. These figures do not change harvest stock or sales."
+                                        else
+                                            "Сводка только для просмотра. Эти значения не изменяют запасы урожая или продажи.",
+                                        color = Muted,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                    linkedHarvests.forEach { harvest ->
+                                        val allocation = PreservationBatchRules.allocationForHarvest(
+                                            preservationBatches, selectedGardenId, harvest.id, harvest.quantity, harvest.unit,
+                                        )
+                                        if (allocation != null) {
+                                            Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                    Text(harvest.plantName, fontWeight = FontWeight.SemiBold, color = Forest)
+                                                    Text(
+                                                        if (languageTag == "en-IN")
+                                                            "Harvested: %.2f %s · Preserved: %.2f %s · Balance after preservation: %.2f %s".format(
+                                                                allocation.harvestedQuantity, allocation.unit,
+                                                                allocation.preservedQuantity, allocation.unit,
+                                                                allocation.remainingQuantity, allocation.unit,
+                                                            )
+                                                        else
+                                                            "Собрано: %.2f %s · Заготовлено: %.2f %s · Остаток после заготовки: %.2f %s".format(
+                                                                allocation.harvestedQuantity, allocation.unit,
+                                                                allocation.preservedQuantity, allocation.unit,
+                                                                allocation.remainingQuantity, allocation.unit,
+                                                            ),
+                                                        color = Muted,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                    )
+                                                    if (allocation.overAllocated) {
+                                                        Text(
+                                                            if (languageTag == "en-IN") "Review required: preserved quantity exceeds this harvest." else "Требуется проверка: объём заготовки превышает этот урожай.",
+                                                            color = MaterialTheme.colorScheme.error,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                                 val preservationSummary = GardenAnalyticsRules.preservationByMethod(gardenHarvests)
                                 if (preservationSummary.isEmpty()) Text(stringResource(R.string.harvest_preservation_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -1036,28 +1241,47 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             }
                                         }
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
+                                        val latestInspectionByProperty = PropertyInspectionRules.latestByProperty(propertyInspections, selectedGardenId)
                                         records.forEach { record ->
-                                            DachaPropertyCard(record)
+                                            DachaPropertyCard(record, latestInspectionByProperty[record.id])
                                             PropertyInspectionHistoryCard(
                                                 record = record,
                                                 entries = PropertyInspectionRules.history(propertyInspections, selectedGardenId, record.id),
                                                 onAdd = { selectedPropertyRecord = record },
+                                                onRemove = { propertyInspectionPendingDeletion = it },
                                             )
                                         }
                                     }
                                     "ASSETS" -> {
                                         Text(stringResource(R.string.dacha_inventory_subtitle), color = Muted)
-                                        Button(onClick = { showAssetDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_asset)) }
+                                        Button(onClick = { assetBeingEdited = null; showAssetDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_asset)) }
                                         val records = householdAssets.filter { it.gardenId == selectedGardenId }
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
                                         records.forEach { asset ->
-                                            HouseholdAssetCard(asset, onScheduleMaintenance = {
+                                            HouseholdAssetCard(asset,
+                                                onEdit = { assetBeingEdited = asset; showAssetDialog = true },
+                                                onDelete = { assetPendingDeletion = asset },
+                                                onScheduleMaintenance = {
                                                 taskDialogInitialTitle = "Maintain ${asset.name}"
                                                 taskDialogInitialCategory = "EQUIPMENT"
                                                 taskDialogInitialNotes = "Asset: ${asset.name}; category: ${asset.category}; room: ${asset.room}. Record service performed and parts used."
+                                                taskDialogLinkedAssetId = asset.id
                                                 dachaMode = "TASKS"
                                                 showTaskDialog = true
                                             })
+                                            val serviceHistory = DachaTaskRules.maintenanceHistory(dachaTasks, selectedGardenId, asset.id, limit = 5)
+                                            if (serviceHistory.isNotEmpty()) {
+                                                Text(stringResource(R.string.dacha_asset_service_history), fontWeight = FontWeight.SemiBold, color = Forest)
+                                                serviceHistory.forEach { service ->
+                                                    val serviceDate = service.completedEpochDay ?: service.dueEpochDay
+                                                    val dateLabel = serviceDate?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()
+                                                    Text(
+                                                        "${service.title} · ${if (service.completed) stringResource(R.string.dacha_asset_service_completed) else stringResource(R.string.dacha_asset_service_planned)}" + if (dateLabel.isBlank()) "" else " · $dateLabel",
+                                                        color = Muted,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                     "UTILITIES" -> {
@@ -1118,10 +1342,16 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                     if (member.relationship.isNotBlank()) Text(member.relationship, color = Muted)
                                                     Text(if (member.active) stringResource(R.string.dacha_member_active) else stringResource(R.string.dacha_member_inactive), color = Muted, style = MaterialTheme.typography.labelSmall)
                                                     if (member.notes.isNotBlank()) Text(member.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
-                                                    TextButton(onClick = {
-                                                        householdMembers = householdMembers.map { if (it.id == member.id) it.copy(active = !it.active) else it }
-                                                        HouseholdMemberStore.save(context, householdMembers)
-                                                    }) { Text(stringResource(if (member.active) R.string.dacha_member_deactivate else R.string.dacha_member_activate)) }
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                        TextButton(onClick = {
+                                                            memberBeingEdited = member
+                                                            showHouseholdMemberDialog = true
+                                                        }) { Text(if (context.resources.configuration.locales[0].language == "en") "Edit" else "Изменить") }
+                                                        TextButton(onClick = {
+                                                            householdMembers = householdMembers.map { if (it.id == member.id && it.gardenId == selectedGardenId) it.copy(active = !it.active) else it }
+                                                            HouseholdMemberStore.save(context, householdMembers)
+                                                        }) { Text(stringResource(if (member.active) R.string.dacha_member_deactivate else R.string.dacha_member_activate)) }
+                                                    }
                                                 }
                                             }
                                         }
@@ -1129,28 +1359,67 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                     "TASKS" -> {
                                         Text(stringResource(R.string.dacha_tasks_subtitle), color = Muted)
-                                        Button(onClick = { showTaskDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_task)) }
+                                        Button(onClick = { taskBeingEdited = null; showTaskDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_task)) }
                                         val todayEpochDay = LocalDate.now().toEpochDay()
                                         val records = dachaTasks.filter { it.gardenId == selectedGardenId }
-                                        val openRecords = records.filterNot { it.completed }.sortedWith(compareBy<DachaTask> { it.dueEpochDay ?: Long.MAX_VALUE }.thenBy { it.title.lowercase() })
+                                        val visibleOpenRecords = DachaTaskRules.maintenanceTasks(records, selectedGardenId, todayEpochDay, maintenanceStatusFilter)
+                                        val maintenanceCounts = DachaTaskRules.maintenanceCounts(records, selectedGardenId, todayEpochDay)
                                         val completedHistory = TaskHistoryFilterRules.filter(
                                             records, selectedGardenId, taskHistoryCategory,
                                             taskHistoryFrom.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() },
                                             taskHistoryThrough.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() },
                                         )
-                                        val overdueCount = DachaTaskRules.overdueTasks(openRecords, todayEpochDay).size
-                                        val dueSoonCount = DachaTaskRules.dueWithinTasks(openRecords, todayEpochDay).size
-                                        Text(stringResource(R.string.dacha_task_maintenance_summary, overdueCount, dueSoonCount), color = if (overdueCount > 0) MaterialTheme.colorScheme.error else Forest, style = MaterialTheme.typography.bodySmall)
-                                        if (openRecords.isEmpty() && completedHistory.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
-                                        openRecords.forEach { task ->
-                                            DachaTaskCard(task, onCompleted = { checked ->
-                                                val today = LocalDate.now().toEpochDay()
-                                                val completedTask = DachaTaskRules.setCompleted(task, checked, today)
-                                                val updatedTasks = dachaTasks.map { if (it.id == task.id) completedTask else it }.toMutableList()
-                                                if (checked) DachaTaskRules.nextOccurrence(completedTask, today)?.let(updatedTasks::add)
-                                                dachaTasks = updatedTasks
-                                                DachaTaskStore.save(context, updatedTasks)
-                                            })
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(stringResource(R.string.dacha_maintenance_overdue_count, maintenanceCounts["OVERDUE"] ?: 0), color = if ((maintenanceCounts["OVERDUE"] ?: 0) > 0) MaterialTheme.colorScheme.error else Forest, fontWeight = FontWeight.SemiBold)
+                                                Text(stringResource(R.string.dacha_maintenance_today_count, maintenanceCounts["TODAY"] ?: 0), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            Column(Modifier.weight(1f)) {
+                                                Text(stringResource(R.string.dacha_maintenance_upcoming_count, maintenanceCounts["UPCOMING"] ?: 0), color = Forest, fontWeight = FontWeight.SemiBold)
+                                                Text(stringResource(R.string.dacha_maintenance_scheduled_count, maintenanceCounts["SCHEDULED"] ?: 0), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                        Row(
+                                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            listOf("ALL", "OVERDUE", "TODAY", "UPCOMING", "SCHEDULED", "UNSCHEDULED").forEach { status ->
+                                                TextButton(
+                                                    onClick = { maintenanceStatusFilter = status },
+                                                    colors = ButtonDefaults.textButtonColors(
+                                                        contentColor = if (maintenanceStatusFilter == status) Forest else Muted,
+                                                    ),
+                                                ) {
+                                                    Text(
+                                                        when (status) {
+                                                            "ALL" -> stringResource(R.string.dacha_maintenance_filter_all)
+                                                            "OVERDUE" -> stringResource(R.string.dacha_maintenance_filter_overdue)
+                                                            "TODAY" -> stringResource(R.string.dacha_maintenance_filter_today)
+                                                            "UPCOMING" -> stringResource(R.string.dacha_maintenance_filter_upcoming)
+                                                            "SCHEDULED" -> stringResource(R.string.dacha_maintenance_filter_scheduled)
+                                                            else -> stringResource(R.string.dacha_maintenance_filter_unscheduled)
+                                                        },
+                                                        fontWeight = if (maintenanceStatusFilter == status) FontWeight.Bold else FontWeight.Normal,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        if (visibleOpenRecords.isEmpty() && completedHistory.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
+                                        visibleOpenRecords.forEach { task ->
+                                            DachaTaskCard(
+                                                task,
+                                                onCompleted = { checked ->
+                                                    val today = LocalDate.now().toEpochDay()
+                                                    val completedTask = DachaTaskRules.setCompleted(task, checked, today)
+                                                    val updatedTasks = dachaTasks.map { if (it.id == task.id && it.gardenId == selectedGardenId) completedTask else it }.toMutableList()
+                                                    if (checked) DachaTaskRules.nextOccurrence(completedTask, today)?.let(updatedTasks::add)
+                                                    dachaTasks = updatedTasks
+                                                    DachaTaskStore.save(context, updatedTasks)
+                                                },
+                                                onEdit = { taskBeingEdited = task; showTaskDialog = true },
+                                                onDelete = { taskPendingDeletion = task },
+                                            )
                                         }
                                         Text(stringResource(R.string.dacha_task_history_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
                                         OutlinedTextField(value = taskHistoryCategory, onValueChange = { taskHistoryCategory = it.take(40) }, modifier = Modifier.fillMaxWidth(), label = { Text(if (languageTag == "en-IN") "Filter category (optional)" else "Фильтр категории (необязательно)") }, singleLine = true)
@@ -1176,7 +1445,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         }
                                         val purchases = gardenPurchases.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.purchasedEpochDay }
                                         Text(stringResource(R.string.purchase_inventory), fontWeight = FontWeight.SemiBold, color = Forest)
-                                        GardenPurchaseRules.totalRemaining(purchases).forEach { (unit, remaining) ->
+                                        GardenPurchaseRules.totalRemaining(purchases, gardenId = selectedGardenId).forEach { (unit, remaining) ->
                                             Text(stringResource(R.string.purchase_stock_total, "%.2f".format(remaining), unit), color = Muted)
                                         }
                                         val purchaseAlerts = GardenPurchaseRules.alerts(
@@ -1234,7 +1503,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         val lowStockAlerts = LowStockRules.alerts(purchases, stockThresholds, selectedGardenId)
                                         if (lowStockAlerts.isNotEmpty()) {
                                             Text(if (languageTag == "en-IN") "Low-stock alerts" else "Предупреждения о низком запасе", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
-                                            lowStockAlerts.forEach { alert -> Text("${alert.purchase.name}: ${alert.purchase.remainingQuantity} ${alert.purchase.unit} remaining (threshold ${alert.minimumQuantity})", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                                            lowStockAlerts.forEach { alert ->
+                                                val restockHint = if (alert.suggestedRestockQuantity > 0.0) {
+                                                    if (languageTag == "en-IN") " · Suggested top-up: ${"%.2f".format(alert.suggestedRestockQuantity)} ${alert.purchase.unit} to reach threshold"
+                                                    else " · Рекомендуемое пополнение: ${"%.2f".format(alert.suggestedRestockQuantity)} ${alert.purchase.unit} до порогового уровня"
+                                                } else ""
+                                                Text(
+                                                    "${alert.purchase.name}: ${alert.purchase.remainingQuantity} ${alert.purchase.unit} remaining (threshold ${alert.minimumQuantity})$restockHint",
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                )
+                                            }
                                         }
                                         val recentMovements = stockMovements.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.occurredEpochDay }.take(6)
                                         Text(stringResource(R.string.purchase_movement_history), fontWeight = FontWeight.SemiBold, color = Forest)
@@ -1445,12 +1724,23 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 }
                                 Text(stringResource(R.string.analytics_resources), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val gardenSeedsForAnalytics = seedBatches.filter { it.gardenId == selectedGardenId }
-                                val resourceSnapshot = GardenAnalyticsRules.resourceUsageSnapshot(
+                                val currentAnalyticsYear = LocalDate.now().year
+                                val gardenRunsForAnalytics = irrigationRuns.filter { it.gardenId == selectedGardenId }
+                                val gardenMovementsForAnalytics = stockMovements.filter { it.gardenId == selectedGardenId }
+                                val gardenPreservationForAnalytics = preservationBatches.filter { it.gardenId == selectedGardenId }
+                                fun resourceSnapshotFor(year: Int) = GardenAnalyticsRules.resourceUsageSnapshot(
                                     seeds = gardenSeedsForAnalytics,
-                                    irrigationRuns = irrigationRuns.filter { it.gardenId == selectedGardenId },
-                                    movements = stockMovements.filter { it.gardenId == selectedGardenId },
-                                    preservation = preservationBatches.filter { it.gardenId == selectedGardenId },
-                                    year = LocalDate.now().year,
+                                    gardenId = selectedGardenId,
+                                    irrigationRuns = gardenRunsForAnalytics,
+                                    movements = gardenMovementsForAnalytics,
+                                    preservation = gardenPreservationForAnalytics,
+                                    year = year,
+                                )
+                                val resourceSnapshot = resourceSnapshotFor(currentAnalyticsYear)
+                                val previousResourceSnapshot = resourceSnapshotFor(currentAnalyticsYear - 1)
+                                val resourceComparison = GardenAnalyticsRules.compareResourceUsage(
+                                    currentAnalyticsYear - 1, previousResourceSnapshot,
+                                    currentAnalyticsYear, resourceSnapshot,
                                 )
                                 Text(stringResource(R.string.analytics_resource_overview), fontWeight = FontWeight.SemiBold, color = Forest)
                                 Text(stringResource(R.string.analytics_resource_seed_totals, resourceSnapshot.seedLots, resourceSnapshot.seedsSown, resourceSnapshot.seedsGerminated), color = Muted)
@@ -1459,11 +1749,39 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     Text(stringResource(R.string.analytics_resource_stock_total, currency, "%.2f".format(value)), color = Muted)
                                 }
                                 Text(stringResource(R.string.analytics_resource_preservation_count, resourceSnapshot.preservationBatches), color = Muted)
+                                Text(stringResource(R.string.analytics_resource_comparison_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val irrigationChange = resourceComparison.irrigationLitres.changePercent?.let { "%+.1f%%".format(it) } ?: stringResource(R.string.analytics_resource_change_no_baseline)
+                                Text(stringResource(
+                                    R.string.analytics_resource_change_line,
+                                    stringResource(R.string.analytics_resource_compare_irrigation),
+                                    "%.1f".format(resourceComparison.irrigationLitres.previous),
+                                    "%.1f".format(resourceComparison.irrigationLitres.current),
+                                    irrigationChange,
+                                ), color = Muted)
+                                resourceComparison.consumedStockByCurrency.forEach { (currency, change) ->
+                                    val percent = change.changePercent?.let { "%+.1f%%".format(it) } ?: stringResource(R.string.analytics_resource_change_no_baseline)
+                                    Text(stringResource(
+                                        R.string.analytics_resource_change_line,
+                                        stringResource(R.string.analytics_resource_compare_stock, currency),
+                                        "%.2f".format(change.previous),
+                                        "%.2f".format(change.current),
+                                        percent,
+                                    ), color = Muted)
+                                }
+                                resourceComparison.preservedByMethodAndUnit.forEach { (methodAndUnit, change) ->
+                                    val percent = change.changePercent?.let { "%+.1f%%".format(it) } ?: stringResource(R.string.analytics_resource_change_no_baseline)
+                                    Text(stringResource(
+                                        R.string.analytics_resource_change_line,
+                                        stringResource(R.string.analytics_resource_compare_preserved, methodAndUnit.first, methodAndUnit.second),
+                                        "%.2f".format(change.previous),
+                                        "%.2f".format(change.current),
+                                        percent,
+                                    ), color = Muted)
+                                }
                                 GardenAnalyticsRules.seedUsageByCrop(gardenSeedsForAnalytics).forEach { summary ->
                                     Text(stringResource(R.string.analytics_seed_usage, summary.crop, summary.sownCount, summary.germinatedCount, summary.germinationPercent), color = Muted)
                                 }
-                                val gardenRunsForAnalytics = irrigationRuns.filter { it.gardenId == selectedGardenId }
-                                GardenAnalyticsRules.irrigationWaterByMonth(gardenRunsForAnalytics, LocalDate.now().year).forEach { (month, litres) ->
+                                GardenAnalyticsRules.irrigationWaterByMonth(gardenRunsForAnalytics, currentAnalyticsYear).forEach { (month, litres) ->
                                     Text(stringResource(R.string.analytics_water_usage, month, "%.1f".format(litres)), color = Muted)
                                 }
                                 Text(stringResource(R.string.analytics_preservation_batches), fontWeight = FontWeight.SemiBold, color = Forest)
@@ -1476,7 +1794,26 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                                 Text(stringResource(R.string.analytics_crop_economics), fontWeight = FontWeight.SemiBold, color = Forest)
-                                val cropOperationalCosts = GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(gardenExpensesForReport, stockMovements.filter { it.gardenId == selectedGardenId }, gardenHarvest)
+                                val cropOperationalCosts = GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(gardenExpensesForReport, stockMovements.filter { it.gardenId == selectedGardenId }, gardenHarvest, gardenId = selectedGardenId)
+                                Text(stringResource(R.string.analytics_preservation_valuation_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                val preservationValuations = GardenAnalyticsRules.preservationValuation(gardenPreservationForAnalytics, cropOperationalCosts, selectedGardenId)
+                                if (preservationValuations.isEmpty()) {
+                                    Text(stringResource(R.string.analytics_preservation_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    preservationValuations.forEach { valuation ->
+                                        val basis = valuation.estimatedCostBasis
+                                        if (basis != null && valuation.currency != null) {
+                                            Text(stringResource(
+                                                R.string.analytics_preservation_valuation_line,
+                                                valuation.method, valuation.crop,
+                                                "%.2f".format(valuation.quantity), valuation.unit,
+                                                "%.2f".format(basis), valuation.currency,
+                                            ), color = Muted)
+                                        } else {
+                                            Text(stringResource(R.string.analytics_preservation_valuation_unavailable, valuation.method, valuation.crop), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
                                 val cropEconomics = GardenAnalyticsRules.cropCostPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
                                 if (cropEconomics.isEmpty()) {
                                     Text(stringResource(R.string.analytics_crop_economics_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -1501,7 +1838,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                                 Text(stringResource(R.string.analytics_stock_consumption), fontWeight = FontWeight.SemiBold, color = Forest)
-                                val stockConsumption = GardenAnalyticsRules.stockConsumptionByCrop(stockMovements.filter { it.gardenId == selectedGardenId })
+                                val stockConsumption = GardenAnalyticsRules.stockConsumptionByCrop(stockMovements, gardenId = selectedGardenId)
                                 if (stockConsumption.isEmpty()) {
                                     Text(stringResource(R.string.analytics_stock_consumption_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 } else {
@@ -1511,7 +1848,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     Text(stringResource(R.string.analytics_stock_consumption_note), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 }
                                 Text(stringResource(R.string.analytics_unit_economics), fontWeight = FontWeight.SemiBold, color = Forest)
-                                val costYield = GardenAnalyticsRules.costPerHarvestUnit(gardenExpensesForReport, gardenHarvest)
+                                val costYield = GardenAnalyticsRules.costPerHarvestUnit(gardenExpensesForReport, gardenHarvest, gardenId = selectedGardenId)
                                 if (costYield != null) {
                                     Text(stringResource(R.string.analytics_cost_per_unit, costYield.currency, "%.2f".format(costYield.costPerUnit), costYield.harvestUnit), color = Muted)
                                 } else {
@@ -1541,6 +1878,40 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     }
                     else -> {
                         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
+                        Text(stringResource(R.string.accessibility_text_size_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                        Text(stringResource(R.string.accessibility_text_size_description), color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            text = stringResource(R.string.accessibility_text_size_value, textScalePercent),
+                            modifier = Modifier.testTag("accessibility_text_scale_value"),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Slider(
+                            value = textScalePercent.toFloat(),
+                            onValueChange = { value ->
+                                val updated = (value / 5f).toInt() * 5
+                                textScalePercent = updated.coerceIn(50, 200)
+                                accessibilityPreferences.edit().putInt("text_scale_percent", textScalePercent).apply()
+                            },
+                            valueRange = 50f..200f,
+                            steps = 29,
+                            modifier = Modifier.fillMaxWidth().testTag("accessibility_text_scale_slider").semantics { contentDescription = context.getString(R.string.accessibility_text_size_title) },
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text("50%", color = Muted, style = MaterialTheme.typography.labelSmall)
+                            Text("200%", color = Muted, style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(
+                            onClick = {
+                                textScalePercent = 100
+                                accessibilityPreferences.edit().putInt("text_scale_percent", 100).apply()
+                            },
+                            modifier = Modifier.testTag("accessibility_text_scale_reset"),
+                        ) {
+                            Text(stringResource(R.string.accessibility_text_size_reset))
+                        }
                         Text(stringResource(R.string.language_title), fontWeight = FontWeight.SemiBold)
                         Button(onClick = { onLanguageSelected("ru-RU") }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.language_ru))
@@ -1625,6 +1996,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     purchases = gardenPurchases.filter { it.gardenId == selectedGardenId },
                                     stockMovements = stockMovements.filter { it.gardenId == selectedGardenId },
                                     preservationBatches = preservationBatches.filter { it.gardenId == selectedGardenId },
+                                    infrastructureOverlays = infrastructureOverlays.filter { it.gardenId == selectedGardenId },
+                                    propertyInspections = propertyInspections.filter { it.gardenId == selectedGardenId },
                                 )
                                 shareGardenData(context, exportText)
                             },
@@ -1846,56 +2219,90 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             )
         }
         if (showHouseholdMemberDialog) {
-            var memberName by rememberSaveable { mutableStateOf("") }
-            var memberRelationship by rememberSaveable { mutableStateOf("") }
-            var memberNotes by rememberSaveable { mutableStateOf("") }
+            val editingMember = memberBeingEdited
+            var memberName by rememberSaveable(editingMember?.id) { mutableStateOf(editingMember?.name.orEmpty()) }
+            var memberRelationship by rememberSaveable(editingMember?.id) { mutableStateOf(editingMember?.relationship.orEmpty()) }
+            var memberNotes by rememberSaveable(editingMember?.id) { mutableStateOf(editingMember?.notes.orEmpty()) }
             SimpleRecordDialog(
-                title = stringResource(R.string.dacha_add_member),
+                title = if (editingMember == null) stringResource(R.string.dacha_add_member) else if (context.resources.configuration.locales[0].language == "en") "Edit household member" else "Изменить профиль члена семьи",
                 fields = listOf(
                     RecordField(memberName, { memberName = it.take(60) }, stringResource(R.string.dacha_member_name)),
                     RecordField(memberRelationship, { memberRelationship = it.take(40) }, stringResource(R.string.dacha_member_relationship)),
                     RecordField(memberNotes, { memberNotes = it.take(500) }, stringResource(R.string.dacha_notes)),
                 ),
-                onDismiss = { showHouseholdMemberDialog = false },
+                onDismiss = { showHouseholdMemberDialog = false; memberBeingEdited = null },
                 onSave = {
                     val member = HouseholdMemberRules.normalize(HouseholdMember(
-                        gardenId = selectedGardenId, name = memberName,
-                        relationship = memberRelationship, notes = memberNotes,
+                        id = editingMember?.id.orEmpty(), gardenId = selectedGardenId, name = memberName,
+                        relationship = memberRelationship, notes = memberNotes, active = editingMember?.active ?: true,
                     ))
-                    if (member.name.isNotBlank()) {
-                        householdMembers = householdMembers + member
-                        HouseholdMemberStore.save(context, householdMembers)
-                    }
+                    householdMembers = HouseholdMemberRules.upsert(householdMembers, member)
+                    HouseholdMemberStore.save(context, householdMembers)
+                    dachaTasks = DachaTaskRules.refreshAssigneeNames(dachaTasks, householdMembers, selectedGardenId)
+                    DachaTaskStore.save(context, dachaTasks)
                     showHouseholdMemberDialog = false
+                    memberBeingEdited = null
                 },
                 enabled = memberName.isNotBlank() && householdMembers.none {
-                    it.gardenId == selectedGardenId && it.name.equals(memberName.trim(), ignoreCase = true)
+                    it.gardenId == selectedGardenId && it.id != editingMember?.id &&
+                        it.name.equals(memberName.trim(), ignoreCase = true)
+                },
+            )
+        }
+        taskPendingDeletion?.let { pending ->
+            AlertDialog(
+                onDismissRequest = { taskPendingDeletion = null },
+                title = { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Delete maintenance task?" else "Удалить задачу обслуживания?") },
+                text = { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "This removes only this task from the selected garden. Completed history and tasks in other gardens are not changed." else "Будет удалена только эта задача из выбранного сада. История выполненных задач и задачи других садов не изменятся.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        dachaTasks = DachaTaskRules.remove(dachaTasks, selectedGardenId, pending.id)
+                        DachaTaskStore.save(context, dachaTasks)
+                        taskPendingDeletion = null
+                    }) { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Delete" else "Удалить") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { taskPendingDeletion = null }) { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Cancel" else "Отмена") }
                 },
             )
         }
         if (showTaskDialog) {
             DachaTaskDialog(
-                initialTitle = taskDialogInitialTitle,
-                initialCategory = taskDialogInitialCategory,
-                initialNotes = taskDialogInitialNotes,
+                task = taskBeingEdited,
+                initialTitle = taskBeingEdited?.title ?: taskDialogInitialTitle,
+                initialCategory = taskBeingEdited?.category ?: taskDialogInitialCategory,
+                initialNotes = taskBeingEdited?.notes ?: taskDialogInitialNotes,
                 onDismiss = {
                     showTaskDialog = false
+                    taskBeingEdited = null
                     taskDialogInitialTitle = ""
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
+                    taskDialogLinkedAssetId = ""
                 },
                 householdMembers = HouseholdMemberRules.activeForGarden(householdMembers, selectedGardenId),
-                onSave = { title, category, assignee, assigneeMemberId, dueDate, priority, notes, recurrenceDays ->
+                householdAssets = householdAssets.filter { it.gardenId == selectedGardenId },
+                initialLinkedAssetId = taskBeingEdited?.linkedAssetId ?: taskDialogLinkedAssetId,
+                onSave = { title, category, assignee, assigneeMemberId, dueDate, priority, notes, recurrenceDays, linkedAssetId ->
                     val dueDay = dueDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
-                    val task = DachaTask(gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee,
+                    val existing = taskBeingEdited
+                    val task = if (existing == null) DachaTask(
+                        gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee,
                         assigneeMemberId = assigneeMemberId, dueEpochDay = dueDay, priority = priority, notes = notes,
-                        recurrenceIntervalDays = recurrenceDays)
-                    dachaTasks = dachaTasks + DachaTaskRules.normalize(DachaTaskRules.assignMember(task, assigneeMemberId, householdMembers))
+                        recurrenceIntervalDays = recurrenceDays, linkedAssetId = linkedAssetId,
+                    ) else existing.copy(
+                        title = title, category = category, assignedTo = assignee, assigneeMemberId = assigneeMemberId,
+                        dueEpochDay = dueDay, priority = priority, notes = notes, recurrenceIntervalDays = recurrenceDays,
+                        linkedAssetId = linkedAssetId,
+                    )
+                    dachaTasks = DachaTaskRules.upsert(dachaTasks, DachaTaskRules.assignMember(task, assigneeMemberId, householdMembers))
                     DachaTaskStore.save(context, dachaTasks)
                     showTaskDialog = false
+                    taskBeingEdited = null
                     taskDialogInitialTitle = ""
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
+                    taskDialogLinkedAssetId = ""
                 },
             )
         }
@@ -1994,11 +2401,36 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         }
         if (showAssetDialog) {
             HouseholdAssetDialog(
-                onDismiss = { showAssetDialog = false },
+                asset = assetBeingEdited,
+                onDismiss = { showAssetDialog = false; assetBeingEdited = null },
                 onSave = { name, category, room, condition, notes ->
-                    householdAssets = householdAssets + DachaRecordRules.asset(HouseholdAsset(gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes))
+                    val existing = assetBeingEdited
+                    householdAssets = HouseholdAssetRules.upsert(
+                        householdAssets,
+                        if (existing == null) HouseholdAsset(gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes)
+                        else existing.copy(name = name, category = category, room = room, condition = condition, notes = notes),
+                    )
                     HouseholdAssetStore.save(context, householdAssets)
                     showAssetDialog = false
+                    assetBeingEdited = null
+                },
+            )
+        }
+        assetPendingDeletion?.let { pending ->
+            val english = context.resources.configuration.locales[0].language == "en"
+            AlertDialog(
+                onDismissRequest = { assetPendingDeletion = null },
+                title = { Text(if (english) "Delete inventory item?" else "Удалить запись инвентаря?") },
+                text = { Text(if (english) "“${pending.name}” will be removed from this garden's local inventory. Existing maintenance tasks are kept." else "«${pending.name}» будет удалено из локального инвентаря этой дачи. Существующие задачи обслуживания сохранятся.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        householdAssets = HouseholdAssetRules.remove(householdAssets, selectedGardenId, pending.id)
+                        HouseholdAssetStore.save(context, householdAssets)
+                        assetPendingDeletion = null
+                    }) { Text(if (english) "Delete" else "Удалить") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { assetPendingDeletion = null }) { Text(if (english) "Cancel" else "Отмена") }
                 },
             )
         }
@@ -2120,15 +2552,40 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         }
         if (showPreservationDialog) {
             AddPreservationBatchDialog(
-                onDismiss = { showPreservationDialog = false },
-                onSave = { crop, method, quantity, unit, notes ->
-                    val batch = PreservationBatchRules.normalize(PreservationBatch(gardenId = selectedGardenId, cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes))
+                batch = preservationBatchBeingEdited,
+                harvestOptions = harvestRecords.filter { it.gardenId == selectedGardenId && it.remainingQuantity > 0.0 },
+                onDismiss = { showPreservationDialog = false; preservationBatchBeingEdited = null },
+                onSave = { crop, method, quantity, unit, notes, harvestRecordId ->
+                    val existing = preservationBatchBeingEdited
+                    val batch = PreservationBatchRules.normalize(
+                        if (existing == null) PreservationBatch(gardenId = selectedGardenId, harvestRecordId = harvestRecordId, cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes)
+                        else existing.copy(harvestRecordId = harvestRecordId, cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes),
+                    ).let { normalized ->
+                        normalized.copy(harvestRecordId = PreservationBatchRules.validHarvestLink(normalized, harvestRecords))
+                    }
                     if (batch.quantity > 0.0 && batch.cropName.isNotBlank() && batch.method.isNotBlank()) {
-                        preservationBatches = preservationBatches + batch
+                        preservationBatches = PreservationBatchRules.upsert(preservationBatches, batch)
                         PreservationBatchStore.save(context, preservationBatches)
                     }
                     showPreservationDialog = false
+                    preservationBatchBeingEdited = null
                 },
+            )
+        }
+        preservationBatchPendingDeletion?.let { pending ->
+            val english = context.resources.configuration.locales[0].language == "en"
+            AlertDialog(
+                onDismissRequest = { preservationBatchPendingDeletion = null },
+                title = { Text(if (english) "Delete preservation batch?" else "Удалить заготовку?") },
+                text = { Text(if (english) "“${pending.cropName}” will be removed from this garden's preservation journal." else "«${pending.cropName}» будет удалено из журнала заготовок этой дачи.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        preservationBatches = PreservationBatchRules.remove(preservationBatches, selectedGardenId, pending.id)
+                        PreservationBatchStore.save(context, preservationBatches)
+                        preservationBatchPendingDeletion = null
+                    }) { Text(if (english) "Delete" else "Удалить") }
+                },
+                dismissButton = { TextButton(onClick = { preservationBatchPendingDeletion = null }) { Text(if (english) "Cancel" else "Отмена") } },
             )
         }
         if (showHarvestDialog) {
@@ -2243,32 +2700,67 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     recommendedAction = action,
                     followUpTaskId = followUp?.id.orEmpty(),
                 ))
-                propertyInspections = propertyInspections + entry
+                propertyInspections = PropertyInspectionRules.upsert(propertyInspections, entry)
                 PropertyInspectionStore.save(context, propertyInspections)
                 selectedPropertyRecord = null
             }
         }
 
+        propertyInspectionPendingDeletion?.let { pending ->
+            val english = context.resources.configuration.locales[0].language == "en"
+            AlertDialog(
+                onDismissRequest = { propertyInspectionPendingDeletion = null },
+                title = { Text(if (english) "Delete inspection?" else "Удалить запись осмотра?") },
+                text = { Text(if (english) "This dated inspection record will be removed from this property's history." else "Эта запись осмотра будет удалена из истории объекта.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        propertyInspections = PropertyInspectionRules.remove(
+                            propertyInspections, selectedGardenId, pending.propertyId, pending.id,
+                        )
+                        PropertyInspectionStore.save(context, propertyInspections)
+                        propertyInspectionPendingDeletion = null
+                    }) { Text(if (english) "Delete" else "Удалить") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { propertyInspectionPendingDeletion = null }) { Text(if (english) "Cancel" else "Отмена") }
+                },
+            )
+        }
+
         if (showSoilProfileDialog) {
             AddSoilProfileDialog(
                 zones = gardenZones,
-                onDismiss = { showSoilProfileDialog = false },
+                profile = soilProfileBeingEdited,
+                onDismiss = { showSoilProfileDialog = false; soilProfileBeingEdited = null },
                 onSave = { zoneId, zoneName, ph, texture, organicMatter, notes ->
+                    val existing = soilProfileBeingEdited
                     val profile = SoilProfileRules.normalize(
-                        SoilProfile(
-                            gardenId = selectedGardenId,
-                            zoneId = zoneId,
-                            zoneName = zoneName,
-                            ph = ph,
-                            texture = texture,
-                            organicMatter = organicMatter,
-                            notes = notes,
-                        ),
+                        if (existing == null) SoilProfile(gardenId = selectedGardenId, zoneId = zoneId, zoneName = zoneName, ph = ph, texture = texture, organicMatter = organicMatter, notes = notes)
+                        else existing.copy(zoneId = zoneId, zoneName = zoneName, ph = ph, texture = texture, organicMatter = organicMatter, notes = notes),
                     )
-                    soilProfiles = soilProfiles + profile
+                    soilProfiles = SoilProfileRules.upsert(soilProfiles, profile)
                     SoilProfileStore.save(context, soilProfiles)
                     showSoilProfileDialog = false
+                    soilProfileBeingEdited = null
                 },
+            )
+        }
+        soilProfilePendingDeletion?.let { pending ->
+            val english = context.resources.configuration.locales[0].language == "en"
+            AlertDialog(
+                onDismissRequest = { soilProfilePendingDeletion = null },
+                title = { Text(if (english) "Delete soil profile?" else "Удалить профиль почвы?") },
+                text = { Text(if (english) "The profile and its linked amendment history for this garden will be removed." else "Профиль и связанная с ним история внесения добавок для этой дачи будут удалены.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        soilProfiles = SoilProfileRules.remove(soilProfiles, selectedGardenId, pending.id)
+                        soilAmendments = soilAmendments.filterNot { it.gardenId == selectedGardenId && it.soilProfileId == pending.id }
+                        SoilProfileStore.save(context, soilProfiles)
+                        SoilAmendmentStore.save(context, soilAmendments)
+                        soilProfilePendingDeletion = null
+                    }) { Text(if (english) "Delete" else "Удалить") }
+                },
+                dismissButton = { TextButton(onClick = { soilProfilePendingDeletion = null }) { Text(if (english) "Cancel" else "Отмена") } },
             )
         }
         if (showSeedBatchDialog) {
@@ -2370,6 +2862,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             )
         }
     }
+}
 }
 
 @Composable
@@ -2871,39 +3364,137 @@ private fun UpdateGerminationDialog(batch: SeedBatch, onDismiss: () -> Unit, onS
 
 
 @Composable
-private fun GardenPlanner(
+internal fun GardenPlanner(
     zones: List<GardenZone>,
     plants: List<GardenPlant>,
     onPosition: (GardenPlant) -> Unit,
+    overlays: List<GardenInfrastructureOverlay> = emptyList(),
+    onMove: (GardenPlant, String, Int, Int) -> Unit = { _, _, _, _ -> },
+    onAddOverlay: (GardenInfrastructureOverlay) -> Unit = {},
+    onRemoveOverlay: (String) -> Unit = {},
 ) {
+    var gridBounds by remember { mutableStateOf<Map<String, Rect>>(emptyMap()) }
+    val latestGridBounds = rememberUpdatedState(gridBounds)
     if (zones.isEmpty()) {
         Text(stringResource(R.string.garden_planner_empty), color = Muted)
         return
     }
     zones.forEach { zone ->
         val zonePlants = plants.filter { it.zoneId == zone.id }
+        val zoneOverlays = GardenInfrastructureOverlayRules.forZone(overlays, zone.gardenId, zone.id)
+        val overlayTypeLabels = zoneOverlays.associate { overlay ->
+            overlay.id to when (overlay.type) {
+                "PATH" -> stringResource(R.string.garden_overlay_path)
+                "BED" -> stringResource(R.string.garden_overlay_bed)
+                "FENCE" -> stringResource(R.string.garden_overlay_fence)
+                "SHED" -> stringResource(R.string.garden_overlay_shed)
+                "WATER" -> stringResource(R.string.garden_overlay_water)
+                "GREENHOUSE" -> stringResource(R.string.garden_overlay_greenhouse)
+                else -> stringResource(R.string.garden_overlay_other)
+            }
+        }
         val positionedCells = zonePlants.map { it.positionX to it.positionY }.distinct().size
+        var showOverlayDialog by remember(zone.id) { mutableStateOf(false) }
+        var overlayBeingEdited by remember(zone.id) { mutableStateOf<GardenInfrastructureOverlay?>(null) }
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.garden_zone_type, zone.type.lowercase()), color = Muted, style = MaterialTheme.typography.labelSmall)
-                (1..10).forEach { y ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
-                        (1..10).forEach { x ->
-                            val occupants = zonePlants.filter { it.positionX == x && it.positionY == y }
-                            Card(
-                                modifier = Modifier.weight(1f).height(34.dp).clickable(enabled = occupants.isNotEmpty()) {
-                                    onPosition(occupants.first())
+                Text(stringResource(R.string.garden_drag_hint), color = Muted, style = MaterialTheme.typography.labelSmall)
+                var draggedPlant by remember(zone.id) { mutableStateOf<GardenPlant?>(null) }
+                var dragTargetRoot by remember(zone.id) { mutableStateOf(Offset.Zero) }
+                var sourceBounds by remember(zone.id) { mutableStateOf<Rect?>(null) }
+                val latestSourceBounds = rememberUpdatedState(sourceBounds)
+                Box(
+                    Modifier.fillMaxWidth().height(480.dp)
+                        .testTag("garden_planner_grid_${zone.id}")
+                        .onGloballyPositioned { coordinates ->
+                            val bounds = coordinates.boundsInRoot()
+                            sourceBounds = bounds
+                            if (gridBounds[zone.id] != bounds) gridBounds = gridBounds + (zone.id to bounds)
+                        }
+                        .pointerInput(zone.id, zonePlants) {
+                            detectDragGestures(
+                                onDragStart = { start ->
+                                    val source = latestSourceBounds.value
+                                    if (source != null) {
+                                        val x = ((start.x / size.width) * 10).toInt().coerceIn(0, 9) + 1
+                                        val y = ((start.y / size.height) * 10).toInt().coerceIn(0, 9) + 1
+                                        draggedPlant = zonePlants.firstOrNull { it.positionX == x && it.positionY == y }
+                                        dragTargetRoot = Offset(source.left + start.x, source.top + start.y)
+                                    } else {
+                                        draggedPlant = null
+                                    }
                                 },
-                                colors = CardDefaults.cardColors(containerColor = if (occupants.isEmpty()) Cream else Color(0xFFE5EFE7)),
-                            ) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = occupants.joinToString(", ") { it.name }.ifBlank { "·" },
-                                        color = if (occupants.isEmpty()) Muted else Forest,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 2,
-                                    )
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    latestSourceBounds.value?.let { source ->
+                                        dragTargetRoot = Offset(source.left + change.position.x, source.top + change.position.y)
+                                    }
+                                },
+                                onDragEnd = {
+                                    val moving = draggedPlant
+                                    if (moving != null) {
+                                        val destination = zones.firstNotNullOfOrNull { candidate ->
+                                            latestGridBounds.value[candidate.id]
+                                                ?.takeIf { it.contains(dragTargetRoot) }
+                                                ?.let { candidate to it }
+                                        }
+                                        if (destination != null) {
+                                            val (targetZone, bounds) = destination
+                                            val x = (((dragTargetRoot.x - bounds.left) / bounds.width) * 10).toInt().coerceIn(0, 9) + 1
+                                            val y = (((dragTargetRoot.y - bounds.top) / bounds.height) * 10).toInt().coerceIn(0, 9) + 1
+                                            onMove(moving, targetZone.id, x, y)
+                                        }
+                                    }
+                                    draggedPlant = null
+                                },
+                                onDragCancel = { draggedPlant = null },
+                            )
+                        },
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        (1..10).forEach { y ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                (1..10).forEach { x ->
+                                    val occupants = zonePlants.filter { it.positionX == x && it.positionY == y }
+                                    val cellOverlays = zoneOverlays.filter { it.positionX == x && it.positionY == y }
+                                    val cellLabel = buildList {
+                                        occupants.forEach { add(it.name) }
+                                        cellOverlays.forEach { add("${it.label} · ${overlayTypeLabels[it.id].orEmpty()}") }
+                                    }.joinToString("\n").ifBlank { "·" }
+                                    Card(
+                                        modifier = Modifier.weight(1f).fillMaxHeight().clickable(
+                                            enabled = occupants.isNotEmpty(),
+                                            role = Role.Button,
+                                            onClick = { onPosition(occupants.first()) },
+                                        ),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = when {
+                                                occupants.isNotEmpty() -> Color(0xFFE5EFE7)
+                                                cellOverlays.isNotEmpty() -> Color(0xFFFFF2CC)
+                                                else -> Cream
+                                            },
+                                        ),
+                                    ) {
+                                        Box(
+                                            Modifier.fillMaxSize().semantics {
+                                                contentDescription = buildString {
+                                                    append("Row $y, column $x")
+                                                    if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
+                                                    if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
+                                                }
+                                            },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                text = cellLabel,
+                                                color = if (occupants.isNotEmpty()) Forest else Muted,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                maxLines = 3,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -2915,7 +3506,29 @@ private fun GardenPlanner(
                         "${it.name} (${it.positionX},${it.positionY})"
                     }, color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
+                Button(onClick = { overlayBeingEdited = null; showOverlayDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.garden_overlay_add))
+                }
+                zoneOverlays.forEach { overlay ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("${overlay.label} · ${overlayTypeLabels[overlay.id].orEmpty()} (${overlay.positionX},${overlay.positionY})", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { overlayBeingEdited = overlay; showOverlayDialog = true }) { Text(stringResource(R.string.garden_overlay_edit)) }
+                        TextButton(onClick = { onRemoveOverlay(overlay.id) }) { Text(stringResource(R.string.garden_overlay_remove)) }
+                    }
+                }
             }
+        }
+        if (showOverlayDialog) {
+            GardenInfrastructureOverlayDialog(
+                zone = zone,
+                initial = overlayBeingEdited,
+                onDismiss = { showOverlayDialog = false; overlayBeingEdited = null },
+                onSave = { overlay ->
+                    onAddOverlay(overlay)
+                    showOverlayDialog = false
+                    overlayBeingEdited = null
+                },
+            )
         }
     }
     val unassigned = plants.filter { it.zoneId.isBlank() || zones.none { zone -> zone.id == it.zoneId } }
@@ -2931,6 +3544,64 @@ private fun GardenPlanner(
             }
         }
     }
+}
+
+@Composable
+private fun GardenInfrastructureOverlayDialog(
+    zone: GardenZone,
+    initial: GardenInfrastructureOverlay? = null,
+    onDismiss: () -> Unit,
+    onSave: (GardenInfrastructureOverlay) -> Unit,
+) {
+    var label by rememberSaveable(zone.id, initial?.id) { mutableStateOf(initial?.label.orEmpty()) }
+    var type by rememberSaveable(zone.id, initial?.id) { mutableStateOf(initial?.type ?: "PATH") }
+    var x by rememberSaveable(zone.id, initial?.id) { mutableStateOf((initial?.positionX ?: 1).toString()) }
+    var y by rememberSaveable(zone.id, initial?.id) { mutableStateOf((initial?.positionY ?: 1).toString()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (initial == null) R.string.garden_overlay_add else R.string.garden_overlay_edit)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(label, { label = it.take(32) }, modifier = Modifier.fillMaxWidth().testTag("garden_overlay_label_input"), label = { Text(stringResource(R.string.garden_overlay_label)) }, singleLine = true)
+                Text(stringResource(R.string.garden_overlay_type), fontWeight = FontWeight.SemiBold)
+                GardenInfrastructureOverlayRules.types.forEach { option ->
+                    TextButton(onClick = { type = option }, modifier = Modifier.fillMaxWidth()) {
+                        Text((if (type == option) "✓ " else "") + when (option) {
+                            "PATH" -> stringResource(R.string.garden_overlay_path)
+                            "BED" -> stringResource(R.string.garden_overlay_bed)
+                            "FENCE" -> stringResource(R.string.garden_overlay_fence)
+                            "SHED" -> stringResource(R.string.garden_overlay_shed)
+                            "WATER" -> stringResource(R.string.garden_overlay_water)
+                            "GREENHOUSE" -> stringResource(R.string.garden_overlay_greenhouse)
+                            else -> stringResource(R.string.garden_overlay_other)
+                        }, color = if (type == option) Forest else Muted)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(x, { x = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_overlay_x"), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
+                    OutlinedTextField(y, { y = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_overlay_y"), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                if (label.isNotBlank()) onSave(
+                    GardenInfrastructureOverlay(
+                        id = initial?.id.orEmpty(),
+                        gardenId = zone.gardenId,
+                        zoneId = zone.id,
+                        type = type,
+                        label = label.trim(),
+                        positionX = x.toIntOrNull()?.coerceIn(1, 10) ?: 1,
+                        positionY = y.toIntOrNull()?.coerceIn(1, 10) ?: 1,
+                    ),
+                )
+            }, enabled = label.isNotBlank()) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 @Composable
 private fun AddZoneDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
@@ -2963,7 +3634,7 @@ private fun AddZoneDialog(onDismiss: () -> Unit, onSave: (String, String) -> Uni
 
 
 @Composable
-private fun PlantPlacementDialog(
+internal fun PlantPlacementDialog(
     plant: GardenPlant,
     zones: List<GardenZone>,
     onDismiss: () -> Unit,
@@ -2983,14 +3654,14 @@ private fun PlantPlacementDialog(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(positionX, { positionX = it.filter(Char::isDigit).take(1) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
-                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(1) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
+                    OutlinedTextField(positionX, { positionX = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_placement_x"), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
+                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_placement_y"), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
                 }
             }
         },
         confirmButton = {
             Button(onClick = {
-                onSave(selectedZoneId, positionX.toIntOrNull()?.coerceIn(1, 6) ?: 1, positionY.toIntOrNull()?.coerceIn(1, 6) ?: 1)
+                onSave(selectedZoneId, positionX.toIntOrNull()?.coerceIn(1, 10) ?: 1, positionY.toIntOrNull()?.coerceIn(1, 10) ?: 1)
             }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
@@ -3154,7 +3825,7 @@ private fun seasonLabelResource(season: String): Int = when (season) {
 
 
 @Composable
-private fun SoilProfileCard(profile: SoilProfile) {
+private fun SoilProfileCard(profile: SoilProfile, onEdit: () -> Unit, onDelete: () -> Unit) {
     val locale = LocalContext.current.resources.configuration.locales[0]
     val date = runCatching {
         LocalDate.ofEpochDay(profile.testedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
@@ -3162,11 +3833,23 @@ private fun SoilProfileCard(profile: SoilProfile) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(profile.zoneName.ifBlank { stringResource(R.string.soil_general_zone) }, fontWeight = FontWeight.Bold, color = Forest)
-            profile.ph?.let { Text(stringResource(R.string.soil_ph_value, it), color = Forest) }
+            profile.ph?.let { ph ->
+                Text(stringResource(R.string.soil_ph_value, ph), color = Forest)
+                SoilAssessmentRules.assessPh(ph)?.let { assessment ->
+                    val english = locale.language == "en"
+                    Text(if (english) assessment.titleEn else assessment.titleRu, fontWeight = FontWeight.SemiBold, color = Forest)
+                    Text(if (english) assessment.guidanceEn else assessment.guidanceRu, color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text(if (english) assessment.cautionEn else assessment.cautionRu, color = Color(ERROR_ALT_ARGB), style = MaterialTheme.typography.bodySmall)
+                }
+            }
             if (profile.texture.isNotBlank()) Text(stringResource(R.string.soil_texture_value, profile.texture), color = Muted)
             if (profile.organicMatter.isNotBlank()) Text(stringResource(R.string.soil_organic_value, profile.organicMatter), color = Muted)
             if (profile.notes.isNotBlank()) Text(profile.notes, color = Muted)
             Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(if (locale.language == "en") "Edit" else "Изменить") }
+                OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) { Text(if (locale.language == "en") "Delete" else "Удалить") }
+            }
         }
     }
 }
@@ -3174,18 +3857,19 @@ private fun SoilProfileCard(profile: SoilProfile) {
 @Composable
 private fun AddSoilProfileDialog(
     zones: List<GardenZone>,
+    profile: SoilProfile? = null,
     onDismiss: () -> Unit,
     onSave: (String, String, Double?, String, String, String) -> Unit,
 ) {
-    var selectedZoneId by rememberSaveable { mutableStateOf(zones.firstOrNull()?.id.orEmpty()) }
-    var customZoneName by rememberSaveable { mutableStateOf("") }
-    var ph by rememberSaveable { mutableStateOf("") }
-    var texture by rememberSaveable { mutableStateOf("") }
-    var organicMatter by rememberSaveable { mutableStateOf("") }
-    var notes by rememberSaveable { mutableStateOf("") }
+    var selectedZoneId by rememberSaveable(profile?.id) { mutableStateOf(profile?.zoneId ?: zones.firstOrNull()?.id.orEmpty()) }
+    var customZoneName by rememberSaveable(profile?.id) { mutableStateOf(profile?.zoneName.orEmpty()) }
+    var ph by rememberSaveable(profile?.id) { mutableStateOf(profile?.ph?.toString().orEmpty()) }
+    var texture by rememberSaveable(profile?.id) { mutableStateOf(profile?.texture.orEmpty()) }
+    var organicMatter by rememberSaveable(profile?.id) { mutableStateOf(profile?.organicMatter.orEmpty()) }
+    var notes by rememberSaveable(profile?.id) { mutableStateOf(profile?.notes.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.soil_add_test)) },
+        title = { Text(if (profile == null) stringResource(R.string.soil_add_test) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit soil profile" else "Изменить профиль почвы") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (zones.isNotEmpty()) {
@@ -3312,17 +3996,21 @@ private fun AddHarvestSaleDialog(
 
 @Composable
 private fun AddPreservationBatchDialog(
+    batch: PreservationBatch? = null,
+    harvestOptions: List<HarvestRecord> = emptyList(),
     onDismiss: () -> Unit,
-    onSave: (String, String, Double, String, String) -> Unit,
+    onSave: (String, String, Double, String, String, String) -> Unit,
 ) {
-    var crop by rememberSaveable { mutableStateOf("") }
-    var method by rememberSaveable { mutableStateOf("") }
-    var quantity by rememberSaveable { mutableStateOf("") }
-    var unit by rememberSaveable { mutableStateOf("kg") }
-    var notes by rememberSaveable { mutableStateOf("") }
+    var crop by rememberSaveable(batch?.id) { mutableStateOf(batch?.cropName.orEmpty()) }
+    var method by rememberSaveable(batch?.id) { mutableStateOf(batch?.method.orEmpty()) }
+    var quantity by rememberSaveable(batch?.id) { mutableStateOf(batch?.quantity?.toString().orEmpty()) }
+    var unit by rememberSaveable(batch?.id) { mutableStateOf(batch?.unit ?: "kg") }
+    var notes by rememberSaveable(batch?.id) { mutableStateOf(batch?.notes.orEmpty()) }
+    var harvestRecordId by rememberSaveable(batch?.id) { mutableStateOf(batch?.harvestRecordId.orEmpty()) }
+    val english = LocalContext.current.resources.configuration.locales[0].language == "en"
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.preservation_add_batch)) },
+        title = { Text(if (batch == null) stringResource(R.string.preservation_add_batch) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit preservation batch" else "Изменить заготовку") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(crop, { crop = it.take(80) }, label = { Text(stringResource(R.string.preservation_crop)) }, singleLine = true)
@@ -3330,11 +4018,26 @@ private fun AddPreservationBatchDialog(
                 OutlinedTextField(quantity, { quantity = it.filter { ch -> ch.isDigit() || ch == '.' }.take(12) }, label = { Text(stringResource(R.string.preservation_quantity)) }, singleLine = true)
                 OutlinedTextField(unit, { unit = it.take(20) }, label = { Text(stringResource(R.string.harvest_unit)) }, singleLine = true)
                 OutlinedTextField(notes, { notes = it.take(1000) }, label = { Text(stringResource(R.string.harvest_notes)) }, minLines = 2)
+                Text(if (english) "Link to harvest record (optional)" else "Связать с записью урожая (необязательно)", fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { harvestRecordId = "" }) {
+                    Text(if (harvestRecordId.isBlank()) (if (english) "No harvest linked" else "Урожай не связан") else (if (english) "Clear harvest link" else "Убрать связь"))
+                }
+                harvestOptions.forEach { harvest ->
+                    val date = LocalDate.ofEpochDay(harvest.harvestedEpochDay)
+                        .format(DateTimeFormatter.ofPattern("d MMM yyyy", LocalContext.current.resources.configuration.locales[0]))
+                    TextButton(onClick = {
+                        harvestRecordId = harvest.id
+                        if (crop.isBlank()) crop = harvest.plantName
+                        if (unit.isBlank() || unit == "kg") unit = harvest.unit
+                    }) {
+                        Text((if (harvestRecordId == harvest.id) "✓ " else "") + harvest.plantName + " · " + "%.2f".format(harvest.remainingQuantity) + " " + harvest.unit + " · " + date)
+                    }
+                }
             }
         },
         confirmButton = {
             Button(
-                onClick = { quantity.toDoubleOrNull()?.let { amount -> if (crop.isNotBlank() && method.isNotBlank() && amount > 0.0) onSave(crop.trim(), method.trim(), amount, unit.trim(), notes.trim()) } },
+                onClick = { quantity.toDoubleOrNull()?.let { amount -> if (crop.isNotBlank() && method.isNotBlank() && amount > 0.0) onSave(crop.trim(), method.trim(), amount, unit.trim(), notes.trim(), harvestRecordId) } },
                 enabled = crop.isNotBlank() && method.isNotBlank() && (quantity.toDoubleOrNull() ?: 0.0) > 0.0,
             ) { Text(stringResource(R.string.save)) }
         },
@@ -3518,7 +4221,7 @@ private fun GreenhouseCard(
                         color = Forest,
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    if (GreenhouseRules.frostRisk(reading)) Text(stringResource(R.string.greenhouse_frost_warning), color = Color(0xFF9A5A00), style = MaterialTheme.typography.bodySmall)
+                    if (GreenhouseRules.frostRisk(reading)) Text(stringResource(R.string.greenhouse_frost_warning), color = Color(WARNING_ARGB), style = MaterialTheme.typography.bodySmall)
                     if (GreenhouseRules.highHumidity(reading)) Text(stringResource(R.string.greenhouse_humidity_warning), color = Color(0xFF9A5A00), style = MaterialTheme.typography.bodySmall)
                     if (reading.notes.isNotBlank()) Text(reading.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
@@ -3691,11 +4394,20 @@ private fun UpdateWaterSupplyLevelDialog(
 }
 
 @Composable
-private fun DachaPropertyCard(record: DachaPropertyRecord) {
+private fun DachaPropertyCard(record: DachaPropertyRecord, latestInspection: PropertyInspection? = null) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(record.name, fontWeight = FontWeight.Bold, color = Forest)
             Text("${record.type} · ${record.condition}", color = Muted)
+            latestInspection?.let { inspection ->
+                val date = runCatching { LocalDate.ofEpochDay(inspection.inspectedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
+                Text(
+                    if (locale.language == "en") "Latest inspection: $date · ${inspection.condition}" else "Последний осмотр: $date · ${inspection.condition}",
+                    color = Muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             if (record.location.isNotBlank()) Text(record.location, color = Muted)
             if (record.notes.isNotBlank()) Text(record.notes, color = Muted)
         }
@@ -3703,12 +4415,16 @@ private fun DachaPropertyCard(record: DachaPropertyRecord) {
 }
 
 @Composable
-private fun HouseholdAssetCard(asset: HouseholdAsset, onScheduleMaintenance: () -> Unit) {
+private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDelete: () -> Unit, onScheduleMaintenance: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(asset.name, fontWeight = FontWeight.Bold, color = Forest)
             Text(listOf(asset.category, asset.room, asset.condition).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
             if (asset.notes.isNotBlank()) Text(asset.notes, color = Muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit" else "Изменить") }
+                OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) { Text(if (LocalContext.current.resources.configuration.locales[0].language == "en") "Delete" else "Удалить") }
+            }
             OutlinedButton(onClick = onScheduleMaintenance, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.dacha_asset_schedule_maintenance))
             }
@@ -3744,36 +4460,98 @@ private fun DachaVisitCard(visit: DachaVisit) {
 }
 
 @Composable
-private fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
+internal fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf("BUILDING") }
     var location by rememberSaveable { mutableStateOf("") }
     var condition by rememberSaveable { mutableStateOf("GOOD") }
+    var typeMenuExpanded by remember { mutableStateOf(false) }
+    var conditionMenuExpanded by remember { mutableStateOf(false) }
     var notes by rememberSaveable { mutableStateOf("") }
+    val propertyTypes = listOf("BUILDING", "FENCE", "SHED", "GREENHOUSE", "PATH", "GATE", "WELL", "WATER_TANK", "OTHER")
+    val conditions = listOf("EXCELLENT", "GOOD", "FAIR", "POOR", "CRITICAL")
+    val typeLabel = when (type) {
+        "BUILDING" -> stringResource(R.string.property_type_building)
+        "FENCE" -> stringResource(R.string.property_type_fence)
+        "SHED" -> stringResource(R.string.property_type_shed)
+        "GREENHOUSE" -> stringResource(R.string.property_type_greenhouse)
+        "PATH" -> stringResource(R.string.property_type_path)
+        "GATE" -> stringResource(R.string.property_type_gate)
+        "WELL" -> stringResource(R.string.property_type_well)
+        "WATER_TANK" -> stringResource(R.string.property_type_water_tank)
+        else -> stringResource(R.string.property_type_other)
+    }
+    val conditionLabel = when (condition) {
+        "EXCELLENT" -> stringResource(R.string.property_condition_excellent)
+        "FAIR" -> stringResource(R.string.property_condition_fair)
+        "POOR" -> stringResource(R.string.property_condition_poor)
+        "CRITICAL" -> stringResource(R.string.property_condition_critical)
+        else -> stringResource(R.string.property_condition_good)
+    }
     SimpleRecordDialog(
         title = stringResource(R.string.dacha_add_property),
         fields = listOf(
             RecordField(name, { name = it }, stringResource(R.string.dacha_name)),
-            RecordField(type, { type = it }, stringResource(R.string.dacha_type)),
             RecordField(location, { location = it }, stringResource(R.string.dacha_location)),
-            RecordField(condition, { condition = it }, stringResource(R.string.dacha_condition)),
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
         onSave = { onSave(name, type, location, condition, notes) },
         enabled = name.isNotBlank(),
+        extraContent = {
+            Text(stringResource(R.string.dacha_type), style = MaterialTheme.typography.labelLarge)
+            Box {
+                OutlinedButton(onClick = { typeMenuExpanded = true }, modifier = Modifier.fillMaxWidth().testTag("property_type_picker")) {
+                    Text(typeLabel)
+                }
+                DropdownMenu(expanded = typeMenuExpanded, onDismissRequest = { typeMenuExpanded = false }) {
+                    propertyTypes.forEach { value ->
+                        val label = when (value) {
+                            "BUILDING" -> stringResource(R.string.property_type_building)
+                            "FENCE" -> stringResource(R.string.property_type_fence)
+                            "SHED" -> stringResource(R.string.property_type_shed)
+                            "GREENHOUSE" -> stringResource(R.string.property_type_greenhouse)
+                            "PATH" -> stringResource(R.string.property_type_path)
+                            "GATE" -> stringResource(R.string.property_type_gate)
+                            "WELL" -> stringResource(R.string.property_type_well)
+                            "WATER_TANK" -> stringResource(R.string.property_type_water_tank)
+                            else -> stringResource(R.string.property_type_other)
+                        }
+                        DropdownMenuItem(text = { Text(label) }, onClick = { type = value; typeMenuExpanded = false })
+                    }
+                }
+            }
+            Text(stringResource(R.string.dacha_condition), style = MaterialTheme.typography.labelLarge)
+            Box {
+                OutlinedButton(onClick = { conditionMenuExpanded = true }, modifier = Modifier.fillMaxWidth().testTag("property_condition_picker")) {
+                    Text(conditionLabel)
+                }
+                DropdownMenu(expanded = conditionMenuExpanded, onDismissRequest = { conditionMenuExpanded = false }) {
+                    conditions.forEach { value ->
+                        val label = when (value) {
+                            "EXCELLENT" -> stringResource(R.string.property_condition_excellent)
+                            "FAIR" -> stringResource(R.string.property_condition_fair)
+                            "POOR" -> stringResource(R.string.property_condition_poor)
+                            "CRITICAL" -> stringResource(R.string.property_condition_critical)
+                            else -> stringResource(R.string.property_condition_good)
+                        }
+                        DropdownMenuItem(text = { Text(label) }, onClick = { condition = value; conditionMenuExpanded = false })
+                    }
+                }
+            }
+        },
     )
 }
 
 @Composable
-private fun HouseholdAssetDialog(onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf("") }
-    var room by rememberSaveable { mutableStateOf("") }
-    var condition by rememberSaveable { mutableStateOf("GOOD") }
-    var notes by rememberSaveable { mutableStateOf("") }
+private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
+    var name by rememberSaveable(asset?.id) { mutableStateOf(asset?.name.orEmpty()) }
+    var category by rememberSaveable(asset?.id) { mutableStateOf(asset?.category.orEmpty()) }
+    var room by rememberSaveable(asset?.id) { mutableStateOf(asset?.room.orEmpty()) }
+    var condition by rememberSaveable(asset?.id) { mutableStateOf(asset?.condition ?: "GOOD") }
+    var notes by rememberSaveable(asset?.id) { mutableStateOf(asset?.notes.orEmpty()) }
     SimpleRecordDialog(
-        title = stringResource(R.string.dacha_add_asset),
+        title = if (asset == null) stringResource(R.string.dacha_add_asset) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit asset" else "Изменить вещь",
         fields = listOf(
             RecordField(name, { name = it }, stringResource(R.string.dacha_name)),
             RecordField(category, { category = it }, stringResource(R.string.dacha_category)),
@@ -3878,21 +4656,41 @@ private fun DachaTaskHistoryRow(task: DachaTask) {
 }
 
 @Composable
-private fun DachaTaskCard(task: DachaTask, onCompleted: (Boolean) -> Unit) {
+private fun DachaTaskCard(
+    task: DachaTask,
+    onCompleted: (Boolean) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val locale = LocalContext.current.resources.configuration.locales[0]
+    val isRussian = locale.language == "ru"
     val due = task.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrNull() }
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Checkbox(checked = task.completed, onCheckedChange = onCompleted)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(task.title, fontWeight = FontWeight.Bold, color = Forest)
-                Text("${task.category} · ${task.priority}", color = Muted, style = MaterialTheme.typography.labelSmall)
-                if (task.assignedTo.isNotBlank()) Text(stringResource(R.string.dacha_assigned_to, task.assignedTo), color = Muted)
-                if (due != null) Text(stringResource(R.string.dacha_task_due, due), color = Muted)
-                if (DachaTaskRules.isOverdue(task, LocalDate.now().toEpochDay())) {
-                    Text(stringResource(R.string.dacha_task_overdue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                Modifier.fillMaxWidth().toggleable(
+                    value = task.completed,
+                    role = Role.Checkbox,
+                    onValueChange = onCompleted,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Checkbox(checked = task.completed, onCheckedChange = null)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(task.title, fontWeight = FontWeight.Bold, color = Forest)
+                    Text("${task.category} · ${task.priority}", color = Muted, style = MaterialTheme.typography.labelSmall)
+                    if (task.assignedTo.isNotBlank()) Text(stringResource(R.string.dacha_assigned_to, task.assignedTo), color = Muted)
+                    if (due != null) Text(stringResource(R.string.dacha_task_due, due), color = Muted)
+                    if (DachaTaskRules.isOverdue(task, LocalDate.now().toEpochDay())) {
+                        Text(stringResource(R.string.dacha_task_overdue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    }
+                    if (task.completed) Text(stringResource(R.string.dacha_task_completed), color = Forest, style = MaterialTheme.typography.labelSmall)
                 }
-                if (task.completed) Text(stringResource(R.string.dacha_task_completed), color = Forest, style = MaterialTheme.typography.labelSmall)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onEdit) { Text(if (isRussian) "Изменить" else "Edit") }
+                TextButton(onClick = onDelete) { Text(if (isRussian) "Удалить" else "Delete") }
             }
         }
     }
@@ -3915,41 +4713,69 @@ private fun GardenExpenseCard(expense: GardenExpense) {
 }
 
 @Composable
-private fun DachaTaskDialog(
+internal fun DachaTaskDialog(
+    task: DachaTask? = null,
     initialTitle: String = "",
     initialCategory: String = "PROPERTY",
     initialNotes: String = "",
+    initialLinkedAssetId: String = "",
     onDismiss: () -> Unit,
     householdMembers: List<HouseholdMember>,
-    onSave: (String, String, String, String, String, String, String, Int) -> Unit,
+    householdAssets: List<HouseholdAsset> = emptyList(),
+    onSave: (String, String, String, String, String, String, String, Int, String) -> Unit,
 ) {
-    var title by rememberSaveable(initialTitle) { mutableStateOf(initialTitle) }
-    var category by rememberSaveable(initialCategory) { mutableStateOf(initialCategory) }
-    var assignee by rememberSaveable { mutableStateOf("") }
-    var assigneeMemberId by rememberSaveable { mutableStateOf("") }
+    var title by rememberSaveable(task?.id, initialTitle) { mutableStateOf(task?.title ?: initialTitle) }
+    var category by rememberSaveable(task?.id, initialCategory) { mutableStateOf(task?.category ?: initialCategory) }
+    var assignee by rememberSaveable(task?.id) { mutableStateOf(task?.assignedTo.orEmpty()) }
+    var assigneeMemberId by rememberSaveable(task?.id) { mutableStateOf(task?.assigneeMemberId.orEmpty()) }
     var memberMenuExpanded by remember { mutableStateOf(false) }
-    var dueDate by rememberSaveable { mutableStateOf("") }
-    var priority by rememberSaveable { mutableStateOf("NORMAL") }
-    var notes by rememberSaveable(initialNotes) { mutableStateOf(initialNotes) }
-    var repeatDays by rememberSaveable { mutableStateOf("0") }
+    var dueDate by rememberSaveable(task?.id) { mutableStateOf(task?.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
+    var priority by rememberSaveable(task?.id) { mutableStateOf(task?.priority ?: "NORMAL") }
+    var notes by rememberSaveable(task?.id, initialNotes) { mutableStateOf(task?.notes ?: initialNotes) }
+    var repeatDays by rememberSaveable(task?.id) { mutableStateOf((task?.recurrenceIntervalDays ?: 0).toString()) }
+    var linkedAssetId by rememberSaveable(task?.id, initialLinkedAssetId) { mutableStateOf(task?.linkedAssetId ?: initialLinkedAssetId) }
+    var assetMenuExpanded by remember { mutableStateOf(false) }
+    var repeatMenuExpanded by remember { mutableStateOf(false) }
     val parsedRepeatDays = repeatDays.toIntOrNull()?.takeIf { it in DachaTaskRules.recurrenceIntervalsDays }
     val dueDateValid = dueDate.isBlank() || runCatching { LocalDate.parse(dueDate) }.isSuccess
     SimpleRecordDialog(
-        title = stringResource(R.string.dacha_add_task),
+        title = if (task == null) stringResource(R.string.dacha_add_task) else if (LocalContext.current.resources.configuration.locales[0].language == "ru") "Изменить задачу" else "Edit maintenance task",
         fields = listOf(
             RecordField(title, { title = it }, stringResource(R.string.dacha_task_title)),
             RecordField(category, { category = it }, stringResource(R.string.dacha_task_category)),
             RecordField(assignee, { assignee = it; assigneeMemberId = "" }, stringResource(R.string.dacha_task_assignee)),
             RecordField(dueDate, { dueDate = it.take(10) }, stringResource(R.string.dacha_task_due_input)),
             RecordField(priority, { priority = it.uppercase() }, stringResource(R.string.dacha_task_priority)),
-            RecordField(repeatDays, { repeatDays = it.filter(Char::isDigit).take(3) }, stringResource(R.string.dacha_task_repeat_interval)),
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
-        onSave = { parsedRepeatDays?.let { onSave(title, category, assignee, assigneeMemberId, dueDate, priority, notes, it) } },
+        onSave = { parsedRepeatDays?.let { onSave(title, category, assignee, assigneeMemberId, dueDate, priority, notes, it, linkedAssetId) } },
         enabled = title.isNotBlank() && parsedRepeatDays != null && dueDateValid &&
             (parsedRepeatDays == 0 || dueDate.isNotBlank()),
         extraContent = {
+            Text(stringResource(R.string.dacha_task_repeat_interval), style = MaterialTheme.typography.labelLarge)
+            Box {
+                OutlinedButton(
+                    onClick = { repeatMenuExpanded = true },
+                    modifier = Modifier.fillMaxWidth().testTag("maintenance_repeat_interval"),
+                ) {
+                    Text(
+                        if (parsedRepeatDays == 0) stringResource(R.string.dacha_task_repeat_once)
+                        else stringResource(R.string.dacha_task_repeat_days, parsedRepeatDays ?: 0),
+                    )
+                }
+                DropdownMenu(expanded = repeatMenuExpanded, onDismissRequest = { repeatMenuExpanded = false }) {
+                    DachaTaskRules.recurrenceIntervalsDays.forEach { days ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(if (days == 0) stringResource(R.string.dacha_task_repeat_once)
+                                    else stringResource(R.string.dacha_task_repeat_days, days))
+                            },
+                            onClick = { repeatDays = days.toString(); repeatMenuExpanded = false },
+                        )
+                    }
+                }
+            }
             if (householdMembers.isNotEmpty()) {
                 Box {
                     OutlinedButton(onClick = { memberMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
@@ -3962,6 +4788,25 @@ private fun DachaTaskDialog(
                         householdMembers.forEach { member ->
                             DropdownMenuItem(text = { Text(member.name) },
                                 onClick = { assigneeMemberId = member.id; assignee = member.name; memberMenuExpanded = false })
+                        }
+                    }
+                }
+            }
+            if (householdAssets.isNotEmpty()) {
+                Box {
+                    OutlinedButton(onClick = { assetMenuExpanded = true }, modifier = Modifier.fillMaxWidth().testTag("maintenance_linked_asset")) {
+                        Text(householdAssets.firstOrNull { it.id == linkedAssetId }?.name ?: stringResource(R.string.dacha_task_no_linked_asset))
+                    }
+                    DropdownMenu(expanded = assetMenuExpanded, onDismissRequest = { assetMenuExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.dacha_task_no_linked_asset)) },
+                            onClick = { linkedAssetId = ""; assetMenuExpanded = false },
+                        )
+                        householdAssets.forEach { asset ->
+                            DropdownMenuItem(
+                                text = { Text(asset.name) },
+                                onClick = { linkedAssetId = asset.id; assetMenuExpanded = false },
+                            )
                         }
                     }
                 }

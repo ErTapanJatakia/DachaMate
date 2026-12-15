@@ -14,10 +14,18 @@ data class SoilTestReview(
 
 /** Review reminders do not claim that soil conditions have changed. */
 object SoilTestReviewRules {
+    const val MIN_REVIEW_INTERVAL_DAYS = 30L
+    const val MAX_REVIEW_INTERVAL_DAYS = 1095L
+    const val DEFAULT_REVIEW_INTERVAL_DAYS = 365L
+
+    fun normalizeInterval(days: Long?): Long =
+        days?.takeIf { it in MIN_REVIEW_INTERVAL_DAYS..MAX_REVIEW_INTERVAL_DAYS }
+            ?: DEFAULT_REVIEW_INTERVAL_DAYS
+
     fun review(
         profile: SoilProfile,
         todayEpochDay: Long,
-        reviewIntervalDays: Long = 365L,
+        reviewIntervalDays: Long = DEFAULT_REVIEW_INTERVAL_DAYS,
     ): SoilTestReview? {
         if (!SoilProfileRules.isValidEpochDay(todayEpochDay) ||
             !SoilProfileRules.isValidEpochDay(profile.testedEpochDay) ||
@@ -26,7 +34,8 @@ object SoilTestReviewRules {
 
         val daysSince = todayEpochDay - profile.testedEpochDay
         if (daysSince < 0L) return null
-        val remaining = reviewIntervalDays - daysSince
+        val safeInterval = normalizeInterval(reviewIntervalDays)
+        val remaining = safeInterval - daysSince
         val status = when {
             remaining > 0L -> SoilTestReviewStatus.CURRENT
             remaining == 0L -> SoilTestReviewStatus.REVIEW_DUE

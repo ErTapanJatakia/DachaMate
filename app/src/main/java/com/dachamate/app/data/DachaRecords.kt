@@ -44,27 +44,70 @@ data class DachaVisit(
     val notes: String = "",
 )
 
+object DachaPropertyRules {
+    /** Insert or update a property without changing its stable ID or crossing garden boundaries. */
+    fun upsert(entries: List<DachaPropertyRecord>, value: DachaPropertyRecord): List<DachaPropertyRecord> {
+        val normalized = DachaRecordRules.property(value)
+        if (normalized.name.isBlank()) return entries
+        val exists = entries.any { it.id == normalized.id && it.gardenId.trim() == normalized.gardenId }
+        return if (exists) entries.map { current ->
+            if (current.id == normalized.id && current.gardenId.trim() == normalized.gardenId) normalized else current
+        } else entries + normalized
+    }
+
+    /** Remove only the matching property in the selected garden. */
+    fun remove(entries: List<DachaPropertyRecord>, gardenId: String, propertyId: String): List<DachaPropertyRecord> {
+        val scope = gardenId.trim()
+        val id = propertyId.trim()
+        if (scope.isBlank() || id.isBlank()) return entries
+        return entries.filterNot { it.gardenId.trim() == scope && it.id == id }
+    }
+}
+
+object HouseholdAssetRules {
+    /** Replace an existing garden-scoped asset by stable ID, or append a new one. */
+    fun upsert(entries: List<HouseholdAsset>, value: HouseholdAsset): List<HouseholdAsset> {
+        val normalized = DachaRecordRules.asset(value)
+        if (normalized.name.isBlank()) return entries
+        val exists = entries.any { it.id == normalized.id && it.gardenId == normalized.gardenId }
+        return if (exists) entries.map { current ->
+            if (current.id == normalized.id && current.gardenId == normalized.gardenId) normalized else current
+        } else entries + normalized
+    }
+
+    /** Remove only the matching asset in the selected garden. */
+    fun remove(entries: List<HouseholdAsset>, gardenId: String, assetId: String): List<HouseholdAsset> {
+        val scope = gardenId.trim()
+        val id = assetId.trim()
+        if (scope.isBlank() || id.isBlank()) return entries
+        return entries.filterNot { it.gardenId == scope && it.id == id }
+    }
+}
+
 object DachaRecordRules {
+    val propertyTypes = listOf("BUILDING", "FENCE", "SHED", "GREENHOUSE", "PATH", "GATE", "WELL", "WATER_TANK", "OTHER")
+    val conditions = listOf("EXCELLENT", "GOOD", "FAIR", "POOR", "CRITICAL")
+
     fun isValidEpochDay(epochDay: Long): Boolean =
         runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
 
     fun property(value: DachaPropertyRecord) = value.copy(
         id = value.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = value.gardenId.ifBlank { "garden-default" },
+        gardenId = value.gardenId.trim().ifBlank { "garden-default" },
         name = value.name.trim().take(80),
-        type = value.type.trim().take(40).ifBlank { "BUILDING" },
+        type = value.type.trim().uppercase().takeIf { it in propertyTypes } ?: "OTHER",
         location = value.location.trim().take(80),
-        condition = value.condition.trim().take(40).ifBlank { "GOOD" },
+        condition = value.condition.trim().uppercase().takeIf { it in conditions } ?: "GOOD",
         notes = value.notes.trim().take(1000),
     )
 
     fun asset(value: HouseholdAsset) = value.copy(
         id = value.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = value.gardenId.ifBlank { "garden-default" },
+        gardenId = value.gardenId.trim().ifBlank { "garden-default" },
         name = value.name.trim().take(80),
         category = value.category.trim().take(40),
         room = value.room.trim().take(40),
-        condition = value.condition.trim().take(40).ifBlank { "GOOD" },
+        condition = value.condition.trim().uppercase().takeIf { it in conditions } ?: "GOOD",
         notes = value.notes.trim().take(1000),
     )
 

@@ -190,4 +190,31 @@ class GardenPurchaseRulesTest {
         val purchase = GardenPurchaseRules.normalize(GardenPurchase(gardenId = "g", name = "Seeds", quantity = 1.0, purchasedEpochDay = 10L, expiryEpochDay = -1L))
         assertEquals(-1L, purchase.expiryEpochDay)
     }
+
+    @Test
+    fun remainingStockCanBeScopedToSelectedGarden() {
+        val records = listOf(
+            GardenPurchase(id = "p1", gardenId = "g1", name = "Compost", quantity = 10.0, remainingQuantity = 4.0, unit = "kg"),
+            GardenPurchase(id = "p2", gardenId = "g2", name = "Compost", quantity = 100.0, remainingQuantity = 90.0, unit = "kg"),
+            GardenPurchase(id = "p3", gardenId = "g1", name = "Seed trays", quantity = 5.0, remainingQuantity = 2.0, unit = "pcs"),
+        )
+        assertEquals(94.0, GardenPurchaseRules.totalRemaining(records)["kg"]!!, 0.001)
+        val selected = GardenPurchaseRules.totalRemaining(records, gardenId = "g1")
+        assertEquals(4.0, selected["kg"]!!, 0.001)
+        assertEquals(2.0, selected["pcs"]!!, 0.001)
+        assertTrue(GardenPurchaseRules.totalRemaining(records, gardenId = " ").isEmpty())
+    }
+
+    @Test
+    fun stockConsumptionCanBeScopedToSelectedGarden() {
+        val movements = listOf(
+            GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0),
+            GardenStockMovement(gardenId = "g2", purchaseId = "p2", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -10.0, unit = "kg", cropName = "Tomato", unitCost = 50.0),
+        )
+        val selected = GardenStockMovementRules.consumptionByCrop(movements, gardenId = "g1").single()
+        assertEquals(10.0, selected.consumedValue, 0.001)
+        assertEquals(1, selected.movementCount)
+        assertTrue(GardenStockMovementRules.consumptionByCrop(movements, gardenId = "").isEmpty())
+    }
+
 }

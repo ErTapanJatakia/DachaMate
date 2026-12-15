@@ -26,6 +26,8 @@ object CompanionPlantingRules {
         "cauliflower" to "celery", "turnip" to "peas",
         "parsnip" to "peas", "celery" to "onion",
         "raspberry" to "garlic", "blackcurrant" to "strawberry",
+        // Complete the bundled 30-crop guide coverage using its own neighbour notes.
+        "beetroot" to "onion", "beetroot" to "lettuce", "beetroot" to "cabbage",
     )
 
     // These are advisory cautions already supported by the bundled crop notes:
@@ -38,6 +40,11 @@ object CompanionPlantingRules {
         "carrot" to "parsley", "carrot" to "parsnip",
         "garlic" to "onion", "leek" to "garlic",
     )
+
+    private fun normalizedKnownCropId(cropId: String): String? {
+        val normalized = PlantingCalendarPlanner.normalizeCropId(cropId)
+        return normalized.takeIf { PlantKnowledgeBase.find(it) != null }
+    }
 
     private fun linkedIds(pairs: Set<Pair<String, String>>, cropId: String): List<String> =
         pairs.flatMap { (first, second) ->
@@ -57,9 +64,9 @@ object CompanionPlantingRules {
 
     /** Returns a symmetric, explicit relationship without treating missing data as incompatibility. */
     fun relationshipBetween(firstCropId: String, secondCropId: String): CompanionRelationship {
-        val first = PlantingCalendarPlanner.normalizeCropId(firstCropId)
-        val second = PlantingCalendarPlanner.normalizeCropId(secondCropId)
-        if (first == second || PlantKnowledgeBase.find(first) == null || PlantKnowledgeBase.find(second) == null) {
+        val first = normalizedKnownCropId(firstCropId)
+        val second = normalizedKnownCropId(secondCropId)
+        if (first == null || second == null || first == second) {
             return CompanionRelationship.NO_CURATED_RELATIONSHIP
         }
         val pair = first to second
@@ -71,13 +78,15 @@ object CompanionPlantingRules {
         }
     }
 
-    /** Symmetric curated links; unknown crops safely return an empty list. */
-    fun companionsFor(cropId: String, languageTag: String): List<String> =
-        if (PlantKnowledgeBase.find(cropId) == null) emptyList()
-        else displayNames(linkedIds(companionPairs, cropId), languageTag)
+    /** Symmetric curated links; supports canonical IDs and the knowledgebase's English/Russian aliases. */
+    fun companionsFor(cropId: String, languageTag: String): List<String> {
+        val normalized = normalizedKnownCropId(cropId) ?: return emptyList()
+        return displayNames(linkedIds(companionPairs, normalized), languageTag)
+    }
 
     /** Advisory separation/rotation cautions, not absolute incompatibility labels. */
-    fun cautionsFor(cropId: String, languageTag: String): List<String> =
-        if (PlantKnowledgeBase.find(cropId) == null) emptyList()
-        else displayNames(linkedIds(cautionPairs, cropId), languageTag)
+    fun cautionsFor(cropId: String, languageTag: String): List<String> {
+        val normalized = normalizedKnownCropId(cropId) ?: return emptyList()
+        return displayNames(linkedIds(cautionPairs, normalized), languageTag)
+    }
 }

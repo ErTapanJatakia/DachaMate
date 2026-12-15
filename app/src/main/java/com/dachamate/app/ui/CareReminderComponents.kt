@@ -18,6 +18,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -80,9 +86,18 @@ fun CareReminderDialog(
                 OutlinedTextField(title, { title = it.take(80) }, label = { Text(stringResource(R.string.care_reminder_title)) }, singleLine = true)
                 OutlinedTextField(plantName, { plantName = it.take(80) }, label = { Text(stringResource(R.string.care_plant_optional)) }, singleLine = true)
                 Text(stringResource(R.string.care_reminder_type), fontWeight = FontWeight.SemiBold)
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     typeOptions.forEach { (key, label) ->
-                        TextButton(onClick = { type = key }) {
+                        TextButton(
+                            modifier = Modifier.semantics {
+                                role = Role.RadioButton
+                                selected = type == key
+                            },
+                            onClick = { type = key },
+                        ) {
                             Text(if (type == key) "✓ $label" else label, color = if (type == key) CareForest else CareMuted)
                         }
                     }
@@ -115,14 +130,18 @@ fun NotificationPreferenceRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().toggleable(
+            value = checked,
+            role = Role.Checkbox,
+            onValueChange = onCheckedChange,
+        ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         Text(label, modifier = Modifier.weight(1f), color = CareMuted)
         androidx.compose.material3.Checkbox(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
         )
     }
 }

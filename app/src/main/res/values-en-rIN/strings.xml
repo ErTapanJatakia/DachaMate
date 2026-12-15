@@ -110,8 +110,8 @@
     <string name="garden_planner_view">Garden planner</string>
     <string name="garden_add_zone">Add zone</string>
     <string name="garden_zone_label">Garden zone</string>
-    <string name="garden_position_x">Column 1–6</string>
-    <string name="garden_position_y">Row 1–6</string>
+    <string name="garden_position_x">Column 1–10</string>
+    <string name="garden_position_y">Row 1–10</string>
     <string name="garden_planner_empty">Add a zone to start planning your garden.</string>
     <string name="garden_zone_type">Zone type: %1$s</string>
     <string name="garden_zone_plants">Plants in zone: %1$d</string>
@@ -497,6 +497,7 @@
     <string name="widget_care_due">Care tasks due or overdue: %1$d</string>
     <string name="widget_next_watering">Next watering: %1$s · %2$s</string>
     <string name="widget_empty">Add plants to see your watering schedule.</string>
+    <string name="widget_accessibility_description">Open DachaMate. Garden: %1$s. Watering due or overdue: %2$d. Care tasks due or overdue: %3$d.</string>
 
 
     <string name="purchase_consume_stock">Record consumption</string>
@@ -570,4 +571,64 @@
     <string name="privacy_policy_title">How does DachaMate process your Data?</string>
     <string name="accessibility_statement_title">Accessibility Statement</string>
     <string name="legal_language">en</string>
+    <string name="wcag_badge_description">WCAG 2.2 Level AA accessibility conformance badge</string>
+    <string name="accessibility_text_size_title">Text size</string>
+    <string name="accessibility_text_size_description">Adjust the text size across the app. Changes apply immediately.</string>
+    <string name="accessibility_text_size_value">Current size: %1$d%%</string>
+    <string name="accessibility_text_size_reset">Reset to 100%</string>
+    <string name="dacha_task_repeat_once">One-time (no repeat)</string>
+    <string name="dacha_task_repeat_days">Every %1$d days</string>
+
+    <string name="property_type_building">Building</string>
+    <string name="property_type_fence">Fence</string>
+    <string name="property_type_shed">Shed / outbuilding</string>
+    <string name="property_type_greenhouse">Greenhouse</string>
+    <string name="property_type_path">Path / walkway</string>
+    <string name="property_type_gate">Gate</string>
+    <string name="property_type_well">Well</string>
+    <string name="property_type_water_tank">Water tank</string>
+    <string name="property_type_other">Other</string>
+    <string name="property_condition_excellent">Excellent</string>
+    <string name="property_condition_good">Good</string>
+    <string name="property_condition_fair">Fair</string>
+    <string name="property_condition_poor">Poor</string>
+    <string name="property_condition_critical">Critical</string>
+
+    <string name="dacha_maintenance_overdue_count">Overdue: %1$d</string>
+    <string name="dacha_maintenance_today_count">Due today: %1$d</string>
+    <string name="dacha_maintenance_upcoming_count">Next 7 days: %1$d</string>
+    <string name="dacha_maintenance_scheduled_count">Later: %1$d</string>
+    <string name="dacha_maintenance_filter_all">All</string>
+    <string name="dacha_maintenance_filter_overdue">Overdue</string>
+    <string name="dacha_maintenance_filter_today">Today</string>
+    <string name="dacha_maintenance_filter_upcoming">Next 7 days</string>
+    <string name="dacha_maintenance_filter_scheduled">Later</string>
+    <string name="dacha_maintenance_filter_unscheduled">No due date</string>
+    <string name="garden_drag_hint">Drag a plant from its cell to a new cell. You can also use Edit placement for precise accessible positioning.</string>
+    <string name="garden_overlay_add">Add infrastructure overlay</string>
+    <string name="garden_overlay_remove">Remove</string>
+    <string name="garden_overlay_label">Label</string>
+    <string name="garden_overlay_type">Overlay type</string>
+    <string name="garden_overlay_path">Path</string>
+    <string name="garden_overlay_bed">Bed</string>
+    <string name="garden_overlay_fence">Fence</string>
+    <string name="garden_overlay_shed">Shed</string>
+    <string name="garden_overlay_water">Water point</string>
+    <string name="garden_overlay_greenhouse">Greenhouse</string>
+    <string name="garden_overlay_other">Other</string>
+    <string name="dacha_task_linked_asset">Linked household asset</string>
+    <string name="dacha_task_no_linked_asset">No linked asset</string>
+    <string name="dacha_asset_service_history">Recent service history</string>
+    <string name="dacha_asset_service_completed">Completed</string>
+    <string name="dacha_asset_service_planned">Planned</string>
+    <string name="analytics_resource_comparison_title">Year-over-year resource comparison</string>
+    <string name="analytics_resource_change_line">%1$s: %2$s → %3$s (%4$s)</string>
+    <string name="analytics_resource_change_no_baseline">no previous-year baseline</string>
+    <string name="analytics_resource_compare_irrigation">Irrigation water (L)</string>
+    <string name="analytics_resource_compare_stock">Consumed stock (%1$s)</string>
+    <string name="analytics_resource_compare_preserved">Preserved by %1$s (%2$s)</string>
+    <string name="analytics_preservation_valuation_title">Preserved inventory cost basis</string>
+    <string name="analytics_preservation_valuation_line">%1$s · %2$s: %3$s %4$s; estimated cost basis %5$s %6$s</string>
+    <string name="analytics_preservation_valuation_unavailable">%1$s · %2$s: cost basis unavailable</string>
+    <string name="garden_overlay_edit">Edit infrastructure overlay</string>
 </resources>

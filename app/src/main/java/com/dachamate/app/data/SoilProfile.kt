@@ -19,6 +19,21 @@ data class SoilProfile(
 )
 
 object SoilProfileRules {
+    fun upsert(entries: List<SoilProfile>, value: SoilProfile): List<SoilProfile> {
+        val normalized = normalize(value)
+        val exists = entries.any { it.id == normalized.id && it.gardenId.trim() == normalized.gardenId }
+        return if (exists) entries.map { current ->
+            if (current.id == normalized.id && current.gardenId.trim() == normalized.gardenId) normalized else current
+        } else entries + normalized
+    }
+
+    fun remove(entries: List<SoilProfile>, gardenId: String, profileId: String): List<SoilProfile> {
+        val scope = gardenId.trim()
+        val id = profileId.trim()
+        if (scope.isBlank() || id.isBlank()) return entries
+        return entries.filterNot { it.gardenId.trim() == scope && it.id == id }
+    }
+
     fun isValidEpochDay(epochDay: Long): Boolean =
         runCatching { LocalDate.ofEpochDay(epochDay) }.isSuccess
 

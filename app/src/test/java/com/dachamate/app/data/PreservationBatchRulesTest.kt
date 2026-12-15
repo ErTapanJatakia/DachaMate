@@ -18,6 +18,43 @@ class PreservationBatchRulesTest {
     }
 
     @Test
+    fun upsertPreservesStableIdAndUpdatesOnlyMatchingGarden() {
+        val original = PreservationBatch(id = "batch-1", gardenId = "north", cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg")
+        val otherGarden = original.copy(gardenId = "south", cropName = "Pepper")
+        val updated = PreservationBatchRules.upsert(listOf(original, otherGarden), original.copy(cropName = "Cherry tomato", quantity = 3.0))
+        assertEquals(2, updated.size)
+        assertEquals("Cherry tomato", updated.first { it.gardenId == "north" }.cropName)
+        assertEquals("Pepper", updated.first { it.gardenId == "south" }.cropName)
+        assertEquals("batch-1", updated.first { it.gardenId == "north" }.id)
+    }
+
+    @Test
+    fun editingBatchRetainsHarvestLinkAndPreservationDate() {
+        val day = java.time.LocalDate.of(2026, 12, 15).toEpochDay()
+        val original = PreservationBatch(
+            id = "linked-batch", gardenId = "north", harvestRecordId = "harvest-7",
+            cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg",
+            preservedEpochDay = day,
+        )
+        val edited = PreservationBatchRules.upsert(listOf(original), original.copy(cropName = "Cherry tomato", quantity = 2.5)).single()
+        assertEquals("harvest-7", edited.harvestRecordId)
+        assertEquals(day, edited.preservedEpochDay)
+        assertEquals("linked-batch", edited.id)
+    }
+
+    @Test
+    fun removeIsGardenScopedAndBlankScopeIsSafe() {
+        val entries = listOf(
+            PreservationBatch(id = "same", gardenId = "north", cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg"),
+            PreservationBatch(id = "same", gardenId = "south", cropName = "Pepper", method = "Freezing", quantity = 1.0, unit = "kg"),
+        )
+        assertEquals(2, PreservationBatchRules.remove(entries, " ", "same").size)
+        val remaining = PreservationBatchRules.remove(entries, "north", "same")
+        assertEquals(1, remaining.size)
+        assertEquals("south", remaining.single().gardenId)
+    }
+
+    @Test
     fun rejectsNonPositiveAndNonFiniteQuantities() {
         assertEquals(0.0, PreservationBatchRules.normalize(PreservationBatch(gardenId = "g", cropName = "Tomato", method = "Drying", quantity = Double.NaN, unit = "kg")).quantity, 0.0)
         assertEquals(0.0, PreservationBatchRules.normalize(PreservationBatch(gardenId = "g", cropName = "Tomato", method = "Drying", quantity = -1.0, unit = "kg")).quantity, 0.0)
@@ -35,4 +72,81 @@ class PreservationBatchRulesTest {
         assertEquals(1.0, totals["Freezing" to "kg"] ?: Double.NaN, 0.0)
         assertTrue(totals.size == 3)
     }
+
+    @Test
+    fun linkedHarvestUsageIsScopedToGardenAndUnit() {
+        val batches = listOf(
+            PreservationBatch(id = "a", gardenId = "north", harvestRecordId = "harvest-1", cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg"),
+            PreservationBatch(id = "b", gardenId = "north", harvestRecordId = "harvest-1", cropName = "Tomato", method = "Freezing", quantity = 500.0, unit = "g"),
+            PreservationBatch(id = "c", gardenId = "south", harvestRecordId = "harvest-1", cropName = "Tomato", method = "Drying", quantity = 50.0, unit = "kg"),
+        )
+        val usage = PreservationBatchRules.linkedHarvestUsage(batches, "north")
+        assertEquals(2.0, usage["harvest-1" to "kg"] ?: 0.0, 0.0)
+        assertEquals(500.0, usage["harvest-1" to "g"] ?: 0.0, 0.0)
+        assertTrue(PreservationBatchRules.linkedHarvestUsage(batches, " ").isEmpty())
+    }
+
+    @Test
+    fun harvestLinkMustBelongToSameGarden() {
+        val batch = PreservationBatch(
+            id = "batch-1", gardenId = "north", harvestRecordId = "harvest-1",
+            cropName = "Tomato", method = "Drying", quantity = 1.0, unit = "kg",
+        )
+        val harvests = listOf(
+            HarvestRecord(id = "harvest-1", gardenId = "south", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+            HarvestRecord(id = "harvest-2", gardenId = "north", plantName = "Tomato", quantity = 5.0, unit = "kg"),
+        )
+        assertEquals("", PreservationBatchRules.validHarvestLink(batch, harvests))
+        assertEquals("harvest-2", PreservationBatchRules.validHarvestLink(batch.copy(harvestRecordId = "harvest-2"), harvests))
+        assertEquals("", PreservationBatchRules.validHarvestLink(batch.copy(harvestRecordId = ""), harvests))
+    }
+
+
+    @Test
+    fun harvestAllocationReconcilesLinkedPreservationWithoutMutatingStock() {
+        val batches = listOf(
+            PreservationBatch(id = "a", gardenId = "north", harvestRecordId = "h1",
+                cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg"),
+            PreservationBatch(id = "b", gardenId = "north", harvestRecordId = "h1",
+                cropName = "Tomato", method = "Freezing", quantity = 1.0, unit = "kg"),
+            PreservationBatch(id = "c", gardenId = "south", harvestRecordId = "h1",
+                cropName = "Tomato", method = "Drying", quantity = 50.0, unit = "kg"),
+            PreservationBatch(id = "d", gardenId = "north", harvestRecordId = "h1",
+                cropName = "Tomato", method = "Drying", quantity = 500.0, unit = "g"),
+        )
+        val allocation = PreservationBatchRules.allocationForHarvest(batches, "north", "h1", 5.0, "kg")!!
+        assertEquals(5.0, allocation.harvestedQuantity, 0.0)
+        assertEquals(3.0, allocation.preservedQuantity, 0.0)
+        assertEquals(2.0, allocation.remainingQuantity, 0.0)
+        assertEquals(2, allocation.batchCount)
+        assertEquals(false, allocation.overAllocated)
+        assertEquals(4, batches.size)
+    }
+
+    @Test
+    fun harvestAllocationFlagsOverPreservationAndRejectsInvalidInputs() {
+        val batches = listOf(
+            PreservationBatch(gardenId = "g", harvestRecordId = "h",
+                cropName = "Apple", method = "Drying", quantity = 4.0, unit = "kg"),
+        )
+        val allocation = PreservationBatchRules.allocationForHarvest(batches, "g", "h", 2.0, "kg")!!
+        assertEquals(4.0, allocation.preservedQuantity, 0.0)
+        assertEquals(0.0, allocation.remainingQuantity, 0.0)
+        assertTrue(allocation.overAllocated)
+        assertEquals(null, PreservationBatchRules.allocationForHarvest(batches, " ", "h", 2.0, "kg"))
+        assertEquals(null, PreservationBatchRules.allocationForHarvest(batches, "g", "h", Double.NaN, "kg"))
+    }
+    @Test
+    fun preservationMethodTotalsCanBeScopedToOneGarden() {
+        val batches = listOf(
+            PreservationBatch(gardenId = "north", cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg"),
+            PreservationBatch(gardenId = "south", cropName = "Pepper", method = "Drying", quantity = 90.0, unit = "kg"),
+            PreservationBatch(gardenId = "north", cropName = "Apple", method = "Drying", quantity = 500.0, unit = "g"),
+        )
+        val totals = PreservationBatchRules.totalsByMethod(batches, " north ")
+        assertEquals(2.0, totals["Drying" to "kg"] ?: 0.0, 0.0)
+        assertEquals(500.0, totals["Drying" to "g"] ?: 0.0, 0.0)
+        assertEquals(emptyMap<Pair<String, String>, Double>(), PreservationBatchRules.totalsByMethod(batches, " "))
+    }
+
 }

@@ -30,8 +30,11 @@ import com.dachamate.app.data.SoilProfile
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private val EnhancementForest = Color(0xFF315C45)
-private val EnhancementMuted = Color(0xFF66736B)
+internal const val ENHANCEMENT_FOREST_ARGB: Long = 0xFF315C45
+internal const val ENHANCEMENT_MUTED_ARGB: Long = 0xFF66736B
+
+private val EnhancementForest = Color(ENHANCEMENT_FOREST_ARGB)
+private val EnhancementMuted = Color(ENHANCEMENT_MUTED_ARGB)
 
 @Composable
 fun SoilAmendmentHistoryCard(profile: SoilProfile, entries: List<SoilAmendment>, onAdd: () -> Unit) {
@@ -77,7 +80,12 @@ fun AddSoilAmendmentDialog(profile: SoilProfile, onDismiss: () -> Unit, onSave: 
 }
 
 @Composable
-fun PropertyInspectionHistoryCard(record: DachaPropertyRecord, entries: List<PropertyInspection>, onAdd: () -> Unit) {
+fun PropertyInspectionHistoryCard(
+    record: DachaPropertyRecord,
+    entries: List<PropertyInspection>,
+    onAdd: () -> Unit,
+    onRemove: (PropertyInspection) -> Unit = {},
+) {
     val locale = LocalContext.current.resources.configuration.locales[0]
     val english = locale.language == "en"
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
@@ -90,6 +98,9 @@ fun PropertyInspectionHistoryCard(record: DachaPropertyRecord, entries: List<Pro
                 if (entry.defects.isNotBlank()) Text((if (english) "Defects: " else "Дефекты: ") + entry.defects, color = EnhancementMuted, style = MaterialTheme.typography.bodySmall)
                 if (entry.recommendedAction.isNotBlank()) Text((if (english) "Action: " else "Действие: ") + entry.recommendedAction, color = EnhancementMuted, style = MaterialTheme.typography.bodySmall)
                 if (entry.followUpTaskId.isNotBlank()) Text(if (english) "Follow-up task created" else "Создана задача для последующего обслуживания", color = EnhancementMuted, style = MaterialTheme.typography.labelSmall)
+                TextButton(onClick = { onRemove(entry) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (english) "Delete inspection" else "Удалить осмотр")
+                }
             }
             Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) { Text(if (english) "Record inspection" else "Записать осмотр") }
         }

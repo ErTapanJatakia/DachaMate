@@ -19,6 +19,102 @@ class DachaRecordRulesTest {
     }
 
     @Test
+    fun householdAssetUpsertEditsOnlyMatchingGardenAndStableId() {
+        val original = HouseholdAsset(id = "asset-1", gardenId = "g1", name = "Mower", category = "TOOLS")
+        val otherGarden = HouseholdAsset(id = "asset-1", gardenId = "g2", name = "Other mower")
+        val updated = HouseholdAssetRules.upsert(
+            listOf(original, otherGarden),
+            original.copy(name = "Electric mower", condition = "FAIR"),
+        )
+        assertEquals(2, updated.size)
+        assertEquals("Electric mower", updated.first { it.gardenId == "g1" }.name)
+        assertEquals("Other mower", updated.first { it.gardenId == "g2" }.name)
+    }
+
+    @Test
+    fun householdAssetUpsertAddsNewAndNormalizesValues() {
+        val added = HouseholdAssetRules.upsert(
+            emptyList(),
+            HouseholdAsset(id = "new", gardenId = " g ", name = "  Spade  ", notes = "N".repeat(1200)),
+        ).single()
+        assertEquals("g", added.gardenId)
+        assertEquals("Spade", added.name)
+        assertEquals(1000, added.notes.length)
+    }
+
+    @Test
+    fun householdAssetRemoveIsGardenScopedAndBlankScopeIsSafe() {
+        val values = listOf(
+            HouseholdAsset(id = "same", gardenId = "g1", name = "Mower"),
+            HouseholdAsset(id = "same", gardenId = "g2", name = "Other mower"),
+        )
+        assertEquals(2, HouseholdAssetRules.remove(values, " ", "same").size)
+        val remaining = HouseholdAssetRules.remove(values, "g1", "same")
+        assertEquals(1, remaining.size)
+        assertEquals("g2", remaining.single().gardenId)
+    }
+
+    @Test
+    fun propertyLifecycleRulesPreserveStableIdsAndStayGardenScoped() {
+        val north = DachaPropertyRecord(id = "property-1", gardenId = "north", name = "Shed")
+        val south = north.copy(gardenId = "south", name = "South shed")
+        val edited = DachaPropertyRules.upsert(
+            listOf(north, south),
+            north.copy(name = "  Workshop ", condition = "FAIR"),
+        )
+        assertEquals(2, edited.size)
+        assertEquals("Workshop", edited.first { it.gardenId == "north" }.name)
+        assertEquals("property-1", edited.first { it.gardenId == "north" }.id)
+        assertEquals("South shed", edited.first { it.gardenId == "south" }.name)
+
+        val added = DachaPropertyRules.upsert(edited, DachaPropertyRecord(gardenId = "north", name = "Greenhouse"))
+        assertEquals(3, added.size)
+        assertEquals(3, DachaPropertyRules.remove(added, " ", "property-1").size)
+        val remaining = DachaPropertyRules.remove(added, "north", "property-1")
+        assertEquals(2, remaining.size)
+        assertTrue(remaining.any { it.gardenId == "south" && it.id == "property-1" })
+    }
+
+    @Test
+    fun propertyLifecycleRejectsBlankNamesAndNormalizesGardenScope() {
+        val existing = DachaPropertyRecord(id = "existing", gardenId = "north", name = "Shed")
+        val unchanged = DachaPropertyRules.upsert(listOf(existing), existing.copy(name = "   "))
+        assertEquals(listOf(existing), unchanged)
+        val normalized = DachaRecordRules.property(existing.copy(gardenId = "  north  "))
+        assertEquals("north", normalized.gardenId)
+    }
+
+    @Test
+    fun householdAssetUpsertRejectsBlankNamesWithoutChangingExistingRecords() {
+        val existing = HouseholdAsset(id = "asset-1", gardenId = "g", name = "Mower")
+        val unchanged = HouseholdAssetRules.upsert(listOf(existing), existing.copy(name = "   "))
+        assertEquals(listOf(existing), unchanged)
+        val blankInsert = HouseholdAssetRules.upsert(listOf(existing), HouseholdAsset(gardenId = "g", name = " "))
+        assertEquals(listOf(existing), blankInsert)
+    }
+
+    @Test
+    fun propertyTypesAndConditionStatesAreCanonicalized() {
+        val property = DachaRecordRules.property(
+            DachaPropertyRecord(gardenId = "g", name = "Shed", type = " fence ", condition = " poor "),
+        )
+        assertEquals("FENCE", property.type)
+        assertEquals("POOR", property.condition)
+
+        val unknownProperty = DachaRecordRules.property(
+            DachaPropertyRecord(gardenId = "g", name = "Unknown", type = "barn-ish", condition = "unmapped"),
+        )
+        assertEquals("OTHER", unknownProperty.type)
+        assertEquals("GOOD", unknownProperty.condition)
+
+        val asset = DachaRecordRules.asset(
+            HouseholdAsset(gardenId = "g", name = "Mower", condition = " critical "),
+        )
+        assertEquals("CRITICAL", asset.condition)
+        assertEquals("GOOD", DachaRecordRules.asset(asset.copy(condition = "unknown")).condition)
+    }
+
+    @Test
     fun utilityReadingsRejectInvalidTypesAndNegativeValues() {
         val reading = DachaRecordRules.utility(
             UtilityReading(gardenId = "", meterType = "unknown", reading = -4.0, unit = ""),

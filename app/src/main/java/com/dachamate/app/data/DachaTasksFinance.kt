@@ -19,6 +19,7 @@ data class DachaTask(
     val completedEpochDay: Long? = null,
     val notes: String = "",
     val recurrenceIntervalDays: Int = 0,
+    val linkedAssetId: String = "",
 )
 
 object DachaTaskRules {
@@ -39,13 +40,55 @@ object DachaTaskRules {
         completedEpochDay = task.completedEpochDay?.takeIf(::isValidEpochDay),
         notes = task.notes.trim().take(1000),
         recurrenceIntervalDays = task.recurrenceIntervalDays.takeIf { it in recurrenceIntervalsDays } ?: 0,
+        linkedAssetId = task.linkedAssetId.trim().take(80),
     )
+
+    /** Insert or update a task without changing its stable ID or crossing garden boundaries. */
+    fun upsert(tasks: List<DachaTask>, value: DachaTask): List<DachaTask> {
+        val normalized = normalize(value)
+        val existingIndex = tasks.indexOfFirst {
+            it.id == normalized.id && it.gardenId.trim() == normalized.gardenId
+        }
+        return if (existingIndex < 0) tasks + normalized
+        else tasks.mapIndexed { index, current -> if (index == existingIndex) normalized else current }
+    }
+
+    /** Delete only the matching task in the requested garden. */
+    fun remove(tasks: List<DachaTask>, gardenId: String, taskId: String): List<DachaTask> {
+        val scope = gardenId.trim()
+        val id = taskId.trim()
+        if (scope.isBlank() || id.isBlank()) return tasks
+        return tasks.filterNot { it.id == id && it.gardenId.trim() == scope }
+    }
 
     fun assignMember(task: DachaTask, memberId: String, members: List<HouseholdMember>): DachaTask {
         val normalized = normalize(task)
         val member = HouseholdMemberRules.activeForGarden(members, normalized.gardenId).firstOrNull { it.id == memberId }
         return if (member == null) normalized.copy(assigneeMemberId = "")
         else normalized.copy(assignedTo = member.name, assigneeMemberId = member.id)
+    }
+
+    /**
+     * Refresh the display name on existing task assignments after a household profile is edited.
+     * Stable member IDs remain authoritative; unrelated gardens and legacy name-only assignments are untouched.
+     */
+    fun refreshAssigneeNames(
+        tasks: List<DachaTask>,
+        members: List<HouseholdMember>,
+        gardenId: String,
+    ): List<DachaTask> {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return tasks
+        val namesById = members.map(HouseholdMemberRules::normalize)
+            .filter { it.gardenId == scope && it.name.isNotBlank() }
+            .associate { it.id to it.name }
+        if (namesById.isEmpty()) return tasks
+        return tasks.map { task ->
+            if (task.gardenId.trim() != scope || task.assigneeMemberId.isBlank()) task
+            else namesById[task.assigneeMemberId]?.let { name ->
+                if (task.assignedTo == name) task else task.copy(assignedTo = name)
+            } ?: task
+        }
     }
 
     fun setCompleted(task: DachaTask, completed: Boolean, todayEpochDay: Long): DachaTask =
@@ -66,6 +109,22 @@ object DachaTaskRules {
             )
             .take(limit.coerceAtMost(100))
             .toList()
+
+    /** Asset-linked service history, isolated by both selected garden and stable asset ID. */
+    fun maintenanceHistory(tasks: List<DachaTask>, gardenId: String, assetId: String, limit: Int = 10): List<DachaTask> {
+        val garden = gardenId.trim()
+        val asset = assetId.trim()
+        if (garden.isBlank() || asset.isBlank() || limit <= 0) return emptyList()
+        return tasks.asSequence()
+            .map(::normalize)
+            .filter { it.gardenId == garden && it.linkedAssetId == asset }
+            .sortedWith(
+                compareByDescending<DachaTask> { it.completedEpochDay ?: it.dueEpochDay ?: Long.MIN_VALUE }
+                    .thenBy { it.title.lowercase() },
+            )
+            .take(limit.coerceAtMost(100))
+            .toList()
+    }
 
     fun nextOccurrence(task: DachaTask, todayEpochDay: Long): DachaTask? {
         // Do not silently turn a malformed persisted due date into a new schedule.
@@ -99,6 +158,41 @@ object DachaTaskRules {
 
     fun dueWithinTasks(tasks: List<DachaTask>, todayEpochDay: Long, days: Long = 7L): List<DachaTask> =
         tasks.filter { isDueWithin(it, todayEpochDay, days) }.sortedBy { it.dueEpochDay }
+
+    fun maintenanceStatus(task: DachaTask, todayEpochDay: Long): String {
+        if (task.completed) return "COMPLETED"
+        val due = task.dueEpochDay?.takeIf(::isValidEpochDay) ?: return "UNSCHEDULED"
+        if (!isValidEpochDay(todayEpochDay)) return "UNSCHEDULED"
+        return when {
+            due < todayEpochDay -> "OVERDUE"
+            due == todayEpochDay -> "TODAY"
+            due <= runCatching { Math.addExact(todayEpochDay, 7L) }.getOrDefault(Long.MIN_VALUE) -> "UPCOMING"
+            else -> "SCHEDULED"
+        }
+    }
+
+    fun maintenanceTasks(
+        tasks: List<DachaTask>,
+        gardenId: String,
+        todayEpochDay: Long,
+        status: String = "ALL",
+    ): List<DachaTask> = tasks.asSequence()
+        .map(::normalize)
+        .filter { it.gardenId == gardenId.trim() && !it.completed }
+        .filter { status == "ALL" || maintenanceStatus(it, todayEpochDay) == status }
+        .sortedWith(
+            compareByDescending<DachaTask> { it.priority == "HIGH" }
+                .thenBy { it.dueEpochDay ?: Long.MAX_VALUE }
+                .thenBy { it.title.lowercase() },
+        )
+        .toList()
+
+    fun maintenanceCounts(tasks: List<DachaTask>, gardenId: String, todayEpochDay: Long): Map<String, Int> {
+        val open = maintenanceTasks(tasks, gardenId, todayEpochDay)
+        return listOf("OVERDUE", "TODAY", "UPCOMING", "SCHEDULED", "UNSCHEDULED").associateWith { status ->
+            open.count { maintenanceStatus(it, todayEpochDay) == status }
+        }
+    }
 }
 
 object DachaTaskStore {
@@ -122,6 +216,7 @@ object DachaTaskStore {
                         dueEpochDay = due,
                         priority = item.optString("priority"), completed = item.optBoolean("completed"),
                         completedEpochDay = completedOn, notes = item.optString("notes"), recurrenceIntervalDays = item.optInt("recurrenceIntervalDays", 0),
+                        linkedAssetId = item.optString("linkedAssetId"),
                     ).let(DachaTaskRules::normalize)
                     if (task.title.isNotBlank()) add(task)
                 }
@@ -140,7 +235,8 @@ object DachaTaskStore {
                     .put("dueEpochDay", task.dueEpochDay ?: -1L).put("dueDatePresent", task.dueEpochDay != null).put("priority", task.priority)
                     .put("completed", task.completed).put("completedEpochDay", task.completedEpochDay ?: -1L)
                     .put("completedDatePresent", task.completedEpochDay != null)
-                    .put("notes", task.notes).put("recurrenceIntervalDays", task.recurrenceIntervalDays),
+                    .put("notes", task.notes).put("recurrenceIntervalDays", task.recurrenceIntervalDays)
+                    .put("linkedAssetId", task.linkedAssetId),
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json.toString()).apply()
@@ -159,14 +255,30 @@ data class HouseholdMember(
 object HouseholdMemberRules {
     fun normalize(member: HouseholdMember): HouseholdMember = member.copy(
         id = member.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = member.gardenId.ifBlank { "garden-default" },
+        gardenId = member.gardenId.trim().ifBlank { "garden-default" },
         name = member.name.trim().take(60),
         relationship = member.relationship.trim().take(40),
         notes = member.notes.trim().take(500),
     )
 
+    /** Update a profile without changing its stable ID or touching another garden. */
+    fun upsert(members: List<HouseholdMember>, value: HouseholdMember): List<HouseholdMember> {
+        val normalized = normalize(value)
+        if (normalized.name.isBlank()) return members
+        val duplicate = members.any {
+            it.gardenId.trim() == normalized.gardenId && it.id != normalized.id &&
+                it.name.trim().equals(normalized.name, ignoreCase = true)
+        }
+        if (duplicate) return members
+        val index = members.indexOfFirst {
+            it.id == normalized.id && it.gardenId.trim() == normalized.gardenId
+        }
+        return if (index < 0) members + normalized
+        else members.mapIndexed { position, current -> if (position == index) normalized else current }
+    }
+
     fun activeForGarden(members: List<HouseholdMember>, gardenId: String): List<HouseholdMember> =
-        members.map(::normalize).filter { it.gardenId == gardenId && it.active }.sortedBy { it.name.lowercase() }
+        members.map(::normalize).filter { it.gardenId == gardenId.trim() && it.active }.sortedBy { it.name.lowercase() }
 }
 
 object HouseholdMemberStore {

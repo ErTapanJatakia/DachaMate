@@ -459,4 +459,171 @@ class GardenAnalyticsRulesTest {
         assertEquals("South", result.single { it.plantId == "plant-2" }.bedName)
         assertFalse(result.any { it.plantId == "plant-other-garden" })
     }
+
+    @Test
+    fun costYieldAnalyticsCanBeScopedToOneGarden() {
+        val expenses = listOf(
+            GardenExpense(gardenId = "g1", description = "Seeds", amount = 100.0, currency = "INR"),
+            GardenExpense(gardenId = "g2", description = "Seeds", amount = 900.0, currency = "INR"),
+        )
+        val harvest = listOf(
+            HarvestRecord(gardenId = "g1", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+            HarvestRecord(gardenId = "g2", plantName = "Tomato", quantity = 90.0, unit = "kg"),
+        )
+        val selected = GardenAnalyticsRules.costPerHarvestUnit(expenses, harvest, gardenId = "g1")
+        assertTrue(selected != null)
+        assertEquals(100.0, selected!!.totalCost, 0.001)
+        assertEquals(10.0, selected.totalHarvest, 0.001)
+        assertEquals(10.0, selected.costPerUnit, 0.001)
+        assertNull(GardenAnalyticsRules.costPerHarvestUnit(expenses, harvest, gardenId = " "))
+    }
+
+    @Test
+    fun cropOperationalCostAnalyticsDoesNotMixGardensWithSameCropName() {
+        val expenses = listOf(
+            GardenExpense(gardenId = "g1", description = "Tomato feed", amount = 20.0, currency = "INR", cropName = "Tomato"),
+            GardenExpense(gardenId = "g2", description = "Tomato feed", amount = 800.0, currency = "INR", cropName = "Tomato"),
+        )
+        val movements = listOf(
+            GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0),
+            GardenStockMovement(gardenId = "g2", purchaseId = "p2", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -10.0, unit = "kg", cropName = "Tomato", unitCost = 50.0),
+        )
+        val harvest = listOf(
+            HarvestRecord(gardenId = "g1", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+            HarvestRecord(gardenId = "g2", plantName = "Tomato", quantity = 100.0, unit = "kg"),
+        )
+        val selected = GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(expenses, movements, harvest, gardenId = "g1").single()
+        assertEquals(20.0, selected.directExpenseCost, 0.001)
+        assertEquals(10.0, selected.stockConsumedCost, 0.001)
+        assertEquals(30.0, selected.totalCost, 0.001)
+        assertEquals(3.0, selected.costPerUnit, 0.001)
+        assertTrue(GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(expenses, movements, harvest, gardenId = "").isEmpty())
+    }
+
+    @Test
+    fun resourceUsageSnapshotKeepsAllResourceStreamsInsideSelectedGarden() {
+        val snapshot = GardenAnalyticsRules.resourceUsageSnapshot(
+            seeds = listOf(
+                SeedBatch(gardenId = "g1", plantName = "Tomato", quantity = 10, sownCount = 4, germinatedCount = 3),
+                SeedBatch(gardenId = "g2", plantName = "Tomato", quantity = 100, sownCount = 80, germinatedCount = 70),
+            ),
+            irrigationRuns = listOf(
+                IrrigationRun(gardenId = "g1", systemId = "s1", durationMinutes = 5, estimatedLitres = 12.0, recordedEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
+                IrrigationRun(gardenId = "g2", systemId = "s2", durationMinutes = 5, estimatedLitres = 500.0, recordedEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
+            ),
+            movements = listOf(
+                GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0, currency = "INR"),
+                GardenStockMovement(gardenId = "g2", purchaseId = "p2", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -10.0, unit = "kg", cropName = "Tomato", unitCost = 50.0, currency = "INR"),
+            ),
+            preservation = listOf(
+                PreservationBatch(gardenId = "g1", cropName = "Tomato", method = "Freezing", quantity = 2.0, unit = "kg"),
+                PreservationBatch(gardenId = "g2", cropName = "Tomato", method = "Drying", quantity = 20.0, unit = "kg"),
+            ),
+            year = 2026,
+            gardenId = "g1",
+        )
+        assertEquals(1, snapshot.seedLots)
+        assertEquals(4, snapshot.seedsSown)
+        assertEquals(3, snapshot.seedsGerminated)
+        assertEquals(1, snapshot.irrigationRuns)
+        assertEquals(12.0, snapshot.irrigationLitres, 0.001)
+        assertEquals(10.0, snapshot.consumedStockByCurrency["INR"]!!, 0.001)
+        assertEquals(1, snapshot.preservationBatches)
+        assertEquals(2.0, snapshot.preservedByMethodAndUnit["Freezing" to "kg"]!!, 0.001)
+        assertFalse(snapshot.preservedByMethodAndUnit.containsKey("Drying" to "kg"))
+    }
+
+
+    @Test
+    fun annualResourceSnapshotExcludesConsumptionAndPreservationOutsideSelectedYear() {
+        val movements = listOf(
+            GardenStockMovement(
+                gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION",
+                quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0,
+                occurredEpochDay = LocalDate.of(2025, 6, 1).toEpochDay(),
+            ),
+            GardenStockMovement(
+                gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION",
+                quantityChange = -3.0, unit = "kg", cropName = "Tomato", unitCost = 5.0,
+                occurredEpochDay = LocalDate.of(2026, 6, 1).toEpochDay(),
+            ),
+        )
+        val preservation = listOf(
+            PreservationBatch(
+                gardenId = "g1", cropName = "Tomato", method = "Freezing", quantity = 2.0, unit = "kg",
+                preservedEpochDay = LocalDate.of(2025, 7, 1).toEpochDay(),
+            ),
+            PreservationBatch(
+                gardenId = "g1", cropName = "Tomato", method = "Freezing", quantity = 4.0, unit = "kg",
+                preservedEpochDay = LocalDate.of(2026, 7, 1).toEpochDay(),
+            ),
+        )
+        val previous = GardenAnalyticsRules.resourceUsageSnapshot(emptyList(), emptyList(), movements, preservation, 2025, "g1")
+        val current = GardenAnalyticsRules.resourceUsageSnapshot(emptyList(), emptyList(), movements, preservation, 2026, "g1")
+        assertEquals(10.0, previous.consumedStockByCurrency["INR"] ?: 0.0, 0.001)
+        assertEquals(15.0, current.consumedStockByCurrency["INR"] ?: 0.0, 0.001)
+        assertEquals(2.0, previous.preservedByMethodAndUnit["Freezing" to "kg"]!!, 0.001)
+        assertEquals(4.0, current.preservedByMethodAndUnit["Freezing" to "kg"]!!, 0.001)
+    }
+
+    @Test
+    fun stockConsumptionAnalyticsSupportsGardenScope() {
+        val movements = listOf(
+            GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0),
+            GardenStockMovement(gardenId = "g2", purchaseId = "p2", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -10.0, unit = "kg", cropName = "Tomato", unitCost = 50.0),
+        )
+        val selected = GardenAnalyticsRules.stockConsumptionByCrop(movements, gardenId = "g1").single()
+        assertEquals(10.0, selected.consumedValue, 0.001)
+        assertEquals(1, selected.movementCount)
+        assertTrue(GardenAnalyticsRules.stockConsumptionByCrop(movements, gardenId = "").isEmpty())
+    }
+
+}
+
+
+class AdvancedResourceAnalyticsRulesTest {
+    @Test
+    fun preservationValuationUsesOperationalCostBasisWithoutMixingGardens() {
+        val batches = listOf(
+            PreservationBatch(gardenId = "g1", cropName = "Tomato", method = "Freezing", quantity = 2.0, unit = "kg"),
+            PreservationBatch(gardenId = "g1", cropName = "Tomato", method = "Freezing", quantity = 1.0, unit = "kg"),
+            PreservationBatch(gardenId = "g2", cropName = "Tomato", method = "Freezing", quantity = 50.0, unit = "kg"),
+        )
+        val cost = CropOperationalCostSummary(
+            crop = "Tomato", directExpenseCost = 20.0, stockConsumedCost = 10.0,
+            totalCost = 30.0, totalHarvest = 10.0, harvestUnit = "kg",
+            currency = "INR", costPerUnit = 3.0,
+        )
+        val result = GardenAnalyticsRules.preservationValuation(batches, listOf(cost), "g1").single()
+        assertEquals(3.0, result.quantity, 0.001)
+        assertEquals(2, result.batches)
+        assertEquals(9.0, result.estimatedCostBasis!!, 0.001)
+        assertEquals("INR", result.currency)
+        assertTrue(GardenAnalyticsRules.preservationValuation(batches, listOf(cost), " ").isEmpty())
+    }
+
+    @Test
+    fun resourceComparisonKeepsCurrenciesAndPhysicalUnitsSeparate() {
+        val previous = ResourceUsageSnapshot(
+            seedLots = 2, seedsSown = 10, seedsGerminated = 8,
+            irrigationRuns = 3, irrigationLitres = 100.0,
+            consumedStockByCurrency = mapOf("INR" to 20.0),
+            preservationBatches = 1, preservedByMethodAndUnit = mapOf(("Freezing" to "kg") to 4.0),
+        )
+        val current = ResourceUsageSnapshot(
+            seedLots = 3, seedsSown = 15, seedsGerminated = 10,
+            irrigationRuns = 4, irrigationLitres = 150.0,
+            consumedStockByCurrency = mapOf("INR" to 30.0, "USD" to 5.0),
+            preservationBatches = 2,
+            preservedByMethodAndUnit = mapOf(("Freezing" to "kg") to 2.0, ("Drying" to "kg") to 3.0),
+        )
+        val comparison = GardenAnalyticsRules.compareResourceUsage(2025, previous, 2026, current)
+        assertEquals(2025, comparison.previousYear)
+        assertEquals(2026, comparison.currentYear)
+        assertEquals(50.0, comparison.irrigationLitres.changePercent!!, 0.001)
+        assertEquals(50.0, comparison.consumedStockByCurrency["INR"]!!.changePercent!!, 0.001)
+        assertTrue(comparison.consumedStockByCurrency["USD"]!!.changePercent == null)
+        assertEquals(-50.0, comparison.preservedByMethodAndUnit["Freezing" to "kg"]!!.changePercent!!, 0.001)
+        assertTrue(comparison.preservedByMethodAndUnit["Drying" to "kg"]!!.changePercent == null)
+    }
 }

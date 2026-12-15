@@ -152,3 +152,61 @@ class GardenZoneRulesTest {
         assertEquals(plant, plant.normalized())
     }
 }
+
+
+class GardenInfrastructureOverlayRulesTest {
+    @Test
+    fun normalizesOverlayTypeLabelAndTenByTenCoordinates() {
+        val overlay = GardenInfrastructureOverlayRules.normalize(
+            GardenInfrastructureOverlay(
+                id = "",
+                gardenId = " garden-1 ",
+                zoneId = " zone-1 ",
+                type = "unknown",
+                label = "  Water point  ",
+                positionX = 12,
+                positionY = 0,
+            ),
+        )
+        assertTrue(overlay.id.isNotBlank())
+        assertEquals("garden-1", overlay.gardenId)
+        assertEquals("zone-1", overlay.zoneId)
+        assertEquals("OTHER", overlay.type)
+        assertEquals("Water point", overlay.label)
+        assertEquals(10, overlay.positionX)
+        assertEquals(1, overlay.positionY)
+    }
+
+    @Test
+    fun upsertRejectsBlankLabelsAndKeepsStableIdWithinGarden() {
+        val original = GardenInfrastructureOverlay(
+            id = "overlay-1", gardenId = "garden-1", zoneId = "zone-1",
+            type = "PATH", label = "Main path", positionX = 2, positionY = 3,
+        )
+        val rejected = GardenInfrastructureOverlayRules.upsert(
+            listOf(original),
+            original.copy(label = "  "),
+        )
+        assertEquals(listOf(original), rejected)
+
+        val updated = GardenInfrastructureOverlayRules.upsert(
+            listOf(original),
+            original.copy(label = "New path", positionX = 4),
+        )
+        assertEquals(1, updated.size)
+        assertEquals("New path", updated.single().label)
+        assertEquals(4, updated.single().positionX)
+    }
+
+    @Test
+    fun zoneQueriesAndRemovalAreGardenScoped() {
+        val first = GardenInfrastructureOverlay(
+            id = "shared", gardenId = "garden-1", zoneId = "zone-1",
+            type = "SHED", label = "Tool shed", positionX = 5, positionY = 5,
+        )
+        val secondGarden = first.copy(gardenId = "garden-2", label = "Other shed")
+        assertEquals(listOf(first), GardenInfrastructureOverlayRules.forZone(listOf(first, secondGarden), "garden-1", "zone-1"))
+        val afterRemoval = GardenInfrastructureOverlayRules.remove(listOf(first, secondGarden), "garden-1", "shared")
+        assertEquals(listOf(secondGarden), afterRemoval)
+    }
+}

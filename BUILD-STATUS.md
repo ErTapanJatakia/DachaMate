@@ -118,3 +118,36 @@ PR #40:
 - Added unit tests for remaining-stock arithmetic, multiple records and unit-safe preservation aggregation.
 - No new data fields, preference stores, backup schema changes, permissions, dependencies or network services.
 - Package remains `com.dachamate.app`; version remains `1.0.0` (V1).
+
+
+## WCAG 2.2 AA accessibility engineering (PR #124)
+
+- Assessment status: **in progress**; no completed Level AA declaration is made at this stage.
+- Non-blocking Android Lint, palette contrast unit tests, Compose test compilation and emulator runtime workflows are configured separately from the APK delivery path.
+- Implemented selected-palette contrast regression coverage, navigation semantics and target-size checks, a Button role and 24dp width/48dp height target test for occupied Garden Planner cells, with content-driven cell height for text scaling, grouped label/Checkbox semantics for notification and task controls, selected-state semantics for care-reminder type options, and a bilingual dynamic accessibility description for the home-screen widget, plus an interactive-control accessible-name scan across all six main tabs.
+- Corrected the soil-review warning text colour after identifying a 3.64:1 contrast ratio against white.
+- Latest verified build: APK Build #442 passed unit tests, signed release certificate verification and APK output checks.
+- Advisory #69 passed Android Lint, expanded palette contrast unit tests and Compose instrumentation-test compilation. The expanded emulator run (interactive names, target sizes, Garden Planner, notification toggle and 200% text scale) is queued.
+- Remaining assessment includes TalkBack, keyboard/switch access, focus order/visibility, text/display scaling, screen-wide contrast, forms/errors, dialogs, widgets and criterion-by-criterion WCAG 2.2 A/AA disposition.
+- The gold WCAG visual mark is reserved for the completed evidence-supported declaration.
+- Added a persistent Settings text-size slider (50%–200%, 5% increments, default 100%) with immediate app-wide Compose text scaling, local preference persistence, accessible naming, bilingual labels and a reset-to-default action; instrumentation now checks the slider range and reset.
+- PR #124 remains open and unmerged.
+
+
+## Current engineering batch — household tool inventory (PR #124)
+
+- Household asset records now support editing existing entries without changing their stable IDs.
+- Added garden-scoped deletion with a confirmation prompt; maintenance tasks already created for an asset are retained.
+- Added shared inventory rules for insert/update/remove, including normalized garden identifiers and bounded fields.
+- Added unit coverage for stable-ID updates, new inserts, normalization, and deletion isolation between gardens.
+- Existing local preference storage is retained; no permission, network, cloud, dependency or backup-schema changes.
+- DM-133 advanced from 60% to 75%; automated build and advisory verification are pending.
+
+
+## Multi-feature engineering batch — preservation journal and soil profiles (PR #124)
+
+- DM-129: preservation batches now support editing and confirmed deletion. Updates preserve stable IDs; deletion is garden-scoped. Added rule tests for update isolation and deletion scope. Existing harvest linkage fields are preserved when editing, but new harvest selection and stock integration remain future work.
+- DM-136: soil profiles now support editing and confirmed deletion. Updates preserve stable IDs; deletion is garden-scoped and removes associated soil-amendment history to avoid orphaned records. Added rule tests for update isolation and deletion scope.
+- Existing SharedPreferences stores and JSON record shapes are retained; no new dependencies, network permissions, cloud services or backup schema changes.
+- DM-129 advanced to 90%; DM-136 advanced to 90%. Build, unit tests and non-blocking accessibility checks are pending for this commit.
+- Physical-device acceptance remains deferred to the final acceptance phase.

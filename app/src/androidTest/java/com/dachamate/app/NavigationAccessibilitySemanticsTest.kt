@@ -1,0 +1,484 @@
+package com.dachamate.app
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onRoot
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.Role
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
+import com.dachamate.app.data.GardenPlant
+import com.dachamate.app.data.GardenZone
+import com.dachamate.app.ui.PlantPlacementDialog
+import com.dachamate.app.ui.DachaPropertyDialog
+import androidx.compose.material3.MaterialTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class NavigationAccessibilitySemanticsTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun bottomNavigationItemsExposeVisibleLocalisedLabels() {
+        val context = composeRule.activity
+        val navigationLabels = listOf(
+            R.string.nav_home,
+            R.string.nav_garden,
+            R.string.nav_calendar,
+            R.string.nav_journal,
+            R.string.nav_library,
+            R.string.nav_settings,
+        )
+
+        navigationLabels.forEach { labelResource ->
+            composeRule.onNodeWithText(context.getString(labelResource))
+                .assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun bottomNavigationSupportsSemanticActivationAndSelectedState() {
+        // Stable test tags identify the actual navigation items, independently of screen content.
+        fun tab(index: Int) = composeRule.onNodeWithTag("bottom_navigation_$index")
+
+        // Home is the app's initial destination (index 0).
+        tab(0).assertIsSelected()
+
+        tab(1).performClick()
+        tab(1).assertIsSelected()
+        tab(0).assertIsNotSelected()
+
+        tab(2).performClick()
+        tab(2).assertIsSelected()
+        tab(1).assertIsNotSelected()
+    }
+
+    @Test
+    fun settingsExposePersistentTextScaleSliderFromFiftyToTwoHundredPercent() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        slider.assertIsDisplayed()
+        val initialRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertTrue("Text scale minimum must be 50%", initialRange.range.start == 50f)
+        assertTrue("Text scale maximum must be 200%", initialRange.range.endInclusive == 200f)
+        assertTrue("Text scale must start at 100%", initialRange.current == 100f)
+
+        // Exercise the semantic adjustable action used by assistive technologies,
+        // rather than changing the slider only through pointer gestures.
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+            assertTrue("The text-size slider must accept an adjustable value", setProgress(150f))
+        }
+        val adjustedRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertTrue("The slider must expose its updated 150% value", adjustedRange.current == 150f)
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.accessibility_text_size_value, 150),
+        ).assertIsDisplayed()
+
+        composeRule.onNodeWithTag("accessibility_text_scale_reset").assertIsDisplayed().performClick()
+        val resetRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertTrue("Reset must return the slider to 100%", resetRange.current == 100f)
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.accessibility_text_size_value, 100),
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun visibleInteractiveControlsExposeAnAccessibleNameAcrossMainTabs() {
+        fun assertVisibleActionsAreNamed(tabIndex: Int) {
+            val interactiveNodes = composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+            val unnamedNodes = interactiveNodes.filter { node ->
+                val hasText = node.config.contains(SemanticsProperties.Text) &&
+                    node.config[SemanticsProperties.Text].any { it.text.isNotBlank() }
+                val hasDescription = node.config.contains(SemanticsProperties.ContentDescription) &&
+                    node.config[SemanticsProperties.ContentDescription].any { it.isNotBlank() }
+                !hasText && !hasDescription
+            }
+            assertTrue(
+                "Main tab $tabIndex contains ${unnamedNodes.size} interactive control(s) without a text label or content description",
+                unnamedNodes.isEmpty(),
+            )
+        }
+
+        repeat(6) { index ->
+            composeRule.onNodeWithTag("bottom_navigation_$index").performClick()
+            composeRule.waitForIdle()
+            assertVisibleActionsAreNamed(index)
+        }
+    }
+
+    @Test
+    fun bottomNavigationTargetsMeetFortyEightDpMinimum() {
+        val density = composeRule.density
+        repeat(6) { index ->
+            val bounds = composeRule.onNodeWithTag("bottom_navigation_$index")
+                .fetchSemanticsNode()
+                .boundsInRoot
+            val widthDp = with(density) { bounds.width.toDp() }
+            val heightDp = with(density) { bounds.height.toDp() }
+            assertTrue("Navigation target $index width must be at least 48dp; was $widthDp", widthDp >= 48.dp)
+            assertTrue("Navigation target $index height must be at least 48dp; was $heightDp", heightDp >= 48.dp)
+        }
+    }
+
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class GardenPlannerAccessibilitySemanticsTest {
+
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun occupiedPlannerCellExposesAnActionableNamedButtonTarget() {
+        val zone = GardenZone(id = "zone-1", gardenId = "garden-1", name = "Vegetable bed")
+        val plant = GardenPlant(
+            id = "plant-1",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = "zone-1",
+            positionX = 1,
+            positionY = 1,
+        )
+        var selectedPlant: GardenPlant? = null
+
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = listOf(plant),
+                    onPosition = { selectedPlant = it },
+                )
+            }
+        }
+
+        val plantCell = composeRule.onNodeWithText("Tomato")
+        plantCell.assertHasClickAction()
+        val bounds = plantCell.fetchSemanticsNode().boundsInRoot
+        val widthDp = with(composeRule.density) { bounds.width.toDp() }
+        val heightDp = with(composeRule.density) { bounds.height.toDp() }
+        assertTrue("Planner cell width must be at least 24dp; was $widthDp", widthDp >= 24.dp)
+        assertTrue("Planner cell height must be at least 48dp; was $heightDp", heightDp >= 48.dp)
+
+        plantCell.performClick()
+        org.junit.Assert.assertEquals(plant, selectedPlant)
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class NotificationPreferenceRowAccessibilityTest {
+
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun preferenceLabelAndToggleActionAreExposedTogether() {
+        var checked = false
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.NotificationPreferenceRow(
+                    label = "Daily watering reminders",
+                    checked = checked,
+                    onCheckedChange = { checked = it },
+                )
+            }
+        }
+
+        val preference = composeRule.onNodeWithText("Daily watering reminders")
+        preference.assertHasClickAction()
+        preference.performClick()
+        org.junit.Assert.assertTrue("The labelled preference should toggle on activation", checked)
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class GardenPlannerPlacementDialogTest {
+
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun placementDialogAcceptsTenByTenGridCoordinates() {
+        val plant = GardenPlant(
+            id = "plant-edge",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = "zone-1",
+            positionX = 1,
+            positionY = 1,
+        )
+        val zone = GardenZone(id = "zone-1", gardenId = "garden-1", name = "North bed")
+        var saved: Triple<String, Int, Int>? = null
+
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                PlantPlacementDialog(
+                    plant = plant,
+                    zones = listOf(zone),
+                    onDismiss = {},
+                    onSave = { zoneId, x, y -> saved = Triple(zoneId, x, y) },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("garden_placement_x")
+            .performTextClearance()
+            .performTextInput("10")
+        composeRule.onNodeWithTag("garden_placement_y")
+            .performTextClearance()
+            .performTextInput("10")
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.save)).performClick()
+
+        org.junit.Assert.assertEquals(Triple("zone-1", 10, 10), saved)
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class CareReminderTypeAccessibilityTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun everyReminderTypeExposesRadioRoleAndExactlyOneSelectedOption() {
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.CareReminderDialog(
+                    onDismiss = {},
+                    onSave = { _, _, _, _, _, _ -> },
+                )
+            }
+        }
+
+        val optionResources = listOf(
+            R.string.care_type_fertilize,
+            R.string.care_type_prune,
+            R.string.care_type_pest,
+            R.string.care_type_harvest,
+            R.string.care_type_custom,
+        )
+        val options = optionResources.map { resource ->
+            composeRule.onNodeWithText(composeRule.activity.getString(resource))
+        }
+
+        fun assertSingleSelection(expectedIndex: Int) {
+            val configs = options.map { it.fetchSemanticsNode().config }
+            configs.forEachIndexed { index, config ->
+                org.junit.Assert.assertEquals(
+                    "Reminder option $index must expose the RadioButton role",
+                    Role.RadioButton,
+                    config[SemanticsProperties.Role],
+                )
+                org.junit.Assert.assertEquals(
+                    "Exactly the active reminder option must be selected",
+                    index == expectedIndex,
+                    config[SemanticsProperties.Selected],
+                )
+            }
+        }
+
+        assertSingleSelection(expectedIndex = 0)
+        options.drop(1).forEachIndexed { offset, option ->
+            val selectedIndex = offset + 1
+            option.performClick()
+            assertSingleSelection(expectedIndex = selectedIndex)
+        }
+    }
+}
+
+
+
+@RunWith(AndroidJUnit4::class)
+class MaintenanceRecurrencePickerAccessibilityTest {
+
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun maintenanceRecurrencePickerOffersSupportedIntervalsAndSavesSelection() {
+        var savedRepeatDays: Int? = null
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.DachaTaskDialog(
+                    onDismiss = {},
+                    householdMembers = emptyList(),
+                    onSave = { _, _, _, _, _, _, _, repeatDays -> savedRepeatDays = repeatDays },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("maintenance_repeat_interval").assertIsDisplayed().performClick()
+        val thirtyDays = composeRule.activity.getString(R.string.dacha_task_repeat_days, 30)
+        composeRule.onNodeWithText(thirtyDays).assertIsDisplayed().performClick()
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.dacha_task_title))
+            .performTextInput("Service mower")
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.dacha_task_due_input))
+            .performTextInput("2026-12-20")
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.save)).performClick()
+
+        org.junit.Assert.assertEquals(30, savedRepeatDays)
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class PropertyRegisterPickerTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun propertyTypeAndConditionPickersSaveStructuredValues() {
+        var saved: List<String>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                DachaPropertyDialog(
+                    onDismiss = {},
+                    onSave = { name, type, location, condition, notes ->
+                        saved = listOf(name, type, location, condition, notes)
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.dacha_name))
+            .performTextInput("North boundary fence")
+        composeRule.onNodeWithTag("property_type_picker").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.property_type_fence))
+            .performClick()
+        composeRule.onNodeWithTag("property_condition_picker").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.property_condition_critical))
+            .performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.save)).performClick()
+
+        org.junit.Assert.assertEquals(
+            listOf("North boundary fence", "FENCE", "", "CRITICAL", ""),
+            saved,
+        )
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class GardenInfrastructureOverlayAccessibilityTest {
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun infrastructureMarkersRemainVisibleAndHaveReadableCellContext() {
+        val zone = GardenZone(id = "overlay-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "overlay-1",
+            gardenId = "garden-1",
+            zoneId = "overlay-zone",
+            type = "WATER",
+            label = "Water point",
+            positionX = 4,
+            positionY = 6,
+        )
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = emptyList(),
+                    overlays = listOf(overlay),
+                    onPosition = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("Water point · water").assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_planner_grid_overlay-zone").assertIsDisplayed()
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class GardenPlannerDragAndOverlayEditTest {
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun dragMovesPlantAcrossZonesAndCells() {
+        val source = GardenZone(id = "zone-source", gardenId = "garden-1", name = "North bed")
+        val target = GardenZone(id = "zone-target", gardenId = "garden-1", name = "South bed")
+        val plant = GardenPlant(
+            id = "drag-plant", name = "Tomato", gardenId = "garden-1",
+            zoneId = source.id, positionX = 1, positionY = 1,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(source, target),
+                        plants = listOf(plant),
+                        onPosition = {},
+                        onMove = { moving, zoneId, x, y -> moved = listOf(moving.id, zoneId, x, y) },
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val sourceBounds = composeRule.onNodeWithTag("garden_planner_grid_${source.id}")
+            .fetchSemanticsNode().boundsInRoot
+        val targetBounds = composeRule.onNodeWithTag("garden_planner_grid_${target.id}")
+            .fetchSemanticsNode().boundsInRoot
+        val density = composeRule.density.density
+        composeRule.onRoot().performTouchInput {
+            down(androidx.compose.ui.geometry.Offset(sourceBounds.left + 18f * density, sourceBounds.top + 24f * density))
+            moveTo(androidx.compose.ui.geometry.Offset(targetBounds.left + 54f * density, targetBounds.top + 72f * density), delayMillis = 150)
+            up()
+        }
+        composeRule.waitForIdle()
+        org.junit.Assert.assertEquals(listOf("drag-plant", target.id, 2, 2), moved)
+    }
+
+    @Test
+    fun editingOverlayPreservesItsStableIdAndUpdatesItsPosition() {
+        val zone = GardenZone(id = "overlay-edit-zone", gardenId = "garden-1", name = "North garden")
+        val existing = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "stable-overlay-id", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        var saved: com.dachamate.app.data.GardenInfrastructureOverlay? = null
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(existing),
+                    onPosition = {}, onAddOverlay = { saved = it },
+                )
+            }
+        }
+        composeRule.onNodeWithText("Edit infrastructure overlay").performClick()
+        composeRule.onNodeWithTag("garden_overlay_label_input").performTextClearance().performTextInput("Garden tap")
+        composeRule.onNodeWithText("Save").performClick()
+        org.junit.Assert.assertEquals("stable-overlay-id", saved?.id)
+        org.junit.Assert.assertEquals("Garden tap", saved?.label)
+        org.junit.Assert.assertEquals("WATER", saved?.type)
+        org.junit.Assert.assertEquals(4, saved?.positionX)
+        org.junit.Assert.assertEquals(6, saved?.positionY)
+    }
+}

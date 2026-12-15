@@ -58,6 +58,31 @@ data class PreservationMethodSummary(
     val records: Int,
 )
 
+/** Production-cost basis for preserved stock; this is not a market-price estimate. */
+data class PreservationValuationSummary(
+    val method: String,
+    val crop: String,
+    val unit: String,
+    val quantity: Double,
+    val batches: Int,
+    val estimatedCostBasis: Double?,
+    val currency: String?,
+)
+
+data class ResourceMetricChange(
+    val previous: Double,
+    val current: Double,
+    val changePercent: Double?,
+)
+
+data class ResourcePeriodComparison(
+    val previousYear: Int,
+    val currentYear: Int,
+    val irrigationLitres: ResourceMetricChange,
+    val consumedStockByCurrency: Map<String, ResourceMetricChange>,
+    val preservedByMethodAndUnit: Map<Pair<String, String>, ResourceMetricChange>,
+)
+
 data class BedSeasonalHarvestComparison(val bedName: String, val crop: String, val unit: String, val previousYearQuantity: Double, val currentYearQuantity: Double, val changePercent: Double?)
 data class SeasonalHarvestYearTotal(val year: Int, val crop: String, val unit: String, val quantity: Double)
 
@@ -276,14 +301,20 @@ object GardenAnalyticsRules {
         expenses: List<GardenExpense>,
         movements: List<GardenStockMovement>,
         harvest: List<HarvestRecord>,
+        gardenId: String? = null,
     ): List<CropOperationalCostSummary> {
-        val cropExpenses = expenses.map(GardenExpenseRules::normalize)
+        val scope = gardenId?.trim()
+        if (gardenId != null && scope.isNullOrBlank()) return emptyList()
+        val scopedExpenses = expenses.filter { scope == null || it.gardenId.trim() == scope }
+        val scopedMovements = movements.filter { scope == null || it.gardenId.trim() == scope }
+        val scopedHarvest = harvest.filter { scope == null || it.gardenId.trim() == scope }
+        val cropExpenses = scopedExpenses.map(GardenExpenseRules::normalize)
             .filter { it.amount > 0.0 && it.cropName.isNotBlank() }
             .groupBy { it.cropName.trim().lowercase() }
-        val cropMovements = movements.mapNotNull(GardenStockMovementRules::normalize)
+        val cropMovements = scopedMovements.mapNotNull(GardenStockMovementRules::normalize)
             .filter { it.movementType == "CONSUMPTION" && it.quantityChange < 0.0 && it.cropName.isNotBlank() && it.unitCost > 0.0 }
             .groupBy { it.cropName.trim().lowercase() }
-        val cropHarvest = harvest.map(HarvestRecordRules::normalize)
+        val cropHarvest = scopedHarvest.map(HarvestRecordRules::normalize)
             .filter { it.quantity > 0.0 }
             .groupBy { it.plantName.trim().lowercase() }
 
@@ -322,8 +353,10 @@ object GardenAnalyticsRules {
      * operational consumption valuation, not a new cash expense; purchase expenses
      * remain recorded at acquisition and must not be added a second time.
      */
-    fun stockConsumptionByCrop(movements: List<GardenStockMovement>): List<StockConsumptionCropSummary> =
-        GardenStockMovementRules.consumptionByCrop(movements).map {
+    fun stockConsumptionByCrop(
+        movements: List<GardenStockMovement>, gardenId: String? = null,
+    ): List<StockConsumptionCropSummary> =
+        GardenStockMovementRules.consumptionByCrop(movements, gardenId).map {
             StockConsumptionCropSummary(it.crop, it.currency, it.consumedValue, it.movementCount)
         }
 
@@ -369,14 +402,32 @@ object GardenAnalyticsRules {
     fun resourceUsageSnapshot(
         seeds: List<SeedBatch>, irrigationRuns: List<IrrigationRun>,
         movements: List<GardenStockMovement>, preservation: List<PreservationBatch>, year: Int,
+        gardenId: String? = null,
     ): ResourceUsageSnapshot {
-        val normalizedSeeds = seeds.map(SeedBatchRules::normalize)
-        val normalizedRuns = irrigationRuns.mapNotNull(IrrigationRules::normalizeRun)
+        val scope = gardenId?.trim()
+        if (gardenId != null && scope.isNullOrBlank()) {
+            return ResourceUsageSnapshot(0, 0, 0, 0, 0.0, emptyMap(), 0, emptyMap())
+        }
+        // Keep every resource stream inside the same selected garden. Without an explicit
+        // scope, retain the historical all-gardens aggregate for existing callers.
+        val scopedSeeds = seeds.filter { scope == null || it.gardenId.trim() == scope }
+        val scopedRuns = irrigationRuns.filter { scope == null || it.gardenId.trim() == scope }
+        val scopedMovements = movements.filter { scope == null || it.gardenId.trim() == scope }
+        val scopedPreservation = preservation.filter { scope == null || it.gardenId.trim() == scope }
+        val normalizedSeeds = scopedSeeds.map(SeedBatchRules::normalize)
+        val normalizedRuns = scopedRuns.mapNotNull(IrrigationRules::normalizeRun)
             .filter { runCatching { LocalDate.ofEpochDay(it.recordedEpochDay).year == year }.getOrDefault(false) }
-        val stockByCurrency = GardenStockMovementRules.consumptionByCrop(movements)
+        val yearMovements = scopedMovements.filter {
+            runCatching { LocalDate.ofEpochDay(it.occurredEpochDay).year == year }.getOrDefault(false)
+        }
+        val stockByCurrency = GardenStockMovementRules.consumptionByCrop(yearMovements)
             .groupBy { it.currency }.toSortedMap()
             .mapValues { (_, rows) -> rows.sumOf { it.consumedValue } }
-        val normalizedPreservation = preservation.map(PreservationBatchRules::normalize).filter { it.quantity > 0.0 }
+        val normalizedPreservation = scopedPreservation.map(PreservationBatchRules::normalize)
+            .filter { batch ->
+                batch.quantity > 0.0 &&
+                    runCatching { LocalDate.ofEpochDay(batch.preservedEpochDay).year == year }.getOrDefault(false)
+            }
         return ResourceUsageSnapshot(
             seedLots = normalizedSeeds.size,
             seedsSown = normalizedSeeds.sumOf { it.sownCount },
@@ -386,6 +437,74 @@ object GardenAnalyticsRules {
             consumedStockByCurrency = stockByCurrency,
             preservationBatches = normalizedPreservation.size,
             preservedByMethodAndUnit = PreservationBatchRules.totalsByMethod(normalizedPreservation),
+        )
+    }
+
+    /**
+     * Values preserved batches using their linked crop's operational cost per harvest unit.
+     * Purchase acquisition costs are not added again; operational-cost rules already exclude
+     * linked purchase expenses when the corresponding stock has been consumed.
+     */
+    fun preservationValuation(
+        batches: List<PreservationBatch>,
+        operationalCosts: List<CropOperationalCostSummary>,
+        gardenId: String,
+    ): List<PreservationValuationSummary> {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return emptyList()
+        val costs = operationalCosts.mapNotNull { cost ->
+            val crop = cost.crop.trim().lowercase()
+            if (crop.isBlank() || cost.harvestUnit.isBlank() || cost.currency.isBlank() ||
+                !cost.costPerUnit.isFinite() || cost.costPerUnit < 0.0
+            ) null else crop to cost
+        }.toMap()
+        return batches.map(PreservationBatchRules::normalize)
+            .filter { it.gardenId == scope && it.cropName.isNotBlank() && it.method.isNotBlank() && it.quantity > 0.0 }
+            .groupBy { Triple(it.method, it.cropName, it.unit) }
+            .map { (key, rows) ->
+                val cost = costs[key.second.trim().lowercase()]
+                    ?.takeIf { it.harvestUnit.equals(key.third, ignoreCase = true) }
+                val quantity = rows.sumOf { it.quantity }
+                val basis = cost?.let { quantity * it.costPerUnit }?.takeIf { it.isFinite() }
+                PreservationValuationSummary(
+                    method = key.first,
+                    crop = key.second,
+                    unit = key.third,
+                    quantity = quantity,
+                    batches = rows.size,
+                    estimatedCostBasis = basis,
+                    currency = cost?.currency?.takeIf { basis != null },
+                )
+            }
+            .sortedWith(compareBy<PreservationValuationSummary> { it.method.lowercase() }.thenBy { it.crop.lowercase() }.thenBy { it.unit })
+    }
+
+    /** Compare two garden-scoped annual snapshots without combining currencies or physical units. */
+    fun compareResourceUsage(
+        previousYear: Int,
+        previous: ResourceUsageSnapshot,
+        currentYear: Int,
+        current: ResourceUsageSnapshot,
+    ): ResourcePeriodComparison {
+        fun change(before: Double, after: Double): ResourceMetricChange {
+            val safeBefore = before.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+            val safeAfter = after.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+            val percent = if (safeBefore > 0.0) ((safeAfter - safeBefore) / safeBefore) * 100.0 else null
+            return ResourceMetricChange(safeBefore, safeAfter, percent?.takeIf { it.isFinite() })
+        }
+        val currencies = (previous.consumedStockByCurrency.keys + current.consumedStockByCurrency.keys).toSortedSet()
+        val methods = (previous.preservedByMethodAndUnit.keys + current.preservedByMethodAndUnit.keys)
+            .sortedWith(compareBy<Pair<String, String>> { it.first.lowercase() }.thenBy { it.second })
+        return ResourcePeriodComparison(
+            previousYear = previousYear,
+            currentYear = currentYear,
+            irrigationLitres = change(previous.irrigationLitres, current.irrigationLitres),
+            consumedStockByCurrency = currencies.associateWith { currency ->
+                change(previous.consumedStockByCurrency[currency] ?: 0.0, current.consumedStockByCurrency[currency] ?: 0.0)
+            },
+            preservedByMethodAndUnit = methods.associateWith { key ->
+                change(previous.preservedByMethodAndUnit[key] ?: 0.0, current.preservedByMethodAndUnit[key] ?: 0.0)
+            },
         )
     }
 
@@ -416,9 +535,15 @@ object GardenAnalyticsRules {
      * expenses use one currency and all harvest records use one compatible unit.
      * This is an allocation indicator, not crop-specific profitability.
      */
-    fun costPerHarvestUnit(expenses: List<GardenExpense>, harvest: List<HarvestRecord>): CostYieldSummary? {
-        val normalizedExpenses = expenses.map(GardenExpenseRules::normalize).filter { it.amount > 0.0 }
-        val normalizedHarvest = harvest.map(HarvestRecordRules::normalize).filter { it.quantity > 0.0 }
+    fun costPerHarvestUnit(
+        expenses: List<GardenExpense>, harvest: List<HarvestRecord>, gardenId: String? = null,
+    ): CostYieldSummary? {
+        val scope = gardenId?.trim()
+        if (gardenId != null && scope.isNullOrBlank()) return null
+        val normalizedExpenses = expenses.filter { scope == null || it.gardenId.trim() == scope }
+            .map(GardenExpenseRules::normalize).filter { it.amount > 0.0 }
+        val normalizedHarvest = harvest.filter { scope == null || it.gardenId.trim() == scope }
+            .map(HarvestRecordRules::normalize).filter { it.quantity > 0.0 }
         val currencies = normalizedExpenses.map { it.currency }.distinct()
         val units = normalizedHarvest.map { it.unit }.distinct()
         if (normalizedExpenses.isEmpty() || normalizedHarvest.isEmpty() || currencies.size != 1 || units.size != 1) return null

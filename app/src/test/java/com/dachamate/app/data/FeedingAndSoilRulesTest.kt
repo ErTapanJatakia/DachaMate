@@ -25,6 +25,39 @@ class FeedingAndSoilRulesTest {
     }
 
     @Test
+    fun soilProfileUpsertPreservesStableIdAndGardenIsolation() {
+        val original = SoilProfile(id = "profile-1", gardenId = "north", zoneName = "North bed", ph = 6.2)
+        val otherGarden = original.copy(gardenId = "south", zoneName = "South bed")
+        val updated = SoilProfileRules.upsert(listOf(original, otherGarden), original.copy(ph = 6.8, notes = "Updated"))
+        assertEquals(2, updated.size)
+        assertEquals(6.8, updated.first { it.gardenId == "north" }.ph!!, 0.001)
+        assertEquals("South bed", updated.first { it.gardenId == "south" }.zoneName)
+        assertEquals("profile-1", updated.first { it.gardenId == "north" }.id)
+    }
+
+    @Test
+    fun soilProfileEditRetainsStableIdAndTestDate() {
+        val testDay = java.time.LocalDate.of(2026, 11, 20).toEpochDay()
+        val original = SoilProfile(id = "soil-1", gardenId = "north", zoneName = "North bed", ph = 6.4, testedEpochDay = testDay)
+        val edited = SoilProfileRules.upsert(listOf(original), original.copy(ph = 6.8, notes = "Reviewed")).single()
+        assertEquals("soil-1", edited.id)
+        assertEquals(testDay, edited.testedEpochDay)
+        assertEquals(6.8, edited.ph!!, 0.001)
+    }
+
+    @Test
+    fun soilProfileRemovalIsGardenScopedAndBlankScopeIsSafe() {
+        val profiles = listOf(
+            SoilProfile(id = "same", gardenId = "north", zoneName = "North"),
+            SoilProfile(id = "same", gardenId = "south", zoneName = "South"),
+        )
+        assertEquals(2, SoilProfileRules.remove(profiles, " ", "same").size)
+        val remaining = SoilProfileRules.remove(profiles, "north", "same")
+        assertEquals(1, remaining.size)
+        assertEquals("south", remaining.single().gardenId)
+    }
+
+    @Test
     fun soilPhIsAcceptedOnlyWithinValidRange() {
         val valid = SoilProfileRules.normalize(SoilProfile(gardenId = "garden-default", zoneName = "North", ph = 6.5))
         assertEquals(6.5, valid.ph!!, 0.001)
@@ -88,6 +121,57 @@ class FeedingAndSoilRulesTest {
         assertNull(SoilAssessmentRules.assessPh(Double.POSITIVE_INFINITY))
         assertNull(SoilAssessmentRules.assessPh(-0.1))
         assertNull(SoilAssessmentRules.assessPh(14.1))
+    }
+
+
+    @Test
+    fun soilAmendmentsAreNormalizedAndHistoryIsGardenAndProfileScoped() {
+        val today = java.time.LocalDate.of(2026, 12, 14).toEpochDay()
+        val first = SoilAmendmentRules.normalize(
+            SoilAmendment(
+                gardenId = " garden-a ",
+                soilProfileId = "profile-1",
+                zoneId = " zone-1 ",
+                material = "  compost  ",
+                quantity = 2.5,
+                unit = " kg ",
+                appliedEpochDay = today,
+                notes = "  mixed into topsoil  ",
+            ),
+        )
+        val otherGarden = first.copy(gardenId = "garden-b")
+        val otherProfile = first.copy(soilProfileId = "profile-2")
+        val history = SoilAmendmentRules.history(
+            listOf(first, otherGarden, otherProfile),
+            gardenId = "garden-a",
+            profileId = "profile-1",
+        )
+        assertEquals(1, history.size)
+        assertEquals("compost", history.single().material)
+        assertEquals("kg", history.single().unit)
+        assertEquals("mixed into topsoil", history.single().notes)
+        assertEquals(2.5, history.single().quantity!!, 0.001)
+    }
+
+    @Test
+    fun soilAmendmentRejectsNonFiniteOrNonPositiveQuantities() {
+        val base = SoilAmendment(gardenId = "g", soilProfileId = "p", material = "compost")
+        assertNull(SoilAmendmentRules.normalize(base.copy(quantity = Double.NaN)).quantity)
+        assertNull(SoilAmendmentRules.normalize(base.copy(quantity = Double.POSITIVE_INFINITY)).quantity)
+        assertNull(SoilAmendmentRules.normalize(base.copy(quantity = -1.0)).quantity)
+        assertNull(SoilAmendmentRules.normalize(base.copy(quantity = 0.0)).quantity)
+    }
+
+    @Test
+    fun soilAmendmentHistoryExcludesInvalidDatesAndBlankMaterials() {
+        val validDay = java.time.LocalDate.of(2026, 12, 14).toEpochDay()
+        val valid = SoilAmendment(gardenId = "g", soilProfileId = "p", material = "compost", appliedEpochDay = validDay)
+        val invalidDate = valid.copy(id = "invalid-date", appliedEpochDay = Long.MAX_VALUE)
+        val blankMaterial = valid.copy(id = "blank", material = " ")
+        assertEquals(
+            listOf(valid.id),
+            SoilAmendmentRules.history(listOf(valid, invalidDate, blankMaterial), "g", "p").map { it.id },
+        )
     }
 
 }
