@@ -13,13 +13,13 @@ class AssetLifecycleRulesTest {
         val asset = HouseholdAsset(
             id = "mower", gardenId = "north", name = "Mower",
             purchaseEpochDay = purchaseDay, purchaseCost = 1200.0,
-            assetCurrency = "INR", expectedUsefulLifeYears = 4,
+            assetCurrency = "INR", expectedUsefulLifeYears = 2,
             warrantyExpiryEpochDay = LocalDate.of(2027, 1, 1).toEpochDay(),
         )
-        val today = LocalDate.of(2024, 1, 1).toEpochDay()
+        val today = LocalDate.of(2023, 1, 1).toEpochDay()
         val result = AssetLifecycleRules.snapshot(asset, today)
         assertEquals(600.0, result.estimatedCurrentValue!!, 0.01)
-        assertEquals(LocalDate.of(2026, 1, 1).toEpochDay(), result.estimatedReplacementEpochDay)
+        assertEquals(LocalDate.of(2024, 1, 1).toEpochDay(), result.estimatedReplacementEpochDay)
         assertEquals(AssetLifecycleRules.WARRANTY_ACTIVE, result.warrantyStatus)
     }
 
