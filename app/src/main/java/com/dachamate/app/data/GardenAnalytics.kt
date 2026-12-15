@@ -328,8 +328,10 @@ object GardenAnalyticsRules {
      * operational consumption valuation, not a new cash expense; purchase expenses
      * remain recorded at acquisition and must not be added a second time.
      */
-    fun stockConsumptionByCrop(movements: List<GardenStockMovement>): List<StockConsumptionCropSummary> =
-        GardenStockMovementRules.consumptionByCrop(movements).map {
+    fun stockConsumptionByCrop(
+        movements: List<GardenStockMovement>, gardenId: String? = null,
+    ): List<StockConsumptionCropSummary> =
+        GardenStockMovementRules.consumptionByCrop(movements, gardenId).map {
             StockConsumptionCropSummary(it.crop, it.currency, it.consumedValue, it.movementCount)
         }
 
