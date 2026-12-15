@@ -47,6 +47,33 @@ class AccessibilityContrastTest {
         }
     }
 
+
+    @Test
+    fun nonTextControlAndFocusTokensMeetThreeToOneAgainstPlannerSurfaces() {
+        val surfaces = listOf(
+            "white" to 0xFFFFFFFFL,
+            "cream" to CREAM_ARGB,
+            "soft green" to SOFT_GREEN_SURFACE_ARGB,
+            "soft yellow" to SOFT_YELLOW_SURFACE_ARGB,
+        )
+        val nonTextTokens = listOf(
+            "control outline" to CONTROL_OUTLINE_ARGB,
+            "focus indicator" to FOCUS_INDICATOR_ARGB,
+            "icon foreground" to ICON_FOREGROUND_ARGB,
+            "outline variant" to MUTED_ARGB,
+        )
+
+        nonTextTokens.forEach { (tokenName, foreground) ->
+            surfaces.forEach { (surfaceName, surface) ->
+                val ratio = contrastRatio(foreground, surface)
+                assertTrue(
+                    "$tokenName on $surfaceName must reach 3:1; was ${"%.2f".format(ratio)}:1",
+                    ratio >= 3.0,
+                )
+            }
+        }
+    }
+
     private fun contrastRatio(first: Long, second: Long): Double {
         val firstLuminance = relativeLuminance(first)
         val secondLuminance = relativeLuminance(second)
