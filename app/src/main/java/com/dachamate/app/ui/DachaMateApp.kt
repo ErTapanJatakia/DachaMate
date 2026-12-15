@@ -171,6 +171,7 @@ import com.dachamate.app.data.SoilProfile
 import com.dachamate.app.data.SoilAssessmentRules
 import com.dachamate.app.data.SoilProfileRules
 import com.dachamate.app.data.SoilProfileStore
+import com.dachamate.app.data.SoilProfileTrendRules
 import com.dachamate.app.data.SoilTestReviewRules
 import com.dachamate.app.data.SoilTestReviewStatus
 import com.dachamate.app.data.SoilAmendment
@@ -1031,6 +1032,21 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         LocalDate.now().toEpochDay(),
                                         SoilTestReviewRules.normalizeInterval(soilReviewIntervalDays.toLongOrNull()),
                                     )
+                                    SoilProfileTrendRules.compare(gardenSoilProfiles, profile)?.let { trend ->
+                                        val direction = when (trend.direction) {
+                                            "INCREASED" -> if (languageTag == "en-IN") "increased" else "повысился"
+                                            "DECREASED" -> if (languageTag == "en-IN") "decreased" else "снизился"
+                                            else -> if (languageTag == "en-IN") "remained broadly stable" else "остался примерно стабильным"
+                                        }
+                                        Text(
+                                            if (languageTag == "en-IN")
+                                                "pH trend: ${"%.2f".format(trend.previousPh)} → ${"%.2f".format(trend.currentPh)} ($direction)"
+                                            else
+                                                "Динамика pH: ${"%.2f".format(trend.previousPh)} → ${"%.2f".format(trend.currentPh)} ($direction)",
+                                            color = Muted,
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                    }
                                     if (soilReview != null) {
                                         val reviewTitle = if (languageTag == "en-IN") soilReview.titleEn else soilReview.titleRu
                                         val reviewDetail = if (languageTag == "en-IN") soilReview.detailEn else soilReview.detailRu
@@ -1237,6 +1253,30 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                         color = Muted,
                                                         style = MaterialTheme.typography.bodySmall,
                                                     )
+                                                }
+                                            }
+                                        }
+                                        val dueInspections = PropertyInspectionRules.scheduledReviews(
+                                            propertyInspections, selectedGardenId, LocalDate.now().toEpochDay(),
+                                        )
+                                        if (dueInspections.isNotEmpty()) {
+                                            Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text(
+                                                        if (context.resources.configuration.locales[0].language == "en") "Inspections due" else "Осмотры по сроку",
+                                                        color = Forest, fontWeight = FontWeight.SemiBold,
+                                                    )
+                                                    dueInspections.forEach { inspection ->
+                                                        val propertyName = records.firstOrNull { it.id == inspection.propertyId }?.name ?: inspection.propertyId
+                                                        val date = inspection.nextReviewEpochDay?.let {
+                                                            runCatching { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", context.resources.configuration.locales[0])) }.getOrDefault("")
+                                                        }.orEmpty()
+                                                        Text(
+                                                            "$propertyName · $date",
+                                                            color = MaterialTheme.colorScheme.error,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -2677,13 +2717,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         }
         if (selectedPropertyRecord != null) {
             val record = selectedPropertyRecord!!
-            AddPropertyInspectionDialog(record, onDismiss = { selectedPropertyRecord = null }) { condition, defects, action ->
+            AddPropertyInspectionDialog(record, onDismiss = { selectedPropertyRecord = null }) { condition, defects, action, nextReviewEpochDay ->
                 val followUp = action.takeIf { it.isNotBlank() }?.let { title ->
                     DachaTaskRules.normalize(DachaTask(
                         gardenId = selectedGardenId,
                         title = title,
                         category = "PROPERTY",
-                        dueEpochDay = java.time.LocalDate.now().toEpochDay() + 7L,
+                        dueEpochDay = nextReviewEpochDay ?: (java.time.LocalDate.now().toEpochDay() + 7L),
                         priority = if (condition.equals("POOR", true) || condition.equals("CRITICAL", true)) "HIGH" else "NORMAL",
                         notes = "Inspection follow-up for ${record.name}",
                     ))
@@ -2699,6 +2739,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     defects = defects,
                     recommendedAction = action,
                     followUpTaskId = followUp?.id.orEmpty(),
+                    nextReviewEpochDay = nextReviewEpochDay,
                 ))
                 propertyInspections = PropertyInspectionRules.upsert(propertyInspections, entry)
                 PropertyInspectionStore.save(context, propertyInspections)
