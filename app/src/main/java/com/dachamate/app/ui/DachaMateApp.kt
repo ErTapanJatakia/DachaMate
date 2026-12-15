@@ -1256,6 +1256,30 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 }
                                             }
                                         }
+                                        val dueInspections = PropertyInspectionRules.scheduledReviews(
+                                            propertyInspections, selectedGardenId, LocalDate.now().toEpochDay(),
+                                        )
+                                        if (dueInspections.isNotEmpty()) {
+                                            Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text(
+                                                        if (context.resources.configuration.locales[0].language == "en") "Inspections due" else "Осмотры по сроку",
+                                                        color = Forest, fontWeight = FontWeight.SemiBold,
+                                                    )
+                                                    dueInspections.forEach { inspection ->
+                                                        val propertyName = records.firstOrNull { it.id == inspection.propertyId }?.name ?: inspection.propertyId
+                                                        val date = inspection.nextReviewEpochDay?.let {
+                                                            runCatching { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", context.resources.configuration.locales[0])) }.getOrDefault("")
+                                                        }.orEmpty()
+                                                        Text(
+                                                            "$propertyName · $date",
+                                                            color = MaterialTheme.colorScheme.error,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
                                         val latestInspectionByProperty = PropertyInspectionRules.latestByProperty(propertyInspections, selectedGardenId)
                                         records.forEach { record ->
