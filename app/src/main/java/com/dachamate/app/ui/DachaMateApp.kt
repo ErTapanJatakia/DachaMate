@@ -3271,7 +3271,7 @@ internal fun GardenPlanner(
                 var draggedPlant by remember(zone.id) { mutableStateOf<GardenPlant?>(null) }
                 var dragTarget by remember(zone.id) { mutableStateOf(Offset.Zero) }
                 Box(
-                    Modifier.fillMaxWidth().height(480.dp).pointerInput(zone.id, zonePlants) {
+                    Modifier.fillMaxWidth().height(480.dp).testTag("garden_planner_grid_${zone.id}").pointerInput(zone.id, zonePlants) {
                         detectDragGestures(
                             onDragStart = { start ->
                                 val x = ((start.x / size.width) * 10).toInt().coerceIn(0, 9) + 1
