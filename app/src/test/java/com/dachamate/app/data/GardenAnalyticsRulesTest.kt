@@ -736,4 +736,69 @@ class CropProfitabilityMarginRulesTest {
         assertEquals(20.0, scoped.single().sharedOverheadAllocated!!, 0.001)
     }
 
+
+
+
+class CropProfitabilityPeriodRulesTest {
+    @Test
+    fun profitabilityUsesOnlyEventsInsideInclusivePeriodAndKeepsSaleSourceLinks() {
+        val start = LocalDate.of(2026, 6, 1).toEpochDay()
+        val end = LocalDate.of(2026, 8, 31).toEpochDay()
+        val before = LocalDate.of(2026, 5, 31).toEpochDay()
+        val after = LocalDate.of(2026, 9, 1).toEpochDay()
+        val harvest = listOf(
+            HarvestRecord(id = "tomato-current", gardenId = "g", plantName = "Tomato", quantity = 20.0,
+                unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()),
+            HarvestRecord(id = "tomato-old", gardenId = "g", plantName = "Tomato", quantity = 100.0,
+                unit = "kg", harvestedEpochDay = before),
+            HarvestRecord(id = "other-garden", gardenId = "other", plantName = "Tomato", quantity = 500.0,
+                unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g", harvestRecordId = "tomato-current", cropName = "Tomato",
+                quantity = 4.0, unit = "kg", amount = 80.0, soldEpochDay = LocalDate.of(2026, 7, 10).toEpochDay()),
+            HarvestSale(gardenId = "g", harvestRecordId = "tomato-old", cropName = "Tomato",
+                quantity = 2.0, unit = "kg", amount = 30.0, soldEpochDay = LocalDate.of(2026, 7, 15).toEpochDay()),
+            HarvestSale(gardenId = "g", harvestRecordId = "tomato-current", cropName = "Tomato",
+                quantity = 50.0, unit = "kg", amount = 900.0, soldEpochDay = before),
+            HarvestSale(gardenId = "g", harvestRecordId = "tomato-current", cropName = "Tomato",
+                quantity = 50.0, unit = "kg", amount = 900.0, soldEpochDay = after),
+        )
+        val expenses = listOf(
+            GardenExpense(gardenId = "g", description = "In-period crop costs", amount = 20.0,
+                cropName = "Tomato", spentEpochDay = LocalDate.of(2026, 7, 5).toEpochDay()),
+            GardenExpense(gardenId = "g", description = "Old crop costs", amount = 900.0,
+                cropName = "Tomato", spentEpochDay = before),
+            GardenExpense(gardenId = "g", description = "Shared overhead", amount = 12.0,
+                spentEpochDay = LocalDate.of(2026, 7, 6).toEpochDay()),
+            GardenExpense(gardenId = "other", description = "Other garden", amount = 500.0,
+                spentEpochDay = LocalDate.of(2026, 7, 6).toEpochDay()),
+        )
+        val result = GardenAnalyticsRules.cropRevenueAndProfitForPeriod(
+            sales, harvest, expenses, emptyList(), "g", start, end,
+        ).single()
+
+        assertEquals(6.0, result.soldQuantity, 0.001)
+        assertEquals(110.0, result.revenue, 0.001)
+        assertEquals(10.0, result.estimatedCost!!, 0.001)
+        assertEquals(100.0, result.grossProfit!!, 0.001)
+        assertEquals(12.0, result.sharedOverheadAllocated!!, 0.001)
+    }
+
+    @Test
+    fun profitabilityPeriodRejectsInvalidScopeAndReversedOrInvalidDates() {
+        val sale = HarvestSale(gardenId = "g", harvestRecordId = "h", cropName = "Tomato",
+            quantity = 1.0, unit = "kg", amount = 10.0)
+        val harvest = listOf(HarvestRecord(id = "h", gardenId = "g", plantName = "Tomato", quantity = 1.0, unit = "kg"))
+        assertTrue(GardenAnalyticsRules.cropRevenueAndProfitForPeriod(
+            listOf(sale), harvest, emptyList(), emptyList(), " ", 1L, 2L,
+        ).isEmpty())
+        assertTrue(GardenAnalyticsRules.cropRevenueAndProfitForPeriod(
+            listOf(sale), harvest, emptyList(), emptyList(), "g", 2L, 1L,
+        ).isEmpty())
+        assertTrue(GardenAnalyticsRules.cropRevenueAndProfitForPeriod(
+            listOf(sale), harvest, emptyList(), emptyList(), "g", Long.MAX_VALUE, Long.MAX_VALUE,
+        ).isEmpty())
+    }
 }
+

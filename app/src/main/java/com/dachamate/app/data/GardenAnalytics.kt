@@ -730,6 +730,54 @@ object GardenAnalyticsRules {
         }
     }
 
+
+    /**
+     * Computes crop profitability for an inclusive date window. Sales are selected by sale date;
+     * operational inputs are selected by their own event dates. Source harvest records remain
+     * available for validating sale links even when the harvest itself predates the window.
+     * Costs and yields are recalculated from records inside the same window, so lifetime cost
+     * summaries cannot leak into a seasonal or custom-period report.
+     */
+    fun cropRevenueAndProfitForPeriod(
+        sales: List<HarvestSale>,
+        harvest: List<HarvestRecord>,
+        expenses: List<GardenExpense>,
+        movements: List<GardenStockMovement>,
+        gardenId: String,
+        startEpochDay: Long,
+        endEpochDay: Long,
+    ): List<CropRevenueSummary> {
+        val scope = gardenId.trim()
+        if (scope.isBlank() || startEpochDay > endEpochDay) return emptyList()
+        if (runCatching { LocalDate.ofEpochDay(startEpochDay) }.isFailure ||
+            runCatching { LocalDate.ofEpochDay(endEpochDay) }.isFailure
+        ) return emptyList()
+
+        fun inWindow(day: Long): Boolean =
+            runCatching { LocalDate.ofEpochDay(day) }.isSuccess && day in startEpochDay..endEpochDay
+
+        val scopedHarvest = harvest.filter { it.gardenId.trim() == scope }
+        val periodHarvest = scopedHarvest.filter { inWindow(it.harvestedEpochDay) }
+        val periodExpenses = expenses.filter { it.gardenId.trim() == scope && inWindow(it.spentEpochDay) }
+        val periodMovements = movements.filter { it.gardenId.trim() == scope && inWindow(it.occurredEpochDay) }
+        val periodSales = sales.filter { it.gardenId.trim() == scope && inWindow(it.soldEpochDay) }
+        if (periodSales.isEmpty()) return emptyList()
+
+        val periodCosts = cropOperationalCostPerHarvestUnit(
+            expenses = periodExpenses,
+            movements = periodMovements,
+            harvest = periodHarvest,
+            gardenId = scope,
+        )
+        return cropRevenueAndProfit(
+            sales = periodSales,
+            harvest = scopedHarvest,
+            operationalCosts = periodCosts,
+            gardenId = scope,
+            sharedExpenses = periodExpenses,
+        )
+    }
+
 }
 
 object GardenAnalyticsFormatter {
