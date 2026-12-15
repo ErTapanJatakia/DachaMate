@@ -34,7 +34,8 @@ object SoilTestReviewRules {
 
         val daysSince = todayEpochDay - profile.testedEpochDay
         if (daysSince < 0L) return null
-        val remaining = reviewIntervalDays - daysSince
+        val safeInterval = normalizeInterval(reviewIntervalDays)
+        val remaining = safeInterval - daysSince
         val status = when {
             remaining > 0L -> SoilTestReviewStatus.CURRENT
             remaining == 0L -> SoilTestReviewStatus.REVIEW_DUE
