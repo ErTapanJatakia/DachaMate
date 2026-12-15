@@ -20,6 +20,9 @@ data class DachaTask(
     val notes: String = "",
     val recurrenceIntervalDays: Int = 0,
     val linkedAssetId: String = "",
+    val partsCost: Double = 0.0,
+    val labourCost: Double = 0.0,
+    val maintenanceCurrency: String = "INR",
 )
 
 object DachaTaskRules {
@@ -41,6 +44,9 @@ object DachaTaskRules {
         notes = task.notes.trim().take(1000),
         recurrenceIntervalDays = task.recurrenceIntervalDays.takeIf { it in recurrenceIntervalsDays } ?: 0,
         linkedAssetId = task.linkedAssetId.trim().take(80),
+        partsCost = task.partsCost.takeIf { it.isFinite() && it >= 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
+        labourCost = task.labourCost.takeIf { it.isFinite() && it >= 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
+        maintenanceCurrency = task.maintenanceCurrency.trim().uppercase().takeIf { it.matches(Regex("[A-Z]{3}")) } ?: "INR",
     )
 
     /** Insert or update a task without changing its stable ID or crossing garden boundaries. */
@@ -217,6 +223,8 @@ object DachaTaskStore {
                         priority = item.optString("priority"), completed = item.optBoolean("completed"),
                         completedEpochDay = completedOn, notes = item.optString("notes"), recurrenceIntervalDays = item.optInt("recurrenceIntervalDays", 0),
                         linkedAssetId = item.optString("linkedAssetId"),
+                        partsCost = item.optDouble("partsCost", 0.0), labourCost = item.optDouble("labourCost", 0.0),
+                        maintenanceCurrency = item.optString("maintenanceCurrency", "INR"),
                     ).let(DachaTaskRules::normalize)
                     if (task.title.isNotBlank()) add(task)
                 }
@@ -236,7 +244,8 @@ object DachaTaskStore {
                     .put("completed", task.completed).put("completedEpochDay", task.completedEpochDay ?: -1L)
                     .put("completedDatePresent", task.completedEpochDay != null)
                     .put("notes", task.notes).put("recurrenceIntervalDays", task.recurrenceIntervalDays)
-                    .put("linkedAssetId", task.linkedAssetId),
+                    .put("linkedAssetId", task.linkedAssetId).put("partsCost", task.partsCost)
+                    .put("labourCost", task.labourCost).put("maintenanceCurrency", task.maintenanceCurrency),
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json.toString()).apply()
