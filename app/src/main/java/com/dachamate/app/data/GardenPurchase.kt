@@ -75,13 +75,25 @@ object GardenPurchaseRules {
         return normalize(purchase.copy(remainingQuantity = remaining))
     }
 
-    fun stockStatus(purchase: GardenPurchase, todayEpochDay: Long): String {
-        if (!isValidEpochDay(todayEpochDay)) return "UNKNOWN"
+    fun stockStatus(
+        purchase: GardenPurchase,
+        todayEpochDay: Long,
+        lowStockThreshold: Double = 0.2,
+    ): String {
+        if (!isValidEpochDay(todayEpochDay) || !lowStockThreshold.isFinite() ||
+            lowStockThreshold !in 0.0..1.0 ||
+            !purchase.quantity.isFinite() || purchase.quantity <= 0.0 ||
+            !purchase.remainingQuantity.isFinite() || purchase.remainingQuantity < 0.0 ||
+            purchase.remainingQuantity > purchase.quantity ||
+            purchase.expiryEpochDay?.let { !isValidEpochDay(it) } == true
+        ) return "UNKNOWN"
+
+        val normalized = normalize(purchase)
         return when {
-        purchase.remainingQuantity <= 0.0 -> "DEPLETED"
-        purchase.expiryEpochDay != null && purchase.expiryEpochDay < todayEpochDay -> "EXPIRED"
-        purchase.remainingQuantity <= purchase.quantity * 0.2 -> "LOW"
-        else -> "AVAILABLE"
+            normalized.remainingQuantity <= 0.0 -> "DEPLETED"
+            normalized.expiryEpochDay != null && normalized.expiryEpochDay < todayEpochDay -> "EXPIRED"
+            normalized.remainingQuantity <= normalized.quantity * lowStockThreshold -> "LOW"
+            else -> "AVAILABLE"
         }
     }
 
