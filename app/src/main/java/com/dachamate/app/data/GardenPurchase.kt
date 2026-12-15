@@ -354,7 +354,10 @@ object GardenStockMovementRules {
         occurredEpochDay: Long = LocalDate.now().toEpochDay(),
     ): GardenStockConsumptionResult? {
         val current = GardenPurchaseRules.normalize(purchase)
-        if (!quantity.isFinite() || quantity <= 0.0 || quantity > current.remainingQuantity) return null
+        if (!quantity.isFinite() || quantity <= 0.0 || quantity > current.remainingQuantity ||
+            !GardenPurchaseRules.isValidEpochDay(occurredEpochDay) ||
+            current.expiryEpochDay?.let { it < occurredEpochDay } == true
+        ) return null
         val updated = GardenPurchaseRules.updateRemaining(current, current.remainingQuantity - quantity) ?: return null
         val movement = normalize(
             GardenStockMovement(
