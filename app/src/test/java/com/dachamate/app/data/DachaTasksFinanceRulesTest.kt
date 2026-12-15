@@ -175,6 +175,27 @@ class DachaTasksFinanceRulesTest {
     }
 
     @Test
+    fun deletingHouseholdProfileDetachesAssignmentsButPreservesHistoricalNameAndGardenIsolation() {
+        val member = HouseholdMember(id = "member-1", gardenId = "north", name = "Alex")
+        val members = listOf(member, member.copy(id = "member-2", gardenId = "south", name = "South Alex"))
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "Water beds", assignedTo = "Alex", assigneeMemberId = "member-1"),
+            DachaTask(gardenId = "south", title = "Repair gate", assignedTo = "Alex", assigneeMemberId = "member-1"),
+            DachaTask(gardenId = "north", title = "Legacy task", assignedTo = "Grandpa"),
+        )
+
+        val remainingMembers = HouseholdMemberRules.remove(members, " north ", "member-1")
+        val detachedTasks = DachaTaskRules.detachMemberAssignments(tasks, "north", "member-1")
+
+        assertEquals(listOf("member-2"), remainingMembers.map { it.id })
+        assertEquals("", detachedTasks[0].assigneeMemberId)
+        assertEquals("Alex", detachedTasks[0].assignedTo)
+        assertEquals("member-1", detachedTasks[1].assigneeMemberId)
+        assertEquals("Grandpa", detachedTasks[2].assignedTo)
+        assertEquals(tasks, DachaTaskRules.detachMemberAssignments(tasks, " ", "member-1"))
+    }
+
+    @Test
     fun legacyTaskAssigneeRemainsReadableWhenNoMemberIdExists() {
         val legacy = DachaTask(gardenId = "g1", title = "Repair fence", assignedTo = "Grandpa")
         val normalized = DachaTaskRules.normalize(legacy)
