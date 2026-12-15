@@ -4509,8 +4509,17 @@ private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDele
                 val purchase = asset.purchaseEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }
                 val warranty = asset.warrantyExpiryEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }
                 if (purchase != null) Text((if (english) "Purchased: " else "Покупка: ") + purchase, color = Muted, style = MaterialTheme.typography.bodySmall)
+                if (asset.purchaseCost > 0.0) Text(
+                    (if (english) "Purchase cost: " else "Цена покупки: ") + "%.2f".format(Locale.ROOT, asset.purchaseCost) + " " + asset.assetCurrency,
+                    color = Muted, style = MaterialTheme.typography.bodySmall,
+                )
                 if (warranty != null) Text((if (english) "Warranty until: " else "Гарантия до: ") + warranty, color = Muted, style = MaterialTheme.typography.bodySmall)
             }
+            if (asset.maintenanceIntervalDays > 0) Text(
+                (if (LocalContext.current.resources.configuration.locales[0].language == "en") "Service interval: " else "Интервал обслуживания: ") +
+                    asset.maintenanceIntervalDays + (if (LocalContext.current.resources.configuration.locales[0].language == "en") " days" else " дн."),
+                color = Muted, style = MaterialTheme.typography.bodySmall,
+            )
             if (asset.notes.isNotBlank()) Text(asset.notes, color = Muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit" else "Изменить") }
