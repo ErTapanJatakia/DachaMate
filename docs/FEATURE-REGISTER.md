@@ -6,7 +6,7 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Additional PR #124 branch verification: DM-129 now exposes a garden-scoped preservation-method summary overload with regression coverage; DM-134 recurring maintenance generation has a regression test proving the next occurrence retains garden, assignment, priority and notes while resetting completion state. These remain PR-branch changes until merged.
+PR #124 merged baseline verification: DM-129 includes a garden-scoped preservation-method summary overload with regression coverage; DM-134 recurring maintenance generation preserves garden, assignment, priority and notes while resetting completion state. These improvements are part of main.
 
 Status is tracked against V1 `main` at the time of this register revision. PR #42 (utility-meter consumption analytics) and PR #122 (bilingual privacy/accessibility statements) are merged. PR #124 has been merged; its accessibility statement, in-app 50–200% text-size slider and WCAG assessment baseline are part of main. The newer planner Move-action alternative and related evidence in PR #130 remain branch-only until merged. The Garden Planner's defined V1 scope is a visual 10×10 zone grid with editable plant-to-zone assignment and coordinates 1–10. That core scope is implemented; optional drag-and-drop and infrastructure overlays are tracked separately as DM-163 and DM-164, not used to hold DM-103 open. A feature is marked implemented when its core workflow exists in the tracked branch; partial means meaningful related functionality exists but the full proposal is not complete. Percentages are engineering estimates of proposal scope, not test-pass rates or formal conformance scores.
 
@@ -85,7 +85,7 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 - **Estimated overall implementation:** 95.5% (simple unweighted average across all 65 tracked features in this branch; proposal-scope estimates, not test coverage).
 - **Progress bar:** `███████████████████░` (95.5%).
 - **Priority definitions:** P0 critical, P1 high, P2 medium, P3 low.
-- **Highest-priority open work:** DM-162 criterion evidence and assistive-technology review; remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140 and DM-142; DM-163/DM-164 require successful build verification and final gesture/runtime edge-case review.
+- **Highest-priority open work:** DM-162 criterion evidence and assistive-technology review; remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140 and DM-142; DM-163/DM-164 standard signed APK build passed in Build #646; gesture/runtime edge-case review remains for final acceptance.
 - **Release/merge discipline:** PR #124 is merged. PRs #125–#130 remain open/unmerged; their branch-only changes are not counted as main-branch functionality.
 
 ## Engineering controls
