@@ -52,6 +52,31 @@ object PreservationBatchRules {
         batches.map(::normalize).filter { it.quantity > 0.0 }
             .groupBy { it.method to it.unit }
             .mapValues { (_, items) -> items.sumOf { it.quantity } }
+
+    /** Quantity preserved from each linked harvest record, kept separate by unit. */
+    fun linkedHarvestUsage(
+        batches: List<PreservationBatch>,
+        gardenId: String,
+    ): Map<Pair<String, String>, Double> {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return emptyMap()
+        return batches.asSequence().map(::normalize)
+            .filter { it.gardenId == scope && it.harvestRecordId.isNotBlank() && it.quantity > 0.0 }
+            .groupBy { it.harvestRecordId to it.unit }
+            .mapValues { (_, linked) -> linked.sumOf { it.quantity } }
+    }
+
+    /** Keep a link only when its harvest record belongs to the same garden. */
+    fun validHarvestLink(
+        batch: PreservationBatch,
+        harvestRecords: List<HarvestRecord>,
+    ): String {
+        val normalized = normalize(batch)
+        if (normalized.harvestRecordId.isBlank()) return ""
+        return harvestRecords.firstOrNull {
+            it.id == normalized.harvestRecordId && it.gardenId.trim() == normalized.gardenId
+        }?.id.orEmpty()
+    }
 }
 
 object PreservationBatchStore {
