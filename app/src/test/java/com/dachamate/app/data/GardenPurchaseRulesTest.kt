@@ -70,6 +70,19 @@ class GardenPurchaseRulesTest {
     }
 
     @Test
+    fun stockConsumptionAllowsExpiryDateButRejectsExpiredLots() {
+        val expiry = 20_000L
+        val purchase = GardenPurchase(
+            gardenId = "g", name = "Seed mix", quantity = 10.0, remainingQuantity = 8.0,
+            expiryEpochDay = expiry,
+        )
+        val onExpiryDate = GardenStockMovementRules.consume(purchase, 1.0, occurredEpochDay = expiry)
+        assertEquals(7.0, onExpiryDate!!.updatedPurchase.remainingQuantity, 0.001)
+        assertNull(GardenStockMovementRules.consume(purchase, 1.0, occurredEpochDay = expiry + 1))
+        assertEquals(8.0, purchase.remainingQuantity, 0.001)
+    }
+
+    @Test
     fun manualStockCorrectionsCreateSignedAdjustmentMovements() {
         val before = GardenPurchase(gardenId = "g", name = "Compost", quantity = 20.0, remainingQuantity = 12.0)
         val after = GardenPurchaseRules.updateRemaining(before, 15.0)!!
@@ -178,6 +191,46 @@ class GardenPurchaseRulesTest {
     }
 
     @Test
+    fun replenishmentPlanAggregatesMatchingLotsAndHonoursCustomMinimums() {
+        val records = listOf(
+            GardenPurchase(id = "a", gardenId = "g1", name = "Compost", category = "SOIL", quantity = 20.0, remainingQuantity = 2.0, unit = "kg"),
+            GardenPurchase(id = "b", gardenId = "g1", name = " compost ", category = "SOIL", quantity = 10.0, remainingQuantity = 8.0, unit = "kg"),
+            GardenPurchase(id = "c", gardenId = "g2", name = "Compost", category = "SOIL", quantity = 100.0, remainingQuantity = 0.0, unit = "kg"),
+        )
+        val plan = GardenPurchaseRules.replenishmentPlan(records, "g1", 20_000L, mapOf("a" to 5.0, "b" to 13.0))
+        val item = plan.single()
+        assertEquals("Compost", item.itemName)
+        assertEquals(10.0, item.currentQuantity, 0.001)
+        assertEquals(18.0, item.minimumQuantity, 0.001)
+        assertEquals(8.0, item.suggestedQuantity, 0.001)
+    }
+
+    @Test
+    fun replenishmentPlanCountsExpiredLotsAsUnusableAndNeverCrossesGardens() {
+        val today = 20_000L
+        val records = listOf(
+            GardenPurchase(id = "expired", gardenId = "g1", name = "Seed mix", quantity = 10.0, remainingQuantity = 8.0, unit = "kg", expiryEpochDay = today - 1),
+            GardenPurchase(id = "valid", gardenId = "g1", name = "Seed mix", quantity = 10.0, remainingQuantity = 1.0, unit = "kg", expiryEpochDay = today + 20),
+            GardenPurchase(id = "other", gardenId = "g2", name = "Seed mix", quantity = 100.0, remainingQuantity = 0.0, unit = "kg"),
+        )
+        val item = GardenPurchaseRules.replenishmentPlan(records, "g1", today).single()
+        assertEquals(1.0, item.currentQuantity, 0.001)
+        assertEquals(4.0, item.minimumQuantity, 0.001)
+        assertEquals(3.0, item.suggestedQuantity, 0.001)
+        assertEquals(1, item.expiredLots)
+        val forced = GardenPurchaseRules.replenishmentPlan(records, "g1", today, mapOf("expired" to 10.0, "valid" to 2.0)).single()
+        assertEquals(11.0, forced.suggestedQuantity, 0.001)
+    }
+
+    @Test
+    fun replenishmentPlanRejectsInvalidScopeDateAndThresholdFraction() {
+        val purchase = GardenPurchase(gardenId = "g", name = "Seeds", quantity = 10.0, remainingQuantity = 0.0)
+        assertTrue(GardenPurchaseRules.replenishmentPlan(listOf(purchase), " ", 20_000L).isEmpty())
+        assertTrue(GardenPurchaseRules.replenishmentPlan(listOf(purchase), "g", Long.MAX_VALUE).isEmpty())
+        assertTrue(GardenPurchaseRules.replenishmentPlan(listOf(purchase), "g", 20_000L, defaultMinimumFraction = Double.NaN).isEmpty())
+    }
+
+    @Test
     fun purchaseAlertsValidateDateHorizonAndThreshold() {
         val purchase = GardenPurchase(gardenId = "g", name = "Seeds", quantity = 10.0, remainingQuantity = 1.0)
         assertTrue(GardenPurchaseRules.alerts(listOf(purchase), "g", Long.MAX_VALUE).isEmpty())
@@ -215,6 +268,72 @@ class GardenPurchaseRulesTest {
         assertEquals(10.0, selected.consumedValue, 0.001)
         assertEquals(1, selected.movementCount)
         assertTrue(GardenStockMovementRules.consumptionByCrop(movements, gardenId = "").isEmpty())
+    }
+
+    @Test
+    fun stockStatusSupportsConfiguredThresholdAndRejectsCorruptQuantities() {
+        val purchase = GardenPurchase(
+            gardenId = "g", name = "Compost", quantity = 100.0, remainingQuantity = 35.0,
+        )
+        assertEquals("AVAILABLE", GardenPurchaseRules.stockStatus(purchase, 20_000L))
+        assertEquals("LOW", GardenPurchaseRules.stockStatus(purchase, 20_000L, lowStockThreshold = 0.4))
+        assertEquals("AVAILABLE", GardenPurchaseRules.stockStatus(purchase, 20_000L, lowStockThreshold = 0.3))
+        assertEquals("UNKNOWN", GardenPurchaseRules.stockStatus(purchase, 20_000L, lowStockThreshold = Double.NaN))
+        assertEquals("UNKNOWN", GardenPurchaseRules.stockStatus(purchase.copy(quantity = Double.NaN), 20_000L))
+        assertEquals("UNKNOWN", GardenPurchaseRules.stockStatus(purchase.copy(remainingQuantity = Double.POSITIVE_INFINITY), 20_000L))
+        assertEquals("UNKNOWN", GardenPurchaseRules.stockStatus(purchase.copy(remainingQuantity = 101.0), 20_000L))
+    }
+
+    @Test
+    fun replenishmentPlanKeepsCategoryAndPhysicalUnitsSeparate() {
+        val records = listOf(
+            GardenPurchase(id = "soil-kg", gardenId = "g", name = "Compost", category = "SOIL", quantity = 10.0, remainingQuantity = 0.0, unit = "kg"),
+            GardenPurchase(id = "soil-bag", gardenId = "g", name = "Compost", category = "SOIL", quantity = 10.0, remainingQuantity = 0.0, unit = "bags"),
+            GardenPurchase(id = "feed-kg", gardenId = "g", name = "Compost", category = "FERTILIZER", quantity = 10.0, remainingQuantity = 0.0, unit = "kg"),
+        )
+        val plan = GardenPurchaseRules.replenishmentPlan(records, "g", 20_000L)
+        assertEquals(3, plan.size)
+        assertEquals(setOf("SOIL" to "kg", "SOIL" to "bags", "FERTILIZER" to "kg"), plan.map { it.category to it.unit }.toSet())
+    }
+
+    @Test
+    fun replenishmentPlanKeepsStockUsableOnExpiryDateAndRejectsExpiredStockAfterward() {
+        val purchase = GardenPurchase(
+            id = "dated", gardenId = "g", name = "Seed mix",
+            quantity = 10.0, remainingQuantity = 8.0, unit = "kg", expiryEpochDay = 20_000L,
+        )
+        val onExpiryDay = GardenPurchaseRules.replenishmentPlan(listOf(purchase), "g", 20_000L)
+        assertTrue("Stock remains usable through its expiry date, so no restock is needed", onExpiryDay.isEmpty())
+        val afterExpiry = GardenPurchaseRules.replenishmentPlan(listOf(purchase), "g", 20_001L).single()
+        assertEquals(0.0, afterExpiry.currentQuantity, 0.001)
+        assertEquals(2.0, afterExpiry.minimumQuantity, 0.001)
+        assertEquals(2.0, afterExpiry.suggestedQuantity, 0.001)
+        assertEquals(1, afterExpiry.expiredLots)
+    }
+
+    @Test
+    fun replenishmentPlanIgnoresInvalidCustomMinimumAndUsesDefaultThreshold() {
+        val purchase = GardenPurchase(
+            id = "lot", gardenId = "g", name = "Compost",
+            quantity = 10.0, remainingQuantity = 1.0, unit = "kg",
+        )
+        val plan = GardenPurchaseRules.replenishmentPlan(
+            listOf(purchase), "g", 20_000L,
+            minimumByPurchaseId = mapOf("lot" to Double.NaN),
+            defaultMinimumFraction = 0.2,
+        ).single()
+        assertEquals(2.0, plan.minimumQuantity, 0.001)
+        assertEquals(1.0, plan.suggestedQuantity, 0.001)
+    }
+
+    @Test
+    fun configuredStockThresholdIncludesExactBoundaryAndZeroMeansNoLowStock() {
+        val purchase = GardenPurchase(
+            gardenId = "g", name = "Compost", quantity = 100.0, remainingQuantity = 20.0,
+        )
+        assertEquals("LOW", GardenPurchaseRules.stockStatus(purchase, 20_000L, lowStockThreshold = 0.2))
+        assertEquals("AVAILABLE", GardenPurchaseRules.stockStatus(purchase, 20_000L, lowStockThreshold = 0.0))
+        assertEquals("LOW", GardenPurchaseRules.stockStatus(purchase, 20_000L, lowStockThreshold = 1.0))
     }
 
 }

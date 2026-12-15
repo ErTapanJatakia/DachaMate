@@ -23,6 +23,17 @@ data class GardenPurchase(
     val notes: String = "",
 )
 
+data class GardenRestockPlanItem(
+    val itemName: String,
+    val category: String,
+    val unit: String,
+    val currentQuantity: Double,
+    val minimumQuantity: Double,
+    val suggestedQuantity: Double,
+    val affectedLots: Int,
+    val expiredLots: Int,
+)
+
 data class GardenPurchaseAlert(
     val purchaseId: String,
     val gardenId: String,
@@ -64,13 +75,25 @@ object GardenPurchaseRules {
         return normalize(purchase.copy(remainingQuantity = remaining))
     }
 
-    fun stockStatus(purchase: GardenPurchase, todayEpochDay: Long): String {
-        if (!isValidEpochDay(todayEpochDay)) return "UNKNOWN"
+    fun stockStatus(
+        purchase: GardenPurchase,
+        todayEpochDay: Long,
+        lowStockThreshold: Double = 0.2,
+    ): String {
+        if (!isValidEpochDay(todayEpochDay) || !lowStockThreshold.isFinite() ||
+            lowStockThreshold !in 0.0..1.0 ||
+            !purchase.quantity.isFinite() || purchase.quantity <= 0.0 ||
+            !purchase.remainingQuantity.isFinite() || purchase.remainingQuantity < 0.0 ||
+            purchase.remainingQuantity > purchase.quantity ||
+            purchase.expiryEpochDay?.let { !isValidEpochDay(it) } == true
+        ) return "UNKNOWN"
+
+        val normalized = normalize(purchase)
         return when {
-        purchase.remainingQuantity <= 0.0 -> "DEPLETED"
-        purchase.expiryEpochDay != null && purchase.expiryEpochDay < todayEpochDay -> "EXPIRED"
-        purchase.remainingQuantity <= purchase.quantity * 0.2 -> "LOW"
-        else -> "AVAILABLE"
+            normalized.remainingQuantity <= 0.0 -> "DEPLETED"
+            normalized.expiryEpochDay != null && normalized.expiryEpochDay < todayEpochDay -> "EXPIRED"
+            normalized.remainingQuantity <= normalized.quantity * lowStockThreshold -> "LOW"
+            else -> "AVAILABLE"
         }
     }
 
@@ -81,6 +104,55 @@ object GardenPurchaseRules {
             .map(::normalize).filter { it.remainingQuantity > 0.0 }
             .groupBy { it.unit }.toSortedMap()
             .mapValues { (_, items) -> items.sumOf { it.remainingQuantity } }
+    }
+
+    /**
+     * Consolidates lot-level replenishment needs for a single garden.
+     * Expired stock is treated as unusable; custom minimums may be supplied per lot.
+     * Items are grouped only when normalized name, category and unit match.
+     */
+    fun replenishmentPlan(
+        records: List<GardenPurchase>,
+        gardenId: String,
+        todayEpochDay: Long,
+        minimumByPurchaseId: Map<String, Double> = emptyMap(),
+        defaultMinimumFraction: Double = 0.2,
+    ): List<GardenRestockPlanItem> {
+        val scope = gardenId.trim()
+        if (scope.isBlank() || !isValidEpochDay(todayEpochDay) ||
+            !defaultMinimumFraction.isFinite() || defaultMinimumFraction !in 0.0..1.0
+        ) return emptyList()
+        val eligible = records.asSequence().map(::normalize)
+            .filter { it.gardenId == scope && it.name.isNotBlank() && it.quantity > 0.0 }
+            .map { purchase ->
+                val expired = purchase.expiryEpochDay?.let { it < todayEpochDay } == true
+                val usable = if (expired) 0.0 else purchase.remainingQuantity
+                val configured = minimumByPurchaseId[purchase.id]
+                    ?.takeIf { it.isFinite() && it >= 0.0 }
+                val minimum = (configured ?: purchase.quantity * defaultMinimumFraction)
+                    .coerceAtMost(1_000_000_000.0)
+                Triple(purchase, usable, minimum)
+            }.toList()
+        return eligible.groupBy {
+            Triple(it.first.name.trim().lowercase(), it.first.category, it.first.unit)
+        }.mapNotNull { (_, lots) ->
+            val first = lots.first().first
+            val current = lots.sumOf { it.second }
+            val minimum = lots.sumOf { it.third }
+            val suggested = (minimum - current).coerceAtLeast(0.0)
+            if (suggested <= 0.0) return@mapNotNull null
+            GardenRestockPlanItem(
+                itemName = first.name,
+                category = first.category,
+                unit = first.unit,
+                currentQuantity = current,
+                minimumQuantity = minimum,
+                suggestedQuantity = suggested,
+                affectedLots = lots.size,
+                expiredLots = lots.count { it.first.expiryEpochDay?.let { day -> day < todayEpochDay } == true },
+            )
+        }.sortedWith(compareByDescending<GardenRestockPlanItem> { it.suggestedQuantity }
+            .thenBy { it.itemName.lowercase() }.thenBy { it.unit })
     }
 
     fun alerts(
@@ -282,7 +354,10 @@ object GardenStockMovementRules {
         occurredEpochDay: Long = LocalDate.now().toEpochDay(),
     ): GardenStockConsumptionResult? {
         val current = GardenPurchaseRules.normalize(purchase)
-        if (!quantity.isFinite() || quantity <= 0.0 || quantity > current.remainingQuantity) return null
+        if (!quantity.isFinite() || quantity <= 0.0 || quantity > current.remainingQuantity ||
+            !GardenPurchaseRules.isValidEpochDay(occurredEpochDay) ||
+            current.expiryEpochDay?.let { it < occurredEpochDay } == true
+        ) return null
         val updated = GardenPurchaseRules.updateRemaining(current, current.remainingQuantity - quantity) ?: return null
         val movement = normalize(
             GardenStockMovement(

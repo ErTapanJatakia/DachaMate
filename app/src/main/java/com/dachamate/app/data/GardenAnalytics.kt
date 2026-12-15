@@ -120,6 +120,15 @@ data class GardenDashboardSnapshot(
 }
 
 
+data class StockConsumptionByItemSummary(
+    val itemName: String,
+    val unit: String,
+    val currency: String,
+    val consumedQuantity: Double,
+    val consumedValue: Double,
+    val movementCount: Int,
+)
+
 data class ResourceUsageSnapshot(
     val seedLots: Int, val seedsSown: Int, val seedsGerminated: Int,
     val irrigationRuns: Int, val irrigationLitres: Double,
@@ -353,6 +362,37 @@ object GardenAnalyticsRules {
      * operational consumption valuation, not a new cash expense; purchase expenses
      * remain recorded at acquisition and must not be added a second time.
      */
+    fun stockConsumptionByItem(
+        movements: List<GardenStockMovement>,
+        year: Int,
+        gardenId: String,
+    ): List<StockConsumptionByItemSummary> {
+        val scope = gardenId.trim()
+        if (scope.isBlank() || year !in 1..9999) return emptyList()
+        val start = runCatching { LocalDate.of(year, 1, 1).toEpochDay() }.getOrNull() ?: return emptyList()
+        val end = runCatching { LocalDate.of(year + 1, 1, 1).toEpochDay() }.getOrNull()
+            ?: LocalDate.MAX.toEpochDay()
+        return movements.asSequence().mapNotNull(GardenStockMovementRules::normalize)
+            .filter {
+                it.gardenId == scope && it.movementType == "CONSUMPTION" &&
+                    it.quantityChange < 0.0 && it.occurredEpochDay in start until end
+            }
+            .groupBy { Triple(it.itemName.trim().lowercase(), it.unit, it.currency) }
+            .map { (_, entries) ->
+                val first = entries.first()
+                StockConsumptionByItemSummary(
+                    itemName = first.itemName,
+                    unit = first.unit,
+                    currency = first.currency,
+                    consumedQuantity = entries.sumOf { -it.quantityChange },
+                    consumedValue = entries.sumOf { -it.quantityChange * it.unitCost },
+                    movementCount = entries.size,
+                )
+            }
+            .sortedWith(compareByDescending<StockConsumptionByItemSummary> { it.consumedValue }
+                .thenBy { it.itemName.lowercase() }.thenBy { it.unit }.thenBy { it.currency })
+    }
+
     fun stockConsumptionByCrop(
         movements: List<GardenStockMovement>, gardenId: String? = null,
     ): List<StockConsumptionCropSummary> =
