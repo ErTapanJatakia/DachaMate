@@ -16,7 +16,7 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 | DM-102 | Garden zones | Divide gardens into structured zones and sections. | P2 | 100% · ████████████████████ Implemented |
 | DM-103 | Visual garden planner | Arrange plants on a visual 10×10 zone grid and edit their zone and coordinates. | P2 | 100% · ████████████████████ Implemented — zone-specific 10×10 planner grid, plant occupancy display, editable zone assignment and X/Y coordinates from 1–10, including edge-cell support. The placement dialog retains a non-drag accessible editing path. APK assembly and release-signature verification passed on PR #124. Optional drag-and-drop and infrastructure overlays are separate proposals DM-163 and DM-164. |
 | DM-104 | Plant positioning | Record plant position within a garden zone. | P2 | 100% · ████████████████████ Implemented |
-| DM-105 | Plant companions | Identify plants that grow well together. | P2 | 95% · ███████████████████░ Expanded — curated, symmetric offline companion relationships now connect crops across the 30-guide library; crop-specific guide notes remain visible. |
+| DM-105 | Plant companions | Identify plants that grow well together. | P2 | 100% · ████████████████████ Complete — every one of the 30 bundled crops now has at least one curated beneficial neighbour; recommendations and separation/rotation cautions are symmetric, bilingual, alias-aware and distinct; unknown pairings remain explicitly unclassified rather than being labelled incompatible. Regression coverage verifies complete crop coverage, aliases, localization and relationship symmetry. |
 | DM-106 | Crop rotation planner | Track planting history and warn about repeated crop families. | P2 | 100% · ████████████████████ Expanded — merged in PR #65; botanical-family recognition resolves canonical crop IDs plus common English/Russian aliases; three-year warnings are isolated by both garden and zone so matching zone IDs in separate gardens cannot cross-trigger. |
 | DM-107 | Plant lifecycle tracking | Track sowing date, expected harvest date, current stage and dated lifecycle-stage history. | P2 | 95% · ███████████████████░ Expanded — dated stage history now records explicit previous-to-next transitions while retaining compatibility with legacy single-stage journal entries; all six lifecycle stages now surface bilingual, stage-specific care prompts in Smart Recommendations; phenology remains manually confirmed. |
 | DM-108 | Plant photographs | Maintain photographic histories of plants. | P3 | 100% · ████████████████████ Implemented — app-private offline photo storage and plant-card display. |
@@ -81,8 +81,8 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 ## Progress snapshot
 
 - **Tracked features:** 64 (DM-101–DM-164); existing IDs retained and new proposals appended.
-- **Estimated overall implementation:** 94.7% (simple unweighted average across all 64 tracked features; proposal-scope estimates, not test coverage).
-- **Progress bar:** `███████████████████░` (94.7%).
+- **Estimated overall implementation:** 94.8% (simple unweighted average across all 64 tracked features; proposal-scope estimates, not test coverage).
+- **Progress bar:** `███████████████████░` (94.8%).
 - **Priority definitions:** P0 critical, P1 high, P2 medium, P3 low.
 - **Highest-priority open work:** DM-162 criterion evidence and assistive-technology review; remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140 and DM-142; DM-163/DM-164 require gesture/runtime validation and final edge-case review.
 - **Release/merge discipline:** PR #124 is not merged; no feature present only on that branch is counted as implemented on main.
