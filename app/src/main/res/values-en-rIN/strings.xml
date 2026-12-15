@@ -101,6 +101,11 @@
     <string name="seed_sown_count">Seeds sown for test</string>
     <string name="seed_germinated_count">Germinated</string>
     <string name="seed_germination">Germination: %1$d of %2$d (%3$d%%)</string>
+    <string name="seed_acquired_input">Acquisition date (YYYY-MM-DD)</string>
+    <string name="seed_acquired">Added: %1$s</string>
+    <string name="analytics_resource_seed_acquisition_total">Seed lots acquired this year: %1$d · seed quantity: %2$d</string>
+    <string name="analytics_resource_compare_seed_lots">Seed lots acquired</string>
+    <string name="analytics_resource_compare_seed_quantity">Seed quantity acquired</string>
     <string name="seed_expiry_input">Expiry date (YYYY-MM-DD)</string>
     <string name="seed_expiry">Use by: %1$s</string>
     <string name="seed_update_germination">Update germination test</string>
