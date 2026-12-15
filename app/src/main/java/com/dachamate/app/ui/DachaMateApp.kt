@@ -291,6 +291,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var taskDialogInitialTitle by remember { mutableStateOf("") }
     var taskDialogInitialCategory by remember { mutableStateOf("PROPERTY") }
     var taskDialogInitialNotes by remember { mutableStateOf("") }
+    var taskDialogLinkedAssetId by remember { mutableStateOf("") }
     var taskBeingEdited by remember { mutableStateOf<DachaTask?>(null) }
     var taskPendingDeletion by remember { mutableStateOf<DachaTask?>(null) }
     var showExpenseDialog by remember { mutableStateOf(false) }
@@ -1257,6 +1258,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 taskDialogInitialTitle = "Maintain ${asset.name}"
                                                 taskDialogInitialCategory = "EQUIPMENT"
                                                 taskDialogInitialNotes = "Asset: ${asset.name}; category: ${asset.category}; room: ${asset.room}. Record service performed and parts used."
+                                                taskDialogLinkedAssetId = asset.id
                                                 dachaMode = "TASKS"
                                                 showTaskDialog = true
                                             })
@@ -2188,16 +2190,19 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     taskDialogInitialNotes = ""
                 },
                 householdMembers = HouseholdMemberRules.activeForGarden(householdMembers, selectedGardenId),
-                onSave = { title, category, assignee, assigneeMemberId, dueDate, priority, notes, recurrenceDays ->
+                householdAssets = householdAssets.filter { it.gardenId == selectedGardenId },
+                initialLinkedAssetId = taskBeingEdited?.linkedAssetId ?: taskDialogLinkedAssetId,
+                onSave = { title, category, assignee, assigneeMemberId, dueDate, priority, notes, recurrenceDays, linkedAssetId ->
                     val dueDay = dueDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
                     val existing = taskBeingEdited
                     val task = if (existing == null) DachaTask(
                         gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee,
                         assigneeMemberId = assigneeMemberId, dueEpochDay = dueDay, priority = priority, notes = notes,
-                        recurrenceIntervalDays = recurrenceDays,
+                        recurrenceIntervalDays = recurrenceDays, linkedAssetId = linkedAssetId,
                     ) else existing.copy(
                         title = title, category = category, assignedTo = assignee, assigneeMemberId = assigneeMemberId,
                         dueEpochDay = dueDay, priority = priority, notes = notes, recurrenceIntervalDays = recurrenceDays,
+                        linkedAssetId = linkedAssetId,
                     )
                     dachaTasks = DachaTaskRules.upsert(dachaTasks, DachaTaskRules.assignMember(task, assigneeMemberId, householdMembers))
                     DachaTaskStore.save(context, dachaTasks)
@@ -2206,6 +2211,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     taskDialogInitialTitle = ""
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
+                    taskDialogLinkedAssetId = ""
                 },
             )
         }
@@ -4537,9 +4543,11 @@ internal fun DachaTaskDialog(
     initialTitle: String = "",
     initialCategory: String = "PROPERTY",
     initialNotes: String = "",
+    initialLinkedAssetId: String = "",
     onDismiss: () -> Unit,
     householdMembers: List<HouseholdMember>,
-    onSave: (String, String, String, String, String, String, String, Int) -> Unit,
+    householdAssets: List<HouseholdAsset> = emptyList(),
+    onSave: (String, String, String, String, String, String, String, Int, String) -> Unit,
 ) {
     var title by rememberSaveable(task?.id, initialTitle) { mutableStateOf(task?.title ?: initialTitle) }
     var category by rememberSaveable(task?.id, initialCategory) { mutableStateOf(task?.category ?: initialCategory) }
@@ -4550,6 +4558,8 @@ internal fun DachaTaskDialog(
     var priority by rememberSaveable(task?.id) { mutableStateOf(task?.priority ?: "NORMAL") }
     var notes by rememberSaveable(task?.id, initialNotes) { mutableStateOf(task?.notes ?: initialNotes) }
     var repeatDays by rememberSaveable(task?.id) { mutableStateOf((task?.recurrenceIntervalDays ?: 0).toString()) }
+    var linkedAssetId by rememberSaveable(task?.id, initialLinkedAssetId) { mutableStateOf(task?.linkedAssetId ?: initialLinkedAssetId) }
+    var assetMenuExpanded by remember { mutableStateOf(false) }
     var repeatMenuExpanded by remember { mutableStateOf(false) }
     val parsedRepeatDays = repeatDays.toIntOrNull()?.takeIf { it in DachaTaskRules.recurrenceIntervalsDays }
     val dueDateValid = dueDate.isBlank() || runCatching { LocalDate.parse(dueDate) }.isSuccess
@@ -4564,7 +4574,7 @@ internal fun DachaTaskDialog(
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
-        onSave = { parsedRepeatDays?.let { onSave(title, category, assignee, assigneeMemberId, dueDate, priority, notes, it) } },
+        onSave = { parsedRepeatDays?.let { onSave(title, category, assignee, assigneeMemberId, dueDate, priority, notes, it, linkedAssetId) } },
         enabled = title.isNotBlank() && parsedRepeatDays != null && dueDateValid &&
             (parsedRepeatDays == 0 || dueDate.isNotBlank()),
         extraContent = {
@@ -4603,6 +4613,25 @@ internal fun DachaTaskDialog(
                         householdMembers.forEach { member ->
                             DropdownMenuItem(text = { Text(member.name) },
                                 onClick = { assigneeMemberId = member.id; assignee = member.name; memberMenuExpanded = false })
+                        }
+                    }
+                }
+            }
+            if (householdAssets.isNotEmpty()) {
+                Box {
+                    OutlinedButton(onClick = { assetMenuExpanded = true }, modifier = Modifier.fillMaxWidth().testTag("maintenance_linked_asset")) {
+                        Text(householdAssets.firstOrNull { it.id == linkedAssetId }?.name ?: stringResource(R.string.dacha_task_no_linked_asset))
+                    }
+                    DropdownMenu(expanded = assetMenuExpanded, onDismissRequest = { assetMenuExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.dacha_task_no_linked_asset)) },
+                            onClick = { linkedAssetId = ""; assetMenuExpanded = false },
+                        )
+                        householdAssets.forEach { asset ->
+                            DropdownMenuItem(
+                                text = { Text(asset.name) },
+                                onClick = { linkedAssetId = asset.id; assetMenuExpanded = false },
+                            )
                         }
                     }
                 }
