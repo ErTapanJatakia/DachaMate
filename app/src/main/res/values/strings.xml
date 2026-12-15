@@ -557,6 +557,8 @@
     <string name="analytics_sales_revenue_line">%1$s · продано %2$s %3$s · выручка %4$s %5$s</string>
     <string name="analytics_sales_average_price">Средняя цена продажи: %1$s %2$s за %3$s</string>
     <string name="analytics_sales_gross_margin">Валовая маржа: %1$s%% от выручки</string>
+    <string name="analytics_sales_break_even_price">Цена безубыточности: %1$s %2$s за %3$s</string>
+    <string name="analytics_sales_price_variance">Отклонение цены от безубыточности: %1$s %2$s за %3$s</string>
     <string name="analytics_sales_profit_line">Расчётная валовая прибыль: %1$s %2$s (распределённые затраты %3$s)</string>
     <string name="analytics_sales_profit_unavailable">Выручка записана; прибыль недоступна из-за отсутствия совместимых данных о затратах, валюте или единице урожая.</string>
     <string name="analytics_dashboard_title">Сводка эффективности сада</string>
