@@ -19,7 +19,7 @@ DachaMate is an offline-first Android garden journal designed around the everyda
 - Browse offline bilingual crop guides, companion-planting relationships and plant-health knowledge notes.
 - Check another crop against the selected guide, with beneficial, caution or unknown relationship guidance.
 - Search offline plant-health notes in English and Russian, including nutrient, root, sunscald, pest and weed topics.
-- Work offline; the application requests no network permission.
+- Keep all garden and household workflows available offline; release builds use network access only for Tracer crash and ANR diagnostics when configured.
 
 Planting and watering guidance is intentionally general. Dates and routines should be adapted to local weather, region, soil, and plant variety.
 
@@ -63,3 +63,12 @@ Garden and household records and preferences are stored in Android app-private S
 ## Ownership
 
 Copyright (c) 2026 Er. Tapan Jatakia. All Rights Reserved. See [LICENSE](LICENSE).
+
+
+## Crash and ANR diagnostics (Tracer)
+
+Release builds integrate the native Tracer Android SDK (1.6.0) for crash reports, ANR monitoring and crash-free session metrics. The SDK is configured only when both TRACER_APP_TOKEN and TRACER_PLUGIN_TOKEN are present in the build environment. GitHub Actions injects the repository secrets at build time; credentials are never stored in source control. The plugin token is used for release mapping uploads and is not embedded in the APK. Mapping upload retries twice and upload failures are warnings rather than APK-build blockers. Debug variants disable Tracer collection and mapping uploads.
+
+TRACER_SENTRY_DSN is intentionally not consumed by this native Android integration. Tracer documents the Sentry DSN as an alternative transport for platforms without a native Tracer SDK; Android has a native SDK, and enabling both transports would risk duplicate reports. The DSN can remain in GitHub Secrets for a future Sentry-protocol integration if the architecture changes.
+
+Tracer diagnostic events may include technical device/app metadata and crash stack traces. DachaMate does not attach garden records, plant photos, household records, backups or user-entered notes. The bilingual in-app privacy notice describes the diagnostic data and third-party processing. Core garden workflows remain offline-first. See docs/TRACER-INTEGRATION.md.
