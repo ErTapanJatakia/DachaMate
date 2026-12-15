@@ -325,6 +325,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showSeedBatchDialog by remember { mutableStateOf(false) }
     var batchPendingGermination by remember { mutableStateOf<SeedBatch?>(null) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var showLaunchOverlay by rememberSaveable { mutableStateOf(true) }
     var showAddDialog by remember { mutableStateOf(false) }
     var showRecoveryDialog by remember { mutableStateOf(false) }
     var recoveryFailed by remember { mutableStateOf(false) }
@@ -2935,6 +2936,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 onAdd = { showGardenManager = false; showAddGardenDialog = true },
                 onDismiss = { showGardenManager = false },
             )
+        }
+        if (showLaunchOverlay) {
+            DachaMateLaunchOverlay(onDismiss = { showLaunchOverlay = false })
         }
     }
 }
