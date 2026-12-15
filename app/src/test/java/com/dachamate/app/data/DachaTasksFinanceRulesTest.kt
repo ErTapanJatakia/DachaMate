@@ -362,4 +362,38 @@ class DachaTasksFinanceRulesTest {
         assertEquals(tasks, DachaTaskRules.unassignMember(tasks, "north", " "))
     }
 
+    @Test
+    fun householdWorkloadIsGardenScopedAndSeparatesOpenOverdueTodayAndCompleted() {
+        val today = LocalDate.of(2026, 12, 15).toEpochDay()
+        val member = HouseholdMember(id = "member-1", gardenId = "north", name = "Alex")
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "Overdue", assigneeMemberId = "member-1", dueEpochDay = today - 1),
+            DachaTask(gardenId = "north", title = "Today", assigneeMemberId = "member-1", dueEpochDay = today),
+            DachaTask(gardenId = "north", title = "Later", assigneeMemberId = "member-1", dueEpochDay = today + 3),
+            DachaTask(gardenId = "north", title = "Done", assigneeMemberId = "member-1", completed = true, completedEpochDay = today),
+            DachaTask(gardenId = "south", title = "Other garden", assigneeMemberId = "member-1", dueEpochDay = today - 1),
+            DachaTask(gardenId = "north", title = "Legacy name assignment", assignedTo = "Alex"),
+        )
+
+        val workload = HouseholdMemberRules.workload(member, tasks, today)
+        assertEquals(3, workload.open)
+        assertEquals(1, workload.overdue)
+        assertEquals(1, workload.dueToday)
+        assertEquals(1, workload.completed)
+        assertEquals(0, HouseholdMemberRules.workload(member, tasks, Long.MIN_VALUE).open)
+        assertEquals(0, HouseholdMemberRules.unassignedOpenTaskCount(tasks, "north"))
+        assertEquals(0, HouseholdMemberRules.unassignedOpenTaskCount(tasks, " "))
+    }
+
+    @Test
+    fun unassignedOpenTasksExcludeCompletedAndNamedLegacyAssignments() {
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "Truly unassigned"),
+            DachaTask(gardenId = "north", title = "Name only", assignedTo = "Grandpa"),
+            DachaTask(gardenId = "north", title = "Completed", completed = true),
+            DachaTask(gardenId = "south", title = "Other garden"),
+        )
+        assertEquals(1, HouseholdMemberRules.unassignedOpenTaskCount(tasks, "north"))
+    }
+
 }
