@@ -3478,20 +3478,6 @@ private fun AddHarvestDialog(
                 OutlinedTextField(unit, { unit = it.take(20) }, label = { Text(stringResource(R.string.harvest_unit)) }, singleLine = true)
                 OutlinedTextField(storage, { storage = it.take(80) }, label = { Text(stringResource(R.string.harvest_storage_input)) }, singleLine = true)
                 OutlinedTextField(notes, { notes = it.take(1000) }, label = { Text(stringResource(R.string.harvest_notes)) }, minLines = 2)
-                Text(if (english) "Link to harvest record (optional)" else "Связать с записью урожая (необязательно)", fontWeight = FontWeight.SemiBold)
-                TextButton(onClick = { harvestRecordId = "" }) {
-                    Text(if (harvestRecordId.isBlank()) (if (english) "No harvest linked" else "Урожай не связан") else (if (english) "Clear harvest link" else "Убрать связь"))
-                }
-                harvestOptions.forEach { harvest ->
-                    val date = runCatching { LocalDate.ofEpochDay(harvest.harvestedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", LocalContext.current.resources.configuration.locales[0])) }.getOrDefault("")
-                    TextButton(onClick = {
-                        harvestRecordId = harvest.id
-                        if (crop.isBlank()) crop = harvest.plantName
-                        if (unit.isBlank() || unit == "kg") unit = harvest.unit
-                    }) {
-                        Text((if (harvestRecordId == harvest.id) "✓ " else "") + harvest.plantName + " · " + "%.2f".format(harvest.remainingQuantity) + " " + harvest.unit + " · " + date)
-                    }
-                }
             }
         },
         confirmButton = {
@@ -3569,6 +3555,21 @@ private fun AddPreservationBatchDialog(
                 OutlinedTextField(quantity, { quantity = it.filter { ch -> ch.isDigit() || ch == '.' }.take(12) }, label = { Text(stringResource(R.string.preservation_quantity)) }, singleLine = true)
                 OutlinedTextField(unit, { unit = it.take(20) }, label = { Text(stringResource(R.string.harvest_unit)) }, singleLine = true)
                 OutlinedTextField(notes, { notes = it.take(1000) }, label = { Text(stringResource(R.string.harvest_notes)) }, minLines = 2)
+                Text(if (english) "Link to harvest record (optional)" else "Связать с записью урожая (необязательно)", fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { harvestRecordId = "" }) {
+                    Text(if (harvestRecordId.isBlank()) (if (english) "No harvest linked" else "Урожай не связан") else (if (english) "Clear harvest link" else "Убрать связь"))
+                }
+                harvestOptions.forEach { harvest ->
+                    val date = LocalDate.ofEpochDay(harvest.harvestedEpochDay)
+                        .format(DateTimeFormatter.ofPattern("d MMM yyyy", LocalContext.current.resources.configuration.locales[0]))
+                    TextButton(onClick = {
+                        harvestRecordId = harvest.id
+                        if (crop.isBlank()) crop = harvest.plantName
+                        if (unit.isBlank() || unit == "kg") unit = harvest.unit
+                    }) {
+                        Text((if (harvestRecordId == harvest.id) "✓ " else "") + harvest.plantName + " · " + "%.2f".format(harvest.remainingQuantity) + " " + harvest.unit + " · " + date)
+                    }
+                }
             }
         },
         confirmButton = {
