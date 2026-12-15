@@ -258,6 +258,20 @@ class GardenPurchaseRulesTest {
     }
 
     @Test
+    fun stockStatusSupportsConfiguredThresholdAndRejectsCorruptQuantities() {
+        val purchase = GardenPurchase(
+            gardenId = "g", name = "Compost", quantity = 100.0, remainingQuantity = 35.0,
+        )
+        assertEquals("AVAILABLE", GardenPurchaseRules.stockStatus(purchase, 20_000L))
+        assertEquals("LOW", GardenPurchaseRules.stockStatus(purchase, 20_000L, lowStockThreshold = 0.4))
+        assertEquals("AVAILABLE", GardenPurchaseRules.stockStatus(purchase, 20_000L, lowStockThreshold = 0.3))
+        assertEquals("UNKNOWN", GardenPurchaseRules.stockStatus(purchase, 20_000L, lowStockThreshold = Double.NaN))
+        assertEquals("UNKNOWN", GardenPurchaseRules.stockStatus(purchase.copy(quantity = Double.NaN), 20_000L))
+        assertEquals("UNKNOWN", GardenPurchaseRules.stockStatus(purchase.copy(remainingQuantity = Double.POSITIVE_INFINITY), 20_000L))
+        assertEquals("UNKNOWN", GardenPurchaseRules.stockStatus(purchase.copy(remainingQuantity = 101.0), 20_000L))
+    }
+
+    @Test
     fun replenishmentPlanKeepsCategoryAndPhysicalUnitsSeparate() {
         val records = listOf(
             GardenPurchase(id = "soil-kg", gardenId = "g", name = "Compost", category = "SOIL", quantity = 10.0, remainingQuantity = 0.0, unit = "kg"),
