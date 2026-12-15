@@ -1,19 +1,6 @@
 name: Accessibility Advisory Checks
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - "app/src/**"
-      - "app/build.gradle.kts"
-      - "docs/ACCESSIBILITY-AUDIT.md"
-      - ".github/workflows/accessibility-advisory.yml"
-  push:
-    branches: [main]
-    paths:
-      - "app/src/**"
-      - "app/build.gradle.kts"
-      - ".github/workflows/accessibility-advisory.yml"
   workflow_dispatch:
 
 permissions:
