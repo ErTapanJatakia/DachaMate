@@ -2122,17 +2122,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         taskPendingDeletion?.let { pending ->
             AlertDialog(
                 onDismissRequest = { taskPendingDeletion = null },
-                title = { Text(if (languageTag == "en-IN") "Delete maintenance task?" else "Удалить задачу обслуживания?") },
-                text = { Text(if (languageTag == "en-IN") "This removes only this task from the selected garden. Completed history and tasks in other gardens are not changed." else "Будет удалена только эта задача из выбранного сада. История выполненных задач и задачи других садов не изменятся.") },
+                title = { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Delete maintenance task?" else "Удалить задачу обслуживания?") },
+                text = { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "This removes only this task from the selected garden. Completed history and tasks in other gardens are not changed." else "Будет удалена только эта задача из выбранного сада. История выполненных задач и задачи других садов не изменятся.") },
                 confirmButton = {
                     TextButton(onClick = {
                         dachaTasks = DachaTaskRules.remove(dachaTasks, selectedGardenId, pending.id)
                         DachaTaskStore.save(context, dachaTasks)
                         taskPendingDeletion = null
-                    }) { Text(if (languageTag == "en-IN") "Delete" else "Удалить") }
+                    }) { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Delete" else "Удалить") }
                 },
                 dismissButton = {
-                    TextButton(onClick = { taskPendingDeletion = null }) { Text(if (languageTag == "en-IN") "Cancel" else "Отмена") }
+                    TextButton(onClick = { taskPendingDeletion = null }) { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Cancel" else "Отмена") }
                 },
             )
         }
