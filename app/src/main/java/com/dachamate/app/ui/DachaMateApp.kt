@@ -2074,7 +2074,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     val task = DachaTask(gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee,
                         assigneeMemberId = assigneeMemberId, dueEpochDay = dueDay, priority = priority, notes = notes,
                         recurrenceIntervalDays = recurrenceDays)
-                    dachaTasks = dachaTasks + DachaTaskRules.normalize(DachaTaskRules.assignMember(task, assigneeMemberId, householdMembers))
+                    dachaTasks = DachaTaskRules.upsert(dachaTasks, DachaTaskRules.assignMember(task, assigneeMemberId, householdMembers))
                     DachaTaskStore.save(context, dachaTasks)
                     showTaskDialog = false
                     taskDialogInitialTitle = ""
