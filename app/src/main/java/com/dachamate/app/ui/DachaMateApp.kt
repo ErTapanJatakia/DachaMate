@@ -3540,7 +3540,7 @@ private fun GardenInfrastructureOverlayDialog(
         title = { Text(stringResource(if (initial == null) R.string.garden_overlay_add else R.string.garden_overlay_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(label, { label = it.take(32) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.garden_overlay_label)) }, singleLine = true)
+                OutlinedTextField(label, { label = it.take(32) }, modifier = Modifier.fillMaxWidth().testTag("garden_overlay_label_input"), label = { Text(stringResource(R.string.garden_overlay_label)) }, singleLine = true)
                 Text(stringResource(R.string.garden_overlay_type), fontWeight = FontWeight.SemiBold)
                 GardenInfrastructureOverlayRules.types.forEach { option ->
                     TextButton(onClick = { type = option }, modifier = Modifier.fillMaxWidth()) {
@@ -3556,8 +3556,8 @@ private fun GardenInfrastructureOverlayDialog(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(x, { x = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
-                    OutlinedTextField(y, { y = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
+                    OutlinedTextField(x, { x = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_overlay_x"), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
+                    OutlinedTextField(y, { y = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_overlay_y"), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
                 }
             }
         },
