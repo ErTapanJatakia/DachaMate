@@ -74,10 +74,14 @@ object GardenPurchaseRules {
         }
     }
 
-    fun totalRemaining(records: List<GardenPurchase>): Map<String, Double> =
-        records.map(::normalize).filter { it.remainingQuantity > 0.0 }
+    fun totalRemaining(records: List<GardenPurchase>, gardenId: String? = null): Map<String, Double> {
+        val scope = gardenId?.trim()
+        if (gardenId != null && scope.isNullOrBlank()) return emptyMap()
+        return records.asSequence().filter { scope == null || it.gardenId.trim() == scope }
+            .map(::normalize).filter { it.remainingQuantity > 0.0 }
             .groupBy { it.unit }.toSortedMap()
             .mapValues { (_, items) -> items.sumOf { it.remainingQuantity } }
+    }
 
     fun alerts(
         records: List<GardenPurchase>,
@@ -317,9 +321,16 @@ object GardenStockMovementRules {
         )
     }
 
-    fun consumptionByCrop(movements: List<GardenStockMovement>): List<GardenStockConsumptionSummary> =
-        movements.mapNotNull(::normalize)
+    fun consumptionByCrop(
+        movements: List<GardenStockMovement>, gardenId: String? = null,
+    ): List<GardenStockConsumptionSummary> {
+        val scope = gardenId?.trim()
+        if (gardenId != null && scope.isNullOrBlank()) return emptyList()
+        return movements.asSequence()
+            .filter { scope == null || it.gardenId.trim() == scope }
+            .mapNotNull(::normalize)
             .filter { it.movementType == "CONSUMPTION" && it.quantityChange < 0.0 && it.cropName.isNotBlank() && it.unitCost > 0.0 }
+            .toList()
             .groupBy { it.cropName.trim().lowercase() to it.currency }
             .map { (key, entries) ->
                 GardenStockConsumptionSummary(
@@ -330,7 +341,7 @@ object GardenStockMovementRules {
                 )
             }
             .sortedWith(compareBy<GardenStockConsumptionSummary> { it.crop.lowercase() }.thenBy { it.currency })
-}
+    }
 
 /**
  * Movement history shares the existing finance preference store, already covered by
