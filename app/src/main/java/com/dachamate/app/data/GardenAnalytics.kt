@@ -686,7 +686,7 @@ object GardenAnalyticsRules {
         val costs = operationalCosts.mapNotNull { cost ->
             val key = cost.crop.trim().lowercase()
             if (key.isBlank() || cost.harvestUnit.isBlank() || !cost.costPerUnit.isFinite() ||
-                cost.costPerUnit < 0.0 || cost.currency !in setOf("INR", "USD", "EUR", "GBP", "RUB", "CAD", "AUD", "CNY", "JPY")
+                cost.costPerUnit < 0.0 || !cost.currency.matches(Regex("[A-Z]{3}"))
             ) null else key to cost
         }.toMap()
 
