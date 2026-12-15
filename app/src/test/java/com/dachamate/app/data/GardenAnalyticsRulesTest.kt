@@ -739,6 +739,8 @@ class CropProfitabilityMarginRulesTest {
 
 
 
+}
+
 class CropProfitabilityPeriodRulesTest {
     @Test
     fun profitabilityUsesOnlyEventsInsideInclusivePeriodAndKeepsSaleSourceLinks() {
