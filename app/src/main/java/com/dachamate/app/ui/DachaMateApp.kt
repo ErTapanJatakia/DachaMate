@@ -1262,6 +1262,19 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 dachaMode = "TASKS"
                                                 showTaskDialog = true
                                             })
+                                            val serviceHistory = DachaTaskRules.maintenanceHistory(dachaTasks, selectedGardenId, asset.id, limit = 5)
+                                            if (serviceHistory.isNotEmpty()) {
+                                                Text(stringResource(R.string.dacha_asset_service_history), fontWeight = FontWeight.SemiBold, color = Forest)
+                                                serviceHistory.forEach { service ->
+                                                    val serviceDate = service.completedEpochDay ?: service.dueEpochDay
+                                                    val dateLabel = serviceDate?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()
+                                                    Text(
+                                                        "${service.title} · ${if (service.completed) stringResource(R.string.dacha_asset_service_completed) else stringResource(R.string.dacha_asset_service_planned)}" + if (dateLabel.isBlank()) "" else " · $dateLabel",
+                                                        color = Muted,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                     "UTILITIES" -> {
@@ -2188,6 +2201,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     taskDialogInitialTitle = ""
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
+                    taskDialogLinkedAssetId = ""
                 },
                 householdMembers = HouseholdMemberRules.activeForGarden(householdMembers, selectedGardenId),
                 householdAssets = householdAssets.filter { it.gardenId == selectedGardenId },
