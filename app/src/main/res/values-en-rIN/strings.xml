@@ -632,4 +632,6 @@
     <string name="analytics_preservation_valuation_unavailable">%1$s · %2$s: cost basis unavailable</string>
     <string name="garden_overlay_edit">Edit infrastructure overlay</string>
     <string name="garden_move_plant">Move %1$s</string>
+    <string name="garden_overlay_edit_named">Edit infrastructure overlay: %1$s</string>
+    <string name="garden_overlay_remove_named">Remove infrastructure overlay: %1$s</string>
 </resources>
