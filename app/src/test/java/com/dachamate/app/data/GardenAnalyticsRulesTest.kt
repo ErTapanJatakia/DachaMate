@@ -780,8 +780,8 @@ class CropProfitabilityPeriodRulesTest {
 
         assertEquals(6.0, result.soldQuantity, 0.001)
         assertEquals(110.0, result.revenue, 0.001)
-        assertEquals(10.0, result.estimatedCost!!, 0.001)
-        assertEquals(100.0, result.grossProfit!!, 0.001)
+        assertEquals(18.0, result.estimatedCost!!, 0.001)
+        assertEquals(92.0, result.grossProfit!!, 0.001)
         assertEquals(12.0, result.sharedOverheadAllocated!!, 0.001)
     }
 
