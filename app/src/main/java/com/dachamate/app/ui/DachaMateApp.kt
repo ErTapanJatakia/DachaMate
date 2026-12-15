@@ -210,6 +210,8 @@ internal const val MUTED_ARGB: Long = 0xFF5B685F
 internal const val WARNING_ARGB: Long = 0xFF9A5A00
 internal const val ERROR_ARGB: Long = 0xFFB3261E
 internal const val ERROR_ALT_ARGB: Long = 0xFFB42318
+internal const val SOFT_GREEN_SURFACE_ARGB: Long = 0xFFE5EFE7
+internal const val SOFT_YELLOW_SURFACE_ARGB: Long = 0xFFFFF2CC
 
 private val Forest = Color(FOREST_ARGB)
 private val Cream = Color(CREAM_ARGB)
@@ -3471,8 +3473,8 @@ internal fun GardenPlanner(
                                         ),
                                         colors = CardDefaults.cardColors(
                                             containerColor = when {
-                                                occupants.isNotEmpty() -> Color(0xFFE5EFE7)
-                                                cellOverlays.isNotEmpty() -> Color(0xFFFFF2CC)
+                                                occupants.isNotEmpty() -> Color(SOFT_GREEN_SURFACE_ARGB)
+                                                cellOverlays.isNotEmpty() -> Color(SOFT_YELLOW_SURFACE_ARGB)
                                                 else -> Cream
                                             },
                                         ),
