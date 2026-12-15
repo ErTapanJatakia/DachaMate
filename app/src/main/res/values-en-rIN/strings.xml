@@ -616,4 +616,9 @@
     <string name="garden_overlay_water">Water point</string>
     <string name="garden_overlay_greenhouse">Greenhouse</string>
     <string name="garden_overlay_other">Other</string>
+    <string name="dacha_task_linked_asset">Linked household asset</string>
+    <string name="dacha_task_no_linked_asset">No linked asset</string>
+    <string name="dacha_asset_service_history">Recent service history</string>
+    <string name="dacha_asset_service_completed">Completed</string>
+    <string name="dacha_asset_service_planned">Planned</string>
 </resources>
