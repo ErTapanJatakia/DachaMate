@@ -3373,6 +3373,7 @@ internal fun GardenPlanner(
         val zoneOverlays = GardenInfrastructureOverlayRules.forZone(overlays, zone.gardenId, zone.id)
         val positionedCells = zonePlants.map { it.positionX to it.positionY }.distinct().size
         var showOverlayDialog by remember(zone.id) { mutableStateOf(false) }
+        var overlayBeingEdited by remember(zone.id) { mutableStateOf<GardenInfrastructureOverlay?>(null) }
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium)
@@ -3483,12 +3484,13 @@ internal fun GardenPlanner(
                         "${it.name} (${it.positionX},${it.positionY})"
                     }, color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
-                Button(onClick = { showOverlayDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = { overlayBeingEdited = null; showOverlayDialog = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.garden_overlay_add))
                 }
                 zoneOverlays.forEach { overlay ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("${overlay.label} · ${overlay.type.lowercase()} (${overlay.positionX},${overlay.positionY})", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text("${overlay.label} · ${overlay.type.lowercase()} (${overlay.positionX},${overlay.positionY})", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { overlayBeingEdited = overlay; showOverlayDialog = true }) { Text(stringResource(R.string.garden_overlay_edit)) }
                         TextButton(onClick = { onRemoveOverlay(overlay.id) }) { Text(stringResource(R.string.garden_overlay_remove)) }
                     }
                 }
@@ -3497,10 +3499,12 @@ internal fun GardenPlanner(
         if (showOverlayDialog) {
             GardenInfrastructureOverlayDialog(
                 zone = zone,
-                onDismiss = { showOverlayDialog = false },
-                onSave = { type, label, x, y ->
-                    onAddOverlay(GardenInfrastructureOverlay(gardenId = zone.gardenId, zoneId = zone.id, type = type, label = label, positionX = x, positionY = y))
+                initial = overlayBeingEdited,
+                onDismiss = { showOverlayDialog = false; overlayBeingEdited = null },
+                onSave = { overlay ->
+                    onAddOverlay(overlay)
                     showOverlayDialog = false
+                    overlayBeingEdited = null
                 },
             )
         }
@@ -3523,16 +3527,17 @@ internal fun GardenPlanner(
 @Composable
 private fun GardenInfrastructureOverlayDialog(
     zone: GardenZone,
+    initial: GardenInfrastructureOverlay? = null,
     onDismiss: () -> Unit,
-    onSave: (String, String, Int, Int) -> Unit,
+    onSave: (GardenInfrastructureOverlay) -> Unit,
 ) {
-    var label by rememberSaveable(zone.id) { mutableStateOf("") }
-    var type by rememberSaveable(zone.id) { mutableStateOf("PATH") }
-    var x by rememberSaveable(zone.id) { mutableStateOf("1") }
-    var y by rememberSaveable(zone.id) { mutableStateOf("1") }
+    var label by rememberSaveable(zone.id, initial?.id) { mutableStateOf(initial?.label.orEmpty()) }
+    var type by rememberSaveable(zone.id, initial?.id) { mutableStateOf(initial?.type ?: "PATH") }
+    var x by rememberSaveable(zone.id, initial?.id) { mutableStateOf((initial?.positionX ?: 1).toString()) }
+    var y by rememberSaveable(zone.id, initial?.id) { mutableStateOf((initial?.positionY ?: 1).toString()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.garden_overlay_add)) },
+        title = { Text(stringResource(if (initial == null) R.string.garden_overlay_add else R.string.garden_overlay_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(label, { label = it.take(32) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.garden_overlay_label)) }, singleLine = true)
@@ -3557,7 +3562,19 @@ private fun GardenInfrastructureOverlayDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { if (label.isNotBlank()) onSave(type, label.trim(), x.toIntOrNull()?.coerceIn(1, 10) ?: 1, y.toIntOrNull()?.coerceIn(1, 10) ?: 1) }, enabled = label.isNotBlank()) {
+            Button(onClick = {
+                if (label.isNotBlank()) onSave(
+                    GardenInfrastructureOverlay(
+                        id = initial?.id.orEmpty(),
+                        gardenId = zone.gardenId,
+                        zoneId = zone.id,
+                        type = type,
+                        label = label.trim(),
+                        positionX = x.toIntOrNull()?.coerceIn(1, 10) ?: 1,
+                        positionY = y.toIntOrNull()?.coerceIn(1, 10) ?: 1,
+                    ),
+                )
+            }, enabled = label.isNotBlank()) {
                 Text(stringResource(R.string.save))
             }
         },
