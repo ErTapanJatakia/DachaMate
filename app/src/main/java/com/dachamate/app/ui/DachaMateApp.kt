@@ -2322,6 +2322,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     taskDialogInitialTitle = ""
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
+                    taskDialogInitialDueDate = ""
+                    taskDialogInitialRepeatDays = 0
                     taskDialogLinkedAssetId = ""
                 },
             )
