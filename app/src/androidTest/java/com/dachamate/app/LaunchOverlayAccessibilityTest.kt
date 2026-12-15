@@ -32,4 +32,17 @@ class LaunchOverlayAccessibilityTest {
         overlay.assertDoesNotExist()
         composeRule.onNodeWithTag("bottom_navigation_0").assertIsDisplayed()
     }
+    @Test
+    fun launchOverlayAutomaticallyContinuesAfterFiveSeconds() {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("launch_overlay").assertIsDisplayed()
+
+        composeRule.mainClock.advanceTimeBy(5_000)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("launch_overlay").assertDoesNotExist()
+        composeRule.onNodeWithTag("bottom_navigation_0").assertIsDisplayed()
+    }
+
 }
