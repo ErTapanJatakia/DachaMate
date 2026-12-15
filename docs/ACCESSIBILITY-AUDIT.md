@@ -189,3 +189,8 @@ Engineering will be ready for physical-device acceptance when:
 - A concise physical acceptance checklist is prepared for TalkBack, font/display scaling, keyboard/switch access, touch targets, focus, contrast and critical user journeys.
 
 Physical-device acceptance is a separate final validation stage. Its completion will be requested only after engineering sign-off.
+
+
+## Asset maintenance lifecycle forecast — 15 December 2026
+
+A new offline forecast derives each asset's last recorded service, completed-service count, next due date and overdue days from garden-scoped maintenance tasks. The next due date uses the latest completed service's configured recurrence interval and the earliest explicitly scheduled open task; the earlier valid date is surfaced. Assets with no recorded service or scheduled task remain explicitly unscheduled. Invalid dates, blank garden scope and negative warning windows are rejected. This is a planning aid, not a safety certification. Source and unit regression tests are in PR #138; UI presentation and runtime acceptance remain open.
