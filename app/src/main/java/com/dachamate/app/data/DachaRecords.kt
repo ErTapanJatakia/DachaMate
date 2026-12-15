@@ -44,6 +44,26 @@ data class DachaVisit(
     val notes: String = "",
 )
 
+object DachaPropertyRules {
+    /** Insert or update a property without changing its stable ID or crossing garden boundaries. */
+    fun upsert(entries: List<DachaPropertyRecord>, value: DachaPropertyRecord): List<DachaPropertyRecord> {
+        val normalized = DachaRecordRules.property(value)
+        if (normalized.name.isBlank()) return entries
+        val exists = entries.any { it.id == normalized.id && it.gardenId.trim() == normalized.gardenId }
+        return if (exists) entries.map { current ->
+            if (current.id == normalized.id && current.gardenId.trim() == normalized.gardenId) normalized else current
+        } else entries + normalized
+    }
+
+    /** Remove only the matching property in the selected garden. */
+    fun remove(entries: List<DachaPropertyRecord>, gardenId: String, propertyId: String): List<DachaPropertyRecord> {
+        val scope = gardenId.trim()
+        val id = propertyId.trim()
+        if (scope.isBlank() || id.isBlank()) return entries
+        return entries.filterNot { it.gardenId.trim() == scope && it.id == id }
+    }
+}
+
 object HouseholdAssetRules {
     /** Replace an existing garden-scoped asset by stable ID, or append a new one. */
     fun upsert(entries: List<HouseholdAsset>, value: HouseholdAsset): List<HouseholdAsset> {
