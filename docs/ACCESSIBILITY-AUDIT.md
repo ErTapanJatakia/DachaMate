@@ -26,7 +26,7 @@ This record distinguishes implemented accessibility measures, automated regressi
 | Interactive accessible names | Added a Compose instrumentation scan for visible clickable controls across all six main tabs; it checks for visible text or a content description. | Runtime-verified in Accessibility Runtime Tests #49153004178 on commit `442178ed40a6eb60c08a3c5df904ccf8d2df2f3b`. |
 | Garden Planner cell | Occupied cells now expose a Button role; the plant name remains the visible accessible label. Added instrumentation coverage for click action, minimum 24dp width and 48dp height; cell height now grows with content to support text scaling. | Source change and focused test runtime-verified in Accessibility Runtime Tests #49153004178 on commit `442178ed40a6eb60c08a3c5df904ccf8d2df2f3b`. |
 | Labelled checkbox controls | Notification preferences and task-completion controls group the visible text with a semantic Checkbox toggle action. Care-reminder type options expose selected state. | Source change and focused notification-preference semantics test runtime-verified in Accessibility Runtime Tests #49153004178 on commit `442178ed40a6eb60c08a3c5df904ccf8d2df2f3b`. The five-option care-reminder radio-role/state regression test was expanded in commit `406d35389942e95b91a3a174a651cf07c56361b2`; its workflow validation is currently running. |
-| Main palette contrast | Regression test covers forest, muted, warning and error text combinations against white, cream and soft-green surfaces. | Unit tests passed in Advisory #69 and APK Build #442. |
+| Main and planner-surface text contrast | Regression matrix covers forest, muted, warning, error and alternate-error text on white, cream, soft-green and soft-yellow surfaces (including planner cell fills); planner surface colours are named tokens shared with the UI. | Unit tests passed in Advisory #69 and APK Build #442. |
 | Enhancement component palette | Regression test now includes the separate soil-amendment/property-history forest and muted text tokens against white and cream surfaces. | Unit tests passed in Advisory #69 and APK Build #442. |
 | Soil-review warning colour | Replaced the low-contrast amber text token (approximately 3.64:1 on white) with the darker warning token. | Source remediation included in passing unit tests. |
 | Home-screen widget | Added a bilingual dynamic content description to the clickable widget root, including garden name and due-task counts. | Included in successful APK Build #442. |
@@ -55,7 +55,7 @@ The criterion matrix now records nine source-review applicability decisions rath
 ## Assessment work remaining
 
 1. **Perceivable**
-   - Verify text and non-text contrast across actual screens, components, states, icons and meaningful graphics.
+   - Verify non-text contrast across actual controls, boundaries, focus indicators, icons and meaningful graphics; the expanded text matrix is source-token coverage, not a complete screen-by-screen visual assessment.
    - Verify text resizing, display scaling, clipping, truncation, scrolling and supported orientations.
    - Verify colour is not the only means of conveying information.
    - Review images and other non-text content for appropriate alternatives.
@@ -189,3 +189,32 @@ Engineering will be ready for physical-device acceptance when:
 - A concise physical acceptance checklist is prepared for TalkBack, font/display scaling, keyboard/switch access, touch targets, focus, contrast and critical user journeys.
 
 Physical-device acceptance is a separate final validation stage. Its completion will be requested only after engineering sign-off.
+
+
+## Additional contrast remediation — 15 December 2026
+
+A source-token contrast check identified the muted text token at approximately 4.47:1 against the soft-green surface (`#E5EFE7`). This is below the 4.5:1 WCAG AA normal-text threshold. The muted text token was darkened from `#626F66` to `#5B685F` and the automated contrast regression now explicitly includes muted-on-soft-green.
+
+| Text token | Surface | Before | After | Automated target |
+|---|---|---:|---:|---:|
+| Muted | Soft green `#E5EFE7` | 4.47:1 | Recalculated by test from current token | 4.5:1 |
+
+**Evidence limitation:** this is a token-level remediation and unit regression, not proof that every rendered text instance or component state meets contrast requirements. Screenshots, disabled/selected/focus/error states, non-text contrast, and large-text/reflow behavior still require separate assessment. The standard APK build validates compilation and unit tests; the optional emulator workflow remains manual-dispatch and non-blocking.
+
+
+## Non-text contrast and focus colour roles — 15 December 2026
+
+The application theme now assigns explicit semantic Material 3 colour roles rather than relying on unspecified defaults: primary/secondary/tertiary, their on-colours, surface/on-surface, surface-variant text, error/on-error, and outline/outline-variant. The forest-green primary token is used by Material 3 focused-control treatments and outlined control boundaries; the muted token is reserved for secondary outlines and supporting text.
+
+A new unit regression checks both primary/focus/outline and secondary-outline colours against the four reviewed app surfaces (white, cream, soft green and soft yellow) using the WCAG 1.4.11 3:1 non-text contrast threshold. These checks validate token pairings only. They do not prove every rendered control boundary, icon, graphical object, disabled state, selected state, focus indicator, or overlay meets the criterion.
+
+**Verification status:** source and regression changes are in PR #136. The standard APK build and unit-test result are pending. Keyboard/switch focus visibility and actual focus rendering remain unverified at runtime; TalkBack and screen-by-screen assessment remain outstanding. No WCAG conformance claim is made.
+
+
+## Seasonal readiness and household profile lifecycle — 15 December 2026
+
+The seasonal property checklist now shows per-category completion counts and an explicit reminder when safety checks remain incomplete. These are local checklist calculations; they do not certify that a property is safe or replace qualified inspections. Regression coverage verifies category isolation and safety outstanding counts.
+
+Household profile deletion now requires confirmation. It removes the profile only from the selected garden and clears stable member references from linked task records while preserving the last known assignee display name for historical attribution. Other gardens and legacy name-only task assignments remain unchanged. This avoids dangling references without erasing task history.
+
+The changes are source-level and automated-test covered. Standard APK verification for this batch is pending; physical and runtime acceptance remain deferred.

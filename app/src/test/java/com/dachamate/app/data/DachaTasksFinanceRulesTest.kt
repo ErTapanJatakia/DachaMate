@@ -339,4 +339,36 @@ class DachaTasksFinanceRulesTest {
         assertEquals(null, next.completedEpochDay)
     }
 
+    @Test
+    fun removingProfilePreservesTaskAttributionAndOtherGardenAssignments() {
+        val member = HouseholdMember(id = "member-7", gardenId = "north", name = "Alex")
+        val linkedOpen = DachaTask(id = "open-1", gardenId = "north", title = "Repair gate", assignedTo = "Alex", assigneeMemberId = "member-7")
+        val linkedHistory = linkedOpen.copy(id = "done-1", title = "Paint fence", completed = true, assignedTo = "Alexandra")
+        val otherGarden = linkedOpen.copy(id = "south-1", gardenId = "south")
+        val legacyNameOnly = linkedOpen.copy(id = "legacy", assigneeMemberId = "")
+        val unrelatedProfile = member.copy(id = "south-member", gardenId = "south", name = "Sam")
+
+        val (remaining, updatedTasks) = DachaTaskRules.removeProfile(
+            listOf(member, unrelatedProfile), listOf(linkedOpen, linkedHistory, otherGarden, legacyNameOnly),
+            " north ", " member-7 ",
+        )
+
+        assertEquals(listOf(unrelatedProfile), remaining)
+        assertEquals("", updatedTasks.first { it.id == "open-1" }.assigneeMemberId)
+        assertEquals("Alex", updatedTasks.first { it.id == "open-1" }.assignedTo)
+        assertEquals("", updatedTasks.first { it.id == "done-1" }.assigneeMemberId)
+        assertEquals("Alexandra", updatedTasks.first { it.id == "done-1" }.assignedTo)
+        assertEquals("member-7", updatedTasks.first { it.id == "south-1" }.assigneeMemberId)
+        assertEquals("", updatedTasks.first { it.id == "legacy" }.assigneeMemberId)
+    }
+
+    @Test
+    fun removingUnknownOrUnscopedProfileDoesNotMutateRecords() {
+        val member = HouseholdMember(id = "member-1", gardenId = "north", name = "Alex")
+        val task = DachaTask(gardenId = "north", title = "Check pump", assignedTo = "Alex", assigneeMemberId = "member-1")
+        assertEquals(listOf(member) to listOf(task), DachaTaskRules.removeProfile(listOf(member), listOf(task), "south", "member-1"))
+        assertEquals(listOf(member) to listOf(task), DachaTaskRules.removeProfile(listOf(member), listOf(task), " ", "member-1"))
+        assertEquals(listOf(member) to listOf(task), DachaTaskRules.removeProfile(listOf(member), listOf(task), "north", "missing"))
+    }
+
 }
