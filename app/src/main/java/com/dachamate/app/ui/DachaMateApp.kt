@@ -3387,7 +3387,7 @@ private fun AddSoilProfileDialog(
     onDismiss: () -> Unit,
     onSave: (String, String, Double?, String, String, String) -> Unit,
 ) {
-    var selectedZoneId by rememberSaveable(profile?.id) { mutableStateOf(profile?.zoneId?.takeIf { id -> zones.any { it.id == id } } ?: zones.firstOrNull()?.id.orEmpty()) }
+    var selectedZoneId by rememberSaveable(profile?.id) { mutableStateOf(profile?.zoneId ?: zones.firstOrNull()?.id.orEmpty()) }
     var customZoneName by rememberSaveable(profile?.id) { mutableStateOf(profile?.zoneName.orEmpty()) }
     var ph by rememberSaveable(profile?.id) { mutableStateOf(profile?.ph?.toString().orEmpty()) }
     var texture by rememberSaveable(profile?.id) { mutableStateOf(profile?.texture.orEmpty()) }
