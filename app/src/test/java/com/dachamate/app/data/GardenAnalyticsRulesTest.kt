@@ -459,4 +459,78 @@ class GardenAnalyticsRulesTest {
         assertEquals("South", result.single { it.plantId == "plant-2" }.bedName)
         assertFalse(result.any { it.plantId == "plant-other-garden" })
     }
+
+    @Test
+    fun costYieldAnalyticsCanBeScopedToOneGarden() {
+        val expenses = listOf(
+            GardenExpense(gardenId = "g1", description = "Seeds", amount = 100.0, currency = "INR"),
+            GardenExpense(gardenId = "g2", description = "Seeds", amount = 900.0, currency = "INR"),
+        )
+        val harvest = listOf(
+            HarvestRecord(gardenId = "g1", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+            HarvestRecord(gardenId = "g2", plantName = "Tomato", quantity = 90.0, unit = "kg"),
+        )
+        val selected = GardenAnalyticsRules.costPerHarvestUnit(expenses, harvest, gardenId = "g1")
+        assertNotNull(selected)
+        assertEquals(100.0, selected!!.totalCost, 0.001)
+        assertEquals(10.0, selected.totalHarvest, 0.001)
+        assertEquals(10.0, selected.costPerUnit, 0.001)
+        assertNull(GardenAnalyticsRules.costPerHarvestUnit(expenses, harvest, gardenId = " "))
+    }
+
+    @Test
+    fun cropOperationalCostAnalyticsDoesNotMixGardensWithSameCropName() {
+        val expenses = listOf(
+            GardenExpense(gardenId = "g1", description = "Tomato feed", amount = 20.0, currency = "INR", cropName = "Tomato"),
+            GardenExpense(gardenId = "g2", description = "Tomato feed", amount = 800.0, currency = "INR", cropName = "Tomato"),
+        )
+        val movements = listOf(
+            GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0),
+            GardenStockMovement(gardenId = "g2", purchaseId = "p2", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -10.0, unit = "kg", cropName = "Tomato", unitCost = 50.0),
+        )
+        val harvest = listOf(
+            HarvestRecord(gardenId = "g1", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+            HarvestRecord(gardenId = "g2", plantName = "Tomato", quantity = 100.0, unit = "kg"),
+        )
+        val selected = GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(expenses, movements, harvest, gardenId = "g1").single()
+        assertEquals(20.0, selected.directExpenseCost, 0.001)
+        assertEquals(10.0, selected.stockConsumedCost, 0.001)
+        assertEquals(30.0, selected.totalCost, 0.001)
+        assertEquals(3.0, selected.costPerUnit, 0.001)
+        assertTrue(GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(expenses, movements, harvest, gardenId = "").isEmpty())
+    }
+
+    @Test
+    fun resourceUsageSnapshotKeepsAllResourceStreamsInsideSelectedGarden() {
+        val snapshot = GardenAnalyticsRules.resourceUsageSnapshot(
+            seeds = listOf(
+                SeedBatch(gardenId = "g1", plantName = "Tomato", quantity = 10, sownCount = 4, germinatedCount = 3),
+                SeedBatch(gardenId = "g2", plantName = "Tomato", quantity = 100, sownCount = 80, germinatedCount = 70),
+            ),
+            irrigationRuns = listOf(
+                IrrigationRun(gardenId = "g1", systemId = "s1", durationMinutes = 5, estimatedLitres = 12.0, recordedEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
+                IrrigationRun(gardenId = "g2", systemId = "s2", durationMinutes = 5, estimatedLitres = 500.0, recordedEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
+            ),
+            movements = listOf(
+                GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0, currency = "INR"),
+                GardenStockMovement(gardenId = "g2", purchaseId = "p2", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -10.0, unit = "kg", cropName = "Tomato", unitCost = 50.0, currency = "INR"),
+            ),
+            preservation = listOf(
+                PreservationBatch(gardenId = "g1", cropName = "Tomato", method = "Freezing", quantity = 2.0, unit = "kg"),
+                PreservationBatch(gardenId = "g2", cropName = "Tomato", method = "Drying", quantity = 20.0, unit = "kg"),
+            ),
+            year = 2026,
+            gardenId = "g1",
+        )
+        assertEquals(1, snapshot.seedLots)
+        assertEquals(4, snapshot.seedsSown)
+        assertEquals(3, snapshot.seedsGerminated)
+        assertEquals(1, snapshot.irrigationRuns)
+        assertEquals(12.0, snapshot.irrigationLitres, 0.001)
+        assertEquals(10.0, snapshot.consumedStockByCurrency["INR"]!!, 0.001)
+        assertEquals(1, snapshot.preservationBatches)
+        assertEquals(2.0, snapshot.preservedByMethodAndUnit["Freezing" to "kg"]!!, 0.001)
+        assertFalse(snapshot.preservedByMethodAndUnit.containsKey("Drying" to "kg"))
+    }
+
 }
