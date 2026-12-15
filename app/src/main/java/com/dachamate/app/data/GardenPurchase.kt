@@ -342,6 +342,7 @@ object GardenStockMovementRules {
             }
             .sortedWith(compareBy<GardenStockConsumptionSummary> { it.crop.lowercase() }.thenBy { it.currency })
     }
+}
 
 /**
  * Movement history shares the existing finance preference store, already covered by
