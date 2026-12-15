@@ -1264,7 +1264,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 onScheduleMaintenance = {
                                                 taskDialogInitialTitle = "Maintain ${asset.name}"
                                                 taskDialogInitialCategory = "EQUIPMENT"
-                                                taskDialogInitialNotes = "Asset: ${asset.name}; category: ${asset.category}; room: ${asset.room}. Record service performed and parts used."
+                                                taskDialogInitialNotes = "Asset: ${asset.name}; category: ${asset.category}; room: ${asset.room}. Record service performed and parts used. Configured interval: ${asset.serviceIntervalDays} days. Next service target: ${asset.nextServiceDate.ifBlank { "not set" }}."
                                                 taskDialogLinkedAssetId = asset.id
                                                 dachaMode = "TASKS"
                                                 showTaskDialog = true
@@ -1413,7 +1413,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                     val today = LocalDate.now().toEpochDay()
                                                     val completedTask = DachaTaskRules.setCompleted(task, checked, today)
                                                     val updatedTasks = dachaTasks.map { if (it.id == task.id && it.gardenId == selectedGardenId) completedTask else it }.toMutableList()
-                                                    if (checked) DachaTaskRules.nextOccurrence(completedTask, today)?.let(updatedTasks::add)
+                                                    if (checked) {
+                                                        DachaTaskRules.nextOccurrence(completedTask, today)?.let(updatedTasks::add)
+                                                        if (task.linkedAssetId.isNotBlank()) {
+                                                            householdAssets = householdAssets.map { asset ->
+                                                                if (asset.id == task.linkedAssetId && asset.gardenId == selectedGardenId) {
+                                                                    HouseholdAssetRules.recordService(asset, LocalDate.ofEpochDay(today))
+                                                                } else asset
+                                                            }
+                                                            HouseholdAssetStore.save(context, householdAssets)
+                                                        }
+                                                    }
                                                     dachaTasks = updatedTasks
                                                     DachaTaskStore.save(context, updatedTasks)
                                                 },
@@ -2403,7 +2413,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             HouseholdAssetDialog(
                 asset = assetBeingEdited,
                 onDismiss = { showAssetDialog = false; assetBeingEdited = null },
-                onSave = { name, category, room, condition, notes ->
+                onSave = { name, category, room, condition, notes, manufacturerModel, serialNumber, purchaseDate, warrantyUntil, serviceIntervalDays ->
                     val existing = assetBeingEdited
                     householdAssets = HouseholdAssetRules.upsert(
                         householdAssets,
@@ -4416,10 +4426,26 @@ private fun DachaPropertyCard(record: DachaPropertyRecord, latestInspection: Pro
 
 @Composable
 private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDelete: () -> Unit, onScheduleMaintenance: () -> Unit) {
+    val english = LocalContext.current.resources.configuration.locales[0].language == "en"
+    val serviceStatus = HouseholdAssetRules.serviceStatus(asset)
+    val serviceLabel = when (serviceStatus) {
+        "OVERDUE" -> if (english) "Service overdue" else "Срок обслуживания пропущен"
+        "DUE_TODAY" -> if (english) "Service due today" else "Обслуживание требуется сегодня"
+        "UPCOMING" -> if (english) "Service due within 30 days" else "Обслуживание в течение 30 дней"
+        "SCHEDULED" -> if (english) "Service scheduled" else "Обслуживание запланировано"
+        else -> if (english) "No service date set" else "Дата обслуживания не задана"
+    }
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(asset.name, fontWeight = FontWeight.Bold, color = Forest)
             Text(listOf(asset.category, asset.room, asset.condition).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
+            if (asset.manufacturerModel.isNotBlank()) Text((if (english) "Make / model: " else "Марка / модель: ") + asset.manufacturerModel, color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (asset.serialNumber.isNotBlank()) Text((if (english) "Serial: " else "Серийный номер: ") + asset.serialNumber, color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (asset.purchaseDate.isNotBlank()) Text((if (english) "Purchased: " else "Дата покупки: ") + asset.purchaseDate, color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (asset.warrantyUntil.isNotBlank()) Text((if (english) "Warranty until: " else "Гарантия до: ") + asset.warrantyUntil, color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (asset.serviceIntervalDays > 0) Text((if (english) "Service interval: " else "Интервал обслуживания: ") + asset.serviceIntervalDays + (if (english) " days" else " дн."), color = Muted, style = MaterialTheme.typography.bodySmall)
+            Text(serviceLabel + if (asset.nextServiceDate.isNotBlank()) " · ${asset.nextServiceDate}" else "", color = if (serviceStatus == "OVERDUE" || serviceStatus == "DUE_TODAY") MaterialTheme.colorScheme.error else Muted, style = MaterialTheme.typography.bodySmall)
+            if (asset.lastServiceDate.isNotBlank()) Text((if (english) "Last service: " else "Последнее обслуживание: ") + asset.lastServiceDate, color = Muted, style = MaterialTheme.typography.bodySmall)
             if (asset.notes.isNotBlank()) Text(asset.notes, color = Muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit" else "Изменить") }
