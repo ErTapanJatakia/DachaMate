@@ -2288,7 +2288,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     val batch = PreservationBatchRules.normalize(
                         if (existing == null) PreservationBatch(gardenId = selectedGardenId, harvestRecordId = harvestRecordId, cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes)
                         else existing.copy(harvestRecordId = harvestRecordId, cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes),
-                    )
+                    ).let { normalized ->
+                        normalized.copy(harvestRecordId = PreservationBatchRules.validHarvestLink(normalized, harvestRecords))
+                    }
                     if (batch.quantity > 0.0 && batch.cropName.isNotBlank() && batch.method.isNotBlank()) {
                         preservationBatches = PreservationBatchRules.upsert(preservationBatches, batch)
                         PreservationBatchStore.save(context, preservationBatches)
