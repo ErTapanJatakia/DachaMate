@@ -66,6 +66,29 @@ object DachaTaskRules {
         else normalized.copy(assignedTo = member.name, assigneeMemberId = member.id)
     }
 
+    /**
+     * Refresh the display name on existing task assignments after a household profile is edited.
+     * Stable member IDs remain authoritative; unrelated gardens and legacy name-only assignments are untouched.
+     */
+    fun refreshAssigneeNames(
+        tasks: List<DachaTask>,
+        members: List<HouseholdMember>,
+        gardenId: String,
+    ): List<DachaTask> {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return tasks
+        val namesById = members.map(HouseholdMemberRules::normalize)
+            .filter { it.gardenId == scope && it.name.isNotBlank() }
+            .associate { it.id to it.name }
+        if (namesById.isEmpty()) return tasks
+        return tasks.map { task ->
+            if (task.gardenId.trim() != scope || task.assigneeMemberId.isBlank()) task
+            else namesById[task.assigneeMemberId]?.let { name ->
+                if (task.assignedTo == name) task else task.copy(assignedTo = name)
+            } ?: task
+        }
+    }
+
     fun setCompleted(task: DachaTask, completed: Boolean, todayEpochDay: Long): DachaTask =
         normalize(task.copy(
             completed = completed && isValidEpochDay(todayEpochDay),
