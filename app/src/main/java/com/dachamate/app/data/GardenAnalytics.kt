@@ -642,19 +642,54 @@ object GardenAnalyticsRules {
     fun seasonalHarvest(records: List<HarvestRecord>, year: Int, season: String): List<HarvestRecord> =
         records.filter { isInSeason(it.harvestedEpochDay, year, season) }
     fun cropRevenueAndProfit(
-        sales: List<HarvestSale>, harvest: List<HarvestRecord>,
+        sales: List<HarvestSale>,
+        harvest: List<HarvestRecord>,
         operationalCosts: List<CropOperationalCostSummary>,
+        gardenId: String? = null,
     ): List<CropRevenueSummary> {
-        val harvestById = harvest.map(HarvestRecordRules::normalize).associateBy { it.id }
-        val grouped = sales.map(HarvestSaleRules::normalize)
+        val scope = gardenId?.trim()
+        if (gardenId != null && scope.isNullOrBlank()) return emptyList()
+
+        // Keep sales and their source harvest records in the same selected garden.
+        // Reject malformed source/sale dates instead of normalizing them to today's date.
+        val validHarvest = harvest.asSequence()
+            .filter { scope == null || it.gardenId.trim() == scope }
+            .filter { HarvestRecordRules.isValidEpochDay(it.harvestedEpochDay) }
+            .map(HarvestRecordRules::normalize)
+            .filter { it.quantity > 0.0 && it.plantName.isNotBlank() && it.unit.isNotBlank() }
+            .associateBy { it.id }
+
+        val validSales = sales.asSequence()
+            .filter { scope == null || it.gardenId.trim() == scope }
+            .filter { HarvestSaleRules.isValidEpochDay(it.soldEpochDay) }
+            .map(HarvestSaleRules::normalize)
             .filter { sale ->
-                val source = harvestById[sale.harvestRecordId]
+                val source = validHarvest[sale.harvestRecordId]
                 sale.quantity > 0.0 && sale.amount > 0.0 && sale.cropName.isNotBlank() &&
+                    sale.currency.matches(Regex("[A-Z]{3}")) &&
                     source != null && source.gardenId == sale.gardenId &&
                     source.plantName.equals(sale.cropName, ignoreCase = true) && source.unit == sale.unit
             }
+            .toList()
+
+        // A harvest record cannot be sold beyond its recorded quantity. If legacy or
+        // imported records exceed the available amount, exclude that harvest record's
+        // sales from profitability rather than publishing misleading revenue.
+        val soldByHarvestId = validSales.groupBy { it.harvestRecordId }
+            .mapValues { (_, rows) -> rows.sumOf { it.quantity } }
+        val overSoldIds = soldByHarvestId.filter { (id, sold) ->
+            sold > (validHarvest[id]?.quantity ?: 0.0) + 1e-9
+        }.keys
+        val grouped = validSales.filterNot { it.harvestRecordId in overSoldIds }
             .groupBy { it.cropName.trim().lowercase() }
-        val costs = operationalCosts.associateBy { it.crop.trim().lowercase() }
+
+        val costs = operationalCosts.mapNotNull { cost ->
+            val key = cost.crop.trim().lowercase()
+            if (key.isBlank() || cost.harvestUnit.isBlank() || !cost.costPerUnit.isFinite() ||
+                cost.costPerUnit < 0.0 || cost.currency !in setOf("INR", "USD", "EUR", "GBP", "RUB", "CAD", "AUD", "CNY", "JPY")
+            ) null else key to cost
+        }.toMap()
+
         return grouped.keys.sorted().mapNotNull { key ->
             val records = grouped[key].orEmpty()
             val units = records.map { it.unit }.distinct()
@@ -662,8 +697,11 @@ object GardenAnalyticsRules {
             if (units.size != 1 || currencies.size != 1) return@mapNotNull null
             val sold = records.sumOf { it.quantity }
             val revenue = records.sumOf { it.amount }
-            val cost = costs[key]?.takeIf { it.harvestUnit == units.single() && it.currency == currencies.single() }
-            val allocatedCost = cost?.let { it.costPerUnit * sold }
+            val cost = costs[key]?.takeIf {
+                it.harvestUnit.equals(units.single(), ignoreCase = true) &&
+                    it.currency == currencies.single() && it.costPerUnit.isFinite()
+            }
+            val allocatedCost = cost?.let { it.costPerUnit * sold }?.takeIf { it.isFinite() }
             CropRevenueSummary(records.first().cropName, sold, units.single(), revenue, currencies.single(),
                 allocatedCost, allocatedCost?.let { revenue - it })
         }
