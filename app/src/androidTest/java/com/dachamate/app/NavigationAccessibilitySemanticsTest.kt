@@ -1,6 +1,7 @@
 package com.dachamate.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -179,6 +180,36 @@ class GardenPlannerAccessibilitySemanticsTest {
 
         plantCell.performClick()
         org.junit.Assert.assertEquals(plant, selectedPlant)
+    }
+
+    @Test
+    fun positionedPlantHasExplicitAccessibleMoveAction() {
+        val zone = GardenZone(id = "zone-1", gardenId = "garden-1", name = "Vegetable bed")
+        val plant = GardenPlant(
+            id = "plant-move",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = "zone-1",
+            positionX = 3,
+            positionY = 4,
+        )
+        var selectedPlant: GardenPlant? = null
+
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = listOf(plant),
+                    onPosition = { selectedPlant = it },
+                )
+            }
+        }
+
+        val moveAction = composeRule.onNodeWithTag("garden_move_plant_${plant.id}")
+        moveAction.assertIsDisplayed()
+        moveAction.assertHasClickAction()
+        moveAction.performClick()
+        org.junit.Assert.assertEquals("The explicit Move action must open the existing placement editor", plant, selectedPlant)
     }
 }
 
@@ -480,5 +511,46 @@ class GardenPlannerDragAndOverlayEditTest {
         org.junit.Assert.assertEquals("WATER", saved?.type)
         org.junit.Assert.assertEquals(4, saved?.positionX)
         org.junit.Assert.assertEquals(6, saved?.positionY)
+    }
+
+    @Test
+    fun overlayEditAndRemoveActionsHaveItemSpecificAccessibleNames() {
+        val zone = GardenZone(id = "overlay-a11y-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "overlay-a11y", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        var removedId: String? = null
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(overlay),
+                    onPosition = {}, onRemoveOverlay = { removedId = it },
+                )
+            }
+        }
+
+        val editAction = composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}")
+        editAction.assertIsDisplayed()
+            .assertContentDescriptionEquals("Edit infrastructure overlay: Water point")
+        val editBounds = editAction.fetchSemanticsNode().boundsInRoot
+        val editWidth = with(composeRule.density) { editBounds.width.toDp() }
+        val editHeight = with(composeRule.density) { editBounds.height.toDp() }
+        assertTrue("Overlay Edit target width must be at least 48dp; was $editWidth", editWidth >= 48.dp)
+        assertTrue("Overlay Edit target height must be at least 48dp; was $editHeight", editHeight >= 48.dp)
+        editAction.performClick()
+        composeRule.onNodeWithText("Edit infrastructure overlay").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").performClick()
+
+        val removeAction = composeRule.onNodeWithTag("garden_overlay_remove_${overlay.id}")
+        removeAction.assertIsDisplayed()
+            .assertContentDescriptionEquals("Remove infrastructure overlay: Water point")
+        val removeBounds = removeAction.fetchSemanticsNode().boundsInRoot
+        val removeWidth = with(composeRule.density) { removeBounds.width.toDp() }
+        val removeHeight = with(composeRule.density) { removeBounds.height.toDp() }
+        assertTrue("Overlay Remove target width must be at least 48dp; was $removeWidth", removeWidth >= 48.dp)
+        assertTrue("Overlay Remove target height must be at least 48dp; was $removeHeight", removeHeight >= 48.dp)
+        removeAction.performClick()
+        org.junit.Assert.assertEquals(overlay.id, removedId)
     }
 }

@@ -631,4 +631,7 @@
     <string name="analytics_preservation_valuation_line">%1$s · %2$s: %3$s %4$s; расчётная себестоимость %5$s %6$s</string>
     <string name="analytics_preservation_valuation_unavailable">%1$s · %2$s: себестоимость недоступна</string>
     <string name="garden_overlay_edit">Изменить объект инфраструктуры</string>
+    <string name="garden_move_plant">Переместить: %1$s</string>
+    <string name="garden_overlay_edit_named">Изменить объект инфраструктуры: %1$s</string>
+    <string name="garden_overlay_remove_named">Удалить объект инфраструктуры: %1$s</string>
 </resources>

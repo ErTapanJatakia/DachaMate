@@ -11,8 +11,8 @@ This record distinguishes implemented accessibility measures, automated regressi
 - **Assessment benchmark:** WCAG 2.2 Level AA
 - **Assessment owner:** Er. Tapan Jatakia, Chartered Engineer (IEI), WCAG Auditor
 - **Assessment scope:** Android application screens, navigation, controls, dialogs, forms, status and feedback, garden workflows, reminders, export, backup/restore and supported widget interactions.
-- **Assessment branch:** `feature/wcag-assessor-gold-badge`
-- **Last verified signed APK before the current engineering batch:** Build #570; signed APK assembly, unit tests, certificate verification and output checks passed. The current accessibility/planner source batch is awaiting standard APK build verification (Actions run #49500045323).
+- **Assessment baseline:** `main` (PR #124 merged); the current planner enhancement is under PR #130.
+- **Latest signed APK build for the current planner enhancement:** Build #644 passed unit tests, debug/release APK assembly, release-certificate verification, APK output checks and artifact upload. The explicit Move-action instrumentation test is present in source but has not yet been run on the optional emulator workflow. PR #130 also adds item-specific accessible names and stable test tags to infrastructure overlay Edit/Remove actions, with a focused instrumentation regression test; runtime execution remains pending.
 
 ## Verified evidence and latest implementation
 
@@ -35,12 +35,12 @@ This record distinguishes implemented accessibility measures, automated regressi
 
 ## Current engineering batch (15 December 2026)
 
-The following source-level improvements have been added to PR #124. They remain unverified until the standard APK build and relevant instrumentation tests complete.
+The following source-level improvements are included in PR #130. Standard APK build verification has passed for the earlier planner batch; the newest overlay-action accessibility regression is awaiting the current standard build.
 
 | Area | Implementation added | Validation state |
 |---|---|---|
-| Planner drag interaction | Garden Planner grid now supports moving a plant by dragging from its current cell to a destination cell; the existing Edit placement dialog remains as a non-drag alternative. | Standard APK build #49500045323 pending at the time of this update; gesture runtime coverage remains to be completed. |
-| Infrastructure overlay semantics | Planner cells render named infrastructure markers and expose row/column plus marker context through semantics. | Focused Compose test added; awaiting the same build/test run. |
+| Planner drag interaction and accessible alternative | Garden Planner supports cross-zone drag/drop and now exposes an explicit bilingual Move action for every positioned plant. The action opens the existing zone/coordinate editor and does not require a drag gesture. | Standard APK Build #644 passed. A focused Compose instrumentation test verifies the Move action is visible, actionable and invokes the placement editor callback; emulator runtime execution remains pending. |
+| Infrastructure overlay semantics and controls | Planner cells render named infrastructure markers and expose row/column plus marker context. Each Edit/Remove action now has a stable test tag and an item-specific accessible name (for example, the overlay label is included), avoiding indistinguishable repeated action names. | Source and focused Compose instrumentation regression added; runtime execution remains pending. |
 | Overlay lifecycle | Garden-scoped overlays support bounded labels, enumerated types, stable-ID upsert/removal and 1–10 coordinate validation. Records share the existing zone preference file, preserving the current backup-store allowlist and requiring no new preference-store migration. | Unit test added; awaiting build verification. |
 | Property inspection lifecycle | Dated inspections now have stable-ID garden-scoped upsert/removal, validated dates, sorted history and latest-inspection roll-up. | Unit test added; awaiting build verification. |
 
@@ -126,7 +126,7 @@ This matrix enumerates the 55 Level A and Level AA success criteria in WCAG 2.2.
 | 2.5.2 | Pointer Cancellation | A | Verify activation behavior, cancellation and up-event handling. | Not yet assessed |
 | 2.5.3 | Label in Name | A | Ensure accessible names contain the visible label text. | Not yet assessed |
 | 2.5.4 | Motion Actuation | A | Review motion- or sensor-triggered actions. | Not applicable — source review found no motion/sensor-actuated commands or actions (15 Dec 2026). Reassess if sensor interaction is introduced. |
-| 2.5.7 | Dragging Movements | AA | Assess drag-and-drop if/when introduced; provide non-drag alternatives. | Applicability / implementation review pending |
+| 2.5.7 | Dragging Movements | AA | Assess drag-and-drop and provide non-drag alternatives. | Implementation evidence added — each positioned plant exposes a bilingual Move action opening the existing coordinate/zone editor; focused instrumentation test is in source. Runtime execution and complete criterion review remain pending. |
 | 2.5.8 | Target Size (Minimum) | AA | Verify applicable 24×24 CSS-pixel equivalent targets or spacing exceptions across controls. | Not yet assessed |
 | 3.1.1 | Language of Page | A | Assess locale/language metadata equivalent for the active Android UI. | Not yet assessed |
 | 3.1.2 | Language of Parts | AA | Verify mixed-language strings and announcements identify language changes appropriately. | Not yet assessed |
@@ -150,6 +150,7 @@ This matrix enumerates the 55 Level A and Level AA success criteria in WCAG 2.2.
 - **1.4.3:** selected palette combinations have contrast regression tests; full screen/component/state coverage remains.
 - **1.4.4:** an in-app 50%–200% text-size control exists on the assessment branch; full reflow, clipping and task completion review remains.
 - **2.4.6 / 2.5.3:** selected visible labels and interactive-control names have Compose test coverage; full navigation and control inventory remains.
+- **2.5.7:** a visible Move action and the existing coordinate/zone editor provide a non-drag alternative for plant placement; the focused Compose test is present but still requires runtime execution.
 - **2.5.8:** selected navigation and planner targets have dimension tests; all controls and applicable exceptions remain to be assessed.
 
 The next assessment pass must replace each pending disposition with **Pass**, **Fail**, or **Not applicable** plus a concise rationale and evidence reference. Criteria without a valid applicability rationale must remain open.
@@ -173,8 +174,8 @@ The in-app Accessibility Statement describes the assessment as in progress. The 
 ## CI/CD advisory automation
 
 - `.github/workflows/accessibility-advisory.yml` runs Android Lint, the palette contrast unit tests and Compose accessibility-test compilation.
-- `.github/workflows/accessibility-runtime.yml` runs the focused Compose instrumentation tests on an Android emulator for relevant pull-request updates.
-- Both workflows are advisory-only and do not gate builds, pull requests, merges or releases.
+- `.github/workflows/accessibility-runtime.yml` runs focused Compose instrumentation tests on an Android emulator only when manually dispatched.
+- Both workflows are manual-dispatch only, advisory-only and do not gate builds, pull requests, merges or releases.
 - Reports are retained as workflow artifacts for 14 days.
 - Superseded runtime runs are cancelled to avoid unnecessary emulator queueing and CI usage.
 - The normal APK build remains independent and includes the standard unit-test task.
