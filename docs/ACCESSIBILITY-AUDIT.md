@@ -12,7 +12,7 @@ This record distinguishes implemented accessibility measures, automated regressi
 - **Assessment owner:** Er. Tapan Jatakia, Chartered Engineer (IEI), WCAG Auditor
 - **Assessment scope:** Android application screens, navigation, controls, dialogs, forms, status and feedback, garden workflows, reminders, export, backup/restore and supported widget interactions.
 - **Assessment branch:** `feature/wcag-assessor-gold-badge`
-- **Last verified signed APK:** Build #442; signed APK assembly, unit tests, certificate verification and output checks passed.
+- **Last verified signed APK before the current engineering batch:** Build #570; signed APK assembly, unit tests, certificate verification and output checks passed. The current accessibility/planner source batch is awaiting standard APK build verification (Actions run #49500045323).
 
 ## Verified evidence and latest implementation
 
@@ -32,6 +32,19 @@ This record distinguishes implemented accessibility measures, automated regressi
 | Home-screen widget | Added a bilingual dynamic content description to the clickable widget root, including garden name and due-task counts. | Included in successful APK Build #442. |
 | Android Lint | Advisory `:app:lintDebug` workflow. | Run #69 completed successfully and published reports. Initial baseline: 65 warnings and zero errors; not a WCAG score. |
 | Release build | Signed APK assembly, unit tests and certificate/output verification. | Build #442 completed successfully for the current app source. |
+
+## Current engineering batch (15 December 2026)
+
+The following source-level improvements have been added to PR #124. They are not marked runtime-verified until the standard APK build and the relevant instrumentation tests complete.
+
+| Area | Implementation added | Validation state |
+|---|---|---|
+| Planner drag interaction | Garden Planner grid now supports moving a plant by dragging from its current cell to a destination cell; the existing Edit placement dialog remains as a non-drag alternative. | Standard APK build #49500045323 pending at the time of this update; gesture runtime coverage remains to be completed. |
+| Infrastructure overlay semantics | Planner cells render named infrastructure markers and expose row/column plus marker context through semantics. | Focused Compose test added; awaiting the same build/test run. |
+| Overlay lifecycle | Garden-scoped overlays support bounded labels, enumerated types, stable-ID upsert/removal and 1–10 coordinate validation. Records share the existing zone preference file, preserving the current backup-store allowlist and requiring no new preference-store migration. | Unit test added; awaiting build verification. |
+| Property inspection lifecycle | Dated inspections now have stable-ID garden-scoped upsert/removal, validated dates, sorted history and latest-inspection roll-up. | Unit test added; awaiting build verification. |
+
+The latest source commit included in the pending standard build is `57e6b816a51e313f2a6e3c98a9448a41ef8106e4`. Routine commits continue to run the standard APK workflow only; the separate accessibility workflows remain manual-dispatch only.
 
 ## Assessment work remaining
 
