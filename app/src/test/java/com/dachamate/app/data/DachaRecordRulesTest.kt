@@ -55,6 +55,36 @@ class DachaRecordRulesTest {
     }
 
     @Test
+    fun propertyLifecycleRulesPreserveStableIdsAndStayGardenScoped() {
+        val north = DachaPropertyRecord(id = "property-1", gardenId = "north", name = "Shed")
+        val south = north.copy(gardenId = "south", name = "South shed")
+        val edited = DachaPropertyRules.upsert(
+            listOf(north, south),
+            north.copy(name = "  Workshop ", condition = "FAIR"),
+        )
+        assertEquals(2, edited.size)
+        assertEquals("Workshop", edited.first { it.gardenId == "north" }.name)
+        assertEquals("property-1", edited.first { it.gardenId == "north" }.id)
+        assertEquals("South shed", edited.first { it.gardenId == "south" }.name)
+
+        val added = DachaPropertyRules.upsert(edited, DachaPropertyRecord(gardenId = "north", name = "Greenhouse"))
+        assertEquals(3, added.size)
+        assertEquals(3, DachaPropertyRules.remove(added, " ", "property-1").size)
+        val remaining = DachaPropertyRules.remove(added, "north", "property-1")
+        assertEquals(2, remaining.size)
+        assertTrue(remaining.any { it.gardenId == "south" && it.id == "property-1" })
+    }
+
+    @Test
+    fun propertyLifecycleRejectsBlankNamesAndNormalizesGardenScope() {
+        val existing = DachaPropertyRecord(id = "existing", gardenId = "north", name = "Shed")
+        val unchanged = DachaPropertyRules.upsert(listOf(existing), existing.copy(name = "   "))
+        assertEquals(listOf(existing), unchanged)
+        val normalized = DachaRecordRules.property(existing.copy(gardenId = "  north  "))
+        assertEquals("north", normalized.gardenId)
+    }
+
+    @Test
     fun propertyTypesAndConditionStatesAreCanonicalized() {
         val property = DachaRecordRules.property(
             DachaPropertyRecord(gardenId = "g", name = "Shed", type = " fence ", condition = " poor "),
