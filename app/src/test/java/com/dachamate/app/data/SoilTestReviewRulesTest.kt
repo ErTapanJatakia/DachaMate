@@ -37,6 +37,20 @@ class SoilTestReviewRulesTest {
         assertEquals(SoilTestReviewStatus.REVIEW_DUE, review.status)
     }
 
+    @Test fun configurableIntervalBoundsAreCentralizedAndSafe() {
+        assertEquals(30L, SoilTestReviewRules.normalizeInterval(30L))
+        assertEquals(1095L, SoilTestReviewRules.normalizeInterval(1095L))
+        assertEquals(365L, SoilTestReviewRules.normalizeInterval(null))
+        assertEquals(365L, SoilTestReviewRules.normalizeInterval(29L))
+        assertEquals(365L, SoilTestReviewRules.normalizeInterval(1096L))
+    }
+
+    @Test fun maximumCustomIntervalControlsDueDate() {
+        val review = requireNotNull(SoilTestReviewRules.review(profile(1095), today, reviewIntervalDays = 1095))
+        assertEquals(SoilTestReviewStatus.REVIEW_DUE, review.status)
+        assertEquals(0L, review.daysUntilReview)
+    }
+
     @Test fun futureDatesInvalidDatesAndNonPositiveIntervalsAreRejected() {
         assertNull(SoilTestReviewRules.review(profile(-1), today))
         assertNull(SoilTestReviewRules.review(profile(0), Long.MAX_VALUE))
