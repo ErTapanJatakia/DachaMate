@@ -35,7 +35,7 @@ This record distinguishes implemented accessibility measures, automated regressi
 
 ## Current engineering batch (15 December 2026)
 
-The following source-level improvements have been added to PR #124. They are not marked runtime-verified until the standard APK build and the relevant instrumentation tests complete.
+The following source-level improvements have been added to PR #124. They remain unverified until the standard APK build and relevant instrumentation tests complete.
 
 | Area | Implementation added | Validation state |
 |---|---|---|
@@ -44,7 +44,13 @@ The following source-level improvements have been added to PR #124. They are not
 | Overlay lifecycle | Garden-scoped overlays support bounded labels, enumerated types, stable-ID upsert/removal and 1–10 coordinate validation. Records share the existing zone preference file, preserving the current backup-store allowlist and requiring no new preference-store migration. | Unit test added; awaiting build verification. |
 | Property inspection lifecycle | Dated inspections now have stable-ID garden-scoped upsert/removal, validated dates, sorted history and latest-inspection roll-up. | Unit test added; awaiting build verification. |
 
-The latest source commit included in the pending standard build is `57e6b816a51e313f2a6e3c98a9448a41ef8106e4`. Routine commits continue to run the standard APK workflow only; the separate accessibility workflows remain manual-dispatch only.
+The latest source commit included in the standard build queue is `7c2618f2829ca47c948c1fb653921f8f771bff48` (Actions run #49505094072). Routine commits continue to run the standard APK workflow only; the separate accessibility workflows remain manual-dispatch only.
+
+
+
+### Source-review applicability decisions (15 December 2026)
+
+The criterion matrix now records nine source-review applicability decisions rather than leaving them as untriaged. The app contains no prerecorded/live audio-video feature, audio playback, single-character keyboard shortcut implementation, motion/sensor-actuated command, or authentication flow. These decisions are conditional on the current V1.0.0 source and must be revisited if those capabilities are introduced. They are not a blanket pass for the remaining WCAG criteria.
 
 ## Assessment work remaining
 
@@ -83,18 +89,18 @@ This matrix enumerates the 55 Level A and Level AA success criteria in WCAG 2.2.
 | WCAG criterion | Success criterion | Level | DachaMate assessment scope | Current disposition |
 |---|---|---|---|---|
 | 1.1.1 | Non-text Content | A | Review meaningful images, icons, controls and widget descriptions. | Not yet assessed |
-| 1.2.1 | Audio-only and Video-only (Prerecorded) | A | Confirm whether any app-provided prerecorded audio/video content exists. | Applicability / implementation review pending |
-| 1.2.2 | Captions (Prerecorded) | A | Confirm whether any prerecorded video with audio exists. | Applicability / implementation review pending |
-| 1.2.3 | Audio Description or Media Alternative (Prerecorded) | A | Confirm whether prerecorded video content exists. | Applicability / implementation review pending |
-| 1.2.4 | Captions (Live) | AA | Confirm whether live audiovisual content exists. | Applicability / implementation review pending |
-| 1.2.5 | Audio Description (Prerecorded) | AA | Confirm whether prerecorded video content exists. | Applicability / implementation review pending |
+| 1.2.1 | Audio-only and Video-only (Prerecorded) | A | Review app-provided media assets and playback components. | Not applicable — source review found no app-provided prerecorded audio or video content (15 Dec 2026). Reassess if media content is added. |
+| 1.2.2 | Captions (Prerecorded) | A | Review prerecorded video with audio. | Not applicable — no prerecorded video content is shipped (15 Dec 2026). Reassess if media content is added. |
+| 1.2.3 | Audio Description or Media Alternative (Prerecorded) | A | Review prerecorded video content. | Not applicable — no prerecorded video content is shipped (15 Dec 2026). Reassess if media content is added. |
+| 1.2.4 | Captions (Live) | AA | Review live audiovisual content. | Not applicable — no live audiovisual feature or stream exists in the app (15 Dec 2026). Reassess if one is introduced. |
+| 1.2.5 | Audio Description (Prerecorded) | AA | Review prerecorded video content. | Not applicable — no prerecorded video content is shipped (15 Dec 2026). Reassess if media content is added. |
 | 1.3.1 | Info and Relationships | A | Inspect labels, groups, headings, tables, forms and semantic relationships. | Not yet assessed |
 | 1.3.2 | Meaningful Sequence | A | Verify TalkBack and keyboard reading/focus sequence. | Not yet assessed |
 | 1.3.3 | Sensory Characteristics | A | Ensure instructions do not rely only on shape, location, size or sound. | Not yet assessed |
 | 1.3.4 | Orientation | AA | Check portrait/landscape behavior and orientation restrictions. | Not yet assessed |
 | 1.3.5 | Identify Input Purpose | AA | Review fields that collect personal/user information and input purpose semantics. | Not yet assessed |
 | 1.4.1 | Use of Color | A | Check status, warnings, charts and selection cues for non-colour alternatives. | Not yet assessed |
-| 1.4.2 | Audio Control | A | Confirm no automatically playing audio and review any audio controls if present. | Applicability / implementation review pending |
+| 1.4.2 | Audio Control | A | Review automatically playing audio and audio controls. | Not applicable — source review found no app audio playback or automatically playing audio (15 Dec 2026). Reassess if audio is introduced. |
 | 1.4.3 | Contrast (Minimum) | AA | Extend sampled token tests to actual text and component states across screens. | Not yet assessed |
 | 1.4.4 | Resize Text | AA | Verify text scaling, clipping, scrolling and retained functionality at 200%. | Not yet assessed |
 | 1.4.5 | Images of Text | AA | Review logos, badges and graphics for text embedded in images. | Not yet assessed |
@@ -104,7 +110,7 @@ This matrix enumerates the 55 Level A and Level AA success criteria in WCAG 2.2.
 | 1.4.13 | Content on Hover or Focus | AA | Review any hover/focus-triggered supplementary content; confirm applicability for native UI. | Applicability / implementation review pending |
 | 2.1.1 | Keyboard | A | Operate all screens, controls, dialogs and navigation without touch. | Not yet assessed |
 | 2.1.2 | No Keyboard Trap | A | Verify focus can enter and leave every component and dialog. | Not yet assessed |
-| 2.1.4 | Character Key Shortcuts | A | Confirm whether single-character shortcuts exist and can be disabled/remapped. | Not yet assessed |
+| 2.1.4 | Character Key Shortcuts | A | Review single-character keyboard shortcuts. | Not applicable — source review found no single-character keyboard shortcut implementation (15 Dec 2026). Reassess if shortcuts are added. |
 | 2.2.1 | Timing Adjustable | A | Review any time limits or timed interactions; local reminder timing is not itself a session timeout. | Not yet assessed |
 | 2.2.2 | Pause, Stop, Hide | A | Review moving, blinking, scrolling or auto-updating content. | Not yet assessed |
 | 2.3.1 | Three Flashes or Below Threshold | A | Review all visual effects and animated content for flashing. | Not yet assessed |
@@ -119,7 +125,7 @@ This matrix enumerates the 55 Level A and Level AA success criteria in WCAG 2.2.
 | 2.5.1 | Pointer Gestures | A | Review multi-point and path-based gestures; provide single-pointer alternatives. | Not yet assessed |
 | 2.5.2 | Pointer Cancellation | A | Verify activation behavior, cancellation and up-event handling. | Not yet assessed |
 | 2.5.3 | Label in Name | A | Ensure accessible names contain the visible label text. | Not yet assessed |
-| 2.5.4 | Motion Actuation | A | Review motion/sensor-triggered actions and alternatives. | Not yet assessed |
+| 2.5.4 | Motion Actuation | A | Review motion- or sensor-triggered actions. | Not applicable — source review found no motion/sensor-actuated commands or actions (15 Dec 2026). Reassess if sensor interaction is introduced. |
 | 2.5.7 | Dragging Movements | AA | Assess drag-and-drop if/when introduced; provide non-drag alternatives. | Applicability / implementation review pending |
 | 2.5.8 | Target Size (Minimum) | AA | Verify applicable 24×24 CSS-pixel equivalent targets or spacing exceptions across controls. | Not yet assessed |
 | 3.1.1 | Language of Page | A | Assess locale/language metadata equivalent for the active Android UI. | Not yet assessed |
@@ -134,7 +140,7 @@ This matrix enumerates the 55 Level A and Level AA success criteria in WCAG 2.2.
 | 3.3.3 | Error Suggestion | AA | Ensure errors provide correction guidance when known. | Not yet assessed |
 | 3.3.4 | Error Prevention (Legal, Financial, Data) | AA | Review irreversible changes, financial records, exports, restore and deletion confirmation. | Not yet assessed |
 | 3.3.7 | Redundant Entry | A | Check whether users must re-enter information during the same process. | Not yet assessed |
-| 3.3.8 | Accessible Authentication (Minimum) | AA | Assess applicability; app currently has no sign-in or cognitive-function test. | Applicability / implementation review pending |
+| 3.3.8 | Accessible Authentication (Minimum) | AA | Review authentication flows. | Not applicable — the app has no sign-in, account creation or authentication flow (15 Dec 2026). Reassess if authentication is introduced. |
 | 4.1.2 | Name, Role, Value | A | Verify Compose semantics and dynamic states for custom controls. | Not yet assessed |
 | 4.1.3 | Status Messages | AA | Verify non-focus-moving announcements for save, error, reminder and result status messages. | Not yet assessed |
 
