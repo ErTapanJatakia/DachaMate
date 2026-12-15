@@ -13,6 +13,16 @@ class AccessibilityContrastTest {
             "forest on soft green" to (FOREST_ARGB to 0xFFE5EFE7L),
             "muted on white" to (MUTED_ARGB to 0xFFFFFFFFL),
             "muted on cream" to (MUTED_ARGB to CREAM_ARGB),
+            "muted on soft green" to (MUTED_ARGB to 0xFFE5EFE7L),
+            "forest on soft yellow" to (FOREST_ARGB to SOFT_YELLOW_SURFACE_ARGB),
+            "muted on soft yellow" to (MUTED_ARGB to SOFT_YELLOW_SURFACE_ARGB),
+            "warning on soft yellow" to (WARNING_ARGB to SOFT_YELLOW_SURFACE_ARGB),
+            "error on soft yellow" to (ERROR_ARGB to SOFT_YELLOW_SURFACE_ARGB),
+            "alternate error on soft yellow" to (ERROR_ALT_ARGB to SOFT_YELLOW_SURFACE_ARGB),
+            "forest on soft green surface" to (FOREST_ARGB to SOFT_GREEN_SURFACE_ARGB),
+            "warning on soft green surface" to (WARNING_ARGB to SOFT_GREEN_SURFACE_ARGB),
+            "error on soft green surface" to (ERROR_ARGB to SOFT_GREEN_SURFACE_ARGB),
+            "alternate error on soft green surface" to (ERROR_ALT_ARGB to SOFT_GREEN_SURFACE_ARGB),
             "warning on white" to (WARNING_ARGB to 0xFFFFFFFFL),
             "warning on cream" to (WARNING_ARGB to CREAM_ARGB),
             "warning on soft green" to (WARNING_ARGB to 0xFFE5EFE7L),
@@ -37,6 +47,33 @@ class AccessibilityContrastTest {
         }
     }
 
+
+    @Test
+    fun nonTextControlAndFocusTokensMeetThreeToOneAgainstPlannerSurfaces() {
+        val surfaces = listOf(
+            "white" to 0xFFFFFFFFL,
+            "cream" to CREAM_ARGB,
+            "soft green" to SOFT_GREEN_SURFACE_ARGB,
+            "soft yellow" to SOFT_YELLOW_SURFACE_ARGB,
+        )
+        val nonTextTokens = listOf(
+            "control outline" to CONTROL_OUTLINE_ARGB,
+            "focus indicator" to FOCUS_INDICATOR_ARGB,
+            "icon foreground" to ICON_FOREGROUND_ARGB,
+            "outline variant" to MUTED_ARGB,
+        )
+
+        nonTextTokens.forEach { (tokenName, foreground) ->
+            surfaces.forEach { (surfaceName, surface) ->
+                val ratio = contrastRatio(foreground, surface)
+                assertTrue(
+                    "$tokenName on $surfaceName must reach 3:1; was ${"%.2f".format(ratio)}:1",
+                    ratio >= 3.0,
+                )
+            }
+        }
+    }
+
     private fun contrastRatio(first: Long, second: Long): Double {
         val firstLuminance = relativeLuminance(first)
         val secondLuminance = relativeLuminance(second)
@@ -56,5 +93,32 @@ class AccessibilityContrastTest {
         val green = linear(((argb shr 8) and 0xFF).toInt())
         val blue = linear((argb and 0xFF).toInt())
         return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    }
+
+    @Test
+    fun semanticStatusTextPaletteMeetsAaAcrossPlannerSurfaces() {
+        val surfaces = listOf(
+            "white" to 0xFFFFFFFFL,
+            "cream" to CREAM_ARGB,
+            "soft green" to SOFT_GREEN_SURFACE_ARGB,
+            "soft yellow" to SOFT_YELLOW_SURFACE_ARGB,
+        )
+        val statusText = listOf(
+            "forest" to FOREST_ARGB,
+            "muted" to MUTED_ARGB,
+            "warning" to WARNING_ARGB,
+            "error" to ERROR_ARGB,
+            "alternate error" to ERROR_ALT_ARGB,
+        )
+
+        statusText.forEach { (foregroundName, foreground) ->
+            surfaces.forEach { (surfaceName, surface) ->
+                val ratio = contrastRatio(foreground, surface)
+                assertTrue(
+                    "$foregroundName text on $surfaceName must reach 4.5:1; was ${"%.2f".format(ratio)}:1",
+                    ratio >= 4.5,
+                )
+            }
+        }
     }
 }
