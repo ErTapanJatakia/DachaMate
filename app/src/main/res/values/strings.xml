@@ -604,4 +604,16 @@
     <string name="dacha_maintenance_filter_upcoming">7 дней</string>
     <string name="dacha_maintenance_filter_scheduled">Позже</string>
     <string name="dacha_maintenance_filter_unscheduled">Без срока</string>
+    <string name="garden_drag_hint">Перетащите растение из его ячейки в новую. Для точного доступного размещения используйте «Изменить размещение».</string>
+    <string name="garden_overlay_add">Добавить объект инфраструктуры</string>
+    <string name="garden_overlay_remove">Удалить</string>
+    <string name="garden_overlay_label">Название</string>
+    <string name="garden_overlay_type">Тип объекта</string>
+    <string name="garden_overlay_path">Дорожка</string>
+    <string name="garden_overlay_bed">Грядка</string>
+    <string name="garden_overlay_fence">Забор</string>
+    <string name="garden_overlay_shed">Сарай</string>
+    <string name="garden_overlay_water">Точка воды</string>
+    <string name="garden_overlay_greenhouse">Теплица</string>
+    <string name="garden_overlay_other">Другое</string>
 </resources>
