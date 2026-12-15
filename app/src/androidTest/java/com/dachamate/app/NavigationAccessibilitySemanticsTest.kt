@@ -1,6 +1,7 @@
 package com.dachamate.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -510,5 +511,36 @@ class GardenPlannerDragAndOverlayEditTest {
         org.junit.Assert.assertEquals("WATER", saved?.type)
         org.junit.Assert.assertEquals(4, saved?.positionX)
         org.junit.Assert.assertEquals(6, saved?.positionY)
+    }
+
+    @Test
+    fun overlayEditAndRemoveActionsHaveItemSpecificAccessibleNames() {
+        val zone = GardenZone(id = "overlay-a11y-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "overlay-a11y", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        var removedId: String? = null
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(overlay),
+                    onPosition = {}, onRemoveOverlay = { removedId = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}")
+            .assertIsDisplayed()
+            .assertContentDescriptionEquals("Edit infrastructure overlay: Water point")
+            .performClick()
+        composeRule.onNodeWithText("Edit infrastructure overlay").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").performClick()
+
+        composeRule.onNodeWithTag("garden_overlay_remove_${overlay.id}")
+            .assertIsDisplayed()
+            .assertContentDescriptionEquals("Remove infrastructure overlay: Water point")
+            .performClick()
+        org.junit.Assert.assertEquals(overlay.id, removedId)
     }
 }
