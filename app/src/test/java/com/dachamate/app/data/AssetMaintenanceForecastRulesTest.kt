@@ -99,5 +99,29 @@ class AssetMaintenanceForecastRulesTest {
         assertEquals("MIXED", mixed.currency)
         assertEquals(null, mixed.maintenanceCostTotal)
     }
+    @Test
+    fun assetConfiguredIntervalUsesLastRecordedServiceWithoutInventingHistory() {
+        val asset = HouseholdAsset(
+            id = "boiler", gardenId = "north", name = "Boiler", maintenanceIntervalDays = 180,
+        )
+        val tasks = listOf(
+            DachaTask(
+                gardenId = "north", title = "Boiler inspection", linkedAssetId = "boiler",
+                completed = true, completedEpochDay = today - 170,
+            ),
+        )
+        val forecast = AssetMaintenanceForecastRules.summarize(
+            tasks, "north", listOf("boiler"), today, assets = listOf(asset),
+        ).single()
+        assertEquals(today + 10, forecast.nextDueEpochDay)
+        assertEquals(AssetMaintenanceForecastRules.DUE_SOON, forecast.status)
+
+        val noHistory = AssetMaintenanceForecastRules.summarize(
+            emptyList(), "north", listOf("boiler"), today, assets = listOf(asset),
+        ).single()
+        assertEquals(null, noHistory.nextDueEpochDay)
+        assertEquals(AssetMaintenanceForecastRules.NO_SCHEDULE, noHistory.status)
+    }
+
 }
 
