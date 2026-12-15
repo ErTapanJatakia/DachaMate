@@ -212,6 +212,9 @@ internal const val ERROR_ARGB: Long = 0xFFB3261E
 internal const val ERROR_ALT_ARGB: Long = 0xFFB42318
 internal const val SOFT_GREEN_SURFACE_ARGB: Long = 0xFFE5EFE7
 internal const val SOFT_YELLOW_SURFACE_ARGB: Long = 0xFFFFF2CC
+internal const val CONTROL_OUTLINE_ARGB: Long = FOREST_ARGB
+internal const val FOCUS_INDICATOR_ARGB: Long = FOREST_ARGB
+internal const val ICON_FOREGROUND_ARGB: Long = FOREST_ARGB
 
 private val Forest = Color(FOREST_ARGB)
 private val Cream = Color(CREAM_ARGB)
@@ -448,7 +451,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         stringResource(R.string.nav_settings),
     )
 
-    MaterialTheme(colorScheme = lightColorScheme(primary = Forest, background = Cream, surface = Color.White)) {
+    MaterialTheme(colorScheme = lightColorScheme(
+        primary = Forest,
+        background = Cream,
+        surface = Color.White,
+        outline = Color(CONTROL_OUTLINE_ARGB),
+        outlineVariant = Color(MUTED_ARGB),
+    )) {
         CompositionLocalProvider(
             LocalDensity provides Density(
                 density = baseDensity.density,
