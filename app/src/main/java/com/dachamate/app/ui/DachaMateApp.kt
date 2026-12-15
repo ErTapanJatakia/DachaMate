@@ -448,7 +448,25 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         stringResource(R.string.nav_settings),
     )
 
-    MaterialTheme(colorScheme = lightColorScheme(primary = Forest, background = Cream, surface = Color.White)) {
+    MaterialTheme(
+        colorScheme = lightColorScheme(
+            primary = Forest,
+            onPrimary = Color.White,
+            secondary = Forest,
+            onSecondary = Color.White,
+            tertiary = Forest,
+            onTertiary = Color.White,
+            error = Color(ERROR_ARGB),
+            onError = Color.White,
+            background = Cream,
+            onBackground = Forest,
+            surface = Color.White,
+            onSurface = Forest,
+            onSurfaceVariant = Muted,
+            outline = Forest,
+            outlineVariant = Muted,
+        ),
+    ) {
         CompositionLocalProvider(
             LocalDensity provides Density(
                 density = baseDensity.density,
