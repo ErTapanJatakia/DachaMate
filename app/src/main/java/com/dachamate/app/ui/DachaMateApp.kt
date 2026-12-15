@@ -282,6 +282,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var taskDialogInitialTitle by remember { mutableStateOf("") }
     var taskDialogInitialCategory by remember { mutableStateOf("PROPERTY") }
     var taskDialogInitialNotes by remember { mutableStateOf("") }
+    var taskBeingEdited by remember { mutableStateOf<DachaTask?>(null) }
+    var taskPendingDeletion by remember { mutableStateOf<DachaTask?>(null) }
     var showExpenseDialog by remember { mutableStateOf(false) }
     var showPurchaseDialog by remember { mutableStateOf(false) }
     var purchasePendingUpdate by remember { mutableStateOf<GardenPurchase?>(null) }
@@ -1245,7 +1247,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                     "TASKS" -> {
                                         Text(stringResource(R.string.dacha_tasks_subtitle), color = Muted)
-                                        Button(onClick = { showTaskDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_task)) }
+                                        Button(onClick = { taskBeingEdited = null; showTaskDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dacha_add_task)) }
                                         val todayEpochDay = LocalDate.now().toEpochDay()
                                         val records = dachaTasks.filter { it.gardenId == selectedGardenId }
                                         val visibleOpenRecords = DachaTaskRules.maintenanceTasks(records, selectedGardenId, todayEpochDay, maintenanceStatusFilter)
@@ -1293,14 +1295,19 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         }
                                         if (visibleOpenRecords.isEmpty() && completedHistory.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
                                         visibleOpenRecords.forEach { task ->
-                                            DachaTaskCard(task, onCompleted = { checked ->
-                                                val today = LocalDate.now().toEpochDay()
-                                                val completedTask = DachaTaskRules.setCompleted(task, checked, today)
-                                                val updatedTasks = dachaTasks.map { if (it.id == task.id) completedTask else it }.toMutableList()
-                                                if (checked) DachaTaskRules.nextOccurrence(completedTask, today)?.let(updatedTasks::add)
-                                                dachaTasks = updatedTasks
-                                                DachaTaskStore.save(context, updatedTasks)
-                                            })
+                                            DachaTaskCard(
+                                                task,
+                                                onCompleted = { checked ->
+                                                    val today = LocalDate.now().toEpochDay()
+                                                    val completedTask = DachaTaskRules.setCompleted(task, checked, today)
+                                                    val updatedTasks = dachaTasks.map { if (it.id == task.id && it.gardenId == selectedGardenId) completedTask else it }.toMutableList()
+                                                    if (checked) DachaTaskRules.nextOccurrence(completedTask, today)?.let(updatedTasks::add)
+                                                    dachaTasks = updatedTasks
+                                                    DachaTaskStore.save(context, updatedTasks)
+                                                },
+                                                onEdit = { taskBeingEdited = task; showTaskDialog = true },
+                                                onDelete = { taskPendingDeletion = task },
+                                            )
                                         }
                                         Text(stringResource(R.string.dacha_task_history_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
                                         OutlinedTextField(value = taskHistoryCategory, onValueChange = { taskHistoryCategory = it.take(40) }, modifier = Modifier.fillMaxWidth(), label = { Text(if (languageTag == "en-IN") "Filter category (optional)" else "Фильтр категории (необязательно)") }, singleLine = true)
@@ -2057,13 +2064,32 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 },
             )
         }
+        taskPendingDeletion?.let { pending ->
+            AlertDialog(
+                onDismissRequest = { taskPendingDeletion = null },
+                title = { Text(if (languageTag == "en-IN") "Delete maintenance task?" else "Удалить задачу обслуживания?") },
+                text = { Text(if (languageTag == "en-IN") "This removes only this task from the selected garden. Completed history and tasks in other gardens are not changed." else "Будет удалена только эта задача из выбранного сада. История выполненных задач и задачи других садов не изменятся.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        dachaTasks = DachaTaskRules.remove(dachaTasks, selectedGardenId, pending.id)
+                        DachaTaskStore.save(context, dachaTasks)
+                        taskPendingDeletion = null
+                    }) { Text(if (languageTag == "en-IN") "Delete" else "Удалить") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { taskPendingDeletion = null }) { Text(if (languageTag == "en-IN") "Cancel" else "Отмена") }
+                },
+            )
+        }
         if (showTaskDialog) {
             DachaTaskDialog(
-                initialTitle = taskDialogInitialTitle,
-                initialCategory = taskDialogInitialCategory,
-                initialNotes = taskDialogInitialNotes,
+                task = taskBeingEdited,
+                initialTitle = taskBeingEdited?.title ?: taskDialogInitialTitle,
+                initialCategory = taskBeingEdited?.category ?: taskDialogInitialCategory,
+                initialNotes = taskBeingEdited?.notes ?: taskDialogInitialNotes,
                 onDismiss = {
                     showTaskDialog = false
+                    taskBeingEdited = null
                     taskDialogInitialTitle = ""
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
@@ -2071,12 +2097,19 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 householdMembers = HouseholdMemberRules.activeForGarden(householdMembers, selectedGardenId),
                 onSave = { title, category, assignee, assigneeMemberId, dueDate, priority, notes, recurrenceDays ->
                     val dueDay = dueDate.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
-                    val task = DachaTask(gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee,
+                    val existing = taskBeingEdited
+                    val task = if (existing == null) DachaTask(
+                        gardenId = selectedGardenId, title = title, category = category, assignedTo = assignee,
                         assigneeMemberId = assigneeMemberId, dueEpochDay = dueDay, priority = priority, notes = notes,
-                        recurrenceIntervalDays = recurrenceDays)
+                        recurrenceIntervalDays = recurrenceDays,
+                    ) else existing.copy(
+                        title = title, category = category, assignedTo = assignee, assigneeMemberId = assigneeMemberId,
+                        dueEpochDay = dueDay, priority = priority, notes = notes, recurrenceIntervalDays = recurrenceDays,
+                    )
                     dachaTasks = DachaTaskRules.upsert(dachaTasks, DachaTaskRules.assignMember(task, assigneeMemberId, householdMembers))
                     DachaTaskStore.save(context, dachaTasks)
                     showTaskDialog = false
+                    taskBeingEdited = null
                     taskDialogInitialTitle = ""
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
