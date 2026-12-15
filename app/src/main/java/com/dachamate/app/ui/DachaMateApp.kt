@@ -282,7 +282,6 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var householdMembers by remember { mutableStateOf(HouseholdMemberStore.load(context)) }
     var showHouseholdMemberDialog by remember { mutableStateOf(false) }
     var memberBeingEdited by remember { mutableStateOf<HouseholdMember?>(null) }
-    var memberPendingDeletion by remember { mutableStateOf<HouseholdMember?>(null) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
     var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
     var stockThresholds by remember { mutableStateOf(StockThresholdStore.load(context)) }
@@ -1372,9 +1371,6 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                             householdMembers = householdMembers.map { if (it.id == member.id && it.gardenId == selectedGardenId) it.copy(active = !it.active) else it }
                                                             HouseholdMemberStore.save(context, householdMembers)
                                                         }) { Text(stringResource(if (member.active) R.string.dacha_member_deactivate else R.string.dacha_member_activate)) }
-                                                        TextButton(onClick = { memberPendingDeletion = member }) {
-                                                            Text(if (context.resources.configuration.locales[0].language == "en") "Delete" else "Удалить")
-                                                        }
                                                     }
                                                 }
                                             }
@@ -2270,29 +2266,6 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 enabled = memberName.isNotBlank() && householdMembers.none {
                     it.gardenId == selectedGardenId && it.id != editingMember?.id &&
                         it.name.equals(memberName.trim(), ignoreCase = true)
-                },
-            )
-        }
-        memberPendingDeletion?.let { pending ->
-            AlertDialog(
-                onDismissRequest = { memberPendingDeletion = null },
-                title = { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Delete household profile?" else "Удалить профиль члена семьи?") },
-                text = { Text(if (LanguageStore.getLanguageTag(context) == "en-IN")
-                    "This removes the profile only from the selected garden. Existing task assignments keep the member's last known name as historical attribution, but no longer link to the deleted profile."
-                    else "Профиль будет удалён только из выбранного сада. В существующих задачах сохранится последнее имя участника, но связь с удалённым профилем будет очищена.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        householdMembers = HouseholdMemberRules.remove(householdMembers, selectedGardenId, pending.id)
-                        HouseholdMemberStore.save(context, householdMembers)
-                        dachaTasks = DachaTaskRules.detachMemberAssignments(dachaTasks, selectedGardenId, pending.id)
-                        DachaTaskStore.save(context, dachaTasks)
-                        memberPendingDeletion = null
-                    }) { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Delete profile" else "Удалить профиль") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { memberPendingDeletion = null }) {
-                        Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Cancel" else "Отмена")
-                    }
                 },
             )
         }
