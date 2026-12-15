@@ -627,3 +627,40 @@ class AdvancedResourceAnalyticsRulesTest {
         assertTrue(comparison.preservedByMethodAndUnit["Drying" to "kg"]!!.changePercent == null)
     }
 }
+
+
+class CropProfitabilityMarginRulesTest {
+    @Test
+    fun reportsAverageSellingPriceAndGrossMarginWithoutMixingGardenData() {
+        val harvest = listOf(
+            HarvestRecord(id = "h1", gardenId = "g1", plantName = "Tomato", quantity = 20.0, unit = "kg"),
+            HarvestRecord(id = "h2", gardenId = "g2", plantName = "Tomato", quantity = 200.0, unit = "kg"),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g1", harvestRecordId = "h1", cropName = "Tomato", quantity = 4.0, unit = "kg", amount = 60.0),
+            HarvestSale(gardenId = "g1", harvestRecordId = "h1", cropName = "Tomato", quantity = 2.0, unit = "kg", amount = 35.0),
+            HarvestSale(gardenId = "g2", harvestRecordId = "h2", cropName = "Tomato", quantity = 100.0, unit = "kg", amount = 5_000.0),
+        )
+        val costs = listOf(
+            CropOperationalCostSummary("Tomato", 80.0, 20.0, 100.0, 20.0, "kg", "INR", 5.0),
+        )
+        val result = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, gardenId = "g1").single()
+        assertEquals(6.0, result.soldQuantity, 0.001)
+        assertEquals(95.0, result.revenue, 0.001)
+        assertEquals(15.833333, result.averageSellingPricePerUnit!!, 0.001)
+        assertEquals(30.0, result.estimatedCost!!, 0.001)
+        assertEquals(65.0, result.grossProfit!!, 0.001)
+        assertEquals((65.0 / 95.0) * 100.0, result.grossMarginPercent!!, 0.001)
+        assertTrue(GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, gardenId = " ").isEmpty())
+    }
+
+    @Test
+    fun grossMarginCanBeNegativeAndIsNotClampedToZero() {
+        val harvest = listOf(HarvestRecord(id = "h", gardenId = "g", plantName = "Carrot", quantity = 10.0, unit = "kg"))
+        val sales = listOf(HarvestSale(gardenId = "g", harvestRecordId = "h", cropName = "Carrot", quantity = 2.0, unit = "kg", amount = 5.0))
+        val costs = listOf(CropOperationalCostSummary("Carrot", 40.0, 10.0, 50.0, 10.0, "kg", "INR", 5.0))
+        val result = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs).single()
+        assertEquals(-10.0, result.grossProfit!!, 0.001)
+        assertEquals(-200.0, result.grossMarginPercent!!, 0.001)
+    }
+}

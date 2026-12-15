@@ -1824,14 +1824,20 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 }
                                 Text(stringResource(R.string.analytics_sales_profit_title), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val gardenSales = harvestSales.filter { it.gardenId == selectedGardenId }
-                                val revenueSummaries = GardenAnalyticsRules.cropRevenueAndProfit(gardenSales, gardenHarvest, cropOperationalCosts)
+                                val revenueSummaries = GardenAnalyticsRules.cropRevenueAndProfit(gardenSales, gardenHarvest, cropOperationalCosts, gardenId = selectedGardenId)
                                 if (revenueSummaries.isEmpty()) {
                                     Text(stringResource(R.string.analytics_sales_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 } else {
                                     revenueSummaries.forEach { summary ->
                                         Text(stringResource(R.string.analytics_sales_revenue_line, summary.crop, "%.2f".format(summary.soldQuantity), summary.unit, summary.currency, "%.2f".format(summary.revenue)), color = Muted)
+                                        summary.averageSellingPricePerUnit?.let { average ->
+                                            Text(stringResource(R.string.analytics_sales_average_price, summary.currency, "%.2f".format(average), summary.unit), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                        }
                                         if (summary.grossProfit != null) {
                                             Text(stringResource(R.string.analytics_sales_profit_line, summary.currency, "%.2f".format(summary.grossProfit), "%.2f".format(summary.estimatedCost)), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            summary.grossMarginPercent?.let { margin ->
+                                                Text(stringResource(R.string.analytics_sales_gross_margin, "%.1f".format(margin)), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            }
                                         } else {
                                             Text(stringResource(R.string.analytics_sales_profit_unavailable), color = Muted, style = MaterialTheme.typography.bodySmall)
                                         }

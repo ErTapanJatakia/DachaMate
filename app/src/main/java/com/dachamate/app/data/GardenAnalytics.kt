@@ -96,6 +96,10 @@ data class StockConsumptionCropSummary(
 data class CropRevenueSummary(
     val crop: String, val soldQuantity: Double, val unit: String, val revenue: Double,
     val currency: String, val estimatedCost: Double?, val grossProfit: Double?,
+    /** Average realised selling price for each sold unit; only meaningful within this crop/unit/currency. */
+    val averageSellingPricePerUnit: Double? = null,
+    /** Gross margin as a percentage of revenue; null when compatible cost data is unavailable. */
+    val grossMarginPercent: Double? = null,
 )
 data class GardenDashboardSnapshot(
     val plantCount: Int,
@@ -642,11 +646,18 @@ object GardenAnalyticsRules {
     fun seasonalHarvest(records: List<HarvestRecord>, year: Int, season: String): List<HarvestRecord> =
         records.filter { isInSeason(it.harvestedEpochDay, year, season) }
     fun cropRevenueAndProfit(
-        sales: List<HarvestSale>, harvest: List<HarvestRecord>,
+        sales: List<HarvestSale>,
+        harvest: List<HarvestRecord>,
         operationalCosts: List<CropOperationalCostSummary>,
+        gardenId: String? = null,
     ): List<CropRevenueSummary> {
-        val harvestById = harvest.map(HarvestRecordRules::normalize).associateBy { it.id }
-        val grouped = sales.map(HarvestSaleRules::normalize)
+        val scope = gardenId?.trim()
+        if (gardenId != null && scope.isNullOrBlank()) return emptyList()
+        val scopedHarvest = harvest.filter { scope == null || it.gardenId.trim() == scope }
+            .map(HarvestRecordRules::normalize)
+        val harvestById = scopedHarvest.associateBy { it.id }
+        val grouped = sales.filter { scope == null || it.gardenId.trim() == scope }
+            .map(HarvestSaleRules::normalize)
             .filter { sale ->
                 val source = harvestById[sale.harvestRecordId]
                 sale.quantity > 0.0 && sale.amount > 0.0 && sale.cropName.isNotBlank() &&
@@ -654,7 +665,9 @@ object GardenAnalyticsRules {
                     source.plantName.equals(sale.cropName, ignoreCase = true) && source.unit == sale.unit
             }
             .groupBy { it.cropName.trim().lowercase() }
-        val costs = operationalCosts.associateBy { it.crop.trim().lowercase() }
+        val costs = operationalCosts
+            .filter { scope == null || it.crop.isNotBlank() }
+            .associateBy { it.crop.trim().lowercase() }
         return grouped.keys.sorted().mapNotNull { key ->
             val records = grouped[key].orEmpty()
             val units = records.map { it.unit }.distinct()
@@ -662,10 +675,25 @@ object GardenAnalyticsRules {
             if (units.size != 1 || currencies.size != 1) return@mapNotNull null
             val sold = records.sumOf { it.quantity }
             val revenue = records.sumOf { it.amount }
-            val cost = costs[key]?.takeIf { it.harvestUnit == units.single() && it.currency == currencies.single() }
+            if (sold <= 0.0 || revenue <= 0.0) return@mapNotNull null
+            val cost = costs[key]?.takeIf {
+                it.harvestUnit == units.single() && it.currency == currencies.single() &&
+                    it.costPerUnit.isFinite() && it.costPerUnit >= 0.0
+            }
             val allocatedCost = cost?.let { it.costPerUnit * sold }
-            CropRevenueSummary(records.first().cropName, sold, units.single(), revenue, currencies.single(),
-                allocatedCost, allocatedCost?.let { revenue - it })
+                ?.takeIf { it.isFinite() && it >= 0.0 }
+            val grossProfit = allocatedCost?.let { revenue - it }
+            CropRevenueSummary(
+                crop = records.first().cropName,
+                soldQuantity = sold,
+                unit = units.single(),
+                revenue = revenue,
+                currency = currencies.single(),
+                estimatedCost = allocatedCost,
+                grossProfit = grossProfit,
+                averageSellingPricePerUnit = revenue / sold,
+                grossMarginPercent = grossProfit?.let { (it / revenue) * 100.0 },
+            )
         }
     }
 

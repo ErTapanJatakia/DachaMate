@@ -555,6 +555,8 @@
     <string name="analytics_sales_profit_title">Recorded sales and estimated gross profit</string>
     <string name="analytics_sales_empty">No produce sales recorded yet. Add a sale from a harvest entry.</string>
     <string name="analytics_sales_revenue_line">%1$s · sold %2$s %3$s · revenue %4$s %5$s</string>
+    <string name="analytics_sales_average_price">Average realised price: %1$s %2$s per %3$s</string>
+    <string name="analytics_sales_gross_margin">Gross margin: %1$s%% of revenue</string>
     <string name="analytics_sales_profit_line">Estimated gross profit: %1$s %2$s (allocated cost %3$s)</string>
     <string name="analytics_sales_profit_unavailable">Revenue recorded; profit unavailable because matching crop cost, currency or harvest unit data is incomplete.</string>
     <string name="analytics_dashboard_title">Garden performance snapshot</string>
