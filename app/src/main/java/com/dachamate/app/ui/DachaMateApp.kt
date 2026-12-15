@@ -81,6 +81,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import com.dachamate.app.R
 import com.dachamate.app.data.GardenPlant
+import com.dachamate.app.data.PlantLifecycleProgressionRules
 import com.dachamate.app.data.HarvestRecord
 import com.dachamate.app.data.HarvestRecordRules
 import com.dachamate.app.data.HarvestRecordStore
