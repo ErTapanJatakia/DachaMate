@@ -4570,27 +4570,45 @@ internal fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String,
 }
 
 @Composable
-private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
+private fun HouseholdAssetDialog(
+    asset: HouseholdAsset?,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String, String, String, String, String, String, Int) -> Unit,
+) {
     var name by rememberSaveable(asset?.id) { mutableStateOf(asset?.name.orEmpty()) }
     var category by rememberSaveable(asset?.id) { mutableStateOf(asset?.category.orEmpty()) }
     var room by rememberSaveable(asset?.id) { mutableStateOf(asset?.room.orEmpty()) }
     var condition by rememberSaveable(asset?.id) { mutableStateOf(asset?.condition ?: "GOOD") }
     var notes by rememberSaveable(asset?.id) { mutableStateOf(asset?.notes.orEmpty()) }
+    var manufacturerModel by rememberSaveable(asset?.id) { mutableStateOf(asset?.manufacturerModel.orEmpty()) }
+    var serialNumber by rememberSaveable(asset?.id) { mutableStateOf(asset?.serialNumber.orEmpty()) }
+    var purchaseDate by rememberSaveable(asset?.id) { mutableStateOf(asset?.purchaseDate.orEmpty()) }
+    var warrantyUntil by rememberSaveable(asset?.id) { mutableStateOf(asset?.warrantyUntil.orEmpty()) }
+    var serviceInterval by rememberSaveable(asset?.id) { mutableStateOf(asset?.serviceIntervalDays?.takeIf { it > 0 }?.toString().orEmpty()) }
+    val english = LocalContext.current.resources.configuration.locales[0].language == "en"
+    val dateFieldsValid = listOf(purchaseDate, warrantyUntil).all { value ->
+        value.isBlank() || runCatching { LocalDate.parse(value) }.isSuccess
+    }
+    val intervalDays = serviceInterval.toIntOrNull() ?: 0
     SimpleRecordDialog(
-        title = if (asset == null) stringResource(R.string.dacha_add_asset) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit asset" else "Изменить вещь",
+        title = if (asset == null) stringResource(R.string.dacha_add_asset) else if (english) "Edit asset" else "Изменить вещь",
         fields = listOf(
             RecordField(name, { name = it }, stringResource(R.string.dacha_name)),
             RecordField(category, { category = it }, stringResource(R.string.dacha_category)),
             RecordField(room, { room = it }, stringResource(R.string.dacha_room)),
             RecordField(condition, { condition = it }, stringResource(R.string.dacha_condition)),
+            RecordField(manufacturerModel, { manufacturerModel = it }, if (english) "Manufacturer / model" else "Производитель / модель"),
+            RecordField(serialNumber, { serialNumber = it }, if (english) "Serial number" else "Серийный номер"),
+            RecordField(purchaseDate, { purchaseDate = it.take(10) }, if (english) "Purchase date (YYYY-MM-DD)" else "Дата покупки (ГГГГ-ММ-ДД)"),
+            RecordField(warrantyUntil, { warrantyUntil = it.take(10) }, if (english) "Warranty until (YYYY-MM-DD)" else "Гарантия до (ГГГГ-ММ-ДД)"),
+            RecordField(serviceInterval, { serviceInterval = it.filter(Char::isDigit).take(4) }, if (english) "Service interval in days (0 = none)" else "Интервал обслуживания в днях (0 = нет)"),
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
-        onSave = { onSave(name, category, room, condition, notes) },
-        enabled = name.isNotBlank(),
+        onSave = { onSave(name, category, room, condition, notes, manufacturerModel, serialNumber, purchaseDate, warrantyUntil, intervalDays) },
+        enabled = name.isNotBlank() && dateFieldsValid && intervalDays in 0..3650,
     )
 }
-
 @Composable
 private fun UtilityReadingDialog(onDismiss: () -> Unit, onSave: (String, Double, String, String) -> Unit) {
     var type by rememberSaveable { mutableStateOf("ELECTRICITY") }
