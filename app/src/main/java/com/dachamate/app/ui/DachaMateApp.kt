@@ -1833,6 +1833,30 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         summary.averageSellingPricePerUnit?.let { average ->
                                             Text(stringResource(R.string.analytics_sales_average_price, summary.currency, "%.2f".format(average), summary.unit), color = Muted, style = MaterialTheme.typography.bodySmall)
                                         }
+                                        summary.breakEvenPricePerUnit?.let { breakEven ->
+                                            Text(
+                                                stringResource(
+                                                    R.string.analytics_sales_break_even_price,
+                                                    summary.currency,
+                                                    "%.2f".format(breakEven),
+                                                    summary.unit,
+                                                ),
+                                                color = Muted,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
+                                        }
+                                        summary.priceAboveBreakEvenPerUnit?.let { variance ->
+                                            Text(
+                                                stringResource(
+                                                    R.string.analytics_sales_price_variance,
+                                                    summary.currency,
+                                                    "%+.2f".format(variance),
+                                                    summary.unit,
+                                                ),
+                                                color = Muted,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
+                                        }
                                         if (summary.grossProfit != null) {
                                             Text(stringResource(R.string.analytics_sales_profit_line, summary.currency, "%.2f".format(summary.grossProfit), "%.2f".format(summary.estimatedCost)), color = Muted, style = MaterialTheme.typography.bodySmall)
                                             summary.grossMarginPercent?.let { margin ->
