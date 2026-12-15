@@ -34,6 +34,22 @@ data class GardenPurchaseAlert(
     val suggestedRestockQuantity: Double,
 )
 
+
+data class GardenReplenishmentRecommendation(
+    val gardenId: String,
+    val itemName: String,
+    val category: String,
+    val unit: String,
+    val currency: String,
+    val usableQuantity: Double,
+    val purchasedQuantityBaseline: Double,
+    val reorderPoint: Double,
+    val targetQuantity: Double,
+    val suggestedQuantity: Double,
+    val supplierNames: List<String>,
+)
+
+/** Offline, conservative replenishment calculations; never combines unlike units or currencies. */
 /** Offline stock and expiry triage for one garden; no live supplier or price assumptions. */
 object GardenPurchaseRules {
     fun isValidEpochDay(epochDay: Long): Boolean =
@@ -72,6 +88,55 @@ object GardenPurchaseRules {
         purchase.remainingQuantity <= purchase.quantity * 0.2 -> "LOW"
         else -> "AVAILABLE"
         }
+    }
+
+
+    fun replenishmentRecommendations(
+        records: List<GardenPurchase>,
+        gardenId: String,
+        todayEpochDay: Long,
+        lowStockThreshold: Double = 0.2,
+    ): List<GardenReplenishmentRecommendation> {
+        val scope = gardenId.trim()
+        if (scope.isBlank() || !isValidEpochDay(todayEpochDay) ||
+            !lowStockThreshold.isFinite() || lowStockThreshold !in 0.0..1.0
+        ) return emptyList()
+
+        return records.asSequence()
+            .filter { it.gardenId.trim() == scope }
+            .map(::normalize)
+            .filter { it.name.isNotBlank() && it.quantity > 0.0 }
+            .groupBy {
+                Triple(it.name.trim().lowercase(), it.unit.trim().lowercase(), it.currency)
+            }
+            .mapNotNull { (_, lots) ->
+                val unexpired = lots.filter { it.expiryEpochDay == null || it.expiryEpochDay >= todayEpochDay }
+                if (unexpired.isEmpty()) return@mapNotNull null
+                val baseline = unexpired.sumOf { it.quantity }
+                val available = unexpired.sumOf { it.remainingQuantity }
+                val reorderPoint = baseline * lowStockThreshold
+                if (baseline <= 0.0 || available > reorderPoint) return@mapNotNull null
+                val target = baseline
+                val suggested = (target - available).coerceAtLeast(0.0)
+                if (!suggested.isFinite() || suggested <= 0.0) return@mapNotNull null
+                GardenReplenishmentRecommendation(
+                    gardenId = scope,
+                    itemName = unexpired.first().name,
+                    category = unexpired.first().category,
+                    unit = unexpired.first().unit,
+                    currency = unexpired.first().currency,
+                    usableQuantity = available,
+                    purchasedQuantityBaseline = baseline,
+                    reorderPoint = reorderPoint,
+                    targetQuantity = target,
+                    suggestedQuantity = suggested,
+                    supplierNames = unexpired.map { it.supplier.trim() }
+                        .filter(String::isNotBlank).distinct().sorted(),
+                )
+            }
+            .sortedWith(compareBy<GardenReplenishmentRecommendation> { it.itemName.lowercase() }
+                .thenBy { it.unit.lowercase() }.thenBy { it.currency })
+            .toList()
     }
 
     fun totalRemaining(records: List<GardenPurchase>, gardenId: String? = null): Map<String, Double> {
