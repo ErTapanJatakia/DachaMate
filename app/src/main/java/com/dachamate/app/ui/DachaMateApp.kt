@@ -100,6 +100,7 @@ import com.dachamate.app.data.UtilityReadingStore
 import com.dachamate.app.data.UtilityConsumptionRules
 import com.dachamate.app.data.DachaVisit
 import com.dachamate.app.data.DachaVisitStore
+import com.dachamate.app.data.AssetMaintenanceForecastRules
 import com.dachamate.app.data.DachaTask
 import com.dachamate.app.data.DachaTaskRules
 import com.dachamate.app.data.DachaTaskStore
