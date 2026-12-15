@@ -1,5 +1,6 @@
 pluginManagement {
     repositories {
+        maven { url = uri("https://nexus-external.vkteam.ru/repository/maven-tracer-public-exposed") }
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -11,6 +12,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven { url = uri("https://nexus-external.vkteam.ru/repository/maven-tracer-public-exposed") }
     }
 }
 
