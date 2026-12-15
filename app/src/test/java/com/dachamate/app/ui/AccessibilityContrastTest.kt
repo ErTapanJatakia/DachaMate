@@ -13,6 +13,7 @@ class AccessibilityContrastTest {
             "forest on soft green" to (FOREST_ARGB to 0xFFE5EFE7L),
             "muted on white" to (MUTED_ARGB to 0xFFFFFFFFL),
             "muted on cream" to (MUTED_ARGB to CREAM_ARGB),
+            "muted on soft green" to (MUTED_ARGB to 0xFFE5EFE7L),
             "warning on white" to (WARNING_ARGB to 0xFFFFFFFFL),
             "warning on cream" to (WARNING_ARGB to CREAM_ARGB),
             "warning on soft green" to (WARNING_ARGB to 0xFFE5EFE7L),
