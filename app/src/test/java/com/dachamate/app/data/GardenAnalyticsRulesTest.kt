@@ -651,6 +651,8 @@ class CropProfitabilityMarginRulesTest {
         assertEquals(30.0, result.estimatedCost!!, 0.001)
         assertEquals(65.0, result.grossProfit!!, 0.001)
         assertEquals((65.0 / 95.0) * 100.0, result.grossMarginPercent!!, 0.001)
+        assertEquals(5.0, result.breakEvenPricePerUnit!!, 0.001)
+        assertEquals(10.833333, result.priceAboveBreakEvenPerUnit!!, 0.001)
         assertTrue(GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, gardenId = " ").isEmpty())
     }
 
@@ -662,5 +664,7 @@ class CropProfitabilityMarginRulesTest {
         val result = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs).single()
         assertEquals(-5.0, result.grossProfit!!, 0.001)
         assertEquals(-100.0, result.grossMarginPercent!!, 0.001)
+        assertEquals(5.0, result.breakEvenPricePerUnit!!, 0.001)
+        assertEquals(-2.5, result.priceAboveBreakEvenPerUnit!!, 0.001)
     }
 }
