@@ -4313,6 +4313,7 @@ private fun GardenExpenseCard(expense: GardenExpense) {
 
 @Composable
 internal fun DachaTaskDialog(
+    task: DachaTask? = null,
     initialTitle: String = "",
     initialCategory: String = "PROPERTY",
     initialNotes: String = "",
@@ -4320,20 +4321,20 @@ internal fun DachaTaskDialog(
     householdMembers: List<HouseholdMember>,
     onSave: (String, String, String, String, String, String, String, Int) -> Unit,
 ) {
-    var title by rememberSaveable(initialTitle) { mutableStateOf(initialTitle) }
-    var category by rememberSaveable(initialCategory) { mutableStateOf(initialCategory) }
-    var assignee by rememberSaveable { mutableStateOf("") }
-    var assigneeMemberId by rememberSaveable { mutableStateOf("") }
+    var title by rememberSaveable(task?.id, initialTitle) { mutableStateOf(task?.title ?: initialTitle) }
+    var category by rememberSaveable(task?.id, initialCategory) { mutableStateOf(task?.category ?: initialCategory) }
+    var assignee by rememberSaveable(task?.id) { mutableStateOf(task?.assignedTo.orEmpty()) }
+    var assigneeMemberId by rememberSaveable(task?.id) { mutableStateOf(task?.assigneeMemberId.orEmpty()) }
     var memberMenuExpanded by remember { mutableStateOf(false) }
-    var dueDate by rememberSaveable { mutableStateOf("") }
-    var priority by rememberSaveable { mutableStateOf("NORMAL") }
-    var notes by rememberSaveable(initialNotes) { mutableStateOf(initialNotes) }
-    var repeatDays by rememberSaveable { mutableStateOf("0") }
+    var dueDate by rememberSaveable(task?.id) { mutableStateOf(task?.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
+    var priority by rememberSaveable(task?.id) { mutableStateOf(task?.priority ?: "NORMAL") }
+    var notes by rememberSaveable(task?.id, initialNotes) { mutableStateOf(task?.notes ?: initialNotes) }
+    var repeatDays by rememberSaveable(task?.id) { mutableStateOf((task?.recurrenceIntervalDays ?: 0).toString()) }
     var repeatMenuExpanded by remember { mutableStateOf(false) }
     val parsedRepeatDays = repeatDays.toIntOrNull()?.takeIf { it in DachaTaskRules.recurrenceIntervalsDays }
     val dueDateValid = dueDate.isBlank() || runCatching { LocalDate.parse(dueDate) }.isSuccess
     SimpleRecordDialog(
-        title = stringResource(R.string.dacha_add_task),
+        title = if (task == null) stringResource(R.string.dacha_add_task) else if (LocalContext.current.resources.configuration.locales[0].language == "ru") "Изменить задачу" else "Edit maintenance task",
         fields = listOf(
             RecordField(title, { title = it }, stringResource(R.string.dacha_task_title)),
             RecordField(category, { category = it }, stringResource(R.string.dacha_task_category)),
