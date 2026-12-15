@@ -8,6 +8,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -145,6 +148,9 @@ import com.dachamate.app.data.CropRotationStore
 import com.dachamate.app.data.GardenZone
 import com.dachamate.app.data.GardenZoneRules
 import com.dachamate.app.data.GardenZoneStore
+import com.dachamate.app.data.GardenInfrastructureOverlay
+import com.dachamate.app.data.GardenInfrastructureOverlayRules
+import com.dachamate.app.data.GardenInfrastructureOverlayStore
 import com.dachamate.app.data.GardenProfileStore
 import com.dachamate.app.data.GardenStore
 import com.dachamate.app.data.PlantGuide
@@ -222,6 +228,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showProtectionLogDialog by remember { mutableStateOf(false) }
     var gardens by remember { mutableStateOf(GardenProfileStore.load(context)) }
     var zones by remember { mutableStateOf(GardenZoneStore.load(context)) }
+    var infrastructureOverlays by remember { mutableStateOf(GardenInfrastructureOverlayStore.load(context)) }
     var showAddZoneDialog by remember { mutableStateOf(false) }
     var gardenViewMode by rememberSaveable { mutableStateOf("LIST") }
     var selectedGardenId by remember { mutableStateOf(GardenProfileStore.getSelectedGardenId(context, gardens)) }
@@ -402,6 +409,16 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         }
     }
 
+    fun saveInfrastructureOverlay(overlay: GardenInfrastructureOverlay) {
+        infrastructureOverlays = GardenInfrastructureOverlayRules.upsert(infrastructureOverlays, overlay)
+        GardenInfrastructureOverlayStore.save(context, infrastructureOverlays)
+    }
+
+    fun removeInfrastructureOverlay(overlayId: String) {
+        infrastructureOverlays = GardenInfrastructureOverlayRules.remove(infrastructureOverlays, selectedGardenId, overlayId)
+        GardenInfrastructureOverlayStore.save(context, infrastructureOverlays)
+    }
+
     fun addGarden(name: String) {
         val cleanName = name.trim().take(40)
         if (cleanName.isNotBlank()) {
@@ -563,7 +580,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             }
                         }
                         if (gardenViewMode == "PLANNER") {
-                            GardenPlanner(zones = gardenZones, plants = gardenPlants, onPosition = { plantPendingPlacement = it })
+                            GardenPlanner(
+                                zones = gardenZones,
+                                plants = gardenPlants,
+                                overlays = infrastructureOverlays.filter { it.gardenId == selectedGardenId },
+                                onPosition = { plantPendingPlacement = it },
+                                onMove = { plant, zoneId, x, y ->
+                                    updatePlants(plants.map { if (it.id == plant.id && it.gardenId == selectedGardenId) it.copy(zoneId = zoneId, positionX = x, positionY = y) else it })
+                                },
+                                onAddOverlay = ::saveInfrastructureOverlay,
+                                onRemoveOverlay = ::removeInfrastructureOverlay,
+                            )
                         } else {
                             if (gardenPlants.isEmpty()) EmptyState()
                             OutlinedTextField(
@@ -3222,6 +3249,10 @@ internal fun GardenPlanner(
     zones: List<GardenZone>,
     plants: List<GardenPlant>,
     onPosition: (GardenPlant) -> Unit,
+    overlays: List<GardenInfrastructureOverlay> = emptyList(),
+    onMove: (GardenPlant, String, Int, Int) -> Unit = { _, _, _, _ -> },
+    onAddOverlay: (GardenInfrastructureOverlay) -> Unit = {},
+    onRemoveOverlay: (String) -> Unit = {},
 ) {
     if (zones.isEmpty()) {
         Text(stringResource(R.string.garden_planner_empty), color = Muted)
@@ -3229,28 +3260,84 @@ internal fun GardenPlanner(
     }
     zones.forEach { zone ->
         val zonePlants = plants.filter { it.zoneId == zone.id }
+        val zoneOverlays = GardenInfrastructureOverlayRules.forZone(overlays, zone.gardenId, zone.id)
         val positionedCells = zonePlants.map { it.positionX to it.positionY }.distinct().size
+        var showOverlayDialog by remember(zone.id) { mutableStateOf(false) }
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.garden_zone_type, zone.type.lowercase()), color = Muted, style = MaterialTheme.typography.labelSmall)
-                (1..10).forEach { y ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
-                        (1..10).forEach { x ->
-                            val occupants = zonePlants.filter { it.positionX == x && it.positionY == y }
-                            Card(
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = occupants.isNotEmpty(), role = Role.Button) {
-                                    onPosition(occupants.first())
-                                },
-                                colors = CardDefaults.cardColors(containerColor = if (occupants.isEmpty()) Cream else Color(0xFFE5EFE7)),
-                            ) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = occupants.joinToString(", ") { it.name }.ifBlank { "·" },
-                                        color = if (occupants.isEmpty()) Muted else Forest,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 2,
-                                    )
+                Text(stringResource(R.string.garden_drag_hint), color = Muted, style = MaterialTheme.typography.labelSmall)
+                var draggedPlant by remember(zone.id) { mutableStateOf<GardenPlant?>(null) }
+                var dragTarget by remember(zone.id) { mutableStateOf(Offset.Zero) }
+                Box(
+                    Modifier.fillMaxWidth().height(480.dp).pointerInput(zone.id, zonePlants) {
+                        detectDragGestures(
+                            onDragStart = { start ->
+                                val x = ((start.x / size.width) * 10).toInt().coerceIn(0, 9) + 1
+                                val y = ((start.y / size.height) * 10).toInt().coerceIn(0, 9) + 1
+                                draggedPlant = zonePlants.firstOrNull { it.positionX == x && it.positionY == y }
+                                dragTarget = start
+                            },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                dragTarget = change.position
+                            },
+                            onDragEnd = {
+                                val moving = draggedPlant
+                                if (moving != null) {
+                                    val x = ((dragTarget.x / size.width) * 10).toInt().coerceIn(0, 9) + 1
+                                    val y = ((dragTarget.y / size.height) * 10).toInt().coerceIn(0, 9) + 1
+                                    onMove(moving, zone.id, x, y)
+                                }
+                                draggedPlant = null
+                            },
+                            onDragCancel = { draggedPlant = null },
+                        )
+                    },
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        (1..10).forEach { y ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                (1..10).forEach { x ->
+                                    val occupants = zonePlants.filter { it.positionX == x && it.positionY == y }
+                                    val cellOverlays = zoneOverlays.filter { it.positionX == x && it.positionY == y }
+                                    val cellLabel = buildList {
+                                        occupants.forEach { add(it.name) }
+                                        cellOverlays.forEach { add("${it.label} · ${it.type.lowercase()}") }
+                                    }.joinToString("\n").ifBlank { "·" }
+                                    Card(
+                                        modifier = Modifier.weight(1f).fillMaxHeight().clickable(
+                                            enabled = occupants.isNotEmpty(),
+                                            role = Role.Button,
+                                            onClick = { onPosition(occupants.first()) },
+                                        ),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = when {
+                                                occupants.isNotEmpty() -> Color(0xFFE5EFE7)
+                                                cellOverlays.isNotEmpty() -> Color(0xFFFFF2CC)
+                                                else -> Cream
+                                            },
+                                        ),
+                                    ) {
+                                        Box(
+                                            Modifier.fillMaxSize().semantics {
+                                                contentDescription = buildString {
+                                                    append("Row $y, column $x")
+                                                    if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
+                                                    if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + it.type.lowercase() })
+                                                }
+                                            },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                text = cellLabel,
+                                                color = if (occupants.isNotEmpty()) Forest else Muted,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                maxLines = 3,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -3262,7 +3349,26 @@ internal fun GardenPlanner(
                         "${it.name} (${it.positionX},${it.positionY})"
                     }, color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
+                Button(onClick = { showOverlayDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.garden_overlay_add))
+                }
+                zoneOverlays.forEach { overlay ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("${overlay.label} · ${overlay.type.lowercase()} (${overlay.positionX},${overlay.positionY})", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { onRemoveOverlay(overlay.id) }) { Text(stringResource(R.string.garden_overlay_remove)) }
+                    }
+                }
             }
+        }
+        if (showOverlayDialog) {
+            GardenInfrastructureOverlayDialog(
+                zone = zone,
+                onDismiss = { showOverlayDialog = false },
+                onSave = { type, label, x, y ->
+                    onAddOverlay(GardenInfrastructureOverlay(gardenId = zone.gardenId, zoneId = zone.id, type = type, label = label, positionX = x, positionY = y))
+                    showOverlayDialog = false
+                },
+            )
         }
     }
     val unassigned = plants.filter { it.zoneId.isBlank() || zones.none { zone -> zone.id == it.zoneId } }
@@ -3278,6 +3384,51 @@ internal fun GardenPlanner(
             }
         }
     }
+}
+
+@Composable
+private fun GardenInfrastructureOverlayDialog(
+    zone: GardenZone,
+    onDismiss: () -> Unit,
+    onSave: (String, String, Int, Int) -> Unit,
+) {
+    var label by rememberSaveable(zone.id) { mutableStateOf("") }
+    var type by rememberSaveable(zone.id) { mutableStateOf("PATH") }
+    var x by rememberSaveable(zone.id) { mutableStateOf("1") }
+    var y by rememberSaveable(zone.id) { mutableStateOf("1") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.garden_overlay_add)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(label, { label = it.take(32) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.garden_overlay_label)) }, singleLine = true)
+                Text(stringResource(R.string.garden_overlay_type), fontWeight = FontWeight.SemiBold)
+                GardenInfrastructureOverlayRules.types.forEach { option ->
+                    TextButton(onClick = { type = option }, modifier = Modifier.fillMaxWidth()) {
+                        Text((if (type == option) "✓ " else "") + when (option) {
+                            "PATH" -> stringResource(R.string.garden_overlay_path)
+                            "BED" -> stringResource(R.string.garden_overlay_bed)
+                            "FENCE" -> stringResource(R.string.garden_overlay_fence)
+                            "SHED" -> stringResource(R.string.garden_overlay_shed)
+                            "WATER" -> stringResource(R.string.garden_overlay_water)
+                            "GREENHOUSE" -> stringResource(R.string.garden_overlay_greenhouse)
+                            else -> stringResource(R.string.garden_overlay_other)
+                        }, color = if (type == option) Forest else Muted)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(x, { x = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
+                    OutlinedTextField(y, { y = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { if (label.isNotBlank()) onSave(type, label.trim(), x.toIntOrNull()?.coerceIn(1, 10) ?: 1, y.toIntOrNull()?.coerceIn(1, 10) ?: 1) }, enabled = label.isNotBlank()) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 @Composable
 private fun AddZoneDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
