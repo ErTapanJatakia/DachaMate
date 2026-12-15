@@ -3425,6 +3425,7 @@ internal fun GardenPlanner(
     onAddOverlay: (GardenInfrastructureOverlay) -> Unit = {},
     onRemoveOverlay: (String) -> Unit = {},
 ) {
+    val context = LocalContext.current
     var gridBounds by remember { mutableStateOf<Map<String, Rect>>(emptyMap()) }
     val latestGridBounds = rememberUpdatedState(gridBounds)
     if (zones.isEmpty()) {
