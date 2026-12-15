@@ -81,10 +81,10 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 ## Progress snapshot
 
 - **Tracked features:** 64 (DM-101–DM-164); existing IDs retained and new proposals appended.
-- **Estimated overall implementation:** 94.0% (simple unweighted average; the two new proposals are included at 0%, so this is not a regression in existing work).
-- **Progress bar:** `██████████████████░░` (94.0%).
+- **Estimated overall implementation:** 94.0% (simple unweighted average across all 64 tracked features; proposal-scope estimates, not test coverage).
+- **Progress bar:** `███████████████████░` (94.0%).
 - **Priority definitions:** P0 critical, P1 high, P2 medium, P3 low.
-- **Highest-priority open work: DM-162 accessibility assessment and remediation; remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140 and DM-142; DM-163/DM-164 planner enhancements are now in implementation and require build/runtime validation.
+- **Highest-priority open work:** DM-162 accessibility assessment and remediation; remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140 and DM-142; DM-163/DM-164 planner enhancements are now in implementation and require build/runtime validation.
 - **Release/merge discipline:** PR #124 is not merged; no feature present only on that branch is counted as implemented on main.
 
 ## Engineering controls
