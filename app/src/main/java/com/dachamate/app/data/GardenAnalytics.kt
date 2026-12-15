@@ -79,8 +79,6 @@ data class ResourcePeriodComparison(
     val previousYear: Int,
     val currentYear: Int,
     val irrigationLitres: ResourceMetricChange,
-    val seedsSown: ResourceMetricChange,
-    val seedsGerminated: ResourceMetricChange,
     val consumedStockByCurrency: Map<String, ResourceMetricChange>,
     val preservedByMethodAndUnit: Map<Pair<String, String>, ResourceMetricChange>,
 )
@@ -419,10 +417,17 @@ object GardenAnalyticsRules {
         val normalizedSeeds = scopedSeeds.map(SeedBatchRules::normalize)
         val normalizedRuns = scopedRuns.mapNotNull(IrrigationRules::normalizeRun)
             .filter { runCatching { LocalDate.ofEpochDay(it.recordedEpochDay).year == year }.getOrDefault(false) }
-        val stockByCurrency = GardenStockMovementRules.consumptionByCrop(scopedMovements)
+        val yearMovements = scopedMovements.filter {
+            runCatching { LocalDate.ofEpochDay(it.occurredEpochDay).year == year }.getOrDefault(false)
+        }
+        val stockByCurrency = GardenStockMovementRules.consumptionByCrop(yearMovements)
             .groupBy { it.currency }.toSortedMap()
             .mapValues { (_, rows) -> rows.sumOf { it.consumedValue } }
-        val normalizedPreservation = scopedPreservation.map(PreservationBatchRules::normalize).filter { it.quantity > 0.0 }
+        val normalizedPreservation = scopedPreservation.map(PreservationBatchRules::normalize)
+            .filter { batch ->
+                batch.quantity > 0.0 &&
+                    runCatching { LocalDate.ofEpochDay(batch.preservedEpochDay).year == year }.getOrDefault(false)
+            }
         return ResourceUsageSnapshot(
             seedLots = normalizedSeeds.size,
             seedsSown = normalizedSeeds.sumOf { it.sownCount },
@@ -494,8 +499,6 @@ object GardenAnalyticsRules {
             previousYear = previousYear,
             currentYear = currentYear,
             irrigationLitres = change(previous.irrigationLitres, current.irrigationLitres),
-            seedsSown = change(previous.seedsSown.toDouble(), current.seedsSown.toDouble()),
-            seedsGerminated = change(previous.seedsGerminated.toDouble(), current.seedsGerminated.toDouble()),
             consumedStockByCurrency = currencies.associateWith { currency ->
                 change(previous.consumedStockByCurrency[currency] ?: 0.0, current.consumedStockByCurrency[currency] ?: 0.0)
             },
