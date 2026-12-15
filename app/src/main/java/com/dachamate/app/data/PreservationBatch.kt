@@ -53,6 +53,51 @@ object PreservationBatchRules {
             .groupBy { it.method to it.unit }
             .mapValues { (_, items) -> items.sumOf { it.quantity } }
 
+    data class HarvestAllocation(
+        val harvestRecordId: String,
+        val unit: String,
+        val harvestedQuantity: Double,
+        val preservedQuantity: Double,
+        val remainingQuantity: Double,
+        val batchCount: Int,
+        val overAllocated: Boolean,
+    )
+
+    /**
+     * Read-only reconciliation for one harvest record. It never mutates harvest stock;
+     * callers can show over-allocation for review without double-deducting inventory.
+     */
+    fun allocationForHarvest(
+        batches: List<PreservationBatch>,
+        gardenId: String,
+        harvestRecordId: String,
+        harvestedQuantity: Double,
+        unit: String,
+    ): HarvestAllocation? {
+        val scope = gardenId.trim()
+        val id = harvestRecordId.trim()
+        val normalizedUnit = unit.trim()
+        if (scope.isBlank() || id.isBlank() || normalizedUnit.isBlank() ||
+            !harvestedQuantity.isFinite() || harvestedQuantity < 0.0
+        ) return null
+        val linked = batches.asSequence().map(::normalize)
+            .filter {
+                it.gardenId == scope && it.harvestRecordId == id &&
+                    it.unit.equals(normalizedUnit, ignoreCase = true) && it.quantity > 0.0
+            }.toList()
+        val preserved = linked.sumOf { it.quantity }.takeIf { it.isFinite() } ?: Double.MAX_VALUE
+        val remaining = (harvestedQuantity - preserved).coerceAtLeast(0.0)
+        return HarvestAllocation(
+            harvestRecordId = id,
+            unit = normalizedUnit,
+            harvestedQuantity = harvestedQuantity,
+            preservedQuantity = preserved,
+            remainingQuantity = remaining,
+            batchCount = linked.size,
+            overAllocated = preserved > harvestedQuantity,
+        )
+    }
+
     /** Quantity preserved from each linked harvest record, kept separate by unit. */
     fun linkedHarvestUsage(
         batches: List<PreservationBatch>,
