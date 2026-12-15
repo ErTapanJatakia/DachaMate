@@ -326,4 +326,14 @@ class GardenPurchaseRulesTest {
         assertEquals(1.0, plan.suggestedQuantity, 0.001)
     }
 
+    @Test
+    fun configuredStockThresholdIncludesExactBoundaryAndZeroMeansNoLowStock() {
+        val purchase = GardenPurchase(
+            gardenId = "g", name = "Compost", quantity = 100.0, remainingQuantity = 20.0,
+        )
+        assertEquals("LOW", GardenPurchaseRules.stockStatus(purchase, 20_000L, lowStockThreshold = 0.2))
+        assertEquals("AVAILABLE", GardenPurchaseRules.stockStatus(purchase, 20_000L, lowStockThreshold = 0.0))
+        assertEquals("LOW", GardenPurchaseRules.stockStatus(purchase, 20_000L, lowStockThreshold = 1.0))
+    }
+
 }
