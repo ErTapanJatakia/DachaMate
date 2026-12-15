@@ -41,6 +41,24 @@ object DachaTaskRules {
         recurrenceIntervalDays = task.recurrenceIntervalDays.takeIf { it in recurrenceIntervalsDays } ?: 0,
     )
 
+    /** Insert or update a task without changing its stable ID or crossing garden boundaries. */
+    fun upsert(tasks: List<DachaTask>, value: DachaTask): List<DachaTask> {
+        val normalized = normalize(value)
+        val existingIndex = tasks.indexOfFirst {
+            it.id == normalized.id && it.gardenId.trim() == normalized.gardenId
+        }
+        return if (existingIndex < 0) tasks + normalized
+        else tasks.mapIndexed { index, current -> if (index == existingIndex) normalized else current }
+    }
+
+    /** Delete only the matching task in the requested garden. */
+    fun remove(tasks: List<DachaTask>, gardenId: String, taskId: String): List<DachaTask> {
+        val scope = gardenId.trim()
+        val id = taskId.trim()
+        if (scope.isBlank() || id.isBlank()) return tasks
+        return tasks.filterNot { it.id == id && it.gardenId.trim() == scope }
+    }
+
     fun assignMember(task: DachaTask, memberId: String, members: List<HouseholdMember>): DachaTask {
         val normalized = normalize(task)
         val member = HouseholdMemberRules.activeForGarden(members, normalized.gardenId).firstOrNull { it.id == memberId }
