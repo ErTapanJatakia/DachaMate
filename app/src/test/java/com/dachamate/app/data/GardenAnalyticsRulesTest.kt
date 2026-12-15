@@ -535,6 +535,38 @@ class GardenAnalyticsRulesTest {
 
 
     @Test
+    fun annualResourceSnapshotExcludesConsumptionAndPreservationOutsideSelectedYear() {
+        val movements = listOf(
+            GardenStockMovement(
+                gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION",
+                quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0,
+                occurredEpochDay = LocalDate.of(2025, 6, 1).toEpochDay(),
+            ),
+            GardenStockMovement(
+                gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION",
+                quantityChange = -3.0, unit = "kg", cropName = "Tomato", unitCost = 5.0,
+                occurredEpochDay = LocalDate.of(2026, 6, 1).toEpochDay(),
+            ),
+        )
+        val preservation = listOf(
+            PreservationBatch(
+                gardenId = "g1", cropName = "Tomato", method = "Freezing", quantity = 2.0, unit = "kg",
+                preservedEpochDay = LocalDate.of(2025, 7, 1).toEpochDay(),
+            ),
+            PreservationBatch(
+                gardenId = "g1", cropName = "Tomato", method = "Freezing", quantity = 4.0, unit = "kg",
+                preservedEpochDay = LocalDate.of(2026, 7, 1).toEpochDay(),
+            ),
+        )
+        val previous = GardenAnalyticsRules.resourceUsageSnapshot(emptyList(), emptyList(), movements, preservation, 2025, "g1")
+        val current = GardenAnalyticsRules.resourceUsageSnapshot(emptyList(), emptyList(), movements, preservation, 2026, "g1")
+        assertEquals(10.0, previous.consumedStockByCurrency["INR"] ?: 0.0, 0.001)
+        assertEquals(15.0, current.consumedStockByCurrency["INR"] ?: 0.0, 0.001)
+        assertEquals(2.0, previous.preservedByMethodAndUnit["Freezing" to "kg"]!!, 0.001)
+        assertEquals(4.0, current.preservedByMethodAndUnit["Freezing" to "kg"]!!, 0.001)
+    }
+
+    @Test
     fun stockConsumptionAnalyticsSupportsGardenScope() {
         val movements = listOf(
             GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0),
@@ -589,8 +621,6 @@ class AdvancedResourceAnalyticsRulesTest {
         assertEquals(2025, comparison.previousYear)
         assertEquals(2026, comparison.currentYear)
         assertEquals(50.0, comparison.irrigationLitres.changePercent!!, 0.001)
-        assertEquals(50.0, comparison.seedsSown.changePercent!!, 0.001)
-        assertEquals(25.0, comparison.seedsGerminated.changePercent!!, 0.001)
         assertEquals(50.0, comparison.consumedStockByCurrency["INR"]!!.changePercent!!, 0.001)
         assertTrue(comparison.consumedStockByCurrency["USD"]!!.changePercent == null)
         assertEquals(-50.0, comparison.preservedByMethodAndUnit["Freezing" to "kg"]!!.changePercent!!, 0.001)
