@@ -3557,6 +3557,38 @@ internal fun GardenPlanner(
                     Text(zonePlants.sortedWith(compareBy<GardenPlant> { it.positionY }.thenBy { it.positionX }).joinToString("  ·  ") {
                         "${it.name} (${it.positionX},${it.positionY})"
                     }, color = Muted, style = MaterialTheme.typography.bodySmall)
+                    // A non-drag alternative is deliberately available for every plant.
+                    // This keeps planner movement operable with TalkBack, switch access and
+                    // users who cannot perform a sustained touch gesture.
+                    val english = context.resources.configuration.locales[0].language == "en"
+                    zonePlants.sortedWith(compareBy<GardenPlant> { it.positionY }.thenBy { it.positionX }).forEach { plant ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                "${plant.name} (${plant.positionX},${plant.positionY})",
+                                color = Muted,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = { onPosition(plant) },
+                                modifier = Modifier
+                                    .testTag("garden_planner_move_${plant.id}")
+                                    .semantics {
+                                        contentDescription = if (english) {
+                                            "Move ${plant.name}, currently row ${plant.positionY}, column ${plant.positionX}"
+                                        } else {
+                                            "Переместить ${plant.name}, сейчас строка ${plant.positionY}, столбец ${plant.positionX}"
+                                        }
+                                    },
+                            ) {
+                                Text(if (english) "Move" else "Переместить")
+                            }
+                        }
+                    }
                 }
                 Button(onClick = { overlayBeingEdited = null; showOverlayDialog = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.garden_overlay_add))
