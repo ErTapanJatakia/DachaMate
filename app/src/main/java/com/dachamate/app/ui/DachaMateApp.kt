@@ -4502,7 +4502,11 @@ private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDele
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(asset.name, fontWeight = FontWeight.Bold, color = Forest)
             Text(listOf(asset.category, asset.room, asset.condition).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
-            val identity = listOf(asset.manufacturer, asset.model, asset.serialNumber.takeIf { it.isNotBlank() }?.let { "S/N $it" }).filter { it.isNotBlank() }
+            val identity = listOfNotNull(
+                asset.manufacturer.takeIf { it.isNotBlank() },
+                asset.model.takeIf { it.isNotBlank() },
+                asset.serialNumber.takeIf { it.isNotBlank() }?.let { "S/N $it" },
+            )
             if (identity.isNotEmpty()) Text(identity.joinToString(" · "), color = Muted, style = MaterialTheme.typography.bodySmall)
             if (asset.purchaseEpochDay != null || asset.warrantyExpiryEpochDay != null) {
                 val english = LocalContext.current.resources.configuration.locales[0].language == "en"
