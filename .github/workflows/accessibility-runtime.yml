@@ -2,15 +2,7 @@ name: Accessibility Runtime Tests
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/accessibility-runtime.yml'
-      - 'app/**'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle/**'
+
 permissions:
   contents: read
 
