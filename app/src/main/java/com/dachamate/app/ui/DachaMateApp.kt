@@ -3382,6 +3382,17 @@ internal fun GardenPlanner(
     zones.forEach { zone ->
         val zonePlants = plants.filter { it.zoneId == zone.id }
         val zoneOverlays = GardenInfrastructureOverlayRules.forZone(overlays, zone.gardenId, zone.id)
+        val overlayTypeLabels = zoneOverlays.associate { overlay ->
+            overlay.id to when (overlay.type) {
+                "PATH" -> stringResource(R.string.garden_overlay_path)
+                "BED" -> stringResource(R.string.garden_overlay_bed)
+                "FENCE" -> stringResource(R.string.garden_overlay_fence)
+                "SHED" -> stringResource(R.string.garden_overlay_shed)
+                "WATER" -> stringResource(R.string.garden_overlay_water)
+                "GREENHOUSE" -> stringResource(R.string.garden_overlay_greenhouse)
+                else -> stringResource(R.string.garden_overlay_other)
+            }
+        }
         val positionedCells = zonePlants.map { it.positionX to it.positionY }.distinct().size
         var showOverlayDialog by remember(zone.id) { mutableStateOf(false) }
         var overlayBeingEdited by remember(zone.id) { mutableStateOf<GardenInfrastructureOverlay?>(null) }
@@ -3450,7 +3461,7 @@ internal fun GardenPlanner(
                                     val cellOverlays = zoneOverlays.filter { it.positionX == x && it.positionY == y }
                                     val cellLabel = buildList {
                                         occupants.forEach { add(it.name) }
-                                        cellOverlays.forEach { add("${it.label} · ${it.type.lowercase()}") }
+                                        cellOverlays.forEach { add("${it.label} · ${overlayTypeLabels[it.id].orEmpty()}") }
                                     }.joinToString("\n").ifBlank { "·" }
                                     Card(
                                         modifier = Modifier.weight(1f).fillMaxHeight().clickable(
@@ -3471,7 +3482,7 @@ internal fun GardenPlanner(
                                                 contentDescription = buildString {
                                                     append("Row $y, column $x")
                                                     if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
-                                                    if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + it.type.lowercase() })
+                                                    if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
                                                 }
                                             },
                                             contentAlignment = Alignment.Center,
@@ -3500,7 +3511,7 @@ internal fun GardenPlanner(
                 }
                 zoneOverlays.forEach { overlay ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("${overlay.label} · ${overlay.type.lowercase()} (${overlay.positionX},${overlay.positionY})", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        Text("${overlay.label} · ${overlayTypeLabels[overlay.id].orEmpty()} (${overlay.positionX},${overlay.positionY})", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                         TextButton(onClick = { overlayBeingEdited = overlay; showOverlayDialog = true }) { Text(stringResource(R.string.garden_overlay_edit)) }
                         TextButton(onClick = { onRemoveOverlay(overlay.id) }) { Text(stringResource(R.string.garden_overlay_remove)) }
                     }
