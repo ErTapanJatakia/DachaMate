@@ -36,6 +36,16 @@ class FeedingAndSoilRulesTest {
     }
 
     @Test
+    fun soilProfileEditRetainsStableIdAndTestDate() {
+        val testDay = java.time.LocalDate.of(2026, 11, 20).toEpochDay()
+        val original = SoilProfile(id = "soil-1", gardenId = "north", zoneName = "North bed", ph = 6.4, testedEpochDay = testDay)
+        val edited = SoilProfileRules.upsert(listOf(original), original.copy(ph = 6.8, notes = "Reviewed")).single()
+        assertEquals("soil-1", edited.id)
+        assertEquals(testDay, edited.testedEpochDay)
+        assertEquals(6.8, edited.ph!!, 0.001)
+    }
+
+    @Test
     fun soilProfileRemovalIsGardenScopedAndBlankScopeIsSafe() {
         val profiles = listOf(
             SoilProfile(id = "same", gardenId = "north", zoneName = "North"),
