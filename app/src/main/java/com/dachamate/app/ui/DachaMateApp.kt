@@ -2417,8 +2417,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     val existing = assetBeingEdited
                     householdAssets = HouseholdAssetRules.upsert(
                         householdAssets,
-                        if (existing == null) HouseholdAsset(gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes)
-                        else existing.copy(name = name, category = category, room = room, condition = condition, notes = notes),
+                        if (existing == null) HouseholdAsset(
+                            gardenId = selectedGardenId, name = name, category = category, room = room,
+                            condition = condition, notes = notes, manufacturerModel = manufacturerModel,
+                            serialNumber = serialNumber, purchaseDate = purchaseDate, warrantyUntil = warrantyUntil,
+                            serviceIntervalDays = serviceIntervalDays,
+                        ) else existing.copy(
+                            name = name, category = category, room = room, condition = condition, notes = notes,
+                            manufacturerModel = manufacturerModel, serialNumber = serialNumber,
+                            purchaseDate = purchaseDate, warrantyUntil = warrantyUntil,
+                            serviceIntervalDays = serviceIntervalDays,
+                        ),
                     )
                     HouseholdAssetStore.save(context, householdAssets)
                     showAssetDialog = false
