@@ -248,4 +248,26 @@ class DachaTasksFinanceRulesTest {
         assertEquals(-2L, completed.completedEpochDay)
         assertEquals(-2L, DachaTaskRules.completedHistory(listOf(completed), "north").single().completedEpochDay)
     }
+
+    @Test
+    fun maintenanceTaskUpsertPreservesStableIdAndIsGardenScoped() {
+        val north = DachaTask(id = "task-1", gardenId = "north", title = "Old title")
+        val south = north.copy(gardenId = "south", title = "South task")
+        val updated = DachaTaskRules.upsert(listOf(north, south), north.copy(title = "Updated title", priority = "HIGH"))
+        assertEquals(2, updated.size)
+        assertEquals("Updated title", updated.first { it.gardenId == "north" }.title)
+        assertEquals("HIGH", updated.first { it.gardenId == "north" }.priority)
+        assertEquals("South task", updated.first { it.gardenId == "south" }.title)
+        assertEquals("task-1", updated.first { it.gardenId == "north" }.id)
+    }
+
+    @Test
+    fun maintenanceTaskRemovalCannotDeleteAcrossGardensOrWithBlankScope() {
+        val north = DachaTask(id = "shared", gardenId = "north", title = "North service")
+        val south = north.copy(gardenId = "south", title = "South service")
+        assertEquals(2, DachaTaskRules.remove(listOf(north, south), " ", "shared").size)
+        val remaining = DachaTaskRules.remove(listOf(north, south), "north", "shared")
+        assertEquals(1, remaining.size)
+        assertEquals("south", remaining.single().gardenId)
+    }
 }
