@@ -70,6 +70,19 @@ class GardenPurchaseRulesTest {
     }
 
     @Test
+    fun stockConsumptionAllowsExpiryDateButRejectsExpiredLots() {
+        val expiry = 20_000L
+        val purchase = GardenPurchase(
+            gardenId = "g", name = "Seed mix", quantity = 10.0, remainingQuantity = 8.0,
+            expiryEpochDay = expiry,
+        )
+        val onExpiryDate = GardenStockMovementRules.consume(purchase, 1.0, occurredEpochDay = expiry)
+        assertEquals(7.0, onExpiryDate!!.updatedPurchase.remainingQuantity, 0.001)
+        assertNull(GardenStockMovementRules.consume(purchase, 1.0, occurredEpochDay = expiry + 1))
+        assertEquals(8.0, purchase.remainingQuantity, 0.001)
+    }
+
+    @Test
     fun manualStockCorrectionsCreateSignedAdjustmentMovements() {
         val before = GardenPurchase(gardenId = "g", name = "Compost", quantity = 20.0, remainingQuantity = 12.0)
         val after = GardenPurchaseRules.updateRemaining(before, 15.0)!!
