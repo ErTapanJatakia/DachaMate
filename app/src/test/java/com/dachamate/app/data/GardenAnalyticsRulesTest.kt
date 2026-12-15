@@ -667,4 +667,50 @@ class CropProfitabilityMarginRulesTest {
         assertEquals(5.0, result.breakEvenPricePerUnit!!, 0.001)
         assertEquals(-2.5, result.priceAboveBreakEvenPerUnit!!, 0.001)
     }
+    @Test
+    fun allocatesSharedGardenOverheadByRevenueWithoutCombiningCurrenciesOrGardens() {
+        val harvest = listOf(
+            HarvestRecord(id = "tomato-h", gardenId = "g1", plantName = "Tomato", quantity = 20.0, unit = "kg"),
+            HarvestRecord(id = "carrot-h", gardenId = "g1", plantName = "Carrot", quantity = 20.0, unit = "kg"),
+            HarvestRecord(id = "other-h", gardenId = "g2", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g1", harvestRecordId = "tomato-h", cropName = "Tomato", quantity = 10.0, unit = "kg", amount = 100.0, currency = "INR"),
+            HarvestSale(gardenId = "g1", harvestRecordId = "carrot-h", cropName = "Carrot", quantity = 10.0, unit = "kg", amount = 300.0, currency = "INR"),
+            HarvestSale(gardenId = "g2", harvestRecordId = "other-h", cropName = "Tomato", quantity = 10.0, unit = "kg", amount = 500.0, currency = "USD"),
+        )
+        val costs = listOf(
+            CropOperationalCostSummary("Tomato", 20.0, 0.0, 20.0, 20.0, "kg", "INR", 2.0),
+            CropOperationalCostSummary("Carrot", 30.0, 0.0, 30.0, 20.0, "kg", "INR", 3.0),
+        )
+        val overhead = listOf(
+            GardenExpense(id = "shared", gardenId = "g1", description = "Shared garden utilities", amount = 40.0, currency = "INR"),
+            GardenExpense(id = "foreign", gardenId = "g2", description = "Other garden overhead", amount = 90.0, currency = "USD"),
+        )
+        val result = GardenAnalyticsRules.cropRevenueAndProfit(
+            sales, harvest, costs, gardenId = "g1", sharedExpenses = overhead,
+        ).associateBy { it.crop }
+
+        assertEquals(10.0, result.getValue("Tomato").sharedOverheadAllocated!!, 0.001)
+        assertEquals(30.0, result.getValue("Carrot").sharedOverheadAllocated!!, 0.001)
+        assertEquals(30.0, result.getValue("Tomato").estimatedCost!!, 0.001)
+        assertEquals(60.0, result.getValue("Carrot").estimatedCost!!, 0.001)
+        assertEquals(70.0, result.getValue("Tomato").grossProfit!!, 0.001)
+        assertEquals(240.0, result.getValue("Carrot").grossProfit!!, 0.001)
+    }
+
+    @Test
+    fun doesNotAllocateCropTaggedOrPurchaseLinkedExpensesAsSharedOverhead() {
+        val harvest = listOf(HarvestRecord(id = "h", gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg"))
+        val sales = listOf(HarvestSale(gardenId = "g", harvestRecordId = "h", cropName = "Tomato", quantity = 5.0, unit = "kg", amount = 100.0))
+        val costs = listOf(CropOperationalCostSummary("Tomato", 10.0, 0.0, 10.0, 10.0, "kg", "INR", 1.0))
+        val expenses = listOf(
+            GardenExpense(gardenId = "g", description = "Tomato seeds", amount = 50.0, cropName = "Tomato"),
+            GardenExpense(gardenId = "g", description = "Linked purchase", amount = 60.0, purchaseId = "purchase-1"),
+        )
+        val result = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, sharedExpenses = expenses).single()
+        assertEquals(0.0, result.sharedOverheadAllocated!!, 0.001)
+        assertEquals(5.0, result.estimatedCost!!, 0.001)
+    }
+
 }

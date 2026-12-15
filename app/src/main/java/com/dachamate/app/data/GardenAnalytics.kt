@@ -104,6 +104,8 @@ data class CropRevenueSummary(
     val breakEvenPricePerUnit: Double? = null,
     /** Realised average price minus break-even price; negative means the crop is sold below cost. */
     val priceAboveBreakEvenPerUnit: Double? = null,
+    /** Garden-wide overhead allocated to this crop by its share of same-currency sales revenue. */
+    val sharedOverheadAllocated: Double? = null,
 )
 data class GardenDashboardSnapshot(
     val plantCount: Int,
@@ -654,6 +656,7 @@ object GardenAnalyticsRules {
         harvest: List<HarvestRecord>,
         operationalCosts: List<CropOperationalCostSummary>,
         gardenId: String? = null,
+        sharedExpenses: List<GardenExpense> = emptyList(),
     ): List<CropRevenueSummary> {
         val scope = gardenId?.trim()
         if (gardenId != null && scope.isNullOrBlank()) return emptyList()
@@ -672,6 +675,17 @@ object GardenAnalyticsRules {
         val costs = operationalCosts
             .filter { scope == null || it.crop.isNotBlank() }
             .associateBy { it.crop.trim().lowercase() }
+        // Garden-wide expenses have no crop assignment and no linked stock purchase.
+        // Allocate them by each crop's share of revenue, independently per currency.
+        val sharedOverheadByCurrency = sharedExpenses
+            .filter { scope == null || it.gardenId.trim() == scope }
+            .map(GardenExpenseRules::normalize)
+            .filter { it.amount > 0.0 && it.cropName.isBlank() && it.purchaseId.isBlank() }
+            .groupBy { it.currency }
+            .mapValues { (_, rows) -> rows.sumOf { it.amount } }
+        val revenueByCurrency = grouped.values.flatten()
+            .groupBy { it.currency }
+            .mapValues { (_, rows) -> rows.sumOf { it.amount } }
         return grouped.keys.sorted().mapNotNull { key ->
             val records = grouped[key].orEmpty()
             val units = records.map { it.unit }.distinct()
@@ -684,8 +698,20 @@ object GardenAnalyticsRules {
                 it.harvestUnit == units.single() && it.currency == currencies.single() &&
                     it.costPerUnit.isFinite() && it.costPerUnit >= 0.0
             }
-            val allocatedCost = cost?.let { it.costPerUnit * sold }
+            val directAllocatedCost = cost?.let { it.costPerUnit * sold }
                 ?.takeIf { it.isFinite() && it >= 0.0 }
+            val overheadTotal = sharedOverheadByCurrency[currencies.single()] ?: 0.0
+            val currencyRevenue = revenueByCurrency[currencies.single()] ?: 0.0
+            val overheadAllocation = if (overheadTotal > 0.0 && currencyRevenue > 0.0) {
+                (overheadTotal * (revenue / currencyRevenue)).takeIf { it.isFinite() && it >= 0.0 }
+            } else {
+                0.0
+            }
+            val allocatedCost = if (directAllocatedCost != null && overheadAllocation != null) {
+                (directAllocatedCost + overheadAllocation).takeIf { it.isFinite() && it >= 0.0 }
+            } else {
+                null
+            }
             val grossProfit = allocatedCost?.let { revenue - it }
             CropRevenueSummary(
                 crop = records.first().cropName,
@@ -699,6 +725,7 @@ object GardenAnalyticsRules {
                 grossMarginPercent = grossProfit?.let { (it / revenue) * 100.0 },
                 breakEvenPricePerUnit = allocatedCost?.let { it / sold }?.takeIf { it.isFinite() && it >= 0.0 },
                 priceAboveBreakEvenPerUnit = allocatedCost?.let { (revenue / sold) - (it / sold) }?.takeIf { it.isFinite() },
+                sharedOverheadAllocated = overheadAllocation,
             )
         }
     }

@@ -1824,7 +1824,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 }
                                 Text(stringResource(R.string.analytics_sales_profit_title), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val gardenSales = harvestSales.filter { it.gardenId == selectedGardenId }
-                                val revenueSummaries = GardenAnalyticsRules.cropRevenueAndProfit(gardenSales, gardenHarvest, cropOperationalCosts, gardenId = selectedGardenId)
+                                val revenueSummaries = GardenAnalyticsRules.cropRevenueAndProfit(gardenSales, gardenHarvest, cropOperationalCosts, gardenId = selectedGardenId, sharedExpenses = gardenExpensesForReport)
                                 if (revenueSummaries.isEmpty()) {
                                     Text(stringResource(R.string.analytics_sales_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 } else {
@@ -1840,6 +1840,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                     summary.currency,
                                                     "%.2f".format(breakEven),
                                                     summary.unit,
+                                                ),
+                                                color = Muted,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
+                                        }
+                                        summary.sharedOverheadAllocated?.takeIf { it > 0.0 }?.let { overhead ->
+                                            Text(
+                                                stringResource(
+                                                    R.string.analytics_sales_shared_overhead,
+                                                    summary.currency,
+                                                    "%.2f".format(overhead),
                                                 ),
                                                 color = Muted,
                                                 style = MaterialTheme.typography.bodySmall,
