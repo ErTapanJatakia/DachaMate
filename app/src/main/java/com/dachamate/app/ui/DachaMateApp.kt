@@ -4451,7 +4451,15 @@ private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDele
             if (asset.manufacturerModel.isNotBlank()) Text((if (english) "Make / model: " else "Марка / модель: ") + asset.manufacturerModel, color = Muted, style = MaterialTheme.typography.bodySmall)
             if (asset.serialNumber.isNotBlank()) Text((if (english) "Serial: " else "Серийный номер: ") + asset.serialNumber, color = Muted, style = MaterialTheme.typography.bodySmall)
             if (asset.purchaseDate.isNotBlank()) Text((if (english) "Purchased: " else "Дата покупки: ") + asset.purchaseDate, color = Muted, style = MaterialTheme.typography.bodySmall)
-            if (asset.warrantyUntil.isNotBlank()) Text((if (english) "Warranty until: " else "Гарантия до: ") + asset.warrantyUntil, color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (asset.warrantyUntil.isNotBlank()) {
+                val warrantyExpired = HouseholdAssetRules.warrantyStatus(asset) == "EXPIRED"
+                Text(
+                    (if (english) "Warranty until: " else "Гарантия до: ") + asset.warrantyUntil +
+                        (if (warrantyExpired) (if (english) " · expired" else " · истекла") else (if (english) " · active" else " · действует")),
+                    color = if (warrantyExpired) MaterialTheme.colorScheme.error else Muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             if (asset.serviceIntervalDays > 0) Text((if (english) "Service interval: " else "Интервал обслуживания: ") + asset.serviceIntervalDays + (if (english) " days" else " дн."), color = Muted, style = MaterialTheme.typography.bodySmall)
             Text(serviceLabel + if (asset.nextServiceDate.isNotBlank()) " · ${asset.nextServiceDate}" else "", color = if (serviceStatus == "OVERDUE" || serviceStatus == "DUE_TODAY") MaterialTheme.colorScheme.error else Muted, style = MaterialTheme.typography.bodySmall)
             if (asset.lastServiceDate.isNotBlank()) Text((if (english) "Last service: " else "Последнее обслуживание: ") + asset.lastServiceDate, color = Muted, style = MaterialTheme.typography.bodySmall)
