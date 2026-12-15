@@ -124,8 +124,9 @@ fun AddPropertyInspectionDialog(record: DachaPropertyRecord, onDismiss: () -> Un
     var defects by rememberSaveable { mutableStateOf("") }
     var action by rememberSaveable { mutableStateOf("") }
     var nextReviewDate by rememberSaveable { mutableStateOf("") }
-    val parsedReviewDay = rememberSaveable(nextReviewDate) {
-        nextReviewDate.trim().takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
+    val parsedReviewDay: Long? = remember(nextReviewDate) {
+        if (nextReviewDate.isBlank()) null
+        else runCatching { LocalDate.parse(nextReviewDate.trim()).toEpochDay() }.getOrNull()
     }
     val reviewDateValid = nextReviewDate.isBlank() || parsedReviewDay != null
     AlertDialog(
