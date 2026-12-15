@@ -530,17 +530,27 @@ class GardenPlannerDragAndOverlayEditTest {
             }
         }
 
-        composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}")
-            .assertIsDisplayed()
+        val editAction = composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}")
+        editAction.assertIsDisplayed()
             .assertContentDescriptionEquals("Edit infrastructure overlay: Water point")
-            .performClick()
+        val editBounds = editAction.fetchSemanticsNode().boundsInRoot
+        val editWidth = with(composeRule.density) { editBounds.width.toDp() }
+        val editHeight = with(composeRule.density) { editBounds.height.toDp() }
+        assertTrue("Overlay Edit target width must be at least 48dp; was $editWidth", editWidth >= 48.dp)
+        assertTrue("Overlay Edit target height must be at least 48dp; was $editHeight", editHeight >= 48.dp)
+        editAction.performClick()
         composeRule.onNodeWithText("Edit infrastructure overlay").assertIsDisplayed()
         composeRule.onNodeWithText("Cancel").performClick()
 
-        composeRule.onNodeWithTag("garden_overlay_remove_${overlay.id}")
-            .assertIsDisplayed()
+        val removeAction = composeRule.onNodeWithTag("garden_overlay_remove_${overlay.id}")
+        removeAction.assertIsDisplayed()
             .assertContentDescriptionEquals("Remove infrastructure overlay: Water point")
-            .performClick()
+        val removeBounds = removeAction.fetchSemanticsNode().boundsInRoot
+        val removeWidth = with(composeRule.density) { removeBounds.width.toDp() }
+        val removeHeight = with(composeRule.density) { removeBounds.height.toDp() }
+        assertTrue("Overlay Remove target width must be at least 48dp; was $removeWidth", removeWidth >= 48.dp)
+        assertTrue("Overlay Remove target height must be at least 48dp; was $removeHeight", removeHeight >= 48.dp)
+        removeAction.performClick()
         org.junit.Assert.assertEquals(overlay.id, removedId)
     }
 }
