@@ -2281,12 +2281,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         if (showPreservationDialog) {
             AddPreservationBatchDialog(
                 batch = preservationBatchBeingEdited,
+                harvestOptions = harvestRecords.filter { it.gardenId == selectedGardenId && it.remainingQuantity > 0.0 },
                 onDismiss = { showPreservationDialog = false; preservationBatchBeingEdited = null },
-                onSave = { crop, method, quantity, unit, notes ->
+                onSave = { crop, method, quantity, unit, notes, harvestRecordId ->
                     val existing = preservationBatchBeingEdited
                     val batch = PreservationBatchRules.normalize(
-                        if (existing == null) PreservationBatch(gardenId = selectedGardenId, cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes)
-                        else existing.copy(cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes),
+                        if (existing == null) PreservationBatch(gardenId = selectedGardenId, harvestRecordId = harvestRecordId, cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes)
+                        else existing.copy(harvestRecordId = harvestRecordId, cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes),
                     )
                     if (batch.quantity > 0.0 && batch.cropName.isNotBlank() && batch.method.isNotBlank()) {
                         preservationBatches = PreservationBatchRules.upsert(preservationBatches, batch)
@@ -3467,6 +3468,20 @@ private fun AddHarvestDialog(
                 OutlinedTextField(unit, { unit = it.take(20) }, label = { Text(stringResource(R.string.harvest_unit)) }, singleLine = true)
                 OutlinedTextField(storage, { storage = it.take(80) }, label = { Text(stringResource(R.string.harvest_storage_input)) }, singleLine = true)
                 OutlinedTextField(notes, { notes = it.take(1000) }, label = { Text(stringResource(R.string.harvest_notes)) }, minLines = 2)
+                Text(if (english) "Link to harvest record (optional)" else "Связать с записью урожая (необязательно)", fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { harvestRecordId = "" }) {
+                    Text(if (harvestRecordId.isBlank()) (if (english) "No harvest linked" else "Урожай не связан") else (if (english) "Clear harvest link" else "Убрать связь"))
+                }
+                harvestOptions.forEach { harvest ->
+                    val date = runCatching { LocalDate.ofEpochDay(harvest.harvestedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", LocalContext.current.resources.configuration.locales[0])) }.getOrDefault("")
+                    TextButton(onClick = {
+                        harvestRecordId = harvest.id
+                        if (crop.isBlank()) crop = harvest.plantName
+                        if (unit.isBlank() || unit == "kg") unit = harvest.unit
+                    }) {
+                        Text((if (harvestRecordId == harvest.id) "✓ " else "") + harvest.plantName + " · " + "%.2f".format(harvest.remainingQuantity) + " " + harvest.unit + " · " + date)
+                    }
+                }
             }
         },
         confirmButton = {
@@ -3523,14 +3538,17 @@ private fun AddHarvestSaleDialog(
 @Composable
 private fun AddPreservationBatchDialog(
     batch: PreservationBatch? = null,
+    harvestOptions: List<HarvestRecord> = emptyList(),
     onDismiss: () -> Unit,
-    onSave: (String, String, Double, String, String) -> Unit,
+    onSave: (String, String, Double, String, String, String) -> Unit,
 ) {
     var crop by rememberSaveable(batch?.id) { mutableStateOf(batch?.cropName.orEmpty()) }
     var method by rememberSaveable(batch?.id) { mutableStateOf(batch?.method.orEmpty()) }
     var quantity by rememberSaveable(batch?.id) { mutableStateOf(batch?.quantity?.toString().orEmpty()) }
     var unit by rememberSaveable(batch?.id) { mutableStateOf(batch?.unit ?: "kg") }
     var notes by rememberSaveable(batch?.id) { mutableStateOf(batch?.notes.orEmpty()) }
+    var harvestRecordId by rememberSaveable(batch?.id) { mutableStateOf(batch?.harvestRecordId.orEmpty()) }
+    val english = LocalContext.current.resources.configuration.locales[0].language == "en"
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (batch == null) stringResource(R.string.preservation_add_batch) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit preservation batch" else "Изменить заготовку") },
@@ -3545,7 +3563,7 @@ private fun AddPreservationBatchDialog(
         },
         confirmButton = {
             Button(
-                onClick = { quantity.toDoubleOrNull()?.let { amount -> if (crop.isNotBlank() && method.isNotBlank() && amount > 0.0) onSave(crop.trim(), method.trim(), amount, unit.trim(), notes.trim()) } },
+                onClick = { quantity.toDoubleOrNull()?.let { amount -> if (crop.isNotBlank() && method.isNotBlank() && amount > 0.0) onSave(crop.trim(), method.trim(), amount, unit.trim(), notes.trim(), harvestRecordId) } },
                 enabled = crop.isNotBlank() && method.isNotBlank() && (quantity.toDoubleOrNull() ?: 0.0) > 0.0,
             ) { Text(stringResource(R.string.save)) }
         },
