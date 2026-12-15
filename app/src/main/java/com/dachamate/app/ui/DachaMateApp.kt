@@ -1502,7 +1502,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         val lowStockAlerts = LowStockRules.alerts(purchases, stockThresholds, selectedGardenId)
                                         if (lowStockAlerts.isNotEmpty()) {
                                             Text(if (languageTag == "en-IN") "Low-stock alerts" else "Предупреждения о низком запасе", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
-                                            lowStockAlerts.forEach { alert -> Text("${alert.purchase.name}: ${alert.purchase.remainingQuantity} ${alert.purchase.unit} remaining (threshold ${alert.minimumQuantity})", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                                            lowStockAlerts.forEach { alert ->
+                                                val restockHint = if (alert.suggestedRestockQuantity > 0.0) {
+                                                    if (languageTag == "en-IN") " · Suggested top-up: ${"%.2f".format(alert.suggestedRestockQuantity)} ${alert.purchase.unit} to reach threshold"
+                                                    else " · Рекомендуемое пополнение: ${"%.2f".format(alert.suggestedRestockQuantity)} ${alert.purchase.unit} до порогового уровня"
+                                                } else ""
+                                                Text(
+                                                    "${alert.purchase.name}: ${alert.purchase.remainingQuantity} ${alert.purchase.unit} remaining (threshold ${alert.minimumQuantity})$restockHint",
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                )
+                                            }
                                         }
                                         val recentMovements = stockMovements.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.occurredEpochDay }.take(6)
                                         Text(stringResource(R.string.purchase_movement_history), fontWeight = FontWeight.SemiBold, color = Forest)
