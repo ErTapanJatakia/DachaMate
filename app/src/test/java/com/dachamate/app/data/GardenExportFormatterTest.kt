@@ -41,6 +41,38 @@ class GardenExportFormatterTest {
         ).forEach { assertTrue("Missing export section/value: $it", text.contains(it)) }
     }
     @Test
+    fun exportIncludesEquipmentLifecycleMetadataAndMaintenanceCosts() {
+        val purchaseDay = LocalDate.of(2024, 3, 10).toEpochDay()
+        val warrantyDay = LocalDate.of(2027, 3, 10).toEpochDay()
+        val export = GardenExportFormatter.build(
+            gardenName = "Workshop garden",
+            plants = emptyList(), zones = emptyList(), careEvents = emptyList(), seeds = emptyList(),
+            soilProfiles = emptyList(), harvestRecords = emptyList(),
+            propertyRecords = emptyList(),
+            householdAssets = listOf(HouseholdAsset(
+                id = "mower-1", gardenId = "g1", name = "Lawn mower", category = "EQUIPMENT",
+                manufacturer = "North Tools", model = "NT-42", serialNumber = "SN-0042",
+                purchaseEpochDay = purchaseDay, purchaseCost = 12500.0, assetCurrency = "INR",
+                expectedUsefulLifeYears = 8, warrantyExpiryEpochDay = warrantyDay, maintenanceIntervalDays = 90,
+            )),
+            utilityReadings = emptyList(), visits = emptyList(),
+            tasks = listOf(DachaTask(
+                id = "service-1", gardenId = "g1", title = "Annual mower service",
+                linkedAssetId = "mower-1", partsCost = 850.0, labourCost = 600.0, maintenanceCurrency = "INR",
+            )),
+            expenses = emptyList(), rotationRecords = emptyList(), completedSeasonalTaskIds = emptySet(),
+        )
+
+        listOf(
+            "HOUSEHOLD INVENTORY", "Lawn mower", "manufacturer=North Tools", "model=NT-42",
+            "serialNumber=SN-0042", "purchased=2024-03-10", "purchaseCost=12500.0 INR",
+            "usefulLifeYears=8", "warrantyExpiry=2027-03-10", "maintenanceIntervalDays=90",
+            "Annual mower service", "linkedAssetId=mower-1", "partsCost=850.0",
+            "labourCost=600.0", "maintenanceCurrency=INR",
+        ).forEach { assertTrue("Missing equipment export field: $it", export.contains(it)) }
+    }
+
+    @Test
     fun exportIncludesRecordedHarvestSalesAndCurrency() {
         val export = GardenExportFormatter.build(
             gardenName = "North Garden",

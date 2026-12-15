@@ -24,6 +24,15 @@ data class HouseholdAsset(
     val room: String = "",
     val condition: String = "GOOD",
     val notes: String = "",
+    val manufacturer: String = "",
+    val model: String = "",
+    val serialNumber: String = "",
+    val purchaseEpochDay: Long? = null,
+    val purchaseCost: Double = 0.0,
+    val assetCurrency: String = "INR",
+    val expectedUsefulLifeYears: Int = 0,
+    val warrantyExpiryEpochDay: Long? = null,
+    val maintenanceIntervalDays: Int = 0,
 )
 
 data class UtilityReading(
@@ -109,6 +118,15 @@ object DachaRecordRules {
         room = value.room.trim().take(40),
         condition = value.condition.trim().uppercase().takeIf { it in conditions } ?: "GOOD",
         notes = value.notes.trim().take(1000),
+        manufacturer = value.manufacturer.trim().take(60),
+        model = value.model.trim().take(60),
+        serialNumber = value.serialNumber.trim().take(80),
+        purchaseEpochDay = value.purchaseEpochDay?.takeIf(::isValidEpochDay),
+        purchaseCost = value.purchaseCost.takeIf { it.isFinite() && it >= 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
+        assetCurrency = value.assetCurrency.trim().uppercase().takeIf { it.matches(Regex("[A-Z]{3}")) } ?: "INR",
+        expectedUsefulLifeYears = value.expectedUsefulLifeYears.takeIf { it in 1..100 } ?: 0,
+        warrantyExpiryEpochDay = value.warrantyExpiryEpochDay?.takeIf(::isValidEpochDay),
+        maintenanceIntervalDays = value.maintenanceIntervalDays.takeIf { it in listOf(0, 7, 14, 30, 60, 90, 180, 365) } ?: 0,
     )
 
     fun utility(value: UtilityReading) = value.copy(
@@ -197,11 +215,23 @@ object HouseholdAssetStore {
             id = item.optString("id"), gardenId = item.optString("gardenId"), name = item.optString("name"),
             category = item.optString("category"), room = item.optString("room"),
             condition = item.optString("condition"), notes = item.optString("notes"),
+            manufacturer = item.optString("manufacturer"), model = item.optString("model"),
+            serialNumber = item.optString("serialNumber"),
+            purchaseEpochDay = if (!item.isNull("purchaseEpochDay")) item.optLong("purchaseEpochDay").takeIf(DachaRecordRules::isValidEpochDay) else null,
+            purchaseCost = item.optDouble("purchaseCost", 0.0), assetCurrency = item.optString("assetCurrency", "INR"),
+            expectedUsefulLifeYears = item.optInt("expectedUsefulLifeYears", 0),
+            warrantyExpiryEpochDay = if (!item.isNull("warrantyExpiryEpochDay")) item.optLong("warrantyExpiryEpochDay").takeIf(DachaRecordRules::isValidEpochDay) else null,
+            maintenanceIntervalDays = item.optInt("maintenanceIntervalDays", 0),
         ))
     }
     fun save(context: Context, values: List<HouseholdAsset>) = write(context, PREFS, KEY, values.map(DachaRecordRules::asset)) { value ->
         JSONObject().put("id", value.id).put("gardenId", value.gardenId).put("name", value.name)
             .put("category", value.category).put("room", value.room).put("condition", value.condition).put("notes", value.notes)
+            .put("manufacturer", value.manufacturer).put("model", value.model).put("serialNumber", value.serialNumber)
+            .put("purchaseEpochDay", value.purchaseEpochDay ?: JSONObject.NULL).put("purchaseCost", value.purchaseCost)
+            .put("assetCurrency", value.assetCurrency).put("expectedUsefulLifeYears", value.expectedUsefulLifeYears)
+            .put("warrantyExpiryEpochDay", value.warrantyExpiryEpochDay ?: JSONObject.NULL)
+            .put("maintenanceIntervalDays", value.maintenanceIntervalDays)
     }
 }
 

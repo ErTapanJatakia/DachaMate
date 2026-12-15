@@ -177,6 +177,41 @@ class GardenPurchaseRulesTest {
         assertTrue(alerts.none { it.purchaseId == "other" || it.purchaseId == "healthy" })
     }
 
+
+    @Test
+    fun replenishmentRecommendationsAggregateLotsAndExcludeExpiredStock() {
+        val today = 20_000L
+        val records = listOf(
+            GardenPurchase(id = "a", gardenId = "north", name = "Compost", category = "SOIL", quantity = 10.0, remainingQuantity = 1.0, unit = "kg", supplier = "Supplier A"),
+            GardenPurchase(id = "b", gardenId = "north", name = " compost ", category = "SOIL", quantity = 10.0, remainingQuantity = 2.0, unit = "kg", supplier = "Supplier B"),
+            GardenPurchase(id = "expired", gardenId = "north", name = "Compost", quantity = 50.0, remainingQuantity = 50.0, unit = "kg", expiryEpochDay = today - 1),
+            GardenPurchase(id = "usd", gardenId = "north", name = "Compost", quantity = 100.0, remainingQuantity = 100.0, unit = "kg", currency = "USD"),
+            GardenPurchase(id = "pcs", gardenId = "north", name = "Compost", quantity = 100.0, remainingQuantity = 100.0, unit = "pcs"),
+            GardenPurchase(id = "other", gardenId = "south", name = "Compost", quantity = 100.0, remainingQuantity = 0.0, unit = "kg"),
+        )
+
+        val result = GardenPurchaseRules.replenishmentRecommendations(records, "north", today)
+        val recommendation = result.single { it.unit == "kg" && it.currency == "INR" }
+        assertEquals(20.0, recommendation.purchasedQuantityBaseline, 0.001)
+        assertEquals(3.0, recommendation.usableQuantity, 0.001)
+        assertEquals(4.0, recommendation.reorderPoint, 0.001)
+        assertEquals(17.0, recommendation.suggestedQuantity, 0.001)
+        assertEquals(listOf("Supplier A", "Supplier B"), recommendation.supplierNames)
+        assertTrue(result.none { it.itemName == "Other garden" })
+        assertEquals(1, result.size)
+    }
+
+    @Test
+    fun replenishmentRecommendationsValidateScopeDateThresholdAndIgnoreHealthyStock() {
+        val today = 20_000L
+        val healthy = GardenPurchase(gardenId = "north", name = "Seeds", quantity = 10.0, remainingQuantity = 8.0)
+        assertTrue(GardenPurchaseRules.replenishmentRecommendations(listOf(healthy), "north", today).isEmpty())
+        assertTrue(GardenPurchaseRules.replenishmentRecommendations(listOf(healthy), " ", today).isEmpty())
+        assertTrue(GardenPurchaseRules.replenishmentRecommendations(listOf(healthy), "north", Long.MAX_VALUE).isEmpty())
+        assertTrue(GardenPurchaseRules.replenishmentRecommendations(listOf(healthy), "north", today, Double.NaN).isEmpty())
+        assertTrue(GardenPurchaseRules.replenishmentRecommendations(listOf(healthy), "north", today, 1.1).isEmpty())
+    }
+
     @Test
     fun purchaseAlertsValidateDateHorizonAndThreshold() {
         val purchase = GardenPurchase(gardenId = "g", name = "Seeds", quantity = 10.0, remainingQuantity = 1.0)

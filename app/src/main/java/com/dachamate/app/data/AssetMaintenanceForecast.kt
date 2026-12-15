@@ -33,6 +33,7 @@ object AssetMaintenanceForecastRules {
         assetIds: Collection<String>,
         todayEpochDay: Long,
         warningWindowDays: Long = 30L,
+        assets: Collection<HouseholdAsset> = emptyList(),
     ): List<AssetMaintenanceForecast> {
         val garden = gardenId.trim()
         if (garden.isBlank() || !DachaTaskRules.isValidEpochDay(todayEpochDay) || warningWindowDays < 0L) {
@@ -42,8 +43,11 @@ object AssetMaintenanceForecastRules {
             .map(DachaTaskRules::normalize)
             .filter { it.gardenId == garden && it.linkedAssetId.isNotBlank() }
             .groupBy { it.linkedAssetId }
-        val ids = (assetIds.asSequence().map(String::trim).filter(String::isNotBlank).toSet() + scoped.keys).sorted()
+        val normalizedAssets = assets.asSequence().map(DachaRecordRules::asset)
+            .filter { it.gardenId == garden }.associateBy { it.id }
+        val ids = (assetIds.asSequence().map(String::trim).filter(String::isNotBlank).toSet() + scoped.keys + normalizedAssets.keys).sorted()
         return ids.map { assetId ->
+            val asset = normalizedAssets[assetId]
             val records = scoped[assetId].orEmpty()
             val completed = records.filter { it.completed }
             val lastService = completed.mapNotNull { task ->
@@ -54,7 +58,7 @@ object AssetMaintenanceForecastRules {
                 .filter { (it.completedEpochDay ?: it.dueEpochDay) == lastService }
                 .map { it.recurrenceIntervalDays }
                 .filter { it > 0 }
-                .maxOrNull()
+                .maxOrNull() ?: asset?.maintenanceIntervalDays?.takeIf { it > 0 }
             val recurrenceDue = if (lastService != null && recurrence != null) {
                 runCatching { Math.addExact(lastService, recurrence.toLong()) }
                     .getOrNull()?.takeIf(DachaTaskRules::isValidEpochDay)

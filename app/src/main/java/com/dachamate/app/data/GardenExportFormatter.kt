@@ -95,8 +95,21 @@ object GardenExportFormatter {
         appendLine()
 
         appendLine("HOUSEHOLD INVENTORY")
-        householdAssets.forEach {
-            appendLine("- ${it.name} | category=${it.category} | room=${it.room} | condition=${it.condition} | notes=${it.notes}")
+        householdAssets.forEach { asset ->
+            val purchaseDate = asset.purchaseEpochDay?.let(::date) ?: "not recorded"
+            val warrantyDate = asset.warrantyExpiryEpochDay?.let(::date) ?: "not recorded"
+            val identity = listOf(
+                asset.manufacturer.takeIf(String::isNotBlank)?.let { "manufacturer=$it" },
+                asset.model.takeIf(String::isNotBlank)?.let { "model=$it" },
+                asset.serialNumber.takeIf(String::isNotBlank)?.let { "serialNumber=$it" },
+            ).filterNotNull().joinToString(" | ")
+            appendLine(
+                "- ${asset.name} | category=${asset.category} | room=${asset.room} | condition=${asset.condition}" +
+                    " | $identity | purchased=$purchaseDate | purchaseCost=${asset.purchaseCost} ${asset.assetCurrency}" +
+                    " | usefulLifeYears=${asset.expectedUsefulLifeYears.takeIf { it > 0 } ?: "not recorded"}" +
+                    " | warrantyExpiry=$warrantyDate | maintenanceIntervalDays=${asset.maintenanceIntervalDays.takeIf { it > 0 } ?: "not configured"}" +
+                    " | notes=${asset.notes}",
+            )
         }
         appendLine()
 
@@ -147,7 +160,7 @@ object GardenExportFormatter {
 
         appendLine("HOUSEHOLD TASKS")
         tasks.forEach {
-            appendLine("- ${it.title} | category=${it.category} | assignedTo=${it.assignedTo} | assigneeMemberId=${it.assigneeMemberId} | due=${it.dueEpochDay?.let(::date) ?: "not set"} | priority=${it.priority} | linkedAssetId=${it.linkedAssetId} | completed=${it.completed} | completedOn=${it.completedEpochDay?.let(::date) ?: "not completed"} | notes=${it.notes}")
+            appendLine("- ${it.title} | category=${it.category} | assignedTo=${it.assignedTo} | assigneeMemberId=${it.assigneeMemberId} | due=${it.dueEpochDay?.let(::date) ?: "not set"} | priority=${it.priority} | linkedAssetId=${it.linkedAssetId} | partsCost=${it.partsCost} | labourCost=${it.labourCost} | maintenanceCurrency=${it.maintenanceCurrency} | completed=${it.completed} | completedOn=${it.completedEpochDay?.let(::date) ?: "not completed"} | notes=${it.notes}")
         }
         appendLine()
 
