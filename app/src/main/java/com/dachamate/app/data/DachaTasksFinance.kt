@@ -297,7 +297,45 @@ object HouseholdMemberRules {
 
     fun activeForGarden(members: List<HouseholdMember>, gardenId: String): List<HouseholdMember> =
         members.map(::normalize).filter { it.gardenId == gardenId.trim() && it.active }.sortedBy { it.name.lowercase() }
+
+    /** Summarise one member's task workload without counting another garden or name-only legacy assignments. */
+    fun workload(
+        member: HouseholdMember,
+        tasks: List<DachaTask>,
+        todayEpochDay: Long,
+    ): HouseholdMemberWorkload {
+        val profile = normalize(member)
+        if (profile.id.isBlank() || profile.gardenId.isBlank() || !DachaTaskRules.isValidEpochDay(todayEpochDay)) {
+            return HouseholdMemberWorkload()
+        }
+        val assigned = tasks.map(DachaTaskRules::normalize).filter {
+            it.gardenId == profile.gardenId && it.assigneeMemberId == profile.id
+        }
+        val open = assigned.filterNot { it.completed }
+        return HouseholdMemberWorkload(
+            open = open.size,
+            overdue = open.count { DachaTaskRules.isOverdue(it, todayEpochDay) },
+            dueToday = open.count { it.dueEpochDay == todayEpochDay },
+            completed = assigned.count { it.completed },
+        )
+    }
+
+    /** Counts genuinely unassigned open tasks for the selected garden; legacy name-only assignments are retained. */
+    fun unassignedOpenTaskCount(tasks: List<DachaTask>, gardenId: String): Int {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return 0
+        return tasks.map(DachaTaskRules::normalize).count {
+            it.gardenId == scope && !it.completed && it.assigneeMemberId.isBlank() && it.assignedTo.isBlank()
+        }
+    }
 }
+
+data class HouseholdMemberWorkload(
+    val open: Int = 0,
+    val overdue: Int = 0,
+    val dueToday: Int = 0,
+    val completed: Int = 0,
+)
 
 object HouseholdMemberStore {
     const val PREFERENCES_NAME = "dachamate_household_profiles"
