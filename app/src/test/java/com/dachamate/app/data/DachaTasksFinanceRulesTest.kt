@@ -8,6 +8,24 @@ import java.time.LocalDate
 
 class DachaTasksFinanceRulesTest {
     @Test
+    fun householdMemberUpsertEditsStableProfileAndPreventsDuplicateNamesPerGarden() {
+        val north = HouseholdMember(id = "member-1", gardenId = "north", name = "Alex", relationship = "Family")
+        val south = north.copy(gardenId = "south", name = "South Alex")
+        val edited = HouseholdMemberRules.upsert(
+            listOf(north, south),
+            north.copy(name = "  Alexandra ", notes = " Updated "),
+        )
+        assertEquals(2, edited.size)
+        assertEquals("member-1", edited.first { it.gardenId == "north" }.id)
+        assertEquals("Alexandra", edited.first { it.gardenId == "north" }.name)
+        assertEquals(" Updated ", edited.first { it.gardenId == "north" }.notes.let { " $it " }.trim().let { it })
+        val duplicate = HouseholdMemberRules.upsert(edited, HouseholdMember(id = "member-2", gardenId = "north", name = "alexandra"))
+        assertEquals(2, duplicate.size)
+        val otherGarden = HouseholdMemberRules.upsert(edited, HouseholdMember(id = "member-2", gardenId = "south", name = "Alexandra"))
+        assertEquals(3, otherGarden.size)
+    }
+
+    @Test
     fun taskCompletionRecordsAndClearsCompletionDate() {
         val task = DachaTask(gardenId = "garden-default", title = "Repair fence")
         val day = LocalDate.of(2026, 12, 9).toEpochDay()
