@@ -100,6 +100,10 @@ data class CropRevenueSummary(
     val averageSellingPricePerUnit: Double? = null,
     /** Gross margin as a percentage of revenue; null when compatible cost data is unavailable. */
     val grossMarginPercent: Double? = null,
+    /** Minimum realised selling price per unit needed to cover the allocated operational cost. */
+    val breakEvenPricePerUnit: Double? = null,
+    /** Realised average price minus break-even price; negative means the crop is sold below cost. */
+    val priceAboveBreakEvenPerUnit: Double? = null,
 )
 data class GardenDashboardSnapshot(
     val plantCount: Int,
@@ -693,6 +697,8 @@ object GardenAnalyticsRules {
                 grossProfit = grossProfit,
                 averageSellingPricePerUnit = revenue / sold,
                 grossMarginPercent = grossProfit?.let { (it / revenue) * 100.0 },
+                breakEvenPricePerUnit = allocatedCost?.let { it / sold }?.takeIf { it.isFinite() && it >= 0.0 },
+                priceAboveBreakEvenPerUnit = allocatedCost?.let { (revenue / sold) - (it / sold) }?.takeIf { it.isFinite() },
             )
         }
     }
