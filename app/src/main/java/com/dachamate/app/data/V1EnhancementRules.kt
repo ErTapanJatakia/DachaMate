@@ -170,6 +170,8 @@ data class StockThreshold(
 data class LowStockAlert(
     val purchase: GardenPurchase,
     val minimumQuantity: Double,
+    /** Quantity needed to restore the item to its configured minimum threshold. */
+    val suggestedRestockQuantity: Double,
 )
 
 object LowStockRules {
@@ -186,7 +188,10 @@ object LowStockRules {
             .filter { it.gardenId == gardenId }
             .mapNotNull { purchase ->
                 val threshold = byId[purchase.id]?.minimumQuantity
-                if (threshold != null && purchase.remainingQuantity <= threshold) LowStockAlert(purchase, threshold) else null
+                if (threshold != null && purchase.remainingQuantity <= threshold) {
+                    val needed = (threshold - purchase.remainingQuantity).coerceAtLeast(0.0)
+                    LowStockAlert(purchase, threshold, needed.takeIf { it.isFinite() } ?: 0.0)
+                } else null
             }
             .sortedBy { it.purchase.remainingQuantity / it.minimumQuantity }
     }
