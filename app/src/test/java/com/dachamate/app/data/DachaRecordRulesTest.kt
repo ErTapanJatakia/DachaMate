@@ -85,6 +85,15 @@ class DachaRecordRulesTest {
     }
 
     @Test
+    fun householdAssetUpsertRejectsBlankNamesWithoutChangingExistingRecords() {
+        val existing = HouseholdAsset(id = "asset-1", gardenId = "g", name = "Mower")
+        val unchanged = HouseholdAssetRules.upsert(listOf(existing), existing.copy(name = "   "))
+        assertEquals(listOf(existing), unchanged)
+        val blankInsert = HouseholdAssetRules.upsert(listOf(existing), HouseholdAsset(gardenId = "g", name = " "))
+        assertEquals(listOf(existing), blankInsert)
+    }
+
+    @Test
     fun propertyTypesAndConditionStatesAreCanonicalized() {
         val property = DachaRecordRules.property(
             DachaPropertyRecord(gardenId = "g", name = "Shed", type = " fence ", condition = " poor "),
