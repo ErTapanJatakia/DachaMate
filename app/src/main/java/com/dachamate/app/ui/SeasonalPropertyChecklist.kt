@@ -78,6 +78,14 @@ internal object SeasonalPropertyChecklist {
 
     fun remainingSafetyChecks(season: String, completedIds: Set<String>): Int =
         forSeason(season).count { it.category == "SAFETY" && it.id !in completedIds }
+
+    fun remainingChecks(season: String, completedIds: Set<String>): Int =
+        forSeason(season).count { it.id !in completedIds }
+
+    fun isReadyForCloseOut(season: String, completedIds: Set<String>): Boolean {
+        val checks = forSeason(season)
+        return checks.isNotEmpty() && checks.all { it.id in completedIds }
+    }
 }
 
 internal object SeasonalPropertyChecklistStore {
@@ -131,6 +139,19 @@ internal fun SeasonalPropertyChecklistCard(
                 else "Выполнено проверок: $done из ${tasks.size} · ${SeasonalPropertyChecklist.completionPercent(season, completed)}%",
                 color = Color(0xFF1E513B),
                 style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            val remainingChecks = SeasonalPropertyChecklist.remainingChecks(season, completed)
+            Text(
+                if (SeasonalPropertyChecklist.isReadyForCloseOut(season, completed)) {
+                    if (english) "All listed checks are complete. Seasonal checklist ready for close-out."
+                    else "Все пункты списка выполнены. Сезонный контрольный список готов к завершению."
+                } else {
+                    if (english) "$remainingChecks checks remain before checklist close-out."
+                    else "До завершения контрольного списка осталось пунктов: $remainingChecks."
+                },
+                color = if (SeasonalPropertyChecklist.isReadyForCloseOut(season, completed)) Color(0xFF1E513B) else Color(0xFF626F66),
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
             )
             val remainingSafety = SeasonalPropertyChecklist.remainingSafetyChecks(season, completed)

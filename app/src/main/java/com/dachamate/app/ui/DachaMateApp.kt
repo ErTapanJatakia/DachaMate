@@ -282,6 +282,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var householdMembers by remember { mutableStateOf(HouseholdMemberStore.load(context)) }
     var showHouseholdMemberDialog by remember { mutableStateOf(false) }
     var memberBeingEdited by remember { mutableStateOf<HouseholdMember?>(null) }
+    var memberPendingDeletion by remember { mutableStateOf<HouseholdMember?>(null) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
     var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
     var stockThresholds by remember { mutableStateOf(StockThresholdStore.load(context)) }
@@ -1371,6 +1372,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                             householdMembers = householdMembers.map { if (it.id == member.id && it.gardenId == selectedGardenId) it.copy(active = !it.active) else it }
                                                             HouseholdMemberStore.save(context, householdMembers)
                                                         }) { Text(stringResource(if (member.active) R.string.dacha_member_deactivate else R.string.dacha_member_activate)) }
+                                                        TextButton(onClick = { memberPendingDeletion = member }) {
+                                                            Text(if (context.resources.configuration.locales[0].language == "en") "Delete" else "Удалить")
+                                                        }
                                                     }
                                                 }
                                             }
@@ -2266,6 +2270,34 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 enabled = memberName.isNotBlank() && householdMembers.none {
                     it.gardenId == selectedGardenId && it.id != editingMember?.id &&
                         it.name.equals(memberName.trim(), ignoreCase = true)
+                },
+            )
+        }
+        memberPendingDeletion?.let { pending ->
+            val english = LanguageStore.getLanguageTag(context) == "en-IN"
+            AlertDialog(
+                onDismissRequest = { memberPendingDeletion = null },
+                title = { Text(if (english) "Delete household profile?" else "Удалить профиль члена семьи?") },
+                text = {
+                    Text(
+                        if (english) "This permanently removes ${pending.name} from this garden. Existing task records keep the last displayed assignee name, while the profile link is cleared. Other gardens are not affected."
+                        else "Профиль ${pending.name} будет удалён только из этого сада. В существующих задачах сохранится отображаемое имя исполнителя, а связь с профилем будет удалена. Другие сады не затрагиваются."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val updated = DachaTaskRules.removeProfile(householdMembers, dachaTasks, selectedGardenId, pending.id)
+                        householdMembers = updated.first
+                        dachaTasks = updated.second
+                        HouseholdMemberStore.save(context, householdMembers)
+                        DachaTaskStore.save(context, dachaTasks)
+                        memberPendingDeletion = null
+                    }) { Text(if (english) "Delete profile" else "Удалить профиль") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { memberPendingDeletion = null }) {
+                        Text(if (english) "Cancel" else "Отмена")
+                    }
                 },
             )
         }
@@ -3393,6 +3425,7 @@ internal fun GardenPlanner(
     onAddOverlay: (GardenInfrastructureOverlay) -> Unit = {},
     onRemoveOverlay: (String) -> Unit = {},
 ) {
+    val context = LocalContext.current
     var gridBounds by remember { mutableStateOf<Map<String, Rect>>(emptyMap()) }
     val latestGridBounds = rememberUpdatedState(gridBounds)
     if (zones.isEmpty()) {
@@ -3525,6 +3558,38 @@ internal fun GardenPlanner(
                     Text(zonePlants.sortedWith(compareBy<GardenPlant> { it.positionY }.thenBy { it.positionX }).joinToString("  ·  ") {
                         "${it.name} (${it.positionX},${it.positionY})"
                     }, color = Muted, style = MaterialTheme.typography.bodySmall)
+                    // A non-drag alternative is deliberately available for every plant.
+                    // This keeps planner movement operable with TalkBack, switch access and
+                    // users who cannot perform a sustained touch gesture.
+                    val english = context.resources.configuration.locales[0].language == "en"
+                    zonePlants.sortedWith(compareBy<GardenPlant> { it.positionY }.thenBy { it.positionX }).forEach { plant ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                "${plant.name} (${plant.positionX},${plant.positionY})",
+                                color = Muted,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = { onPosition(plant) },
+                                modifier = Modifier
+                                    .testTag("garden_planner_move_${plant.id}")
+                                    .semantics {
+                                        contentDescription = if (english) {
+                                            "Move ${plant.name}, currently row ${plant.positionY}, column ${plant.positionX}"
+                                        } else {
+                                            "Переместить ${plant.name}, сейчас строка ${plant.positionY}, столбец ${plant.positionX}"
+                                        }
+                                    },
+                            ) {
+                                Text(if (english) "Move" else "Переместить")
+                            }
+                        }
+                    }
                 }
                 Button(onClick = { overlayBeingEdited = null; showOverlayDialog = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.garden_overlay_add))
@@ -3532,8 +3597,26 @@ internal fun GardenPlanner(
                 zoneOverlays.forEach { overlay ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("${overlay.label} · ${overlayTypeLabels[overlay.id].orEmpty()} (${overlay.positionX},${overlay.positionY})", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { overlayBeingEdited = overlay; showOverlayDialog = true }) { Text(stringResource(R.string.garden_overlay_edit)) }
-                        TextButton(onClick = { onRemoveOverlay(overlay.id) }) { Text(stringResource(R.string.garden_overlay_remove)) }
+                        TextButton(
+                            onClick = { overlayBeingEdited = overlay; showOverlayDialog = true },
+                            modifier = Modifier.semantics {
+                                contentDescription = if (context.resources.configuration.locales[0].language == "en") {
+                                    "Edit ${overlay.label}, ${overlayTypeLabels[overlay.id].orEmpty()}, row ${overlay.positionY}, column ${overlay.positionX}"
+                                } else {
+                                    "Изменить ${overlay.label}, ${overlayTypeLabels[overlay.id].orEmpty()}, строка ${overlay.positionY}, столбец ${overlay.positionX}"
+                                }
+                            },
+                        ) { Text(stringResource(R.string.garden_overlay_edit)) }
+                        TextButton(
+                            onClick = { onRemoveOverlay(overlay.id) },
+                            modifier = Modifier.semantics {
+                                contentDescription = if (context.resources.configuration.locales[0].language == "en") {
+                                    "Remove ${overlay.label} from garden plan"
+                                } else {
+                                    "Удалить ${overlay.label} с плана сада"
+                                }
+                            },
+                        ) { Text(stringResource(R.string.garden_overlay_remove)) }
                     }
                 }
             }
