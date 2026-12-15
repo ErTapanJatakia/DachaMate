@@ -70,6 +70,14 @@ internal object SeasonalPropertyChecklist {
         val total = forSeason(season).size
         return if (total == 0) 0 else completedCount(season, completedIds) * 100 / total
     }
+
+    fun categoryProgress(season: String, completedIds: Set<String>): Map<String, Pair<Int, Int>> =
+        forSeason(season).groupBy { it.category }.mapValues { (_, checks) ->
+            checks.count { it.id in completedIds } to checks.size
+        }
+
+    fun remainingSafetyChecks(season: String, completedIds: Set<String>): Int =
+        forSeason(season).count { it.category == "SAFETY" && it.id !in completedIds }
 }
 
 internal object SeasonalPropertyChecklistStore {
@@ -125,17 +133,29 @@ internal fun SeasonalPropertyChecklistCard(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
             )
+            val remainingSafety = SeasonalPropertyChecklist.remainingSafetyChecks(season, completed)
+            if (remainingSafety > 0) {
+                Text(
+                    if (english) "$remainingSafety safety checks still need review before seasonal close-out."
+                    else "Перед завершением сезона осталось проверить пунктов безопасности: $remainingSafety.",
+                    color = Color(0xFF8A4B08),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            val categoryProgress = SeasonalPropertyChecklist.categoryProgress(season, completed)
             val categories = listOf("SAFETY", "STRUCTURES", "UTILITIES", "EQUIPMENT")
             categories.forEach { category ->
                 val categoryTasks = tasks.filter { it.category == category }
                 if (categoryTasks.isNotEmpty()) {
+                    val progress = categoryProgress[category] ?: (0 to categoryTasks.size)
                     Text(
-                        when (category) {
+                        (when (category) {
                             "SAFETY" -> if (english) "Safety" else "Безопасность"
                             "STRUCTURES" -> if (english) "Buildings and structures" else "Здания и сооружения"
                             "UTILITIES" -> if (english) "Utilities" else "Коммуникации"
                             else -> if (english) "Machinery and equipment" else "Техника и оборудование"
-                        },
+                        }) + " · ${progress.first}/${progress.second}",
                         color = Color(0xFF1E513B),
                         fontWeight = FontWeight.SemiBold,
                     )
