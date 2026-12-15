@@ -200,3 +200,12 @@ A source-token contrast check identified the muted text token at approximately 4
 | Muted | Soft green `#E5EFE7` | 4.47:1 | Recalculated by test from current token | 4.5:1 |
 
 **Evidence limitation:** this is a token-level remediation and unit regression, not proof that every rendered text instance or component state meets contrast requirements. Screenshots, disabled/selected/focus/error states, non-text contrast, and large-text/reflow behavior still require separate assessment. The standard APK build validates compilation and unit tests; the optional emulator workflow remains manual-dispatch and non-blocking.
+
+
+## Non-text contrast and focus colour roles — 15 December 2026
+
+The application theme now assigns explicit semantic Material 3 colour roles rather than relying on unspecified defaults: primary/secondary/tertiary, their on-colours, surface/on-surface, surface-variant text, error/on-error, and outline/outline-variant. The forest-green primary token is used by Material 3 focused-control treatments and outlined control boundaries; the muted token is reserved for secondary outlines and supporting text.
+
+A new unit regression checks both primary/focus/outline and secondary-outline colours against the four reviewed app surfaces (white, cream, soft green and soft yellow) using the WCAG 1.4.11 3:1 non-text contrast threshold. These checks validate token pairings only. They do not prove every rendered control boundary, icon, graphical object, disabled state, selected state, focus indicator, or overlay meets the criterion.
+
+**Verification status:** source and regression changes are in PR #136. The standard APK build and unit-test result are pending. Keyboard/switch focus visibility and actual focus rendering remain unverified at runtime; TalkBack and screen-by-screen assessment remain outstanding. No WCAG conformance claim is made.
