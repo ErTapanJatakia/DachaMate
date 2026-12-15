@@ -1921,6 +1921,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     purchases = gardenPurchases.filter { it.gardenId == selectedGardenId },
                                     stockMovements = stockMovements.filter { it.gardenId == selectedGardenId },
                                     preservationBatches = preservationBatches.filter { it.gardenId == selectedGardenId },
+                                    infrastructureOverlays = infrastructureOverlays.filter { it.gardenId == selectedGardenId },
+                                    propertyInspections = propertyInspections.filter { it.gardenId == selectedGardenId },
                                 )
                                 shareGardenData(context, exportText)
                             },
