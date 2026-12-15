@@ -240,9 +240,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var soilProfiles by remember { mutableStateOf(SoilProfileStore.load(context)) }
     var soilAmendments by remember { mutableStateOf(SoilAmendmentStore.load(context)) }
     var selectedSoilProfile by remember { mutableStateOf<SoilProfile?>(null) }
+    var soilProfileBeingEdited by remember { mutableStateOf<SoilProfile?>(null) }
+    var soilProfilePendingDeletion by remember { mutableStateOf<SoilProfile?>(null) }
     var harvestRecords by remember { mutableStateOf(HarvestRecordStore.load(context)) }
     var harvestSales by remember { mutableStateOf(HarvestSaleStore.load(context)) }
     var preservationBatches by remember { mutableStateOf(PreservationBatchStore.load(context)) }
+    var preservationBatchBeingEdited by remember { mutableStateOf<PreservationBatch?>(null) }
+    var preservationBatchPendingDeletion by remember { mutableStateOf<PreservationBatch?>(null) }
     var propertyRecords by remember { mutableStateOf(DachaPropertyStore.load(context)) }
     var propertyInspections by remember { mutableStateOf(PropertyInspectionStore.load(context)) }
     var selectedPropertyRecord by remember { mutableStateOf<DachaPropertyRecord?>(null) }
@@ -937,13 +941,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             "SOIL" -> {
                                 Text(stringResource(R.string.soil_title), color = Muted)
                                 Text(stringResource(R.string.soil_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
-                                Button(onClick = { showSoilProfileDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                Button(onClick = { soilProfileBeingEdited = null; showSoilProfileDialog = true }, modifier = Modifier.fillMaxWidth()) {
                                     Text(stringResource(R.string.soil_add_test))
                                 }
                                 val gardenSoilProfiles = soilProfiles.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.testedEpochDay }
                                 if (gardenSoilProfiles.isEmpty()) Text(stringResource(R.string.soil_empty), color = Muted)
                                 gardenSoilProfiles.forEach { profile ->
-                                    SoilProfileCard(profile)
+                                    SoilProfileCard(
+                                        profile = profile,
+                                        onEdit = { soilProfileBeingEdited = profile; showSoilProfileDialog = true },
+                                        onDelete = { soilProfilePendingDeletion = profile },
+                                    )
                                     val soilReview = SoilTestReviewRules.review(profile, LocalDate.now().toEpochDay())
                                     if (soilReview != null) {
                                         val reviewTitle = if (languageTag == "en-IN") soilReview.titleEn else soilReview.titleRu
@@ -1004,12 +1012,20 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     Text(stringResource(R.string.harvest_inventory_line, item.crop, "%.2f".format(item.remaining), item.unit, "%.2f".format(item.used)), color = Muted)
                                 }
                                 Text(stringResource(R.string.harvest_preservation_title), fontWeight = FontWeight.SemiBold, color = Forest)
-                                Button(onClick = { showPreservationDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preservation_add_batch)) }
+                                Button(onClick = { preservationBatchBeingEdited = null; showPreservationDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preservation_add_batch)) }
                                 val gardenBatches = preservationBatches.filter { it.gardenId == selectedGardenId }.sortedByDescending { it.preservedEpochDay }
                                 gardenBatches.forEach { batch ->
                                     val dateLabel = runCatching { LocalDate.ofEpochDay(batch.preservedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", context.resources.configuration.locales[0])) }.getOrDefault("")
-                                    Text(stringResource(R.string.preservation_batch_line, dateLabel, batch.cropName, batch.method, "%.2f".format(batch.quantity), batch.unit), color = Muted, style = MaterialTheme.typography.bodySmall)
-                                    if (batch.notes.isNotBlank()) Text(batch.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(stringResource(R.string.preservation_batch_line, dateLabel, batch.cropName, batch.method, "%.2f".format(batch.quantity), batch.unit), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            if (batch.notes.isNotBlank()) Text(batch.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                TextButton(onClick = { preservationBatchBeingEdited = batch; showPreservationDialog = true }) { Text(if (languageTag == "en-IN") "Edit" else "Изменить") }
+                                                TextButton(onClick = { preservationBatchPendingDeletion = batch }) { Text(if (languageTag == "en-IN") "Delete" else "Удалить") }
+                                            }
+                                        }
+                                    }
                                 }
                                 val preservationSummary = GardenAnalyticsRules.preservationByMethod(gardenHarvests)
                                 if (preservationSummary.isEmpty()) Text(stringResource(R.string.harvest_preservation_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -2264,14 +2280,20 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         }
         if (showPreservationDialog) {
             AddPreservationBatchDialog(
-                onDismiss = { showPreservationDialog = false },
+                batch = preservationBatchBeingEdited,
+                onDismiss = { showPreservationDialog = false; preservationBatchBeingEdited = null },
                 onSave = { crop, method, quantity, unit, notes ->
-                    val batch = PreservationBatchRules.normalize(PreservationBatch(gardenId = selectedGardenId, cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes))
+                    val existing = preservationBatchBeingEdited
+                    val batch = PreservationBatchRules.normalize(
+                        if (existing == null) PreservationBatch(gardenId = selectedGardenId, cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes)
+                        else existing.copy(cropName = crop, method = method, quantity = quantity, unit = unit, notes = notes),
+                    )
                     if (batch.quantity > 0.0 && batch.cropName.isNotBlank() && batch.method.isNotBlank()) {
-                        preservationBatches = preservationBatches + batch
+                        preservationBatches = PreservationBatchRules.upsert(preservationBatches, batch)
                         PreservationBatchStore.save(context, preservationBatches)
                     }
                     showPreservationDialog = false
+                    preservationBatchBeingEdited = null
                 },
             )
         }
@@ -2396,22 +2418,18 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         if (showSoilProfileDialog) {
             AddSoilProfileDialog(
                 zones = gardenZones,
-                onDismiss = { showSoilProfileDialog = false },
+                profile = soilProfileBeingEdited,
+                onDismiss = { showSoilProfileDialog = false; soilProfileBeingEdited = null },
                 onSave = { zoneId, zoneName, ph, texture, organicMatter, notes ->
+                    val existing = soilProfileBeingEdited
                     val profile = SoilProfileRules.normalize(
-                        SoilProfile(
-                            gardenId = selectedGardenId,
-                            zoneId = zoneId,
-                            zoneName = zoneName,
-                            ph = ph,
-                            texture = texture,
-                            organicMatter = organicMatter,
-                            notes = notes,
-                        ),
+                        if (existing == null) SoilProfile(gardenId = selectedGardenId, zoneId = zoneId, zoneName = zoneName, ph = ph, texture = texture, organicMatter = organicMatter, notes = notes)
+                        else existing.copy(zoneId = zoneId, zoneName = zoneName, ph = ph, texture = texture, organicMatter = organicMatter, notes = notes),
                     )
-                    soilProfiles = soilProfiles + profile
+                    soilProfiles = SoilProfileRules.upsert(soilProfiles, profile)
                     SoilProfileStore.save(context, soilProfiles)
                     showSoilProfileDialog = false
+                    soilProfileBeingEdited = null
                 },
             )
         }
@@ -3299,7 +3317,7 @@ private fun seasonLabelResource(season: String): Int = when (season) {
 
 
 @Composable
-private fun SoilProfileCard(profile: SoilProfile) {
+private fun SoilProfileCard(profile: SoilProfile, onEdit: () -> Unit, onDelete: () -> Unit) {
     val locale = LocalContext.current.resources.configuration.locales[0]
     val date = runCatching {
         LocalDate.ofEpochDay(profile.testedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
@@ -3320,6 +3338,10 @@ private fun SoilProfileCard(profile: SoilProfile) {
             if (profile.organicMatter.isNotBlank()) Text(stringResource(R.string.soil_organic_value, profile.organicMatter), color = Muted)
             if (profile.notes.isNotBlank()) Text(profile.notes, color = Muted)
             Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(if (locale.language == "en") "Edit" else "Изменить") }
+                OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) { Text(if (locale.language == "en") "Delete" else "Удалить") }
+            }
         }
     }
 }
@@ -3327,18 +3349,19 @@ private fun SoilProfileCard(profile: SoilProfile) {
 @Composable
 private fun AddSoilProfileDialog(
     zones: List<GardenZone>,
+    profile: SoilProfile? = null,
     onDismiss: () -> Unit,
     onSave: (String, String, Double?, String, String, String) -> Unit,
 ) {
-    var selectedZoneId by rememberSaveable { mutableStateOf(zones.firstOrNull()?.id.orEmpty()) }
-    var customZoneName by rememberSaveable { mutableStateOf("") }
-    var ph by rememberSaveable { mutableStateOf("") }
-    var texture by rememberSaveable { mutableStateOf("") }
-    var organicMatter by rememberSaveable { mutableStateOf("") }
-    var notes by rememberSaveable { mutableStateOf("") }
+    var selectedZoneId by rememberSaveable(profile?.id) { mutableStateOf(profile?.zoneId?.takeIf { id -> zones.any { it.id == id } } ?: zones.firstOrNull()?.id.orEmpty()) }
+    var customZoneName by rememberSaveable(profile?.id) { mutableStateOf(profile?.zoneName.orEmpty()) }
+    var ph by rememberSaveable(profile?.id) { mutableStateOf(profile?.ph?.toString().orEmpty()) }
+    var texture by rememberSaveable(profile?.id) { mutableStateOf(profile?.texture.orEmpty()) }
+    var organicMatter by rememberSaveable(profile?.id) { mutableStateOf(profile?.organicMatter.orEmpty()) }
+    var notes by rememberSaveable(profile?.id) { mutableStateOf(profile?.notes.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.soil_add_test)) },
+        title = { Text(if (profile == null) stringResource(R.string.soil_add_test) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit soil profile" else "Изменить профиль почвы") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (zones.isNotEmpty()) {
@@ -3465,17 +3488,18 @@ private fun AddHarvestSaleDialog(
 
 @Composable
 private fun AddPreservationBatchDialog(
+    batch: PreservationBatch? = null,
     onDismiss: () -> Unit,
     onSave: (String, String, Double, String, String) -> Unit,
 ) {
-    var crop by rememberSaveable { mutableStateOf("") }
-    var method by rememberSaveable { mutableStateOf("") }
-    var quantity by rememberSaveable { mutableStateOf("") }
-    var unit by rememberSaveable { mutableStateOf("kg") }
-    var notes by rememberSaveable { mutableStateOf("") }
+    var crop by rememberSaveable(batch?.id) { mutableStateOf(batch?.cropName.orEmpty()) }
+    var method by rememberSaveable(batch?.id) { mutableStateOf(batch?.method.orEmpty()) }
+    var quantity by rememberSaveable(batch?.id) { mutableStateOf(batch?.quantity?.toString().orEmpty()) }
+    var unit by rememberSaveable(batch?.id) { mutableStateOf(batch?.unit ?: "kg") }
+    var notes by rememberSaveable(batch?.id) { mutableStateOf(batch?.notes.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.preservation_add_batch)) },
+        title = { Text(if (batch == null) stringResource(R.string.preservation_add_batch) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit preservation batch" else "Изменить заготовку") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(crop, { crop = it.take(80) }, label = { Text(stringResource(R.string.preservation_crop)) }, singleLine = true)
