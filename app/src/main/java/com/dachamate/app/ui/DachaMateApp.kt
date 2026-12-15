@@ -1241,8 +1241,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             }
                                         }
                                         if (records.isEmpty()) Text(stringResource(R.string.dacha_empty), color = Muted)
+                                        val latestInspectionByProperty = PropertyInspectionRules.latestByProperty(propertyInspections, selectedGardenId)
                                         records.forEach { record ->
-                                            DachaPropertyCard(record)
+                                            DachaPropertyCard(record, latestInspectionByProperty[record.id])
                                             PropertyInspectionHistoryCard(
                                                 record = record,
                                                 entries = PropertyInspectionRules.history(propertyInspections, selectedGardenId, record.id),
@@ -4382,11 +4383,20 @@ private fun UpdateWaterSupplyLevelDialog(
 }
 
 @Composable
-private fun DachaPropertyCard(record: DachaPropertyRecord) {
+private fun DachaPropertyCard(record: DachaPropertyRecord, latestInspection: PropertyInspection? = null) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(record.name, fontWeight = FontWeight.Bold, color = Forest)
             Text("${record.type} · ${record.condition}", color = Muted)
+            latestInspection?.let { inspection ->
+                val date = runCatching { LocalDate.ofEpochDay(inspection.inspectedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
+                Text(
+                    if (locale.language == "en") "Latest inspection: $date · ${inspection.condition}" else "Последний осмотр: $date · ${inspection.condition}",
+                    color = Muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             if (record.location.isNotBlank()) Text(record.location, color = Muted)
             if (record.notes.isNotBlank()) Text(record.notes, color = Muted)
         }
