@@ -419,6 +419,35 @@ class GardenPlannerDragAndOverlayEditTest {
     val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
 
     @Test
+    fun eachPlantHasAnAccessibleNonDragMoveAction() {
+        val zone = GardenZone(id = "move-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "move-plant", name = "Tomato", gardenId = "garden-1",
+            zoneId = zone.id, positionX = 3, positionY = 4,
+        )
+        var selected: GardenPlant? = null
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = listOf(plant),
+                    onPosition = { selected = it },
+                )
+            }
+        }
+
+        val moveAction = composeRule.onNodeWithTag("garden_planner_move_move-plant")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+        val description = moveAction.fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
+            .joinToString(" ")
+        assertTrue("Move action must identify the plant", description.contains("Tomato"))
+        assertTrue("Move action must announce the current coordinates", description.contains("4") && description.contains("3"))
+        moveAction.performClick()
+        org.junit.Assert.assertEquals(plant, selected)
+    }
+
+    @Test
     fun dragMovesPlantAcrossZonesAndCells() {
         val source = GardenZone(id = "zone-source", gardenId = "garden-1", name = "North bed")
         val target = GardenZone(id = "zone-target", gardenId = "garden-1", name = "South bed")
