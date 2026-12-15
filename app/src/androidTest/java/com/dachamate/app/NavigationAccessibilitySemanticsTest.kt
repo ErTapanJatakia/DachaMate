@@ -11,6 +11,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onRoot
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
@@ -406,5 +409,76 @@ class GardenInfrastructureOverlayAccessibilityTest {
         }
         composeRule.onNodeWithText("Water point · water").assertIsDisplayed()
         composeRule.onNodeWithTag("garden_planner_grid_overlay-zone").assertIsDisplayed()
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class GardenPlannerDragAndOverlayEditTest {
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun dragMovesPlantAcrossZonesAndCells() {
+        val source = GardenZone(id = "zone-source", gardenId = "garden-1", name = "North bed")
+        val target = GardenZone(id = "zone-target", gardenId = "garden-1", name = "South bed")
+        val plant = GardenPlant(
+            id = "drag-plant", name = "Tomato", gardenId = "garden-1",
+            zoneId = source.id, positionX = 1, positionY = 1,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(source, target),
+                        plants = listOf(plant),
+                        onPosition = {},
+                        onMove = { moving, zoneId, x, y -> moved = listOf(moving.id, zoneId, x, y) },
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val sourceBounds = composeRule.onNodeWithTag("garden_planner_grid_${source.id}")
+            .fetchSemanticsNode().boundsInRoot
+        val targetBounds = composeRule.onNodeWithTag("garden_planner_grid_${target.id}")
+            .fetchSemanticsNode().boundsInRoot
+        val density = composeRule.density.density
+        composeRule.onRoot().performTouchInput {
+            down(androidx.compose.ui.geometry.Offset(sourceBounds.left + 18f * density, sourceBounds.top + 24f * density))
+            moveTo(androidx.compose.ui.geometry.Offset(targetBounds.left + 54f * density, targetBounds.top + 72f * density), delayMillis = 150)
+            up()
+        }
+        composeRule.waitForIdle()
+        org.junit.Assert.assertEquals(listOf("drag-plant", target.id, 2, 2), moved)
+    }
+
+    @Test
+    fun editingOverlayPreservesItsStableIdAndUpdatesItsPosition() {
+        val zone = GardenZone(id = "overlay-edit-zone", gardenId = "garden-1", name = "North garden")
+        val existing = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "stable-overlay-id", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        var saved: com.dachamate.app.data.GardenInfrastructureOverlay? = null
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(existing),
+                    onPosition = {}, onAddOverlay = { saved = it },
+                )
+            }
+        }
+        composeRule.onNodeWithText("Edit infrastructure overlay").performClick()
+        composeRule.onNodeWithText("Water point").performTextClearance().performTextInput("Garden tap")
+        composeRule.onNodeWithText("Save").performClick()
+        org.junit.Assert.assertEquals("stable-overlay-id", saved?.id)
+        org.junit.Assert.assertEquals("Garden tap", saved?.label)
+        org.junit.Assert.assertEquals("WATER", saved?.type)
+        org.junit.Assert.assertEquals(4, saved?.positionX)
+        org.junit.Assert.assertEquals(6, saved?.positionY)
     }
 }
