@@ -39,6 +39,19 @@ class EquipmentInventoryRulesTest {
         assertEquals("UNSCHEDULED", HouseholdAssetRules.serviceStatus(asset("invalid"), today))
     }
 
+    @Test fun warrantyStatusDistinguishesActiveExpiredAndUnspecified() {
+        val today = LocalDate.parse("2026-12-15")
+        assertEquals("ACTIVE", HouseholdAssetRules.warrantyStatus(
+            HouseholdAsset(gardenId = "g1", name = "Mower", warrantyUntil = "2026-12-15"), today,
+        ))
+        assertEquals("EXPIRED", HouseholdAssetRules.warrantyStatus(
+            HouseholdAsset(gardenId = "g1", name = "Mower", warrantyUntil = "2026-12-14"), today,
+        ))
+        assertEquals("UNSPECIFIED", HouseholdAssetRules.warrantyStatus(
+            HouseholdAsset(gardenId = "g1", name = "Mower"), today,
+        ))
+    }
+
     @Test fun recordingServiceAdvancesNextDueDateFromServiceDate() {
         val pump = HouseholdAsset(
             gardenId = "g1", name = "Pump", serviceIntervalDays = 90, nextServiceDate = "2026-12-01",
