@@ -471,7 +471,7 @@ class GardenAnalyticsRulesTest {
             HarvestRecord(gardenId = "g2", plantName = "Tomato", quantity = 90.0, unit = "kg"),
         )
         val selected = GardenAnalyticsRules.costPerHarvestUnit(expenses, harvest, gardenId = "g1")
-        assertNotNull(selected)
+        assertTrue(selected != null)
         assertEquals(100.0, selected!!.totalCost, 0.001)
         assertEquals(10.0, selected.totalHarvest, 0.001)
         assertEquals(10.0, selected.costPerUnit, 0.001)
