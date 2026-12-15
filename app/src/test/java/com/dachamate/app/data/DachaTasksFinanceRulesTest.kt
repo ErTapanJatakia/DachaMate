@@ -270,4 +270,28 @@ class DachaTasksFinanceRulesTest {
         assertEquals(1, remaining.size)
         assertEquals("south", remaining.single().gardenId)
     }
+    @Test
+    fun recurringMaintenanceCreatesNextGardenScopedOccurrenceAndPreservesAssignment() {
+        val today = LocalDate.of(2026, 12, 15).toEpochDay()
+        val original = DachaTask(
+            id = "boiler-service", gardenId = "north", title = "Annual boiler service",
+            category = "EQUIPMENT", assignedTo = "Alex", assigneeMemberId = "member-1",
+            dueEpochDay = today - 2, priority = "HIGH", completed = true,
+            completedEpochDay = today, notes = "Keep service receipt",
+            recurrenceIntervalDays = 365,
+        )
+        val next = DachaTaskRules.nextOccurrence(original, today)!!
+        assertNotEquals(original.id, next.id)
+        assertEquals(original.gardenId, next.gardenId)
+        assertEquals(original.title, next.title)
+        assertEquals(original.category, next.category)
+        assertEquals(original.assignedTo, next.assignedTo)
+        assertEquals(original.assigneeMemberId, next.assigneeMemberId)
+        assertEquals(original.priority, next.priority)
+        assertEquals(original.notes, next.notes)
+        assertEquals(today + 365, next.dueEpochDay)
+        assertEquals(false, next.completed)
+        assertEquals(null, next.completedEpochDay)
+    }
+
 }
