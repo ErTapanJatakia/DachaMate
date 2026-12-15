@@ -206,7 +206,7 @@ import java.util.Locale
 
 internal const val FOREST_ARGB: Long = 0xFF1E513B
 internal const val CREAM_ARGB: Long = 0xFFF7F5EC
-internal const val MUTED_ARGB: Long = 0xFF626F66
+internal const val MUTED_ARGB: Long = 0xFF5B685F
 internal const val WARNING_ARGB: Long = 0xFF9A5A00
 internal const val ERROR_ARGB: Long = 0xFFB3261E
 internal const val ERROR_ALT_ARGB: Long = 0xFFB42318
