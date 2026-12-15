@@ -2096,11 +2096,15 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 currentStage = pendingPlant.lifecycleStage,
                 onDismiss = { plantPendingLifecycle = null },
                 onSave = { stage ->
-                    updatePlants(plants.map { if (it.id == pendingPlant.id) it.copy(lifecycleStage = stage) else it })
-                    careEvents = GardenCareStore.append(context, GardenCareEvent(
-                        gardenId = selectedGardenId, plantId = pendingPlant.id, plantName = pendingPlant.name,
-                        type = "LIFECYCLE_STAGE", note = GardenPlantLifecycle.transitionNote(pendingPlant.lifecycleStage, stage) ?: stage,
-                    ))
+                    val assessment = PlantLifecycleProgressionRules.assess(pendingPlant.lifecycleStage, stage)
+                    val acceptedStage = assessment.toStage?.takeIf { assessment.allowed }
+                    if (acceptedStage != null) {
+                        updatePlants(plants.map { if (it.id == pendingPlant.id) it.copy(lifecycleStage = acceptedStage) else it })
+                        careEvents = GardenCareStore.append(context, GardenCareEvent(
+                            gardenId = selectedGardenId, plantId = pendingPlant.id, plantName = pendingPlant.name,
+                            type = "LIFECYCLE_STAGE", note = GardenPlantLifecycle.transitionNote(pendingPlant.lifecycleStage, acceptedStage) ?: acceptedStage,
+                        ))
+                    }
                     plantPendingLifecycle = null
                 },
             )
