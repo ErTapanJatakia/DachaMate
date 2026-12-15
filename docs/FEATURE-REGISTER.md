@@ -84,7 +84,7 @@ Status is tracked against V1 `main` at the time of this register revision. PRs #
 
 - **Tracked features:** 65 (DM-101–DM-165); existing IDs retained and new proposals appended.
 - **Estimated overall implementation:** 95.1% (simple unweighted average across all 65 tracked features; proposal-scope estimates, not test coverage).
-- **Progress bar:** `███████████████████░` (94.8%).
+- **Progress bar:** `███████████████████░` (95.1%).
 - **Priority definitions:** P0 critical, P1 high, P2 medium, P3 low.
 - **Highest-priority open work:** DM-162 criterion evidence and assistive-technology review; remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140 and DM-142; DM-163/DM-164 require gesture/runtime validation and final edge-case review; DM-165 requires Tracer dashboard event receipt and mapping readability verification.
 - **Release/merge discipline:** PR #124 is not merged; no feature present only on that branch is counted as implemented on main.
