@@ -189,3 +189,14 @@ Engineering will be ready for physical-device acceptance when:
 - A concise physical acceptance checklist is prepared for TalkBack, font/display scaling, keyboard/switch access, touch targets, focus, contrast and critical user journeys.
 
 Physical-device acceptance is a separate final validation stage. Its completion will be requested only after engineering sign-off.
+
+
+## Additional contrast remediation — 15 December 2026
+
+A source-token contrast check identified the muted text token at approximately 4.47:1 against the soft-green surface (`#E5EFE7`). This is below the 4.5:1 WCAG AA normal-text threshold. The muted text token was darkened from `#626F66` to `#5B685F` and the automated contrast regression now explicitly includes muted-on-soft-green.
+
+| Text token | Surface | Before | After | Automated target |
+|---|---|---:|---:|---:|
+| Muted | Soft green `#E5EFE7` | 4.47:1 | Recalculated by test from current token | 4.5:1 |
+
+**Evidence limitation:** this is a token-level remediation and unit regression, not proof that every rendered text instance or component state meets contrast requirements. Screenshots, disabled/selected/focus/error states, non-text contrast, and large-text/reflow behavior still require separate assessment. The standard APK build validates compilation and unit tests; the optional emulator workflow remains manual-dispatch and non-blocking.
