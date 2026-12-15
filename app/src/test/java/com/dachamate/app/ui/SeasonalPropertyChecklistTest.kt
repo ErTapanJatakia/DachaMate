@@ -33,6 +33,21 @@ class SeasonalPropertyChecklistTest {
     }
 
     @Test
+    fun categoryProgressAndSafetyCloseoutAreCalculatedIndependently() {
+        val winter = SeasonalPropertyChecklist.forSeason("WINTER")
+        val safetyIds = winter.filter { it.category == "SAFETY" }.map { it.id }
+        assertTrue(safetyIds.isNotEmpty())
+        assertEquals(safetyIds.size, SeasonalPropertyChecklist.remainingSafetyChecks("WINTER", emptySet()))
+        val completed = setOf(safetyIds.first())
+        assertEquals(safetyIds.size - 1, SeasonalPropertyChecklist.remainingSafetyChecks("WINTER", completed))
+        val progress = SeasonalPropertyChecklist.categoryProgress("WINTER", completed)
+        assertEquals(1 to safetyIds.size, progress["SAFETY"])
+        assertTrue(progress["UTILITIES"]!!.first == 0)
+        assertEquals(0, SeasonalPropertyChecklist.remainingSafetyChecks("UNKNOWN", emptySet()))
+        assertTrue(SeasonalPropertyChecklist.categoryProgress("UNKNOWN", emptySet()).isEmpty())
+    }
+
+    @Test
     fun bilingualLabelsAndGuidanceArePresentForEveryCheck() {
         SeasonalPropertyChecklist.checks.forEach { check ->
             assertTrue(check.titleEn.isNotBlank())

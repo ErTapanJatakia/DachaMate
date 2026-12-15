@@ -209,3 +209,12 @@ The application theme now assigns explicit semantic Material 3 colour roles rath
 A new unit regression checks both primary/focus/outline and secondary-outline colours against the four reviewed app surfaces (white, cream, soft green and soft yellow) using the WCAG 1.4.11 3:1 non-text contrast threshold. These checks validate token pairings only. They do not prove every rendered control boundary, icon, graphical object, disabled state, selected state, focus indicator, or overlay meets the criterion.
 
 **Verification status:** source and regression changes are in PR #136. The standard APK build and unit-test result are pending. Keyboard/switch focus visibility and actual focus rendering remain unverified at runtime; TalkBack and screen-by-screen assessment remain outstanding. No WCAG conformance claim is made.
+
+
+## Seasonal readiness and household profile lifecycle — 15 December 2026
+
+The seasonal property checklist now shows per-category completion counts and an explicit reminder when safety checks remain incomplete. These are local checklist calculations; they do not certify that a property is safe or replace qualified inspections. Regression coverage verifies category isolation and safety outstanding counts.
+
+Household profile deletion now requires confirmation. It removes the profile only from the selected garden and clears stable member references from linked task records while preserving the last known assignee display name for historical attribution. Other gardens and legacy name-only task assignments remain unchanged. This avoids dangling references without erasing task history.
+
+The changes are source-level and automated-test covered. Standard APK verification for this batch is pending; physical and runtime acceptance remain deferred.
