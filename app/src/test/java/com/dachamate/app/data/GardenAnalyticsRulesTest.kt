@@ -390,6 +390,40 @@ class GardenAnalyticsRulesTest {
     }
 
     @Test
+    fun cropRevenueIsGardenScopedAndRejectsSalesBeyondRecordedHarvest() {
+        val harvest = listOf(
+            HarvestRecord(id = "g1-h", gardenId = "g1", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+            HarvestRecord(id = "g2-h", gardenId = "g2", plantName = "Tomato", quantity = 100.0, unit = "kg"),
+            HarvestRecord(id = "g1-over", gardenId = "g1", plantName = "Tomato", quantity = 2.0, unit = "kg"),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g1", harvestRecordId = "g1-h", cropName = "Tomato", quantity = 4.0, unit = "kg", amount = 80.0),
+            HarvestSale(gardenId = "g2", harvestRecordId = "g2-h", cropName = "Tomato", quantity = 90.0, unit = "kg", amount = 900.0),
+            HarvestSale(gardenId = "g1", harvestRecordId = "g1-over", cropName = "Tomato", quantity = 3.0, unit = "kg", amount = 60.0),
+        )
+        val costs = listOf(CropOperationalCostSummary(
+            crop = "Tomato", directExpenseCost = 20.0, stockConsumedCost = 10.0,
+            totalCost = 30.0, totalHarvest = 10.0, harvestUnit = "kg", currency = "INR", costPerUnit = 3.0,
+        ))
+        val result = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, gardenId = "g1").single()
+        assertEquals(4.0, result.soldQuantity, 0.001)
+        assertEquals(80.0, result.revenue, 0.001)
+        assertEquals(12.0, result.estimatedCost!!, 0.001)
+        assertEquals(68.0, result.grossProfit!!, 0.001)
+        assertTrue(GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, gardenId = " ").isEmpty())
+    }
+
+    @Test
+    fun cropRevenueRejectsEntireHarvestRecordWhenCumulativeSalesExceedHarvest() {
+        val harvest = listOf(HarvestRecord(id = "h", gardenId = "g", plantName = "Tomato", quantity = 5.0, unit = "kg"))
+        val sales = listOf(
+            HarvestSale(gardenId = "g", harvestRecordId = "h", cropName = "Tomato", quantity = 3.0, unit = "kg", amount = 30.0),
+            HarvestSale(gardenId = "g", harvestRecordId = "h", cropName = "Tomato", quantity = 3.0, unit = "kg", amount = 36.0),
+        )
+        assertTrue(GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, emptyList()).isEmpty())
+    }
+
+    @Test
     fun dashboardSnapshotKeepsCurrenciesSeparateAndValidatesSalesLinks() {
         val harvest = listOf(
             HarvestRecord(id = "h1", gardenId = "g", plantName = "Tomato", quantity = 8.0, unit = "kg"),
