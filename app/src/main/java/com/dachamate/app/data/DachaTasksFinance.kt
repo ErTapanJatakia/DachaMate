@@ -91,6 +91,30 @@ object DachaTaskRules {
         }
     }
 
+    /**
+     * Remove one garden-scoped profile while retaining its last displayed name on task history.
+     * Stable member references are cleared only for matching tasks in the same garden.
+     */
+    fun removeProfile(
+        members: List<HouseholdMember>,
+        tasks: List<DachaTask>,
+        gardenId: String,
+        memberId: String,
+    ): Pair<List<HouseholdMember>, List<DachaTask>> {
+        val scope = gardenId.trim()
+        val id = memberId.trim()
+        if (scope.isBlank() || id.isBlank()) return members to tasks
+        val exists = members.any { it.gardenId.trim() == scope && it.id.trim() == id }
+        if (!exists) return members to tasks
+        val remainingMembers = members.filterNot { it.gardenId.trim() == scope && it.id.trim() == id }
+        val detachedTasks = tasks.map { task ->
+            if (task.gardenId.trim() == scope && task.assigneeMemberId.trim() == id) {
+                task.copy(assigneeMemberId = "")
+            } else task
+        }
+        return remainingMembers to detachedTasks
+    }
+
     fun setCompleted(task: DachaTask, completed: Boolean, todayEpochDay: Long): DachaTask =
         normalize(task.copy(
             completed = completed && isValidEpochDay(todayEpochDay),
