@@ -263,6 +263,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var propertyRecords by remember { mutableStateOf(DachaPropertyStore.load(context)) }
     var propertyInspections by remember { mutableStateOf(PropertyInspectionStore.load(context)) }
     var selectedPropertyRecord by remember { mutableStateOf<DachaPropertyRecord?>(null) }
+    var propertyInspectionPendingDeletion by remember { mutableStateOf<PropertyInspection?>(null) }
     var householdAssets by remember { mutableStateOf(HouseholdAssetStore.load(context)) }
     var utilityReadings by remember { mutableStateOf(UtilityReadingStore.load(context)) }
     var waterSupplyRecords by remember { mutableStateOf(WaterSupplyStore.load(context)) }
@@ -1242,6 +1243,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 record = record,
                                                 entries = PropertyInspectionRules.history(propertyInspections, selectedGardenId, record.id),
                                                 onAdd = { selectedPropertyRecord = record },
+                                                onRemove = { propertyInspectionPendingDeletion = it },
                                             )
                                         }
                                     }
@@ -2683,10 +2685,31 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     recommendedAction = action,
                     followUpTaskId = followUp?.id.orEmpty(),
                 ))
-                propertyInspections = propertyInspections + entry
+                propertyInspections = PropertyInspectionRules.upsert(propertyInspections, entry)
                 PropertyInspectionStore.save(context, propertyInspections)
                 selectedPropertyRecord = null
             }
+        }
+
+        propertyInspectionPendingDeletion?.let { pending ->
+            val english = context.resources.configuration.locales[0].language == "en"
+            AlertDialog(
+                onDismissRequest = { propertyInspectionPendingDeletion = null },
+                title = { Text(if (english) "Delete inspection?" else "Удалить запись осмотра?") },
+                text = { Text(if (english) "This dated inspection record will be removed from this property's history." else "Эта запись осмотра будет удалена из истории объекта.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        propertyInspections = PropertyInspectionRules.remove(
+                            propertyInspections, selectedGardenId, pending.propertyId, pending.id,
+                        )
+                        PropertyInspectionStore.save(context, propertyInspections)
+                        propertyInspectionPendingDeletion = null
+                    }) { Text(if (english) "Delete" else "Удалить") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { propertyInspectionPendingDeletion = null }) { Text(if (english) "Cancel" else "Отмена") }
+                },
+            )
         }
 
         if (showSoilProfileDialog) {
