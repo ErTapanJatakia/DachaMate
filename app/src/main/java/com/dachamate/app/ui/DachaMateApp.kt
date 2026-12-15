@@ -238,6 +238,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var completedTaskIds by remember(selectedGardenId, checklistYear) { mutableStateOf(SeasonalChecklistStore.loadCompleted(context, selectedGardenId, checklistYear)) }
     var seedBatches by remember { mutableStateOf(SeedBatchStore.load(context)) }
     var soilProfiles by remember { mutableStateOf(SoilProfileStore.load(context)) }
+    var soilReviewIntervalDays by rememberSaveable {
+        mutableStateOf(context.getSharedPreferences("dachamate_soil_profiles", Context.MODE_PRIVATE)
+            .getInt("soil_review_interval_days", 365).coerceIn(30, 1095).toString())
+    }
     var soilAmendments by remember { mutableStateOf(SoilAmendmentStore.load(context)) }
     var selectedSoilProfile by remember { mutableStateOf<SoilProfile?>(null) }
     var soilProfileBeingEdited by remember { mutableStateOf<SoilProfile?>(null) }
@@ -941,6 +945,21 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             "SOIL" -> {
                                 Text(stringResource(R.string.soil_title), color = Muted)
                                 Text(stringResource(R.string.soil_subtitle), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                OutlinedTextField(
+                                    value = soilReviewIntervalDays,
+                                    onValueChange = { input ->
+                                        val digits = input.filter(Char::isDigit).take(4)
+                                        soilReviewIntervalDays = digits
+                                        digits.toIntOrNull()?.takeIf { it in 30..1095 }?.let { days ->
+                                            context.getSharedPreferences("dachamate_soil_profiles", Context.MODE_PRIVATE)
+                                                .edit().putInt("soil_review_interval_days", days).apply()
+                                        }
+                                    },
+                                    label = { Text(if (languageTag == "en-IN") "Soil review interval (30–1095 days)" else "Интервал проверки почвы (30–1095 дней)") },
+                                    supportingText = { Text(if (languageTag == "en-IN") "Default: 365 days. Changes apply to review reminders." else "По умолчанию: 365 дней. Настройка влияет на напоминания о проверке.") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                                 Button(onClick = { soilProfileBeingEdited = null; showSoilProfileDialog = true }, modifier = Modifier.fillMaxWidth()) {
                                     Text(stringResource(R.string.soil_add_test))
                                 }
@@ -952,7 +971,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         onEdit = { soilProfileBeingEdited = profile; showSoilProfileDialog = true },
                                         onDelete = { soilProfilePendingDeletion = profile },
                                     )
-                                    val soilReview = SoilTestReviewRules.review(profile, LocalDate.now().toEpochDay())
+                                    val soilReview = SoilTestReviewRules.review(profile, LocalDate.now().toEpochDay(), soilReviewIntervalDays.toLongOrNull()?.takeIf { it in 30L..1095L } ?: 365L)
                                     if (soilReview != null) {
                                         val reviewTitle = if (languageTag == "en-IN") soilReview.titleEn else soilReview.titleRu
                                         val reviewDetail = if (languageTag == "en-IN") soilReview.detailEn else soilReview.detailRu
