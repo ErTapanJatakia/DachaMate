@@ -212,14 +212,30 @@ data class HouseholdMember(
 object HouseholdMemberRules {
     fun normalize(member: HouseholdMember): HouseholdMember = member.copy(
         id = member.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = member.gardenId.ifBlank { "garden-default" },
+        gardenId = member.gardenId.trim().ifBlank { "garden-default" },
         name = member.name.trim().take(60),
         relationship = member.relationship.trim().take(40),
         notes = member.notes.trim().take(500),
     )
 
+    /** Update a profile without changing its stable ID or touching another garden. */
+    fun upsert(members: List<HouseholdMember>, value: HouseholdMember): List<HouseholdMember> {
+        val normalized = normalize(value)
+        if (normalized.name.isBlank()) return members
+        val duplicate = members.any {
+            it.gardenId.trim() == normalized.gardenId && it.id != normalized.id &&
+                it.name.trim().equals(normalized.name, ignoreCase = true)
+        }
+        if (duplicate) return members
+        val index = members.indexOfFirst {
+            it.id == normalized.id && it.gardenId.trim() == normalized.gardenId
+        }
+        return if (index < 0) members + normalized
+        else members.mapIndexed { position, current -> if (position == index) normalized else current }
+    }
+
     fun activeForGarden(members: List<HouseholdMember>, gardenId: String): List<HouseholdMember> =
-        members.map(::normalize).filter { it.gardenId == gardenId && it.active }.sortedBy { it.name.lowercase() }
+        members.map(::normalize).filter { it.gardenId == gardenId.trim() && it.active }.sortedBy { it.name.lowercase() }
 }
 
 object HouseholdMemberStore {
