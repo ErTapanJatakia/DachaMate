@@ -76,16 +76,17 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 | DM-162 | Accessibility statement and WCAG 2.2 AA assessment | Publish the bilingual statement, assess applicable WCAG 2.2 A/AA criteria for native Android outcomes, remediate barriers and maintain evidence. | P1 | 55% · ███████████░░░░░░░░░ In progress — bilingual statement, 55-criterion matrix, 50–200% text scaling, semantic navigation/controls, contrast regression tests, 200% system-font runtime checks and planner semantics are present. Nine criteria now have source-reviewed not-applicable rationales; remaining criterion review, reflow, TalkBack, keyboard/switch, focus, target-size and manual evidence are outstanding. No conformance declaration. | 
 | DM-163 | Drag-and-drop garden layout | Move plants between cells and zones with touch drag-and-drop while retaining accessible edit controls. | P2 | 50% · ██████████░░░░░░░░░░ Partial implementation — planner now resolves drop coordinates across visible garden-zone grids and retains the non-drag Edit placement dialog. Cross-zone gesture instrumentation has been added; compile/runtime verification and edge-case coverage remain. |
 | DM-164 | Garden infrastructure overlays | Add visual overlays for paths, beds, fences and structures on the garden grid. | P2 | 75% · ███████████████░░░░░ Expanded — garden-scoped overlay records support validation, stable-ID add/edit/remove and local persistence in the existing backed-up zone store; planner cells expose row/column and marker context, bilingual marker labels, and export includes overlay records. Focused lifecycle and UI tests have been added; final build/runtime verification remains. |
+| DM-165 | Tracer crash and ANR diagnostics | Monitor release crashes, ANRs and crash-free sessions; upload release mappings for readable stack traces. | P1 | 80% · ████████████████░░░░ Integrated on feature/tracer-crash-anr — native Tracer SDK 1.6.0, release-only reporting, ANR and crash-free configuration, mapping upload with retries and non-blocking upload failures, plus bilingual privacy disclosure. CI and dashboard event receipt remain to be verified. |
 
 
 ## Progress snapshot
 
-- **Tracked features:** 64 (DM-101–DM-164); existing IDs retained and new proposals appended.
-- **Estimated overall implementation:** 94.8% (simple unweighted average across all 64 tracked features; proposal-scope estimates, not test coverage).
-- **Progress bar:** `███████████████████░` (94.8%).
+- **Tracked features:** 65 (DM-101–DM-165); existing IDs retained and new proposals appended.
+- **Estimated overall implementation:** 94.6% (simple unweighted average across all 65 tracked features; proposal-scope estimates, not test coverage).
+- **Progress bar:** `███████████████████░` (94.6%).
 - **Priority definitions:** P0 critical, P1 high, P2 medium, P3 low.
-- **Highest-priority open work:** DM-162 criterion evidence and assistive-technology review; remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140 and DM-142; DM-163/DM-164 require gesture/runtime validation and final edge-case review.
-- **Release/merge discipline:** PR #124 is not merged; no feature present only on that branch is counted as implemented on main.
+- **Highest-priority open work:** DM-162 criterion evidence and assistive-technology review; remaining partial workflows DM-129, DM-133–DM-136, DM-139–DM-140 and DM-142; DM-163/DM-164 require gesture/runtime validation and final edge-case review; DM-165 requires Tracer CI and dashboard verification.
+- **Release/merge discipline:** PR #124 is merged. PR #125 (DM-107/DM-109) remains open and its latest CI run #621 failed during Kotlin compilation; those branch-only changes are not counted as merged on main. Tracer integration is in PR #126 and remains unmerged.
 
 ## Engineering controls
 
