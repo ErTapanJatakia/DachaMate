@@ -4265,31 +4265,34 @@ private fun DachaTaskCard(
     onDelete: () -> Unit,
 ) {
     val locale = LocalContext.current.resources.configuration.locales[0]
+    val isRussian = locale.language == "ru"
     val due = task.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrNull() }
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().toggleable(
-                value = task.completed,
-                role = Role.Checkbox,
-                onValueChange = onCompleted,
-            ).padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Checkbox(checked = task.completed, onCheckedChange = null)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(task.title, fontWeight = FontWeight.Bold, color = Forest)
-                Text("${task.category} · ${task.priority}", color = Muted, style = MaterialTheme.typography.labelSmall)
-                if (task.assignedTo.isNotBlank()) Text(stringResource(R.string.dacha_assigned_to, task.assignedTo), color = Muted)
-                if (due != null) Text(stringResource(R.string.dacha_task_due, due), color = Muted)
-                if (DachaTaskRules.isOverdue(task, LocalDate.now().toEpochDay())) {
-                    Text(stringResource(R.string.dacha_task_overdue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                Modifier.fillMaxWidth().toggleable(
+                    value = task.completed,
+                    role = Role.Checkbox,
+                    onValueChange = onCompleted,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Checkbox(checked = task.completed, onCheckedChange = null)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(task.title, fontWeight = FontWeight.Bold, color = Forest)
+                    Text("${task.category} · ${task.priority}", color = Muted, style = MaterialTheme.typography.labelSmall)
+                    if (task.assignedTo.isNotBlank()) Text(stringResource(R.string.dacha_assigned_to, task.assignedTo), color = Muted)
+                    if (due != null) Text(stringResource(R.string.dacha_task_due, due), color = Muted)
+                    if (DachaTaskRules.isOverdue(task, LocalDate.now().toEpochDay())) {
+                        Text(stringResource(R.string.dacha_task_overdue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    }
+                    if (task.completed) Text(stringResource(R.string.dacha_task_completed), color = Forest, style = MaterialTheme.typography.labelSmall)
                 }
-                if (task.completed) Text(stringResource(R.string.dacha_task_completed), color = Forest, style = MaterialTheme.typography.labelSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onEdit) { Text(stringResource(R.string.dacha_edit)) }
-                    TextButton(onClick = onDelete) { Text(stringResource(R.string.dacha_delete)) }
-                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onEdit) { Text(if (isRussian) "Изменить" else "Edit") }
+                TextButton(onClick = onDelete) { Text(if (isRussian) "Удалить" else "Delete") }
             }
         }
     }
