@@ -533,4 +533,17 @@ class GardenAnalyticsRulesTest {
         assertFalse(snapshot.preservedByMethodAndUnit.containsKey("Drying" to "kg"))
     }
 
+
+    @Test
+    fun stockConsumptionAnalyticsSupportsGardenScope() {
+        val movements = listOf(
+            GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0),
+            GardenStockMovement(gardenId = "g2", purchaseId = "p2", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -10.0, unit = "kg", cropName = "Tomato", unitCost = 50.0),
+        )
+        val selected = GardenAnalyticsRules.stockConsumptionByCrop(movements, gardenId = "g1").single()
+        assertEquals(10.0, selected.consumedValue, 0.001)
+        assertEquals(1, selected.movementCount)
+        assertTrue(GardenAnalyticsRules.stockConsumptionByCrop(movements, gardenId = "").isEmpty())
+    }
+
 }
