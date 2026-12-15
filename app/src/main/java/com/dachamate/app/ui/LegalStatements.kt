@@ -72,11 +72,11 @@ private fun LegalStatementDialog(
 }
 
 private val PRIVACY_EN = """
-Last updated: 12 December 2026
+Last updated: 15 December 2026
 App version covered: 1.0.0
 
 1. Overview
-DachaMate is an offline-first garden and dacha record application. It does not require an account and the app manifest requests no Internet permission. The app is designed to keep its working records on your Android device.
+DachaMate is an offline-first garden and dacha record application. It does not require an account. Garden and household records remain on your Android device; the app uses network access only for Tracer crash and ANR diagnostics when Tracer is configured in a release build.
 
 2. Information you choose to enter
 Depending on the features you use, records can include garden and zone names; plant names, varieties, locations, growth stages and dates; care notes and journal entries; seed and soil records; harvest quantities and sales; household members and assigned tasks; property, asset and utility records; irrigation and greenhouse readings; expenses, purchases, stock movements and seasonal checklist progress. These records may contain personal information if you choose to enter it. Please avoid entering information about other people unless you have an appropriate reason and permission.
@@ -94,7 +94,7 @@ If you enable reminders, DachaMate schedules local notifications on your device.
 Export and backup are user-initiated. Exported records are handed to Android's sharing interface and the destination app or service you choose may process them under its own terms. A DachaMate backup is a JSON file and is not encrypted by DachaMate. It can contain app preference records and selected plant photos. Keep it in a location you control and do not share it publicly. Restoring a backup replaces the corresponding DachaMate records on this device; review the file and keep a separate copy before restoring. A backup or export already saved outside the app is not automatically deleted when you remove app data.
 
 7. Data sharing, tracking and advertising
-The current app build contains no app-level analytics, advertising SDK, account sign-in, remote database or network upload feature. Because the app does not request Internet permission, it cannot send app records to an online service through its own network connection. Android and other apps you choose to use for sharing, backup destinations, device services and the app distribution platform operate independently and have their own privacy practices.
+DachaMate contains no advertising SDK, account sign-in, remote database or cloud synchronisation. Release builds can use Tracer (operated by OK.TECH/VK) to report application crashes, ANRs and crash-free session metrics. For these diagnostic reports, Tracer may process technical device and app information such as device model, manufacturer, ABI, Android version, mobile operator, installer package, app version and diagnostic stack traces. Tracer's documentation states that event data is retained for 90 days. DachaMate does not deliberately attach garden records, household records, plant photos, backups or user-entered notes to diagnostic events. The app's ordinary garden workflows and local data remain available offline; only diagnostic delivery requires network access. Tracer is a third-party service and its own privacy terms apply to data it receives. Debug builds do not send Tracer reports.
 
 8. Retention and deletion
 Records remain in the app's local storage until you remove them using available app controls, clear DachaMate's storage in Android settings, or uninstall the app. Clearing storage or uninstalling removes local app data and locally stored plant photos. Separately exported or backed-up files remain wherever you saved or shared them and must be deleted separately.
@@ -111,7 +111,7 @@ private val PRIVACY_RU = """
 Версия приложения: 1.0.0
 
 1. Общая информация
-DachaMate — автономное приложение для ведения записей о саде и дачном хозяйстве. Учётная запись не требуется; манифест приложения не запрашивает разрешение на доступ в Интернет. Рабочие записи предназначены для хранения на вашем устройстве Android.
+DachaMate — автономное приложение для ведения записей о саде и дачном хозяйстве. Учётная запись не требуется. Садовые и бытовые записи хранятся на вашем устройстве Android; сетевой доступ используется только для диагностических отчётов Tracer о сбоях и ANR, если Tracer настроен в release-сборке.
 
 2. Данные, которые вы вводите
 В зависимости от используемых функций записи могут включать названия садов и зон; названия растений, сорта, расположение, стадии роста и даты; заметки об уходе и записи журнала; сведения о семенах и почве; объёмы урожая и продажи; членов семьи и назначенные задачи; сведения об участке, имуществе и коммунальных показателях; данные об орошении и микроклимате теплиц; расходы, покупки, остатки и сезонные контрольные списки. Введённые вами сведения могут содержать персональные данные. Не добавляйте сведения о других людях без надлежащего основания и разрешения.
@@ -129,7 +129,7 @@ DachaMate — автономное приложение для ведения з
 Экспорт и резервное копирование запускаются пользователем. Экспортируемые записи передаются в системный интерфейс Android для отправки; выбранное вами приложение или служба назначения обрабатывает их по собственным правилам. Резервная копия DachaMate представляет собой JSON-файл и не шифруется приложением. Она может содержать записи настроек и выбранные фотографии растений. Храните её в контролируемом вами месте и не публикуйте. Восстановление заменяет соответствующие записи DachaMate на этом устройстве; перед восстановлением проверьте файл и сохраните отдельную копию. Файлы, ранее сохранённые или отправленные за пределы приложения, не удаляются автоматически при удалении данных приложения.
 
 7. Передача данных, отслеживание и реклама
-Текущая версия приложения не содержит встроенной аналитики, рекламных SDK, входа в учётную запись, удалённой базы данных или функции сетевой отправки данных. Поскольку приложение не запрашивает разрешение на доступ в Интернет, оно не может отправлять записи в онлайн-службы через собственное сетевое соединение. Android, другие приложения для обмена файлами, выбранные места резервного хранения, системные службы и платформа распространения приложений работают независимо и имеют собственные правила конфиденциальности.
+DachaMate не содержит рекламных SDK, входа в учётную запись, удалённой базы данных или облачной синхронизации. Release-сборки могут использовать Tracer (сервис OK.TECH/VK) для отправки отчётов о сбоях приложения, ANR и расчёта показателя сессий без сбоев. Для диагностики Tracer может обрабатывать технические сведения об устройстве и приложении, например модель и производителя устройства, ABI, версию Android, мобильного оператора, установщик пакета, версию приложения и диагностические stack trace. Согласно документации Tracer, события хранятся 90 дней. DachaMate намеренно не прикрепляет к диагностическим событиям садовые и бытовые записи, фотографии растений, резервные копии или введённые пользователем заметки. Обычные функции сада и локальные данные доступны офлайн; сетевое соединение требуется только для доставки диагностики. Tracer является сторонним сервисом, и к полученным им данным применяются его собственные условия конфиденциальности. Debug-сборки не отправляют отчёты Tracer.
 
 8. Срок хранения и удаление
 Записи остаются в локальном хранилище, пока вы не удалите их доступными средствами приложения, не очистите данные DachaMate в настройках Android или не удалите приложение. Очистка данных или удаление приложения удаляет локальные записи и фотографии растений. Отдельно экспортированные и резервные файлы остаются в местах сохранения или отправки; их необходимо удалить отдельно.
