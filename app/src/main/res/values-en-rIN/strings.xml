@@ -555,8 +555,16 @@
     <string name="analytics_sales_profit_title">Recorded sales and estimated gross profit</string>
     <string name="analytics_sales_empty">No produce sales recorded yet. Add a sale from a harvest entry.</string>
     <string name="analytics_sales_revenue_line">%1$s · sold %2$s %3$s · revenue %4$s %5$s</string>
+    <string name="analytics_sales_average_price">Average realised price: %1$s %2$s per %3$s</string>
+    <string name="analytics_sales_gross_margin">Gross margin: %1$s%% of revenue</string>
+    <string name="analytics_sales_break_even_price">Break-even selling price: %1$s %2$s per %3$s</string>
+    <string name="analytics_sales_price_variance">Price above/below break-even: %1$s %2$s per %3$s</string>
     <string name="analytics_sales_profit_line">Estimated gross profit: %1$s %2$s (allocated cost %3$s)</string>
     <string name="analytics_sales_profit_unavailable">Revenue recorded; profit unavailable because matching crop cost, currency or harvest unit data is incomplete.</string>
+    <string name="analytics_sales_year_compare_title">Crop profitability · %1$d vs %2$d</string>
+    <string name="analytics_sales_year_compare_empty">No comparable crop sales recorded across these two years.</string>
+    <string name="analytics_sales_year_compare_line">%1$s · %2$s/%3$s · revenue %4$s → %5$s (%6$s) · gross profit change %7$s · margin %8$s → %9$s</string>
+    <string name="analytics_sales_year_compare_note">Revenue comparisons keep each crop, harvest unit and currency separate. Profit and margin remain unavailable when compatible cost records are missing.</string>
     <string name="analytics_dashboard_title">Garden performance snapshot</string>
     <string name="analytics_dashboard_counts">%1$d plants · %2$d zones · %3$d harvest records · %4$d crops</string>
     <string name="analytics_dashboard_tasks">Tasks completed: %1$d / %2$d</string>
@@ -631,4 +639,5 @@
     <string name="analytics_preservation_valuation_line">%1$s · %2$s: %3$s %4$s; estimated cost basis %5$s %6$s</string>
     <string name="analytics_preservation_valuation_unavailable">%1$s · %2$s: cost basis unavailable</string>
     <string name="garden_overlay_edit">Edit infrastructure overlay</string>
+    <string name="analytics_sales_shared_overhead">All-recorded shared garden overhead allocated: %1$s %2$s</string>
 </resources>

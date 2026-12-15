@@ -627,3 +627,256 @@ class AdvancedResourceAnalyticsRulesTest {
         assertTrue(comparison.preservedByMethodAndUnit["Drying" to "kg"]!!.changePercent == null)
     }
 }
+
+
+class CropProfitabilityMarginRulesTest {
+    @Test
+    fun reportsAverageSellingPriceAndGrossMarginWithoutMixingGardenData() {
+        val harvest = listOf(
+            HarvestRecord(id = "h1", gardenId = "g1", plantName = "Tomato", quantity = 20.0, unit = "kg"),
+            HarvestRecord(id = "h2", gardenId = "g2", plantName = "Tomato", quantity = 200.0, unit = "kg"),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g1", harvestRecordId = "h1", cropName = "Tomato", quantity = 4.0, unit = "kg", amount = 60.0),
+            HarvestSale(gardenId = "g1", harvestRecordId = "h1", cropName = "Tomato", quantity = 2.0, unit = "kg", amount = 35.0),
+            HarvestSale(gardenId = "g2", harvestRecordId = "h2", cropName = "Tomato", quantity = 100.0, unit = "kg", amount = 5_000.0),
+        )
+        val costs = listOf(
+            CropOperationalCostSummary("Tomato", 80.0, 20.0, 100.0, 20.0, "kg", "INR", 5.0),
+        )
+        val result = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, gardenId = "g1").single()
+        assertEquals(6.0, result.soldQuantity, 0.001)
+        assertEquals(95.0, result.revenue, 0.001)
+        assertEquals(15.833333, result.averageSellingPricePerUnit!!, 0.001)
+        assertEquals(30.0, result.estimatedCost!!, 0.001)
+        assertEquals(65.0, result.grossProfit!!, 0.001)
+        assertEquals((65.0 / 95.0) * 100.0, result.grossMarginPercent!!, 0.001)
+        assertEquals(5.0, result.breakEvenPricePerUnit!!, 0.001)
+        assertEquals(10.833333, result.priceAboveBreakEvenPerUnit!!, 0.001)
+        assertTrue(GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, gardenId = " ").isEmpty())
+    }
+
+    @Test
+    fun grossMarginCanBeNegativeAndIsNotClampedToZero() {
+        val harvest = listOf(HarvestRecord(id = "h", gardenId = "g", plantName = "Carrot", quantity = 10.0, unit = "kg"))
+        val sales = listOf(HarvestSale(gardenId = "g", harvestRecordId = "h", cropName = "Carrot", quantity = 2.0, unit = "kg", amount = 5.0))
+        val costs = listOf(CropOperationalCostSummary("Carrot", 40.0, 10.0, 50.0, 10.0, "kg", "INR", 5.0))
+        val result = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs).single()
+        assertEquals(-5.0, result.grossProfit!!, 0.001)
+        assertEquals(-100.0, result.grossMarginPercent!!, 0.001)
+        assertEquals(5.0, result.breakEvenPricePerUnit!!, 0.001)
+        assertEquals(-2.5, result.priceAboveBreakEvenPerUnit!!, 0.001)
+    }
+    @Test
+    fun allocatesSharedGardenOverheadByRevenueWithoutCombiningCurrenciesOrGardens() {
+        val harvest = listOf(
+            HarvestRecord(id = "tomato-h", gardenId = "g1", plantName = "Tomato", quantity = 20.0, unit = "kg"),
+            HarvestRecord(id = "carrot-h", gardenId = "g1", plantName = "Carrot", quantity = 20.0, unit = "kg"),
+            HarvestRecord(id = "other-h", gardenId = "g2", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g1", harvestRecordId = "tomato-h", cropName = "Tomato", quantity = 10.0, unit = "kg", amount = 100.0, currency = "INR"),
+            HarvestSale(gardenId = "g1", harvestRecordId = "carrot-h", cropName = "Carrot", quantity = 10.0, unit = "kg", amount = 300.0, currency = "INR"),
+            HarvestSale(gardenId = "g2", harvestRecordId = "other-h", cropName = "Tomato", quantity = 10.0, unit = "kg", amount = 500.0, currency = "USD"),
+        )
+        val costs = listOf(
+            CropOperationalCostSummary("Tomato", 20.0, 0.0, 20.0, 20.0, "kg", "INR", 2.0),
+            CropOperationalCostSummary("Carrot", 30.0, 0.0, 30.0, 20.0, "kg", "INR", 3.0),
+        )
+        val overhead = listOf(
+            GardenExpense(id = "shared", gardenId = "g1", description = "Shared garden utilities", amount = 40.0, currency = "INR"),
+            GardenExpense(id = "foreign", gardenId = "g2", description = "Other garden overhead", amount = 90.0, currency = "USD"),
+        )
+        val result = GardenAnalyticsRules.cropRevenueAndProfit(
+            sales, harvest, costs, gardenId = "g1", sharedExpenses = overhead,
+        ).associateBy { it.crop }
+
+        assertEquals(10.0, result.getValue("Tomato").sharedOverheadAllocated!!, 0.001)
+        assertEquals(30.0, result.getValue("Carrot").sharedOverheadAllocated!!, 0.001)
+        assertEquals(30.0, result.getValue("Tomato").estimatedCost!!, 0.001)
+        assertEquals(60.0, result.getValue("Carrot").estimatedCost!!, 0.001)
+        assertEquals(70.0, result.getValue("Tomato").grossProfit!!, 0.001)
+        assertEquals(240.0, result.getValue("Carrot").grossProfit!!, 0.001)
+    }
+
+    @Test
+    fun doesNotAllocateCropTaggedOrPurchaseLinkedExpensesAsSharedOverhead() {
+        val harvest = listOf(HarvestRecord(id = "h", gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg"))
+        val sales = listOf(HarvestSale(gardenId = "g", harvestRecordId = "h", cropName = "Tomato", quantity = 5.0, unit = "kg", amount = 100.0))
+        val costs = listOf(CropOperationalCostSummary("Tomato", 10.0, 0.0, 10.0, 10.0, "kg", "INR", 1.0))
+        val expenses = listOf(
+            GardenExpense(gardenId = "g", description = "Tomato seeds", amount = 50.0, cropName = "Tomato"),
+            GardenExpense(gardenId = "g", description = "Linked purchase", amount = 60.0, purchaseId = "purchase-1"),
+        )
+        val result = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, sharedExpenses = expenses).single()
+        assertEquals(0.0, result.sharedOverheadAllocated!!, 0.001)
+        assertEquals(5.0, result.estimatedCost!!, 0.001)
+    }
+
+    @Test
+    fun sharedOverheadRequiresAnExplicitGardenScope() {
+        val harvest = listOf(
+            HarvestRecord(id = "h1", gardenId = "g1", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+            HarvestRecord(id = "h2", gardenId = "g2", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g1", harvestRecordId = "h1", cropName = "Tomato", quantity = 5.0, unit = "kg", amount = 100.0),
+            HarvestSale(gardenId = "g2", harvestRecordId = "h2", cropName = "Tomato", quantity = 5.0, unit = "kg", amount = 100.0),
+        )
+        val costs = listOf(CropOperationalCostSummary("Tomato", 10.0, 0.0, 10.0, 10.0, "kg", "INR", 1.0))
+        val shared = listOf(
+            GardenExpense(gardenId = "g1", description = "Garden A overhead", amount = 20.0),
+            GardenExpense(gardenId = "g2", description = "Garden B overhead", amount = 80.0),
+        )
+
+        val unscoped = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, sharedExpenses = shared)
+        assertTrue(unscoped.all { it.sharedOverheadAllocated == 0.0 })
+
+        val scoped = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, gardenId = "g1", sharedExpenses = shared)
+        assertEquals(20.0, scoped.single().sharedOverheadAllocated!!, 0.001)
+    }
+
+
+
+
+}
+
+class CropProfitabilityPeriodRulesTest {
+    @Test
+    fun profitabilityUsesOnlyEventsInsideInclusivePeriodAndKeepsSaleSourceLinks() {
+        val start = LocalDate.of(2026, 6, 1).toEpochDay()
+        val end = LocalDate.of(2026, 8, 31).toEpochDay()
+        val before = LocalDate.of(2026, 5, 31).toEpochDay()
+        val after = LocalDate.of(2026, 9, 1).toEpochDay()
+        val harvest = listOf(
+            HarvestRecord(id = "tomato-current", gardenId = "g", plantName = "Tomato", quantity = 20.0,
+                unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()),
+            HarvestRecord(id = "tomato-old", gardenId = "g", plantName = "Tomato", quantity = 100.0,
+                unit = "kg", harvestedEpochDay = before),
+            HarvestRecord(id = "other-garden", gardenId = "other", plantName = "Tomato", quantity = 500.0,
+                unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g", harvestRecordId = "tomato-current", cropName = "Tomato",
+                quantity = 4.0, unit = "kg", amount = 80.0, soldEpochDay = LocalDate.of(2026, 7, 10).toEpochDay()),
+            HarvestSale(gardenId = "g", harvestRecordId = "tomato-old", cropName = "Tomato",
+                quantity = 2.0, unit = "kg", amount = 30.0, soldEpochDay = LocalDate.of(2026, 7, 15).toEpochDay()),
+            HarvestSale(gardenId = "g", harvestRecordId = "tomato-current", cropName = "Tomato",
+                quantity = 50.0, unit = "kg", amount = 900.0, soldEpochDay = before),
+            HarvestSale(gardenId = "g", harvestRecordId = "tomato-current", cropName = "Tomato",
+                quantity = 50.0, unit = "kg", amount = 900.0, soldEpochDay = after),
+        )
+        val expenses = listOf(
+            GardenExpense(gardenId = "g", description = "In-period crop costs", amount = 20.0,
+                cropName = "Tomato", spentEpochDay = LocalDate.of(2026, 7, 5).toEpochDay()),
+            GardenExpense(gardenId = "g", description = "Old crop costs", amount = 900.0,
+                cropName = "Tomato", spentEpochDay = before),
+            GardenExpense(gardenId = "g", description = "Shared overhead", amount = 12.0,
+                spentEpochDay = LocalDate.of(2026, 7, 6).toEpochDay()),
+            GardenExpense(gardenId = "other", description = "Other garden", amount = 500.0,
+                spentEpochDay = LocalDate.of(2026, 7, 6).toEpochDay()),
+        )
+        val result = GardenAnalyticsRules.cropRevenueAndProfitForPeriod(
+            sales, harvest, expenses, emptyList(), "g", start, end,
+        ).single()
+
+        assertEquals(6.0, result.soldQuantity, 0.001)
+        assertEquals(110.0, result.revenue, 0.001)
+        assertEquals(18.0, result.estimatedCost!!, 0.001)
+        assertEquals(92.0, result.grossProfit!!, 0.001)
+        assertEquals(12.0, result.sharedOverheadAllocated!!, 0.001)
+    }
+
+    @Test
+    fun profitabilityPeriodRejectsInvalidScopeAndReversedOrInvalidDates() {
+        val sale = HarvestSale(gardenId = "g", harvestRecordId = "h", cropName = "Tomato",
+            quantity = 1.0, unit = "kg", amount = 10.0)
+        val harvest = listOf(HarvestRecord(id = "h", gardenId = "g", plantName = "Tomato", quantity = 1.0, unit = "kg"))
+        assertTrue(GardenAnalyticsRules.cropRevenueAndProfitForPeriod(
+            listOf(sale), harvest, emptyList(), emptyList(), " ", 1L, 2L,
+        ).isEmpty())
+        assertTrue(GardenAnalyticsRules.cropRevenueAndProfitForPeriod(
+            listOf(sale), harvest, emptyList(), emptyList(), "g", 2L, 1L,
+        ).isEmpty())
+        assertTrue(GardenAnalyticsRules.cropRevenueAndProfitForPeriod(
+            listOf(sale), harvest, emptyList(), emptyList(), "g", Long.MAX_VALUE, Long.MAX_VALUE,
+        ).isEmpty())
+    }
+}
+
+
+class CropProfitabilityYearComparisonTest {
+    @Test
+    fun comparesAdjacentYearsWithoutMixingGardensUnitsOrCurrencies() {
+        fun day(year: Int, month: Int, day: Int) = LocalDate.of(year, month, day).toEpochDay()
+        val harvest = listOf(
+            HarvestRecord(id = "tomato-25", gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg", harvestedEpochDay = day(2025, 7, 1)),
+            HarvestRecord(id = "tomato-26", gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg", harvestedEpochDay = day(2026, 7, 1)),
+            HarvestRecord(id = "carrot-25", gardenId = "g", plantName = "Carrot", quantity = 10.0, unit = "pcs", harvestedEpochDay = day(2025, 8, 1)),
+            HarvestRecord(id = "carrot-26", gardenId = "g", plantName = "Carrot", quantity = 10.0, unit = "pcs", harvestedEpochDay = day(2026, 8, 1)),
+            HarvestRecord(id = "foreign", gardenId = "other", plantName = "Tomato", quantity = 100.0, unit = "kg", harvestedEpochDay = day(2026, 7, 1)),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g", harvestRecordId = "tomato-25", cropName = "Tomato", quantity = 5.0, unit = "kg", amount = 100.0, currency = "INR", soldEpochDay = day(2025, 7, 10)),
+            HarvestSale(gardenId = "g", harvestRecordId = "tomato-26", cropName = "Tomato", quantity = 5.0, unit = "kg", amount = 150.0, currency = "INR", soldEpochDay = day(2026, 7, 10)),
+            HarvestSale(gardenId = "g", harvestRecordId = "carrot-25", cropName = "Carrot", quantity = 5.0, unit = "pcs", amount = 20.0, currency = "USD", soldEpochDay = day(2025, 8, 10)),
+            HarvestSale(gardenId = "g", harvestRecordId = "carrot-26", cropName = "Carrot", quantity = 5.0, unit = "pcs", amount = 25.0, currency = "USD", soldEpochDay = day(2026, 8, 10)),
+            HarvestSale(gardenId = "other", harvestRecordId = "foreign", cropName = "Tomato", quantity = 50.0, unit = "kg", amount = 900.0, currency = "INR", soldEpochDay = day(2026, 7, 10)),
+        )
+        val expenses = listOf(
+            GardenExpense(gardenId = "g", description = "Tomato inputs 2025", cropName = "Tomato", amount = 40.0, currency = "INR", spentEpochDay = day(2025, 6, 1)),
+            GardenExpense(gardenId = "g", description = "Tomato inputs 2026", cropName = "Tomato", amount = 60.0, currency = "INR", spentEpochDay = day(2026, 6, 1)),
+            GardenExpense(gardenId = "g", description = "Carrot inputs 2025", cropName = "Carrot", amount = 10.0, currency = "USD", spentEpochDay = day(2025, 7, 1)),
+            GardenExpense(gardenId = "g", description = "Carrot inputs 2026", cropName = "Carrot", amount = 15.0, currency = "USD", spentEpochDay = day(2026, 7, 1)),
+        )
+
+        val comparisons = GardenAnalyticsRules.compareCropProfitabilityByYear(
+            sales, harvest, expenses, emptyList(), gardenId = "g", currentYear = 2026,
+        ).associateBy { it.crop }
+
+        val tomato = comparisons.getValue("Tomato")
+        assertEquals("INR", tomato.currency)
+        assertEquals("kg", tomato.unit)
+        assertEquals(100.0, tomato.previousYearRevenue, 0.001)
+        assertEquals(150.0, tomato.currentYearRevenue, 0.001)
+        assertEquals(50.0, tomato.revenueChangePercent!!, 0.001)
+        assertEquals(80.0, tomato.previousYearGrossProfit!!, 0.001)
+        assertEquals(120.0, tomato.currentYearGrossProfit!!, 0.001)
+        assertEquals(40.0, tomato.grossProfitChange!!, 0.001)
+        assertEquals(80.0, tomato.previousYearGrossMarginPercent!!, 0.001)
+        assertEquals(80.0, tomato.currentYearGrossMarginPercent!!, 0.001)
+
+        val carrot = comparisons.getValue("Carrot")
+        assertEquals("USD", carrot.currency)
+        assertEquals("pcs", carrot.unit)
+        assertEquals(20.0, carrot.previousYearRevenue, 0.001)
+        assertEquals(25.0, carrot.currentYearRevenue, 0.001)
+    }
+
+    @Test
+    fun yearComparisonRetainsUnknownCostAsNullAndRejectsInvalidScopeOrYear() {
+        val harvest = listOf(HarvestRecord(
+            id = "h", gardenId = "g", plantName = "Tomato", quantity = 2.0, unit = "kg",
+            harvestedEpochDay = LocalDate.of(2026, 5, 1).toEpochDay(),
+        ))
+        val sales = listOf(HarvestSale(
+            gardenId = "g", harvestRecordId = "h", cropName = "Tomato",
+            quantity = 1.0, unit = "kg", amount = 10.0, soldEpochDay = LocalDate.of(2026, 5, 2).toEpochDay(),
+        ))
+        val result = GardenAnalyticsRules.compareCropProfitabilityByYear(
+            sales, harvest, emptyList(), emptyList(), "g", 2026,
+        ).single()
+        assertEquals(0.0, result.previousYearRevenue, 0.001)
+        assertEquals(10.0, result.currentYearRevenue, 0.001)
+        assertNull(result.previousYearGrossProfit)
+        assertNull(result.currentYearGrossProfit)
+        assertNull(result.grossProfitChange)
+        assertNull(result.currentYearGrossMarginPercent)
+        assertTrue(GardenAnalyticsRules.compareCropProfitabilityByYear(
+            sales, harvest, emptyList(), emptyList(), " ", 2026,
+        ).isEmpty())
+        assertTrue(GardenAnalyticsRules.compareCropProfitabilityByYear(
+            sales, harvest, emptyList(), emptyList(), "g", 1,
+        ).isEmpty())
+    }
+}
