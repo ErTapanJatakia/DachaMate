@@ -79,6 +79,11 @@
     <string name="library_title">Справочник растений</string>
     <string name="library_subtitle">Офлайн-советы по выращиванию и совместимости растений.</string>
     <string name="library_search">Поиск в справочнике</string>
+    <string name="library_results_count">Найдено культур: %1$d</string>
+    <string name="library_no_results">По запросу ничего не найдено. Попробуйте название культуры на русском или английском языке либо тему: почва, освещение или полив.</string>
+    <string name="plant_stage_current">Текущая стадия: %1$s</string>
+    <string name="plant_history_show_all">Показать все события (%1$d)</string>
+    <string name="plant_history_show_less">Показать меньше событий</string>
     <string name="library_region_note">Сроки ориентировочные для умеренного климата. Учитывайте регион, сорт, прогноз погоды и местные даты заморозков.</string>
     <string name="guide_season">Посев и сезон</string>
     <string name="guide_light">Освещение</string>
