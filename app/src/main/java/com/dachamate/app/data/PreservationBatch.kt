@@ -19,6 +19,21 @@ data class PreservationBatch(
 )
 
 object PreservationBatchRules {
+    fun upsert(entries: List<PreservationBatch>, value: PreservationBatch): List<PreservationBatch> {
+        val normalized = normalize(value)
+        val exists = entries.any { it.id == normalized.id && it.gardenId.trim() == normalized.gardenId }
+        return if (exists) entries.map { current ->
+            if (current.id == normalized.id && current.gardenId.trim() == normalized.gardenId) normalized else current
+        } else entries + normalized
+    }
+
+    fun remove(entries: List<PreservationBatch>, gardenId: String, batchId: String): List<PreservationBatch> {
+        val scope = gardenId.trim()
+        val id = batchId.trim()
+        if (scope.isBlank() || id.isBlank()) return entries
+        return entries.filterNot { it.gardenId.trim() == scope && it.id == id }
+    }
+
     fun normalize(batch: PreservationBatch): PreservationBatch {
         val quantity = batch.quantity.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(1_000_000.0) ?: 0.0
         return batch.copy(
