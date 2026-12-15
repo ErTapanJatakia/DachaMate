@@ -55,6 +55,27 @@ class DachaRecordRulesTest {
     }
 
     @Test
+    fun propertyTypesAndConditionStatesAreCanonicalized() {
+        val property = DachaRecordRules.property(
+            DachaPropertyRecord(gardenId = "g", name = "Shed", type = " fence ", condition = " poor "),
+        )
+        assertEquals("FENCE", property.type)
+        assertEquals("POOR", property.condition)
+
+        val unknownProperty = DachaRecordRules.property(
+            DachaPropertyRecord(gardenId = "g", name = "Unknown", type = "barn-ish", condition = "unmapped"),
+        )
+        assertEquals("OTHER", unknownProperty.type)
+        assertEquals("GOOD", unknownProperty.condition)
+
+        val asset = DachaRecordRules.asset(
+            HouseholdAsset(gardenId = "g", name = "Mower", condition = " critical "),
+        )
+        assertEquals("CRITICAL", asset.condition)
+        assertEquals("GOOD", DachaRecordRules.asset(asset.copy(condition = "unknown")).condition)
+    }
+
+    @Test
     fun utilityReadingsRejectInvalidTypesAndNegativeValues() {
         val reading = DachaRecordRules.utility(
             UtilityReading(gardenId = "", meterType = "unknown", reading = -4.0, unit = ""),
