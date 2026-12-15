@@ -1,6 +1,29 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("ru.ok.tracer") version "1.6.0"
+}
+
+val tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN").orNull.orEmpty()
+val tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN").orNull.orEmpty()
+val tracerConfigured = tracerAppToken.isNotBlank() && tracerPluginToken.isNotBlank()
+
+tracer {
+    if (tracerConfigured) {
+        create("defaultConfig") {
+            appToken = tracerAppToken
+            pluginToken = tracerPluginToken
+            uploadMapping = true
+            uploadRetryCount = 2
+            dontFailOnUploadFailure = true
+            environment = "production"
+        }
+        create("debug") {
+            isDisabled = true
+            uploadMapping = false
+            environment = "development"
+        }
+    }
 }
 
 android {
@@ -14,6 +37,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "TRACER_ENABLED", tracerConfigured.toString())
     }
 
     buildTypes {
@@ -48,6 +72,8 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+        resValues = true
     }
 
     packaging {
@@ -56,6 +82,8 @@ android {
 }
 
 dependencies {
+    implementation(platform("ru.ok.tracer:tracer-platform:1.6.0"))
+    implementation("ru.ok.tracer:tracer-crash-report")
     implementation(platform("androidx.compose:compose-bom:2025.01.00"))
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.ui:ui")
