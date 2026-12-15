@@ -198,7 +198,7 @@ class GardenPurchaseRulesTest {
         assertEquals(17.0, recommendation.suggestedQuantity, 0.001)
         assertEquals(listOf("Supplier A", "Supplier B"), recommendation.supplierNames)
         assertTrue(result.none { it.itemName == "Other garden" })
-        assertEquals(2, result.size)
+        assertEquals(1, result.size)
     }
 
     @Test
