@@ -107,6 +107,21 @@ data class CropRevenueSummary(
     /** Garden-wide overhead allocated to this crop by its share of same-currency sales revenue. */
     val sharedOverheadAllocated: Double? = null,
 )
+
+/** Adjacent-calendar-year comparison. Amounts are comparable only within the same crop, unit and currency. */
+data class CropProfitabilityYearComparison(
+    val crop: String,
+    val unit: String,
+    val currency: String,
+    val previousYearRevenue: Double,
+    val currentYearRevenue: Double,
+    val revenueChangePercent: Double?,
+    val previousYearGrossProfit: Double?,
+    val currentYearGrossProfit: Double?,
+    val grossProfitChange: Double?,
+    val previousYearGrossMarginPercent: Double?,
+    val currentYearGrossMarginPercent: Double?,
+)
 data class GardenDashboardSnapshot(
     val plantCount: Int,
     val zoneCount: Int,
@@ -730,6 +745,66 @@ object GardenAnalyticsRules {
         }
     }
 
+
+    /**
+     * Compare crop revenue and available gross-profit evidence across adjacent calendar years.
+     * Each year is recalculated from events inside that year; currencies and harvest units are never mixed.
+     * Missing compatible cost data remains null rather than being treated as zero profit.
+     */
+    fun compareCropProfitabilityByYear(
+        sales: List<HarvestSale>,
+        harvest: List<HarvestRecord>,
+        expenses: List<GardenExpense>,
+        movements: List<GardenStockMovement>,
+        gardenId: String,
+        currentYear: Int,
+    ): List<CropProfitabilityYearComparison> {
+        val scope = gardenId.trim()
+        if (scope.isBlank() || currentYear !in 2..9999) return emptyList()
+        fun period(year: Int): List<CropRevenueSummary> {
+            val start = LocalDate.of(year, 1, 1).toEpochDay()
+            val end = LocalDate.of(year, 12, 31).toEpochDay()
+            return cropRevenueAndProfitForPeriod(
+                sales = sales,
+                harvest = harvest,
+                expenses = expenses,
+                movements = movements,
+                gardenId = scope,
+                startEpochDay = start,
+                endEpochDay = end,
+            )
+        }
+        val previous = period(currentYear - 1).associateBy {
+            Triple(it.crop.trim().lowercase(), it.unit.trim(), it.currency.trim().uppercase())
+        }
+        val current = period(currentYear).associateBy {
+            Triple(it.crop.trim().lowercase(), it.unit.trim(), it.currency.trim().uppercase())
+        }
+        return (previous.keys + current.keys).sortedWith(
+            compareBy<Triple<String, String, String>> { it.first }.thenBy { it.second }.thenBy { it.third },
+        ).mapNotNull { key ->
+            val before = previous[key]
+            val now = current[key]
+            val exemplar = now ?: before ?: return@mapNotNull null
+            val beforeRevenue = before?.revenue ?: 0.0
+            val nowRevenue = now?.revenue ?: 0.0
+            val beforeProfit = before?.grossProfit
+            val nowProfit = now?.grossProfit
+            CropProfitabilityYearComparison(
+                crop = exemplar.crop,
+                unit = exemplar.unit,
+                currency = exemplar.currency,
+                previousYearRevenue = beforeRevenue,
+                currentYearRevenue = nowRevenue,
+                revenueChangePercent = if (beforeRevenue > 0.0) ((nowRevenue - beforeRevenue) / beforeRevenue) * 100.0 else null,
+                previousYearGrossProfit = beforeProfit,
+                currentYearGrossProfit = nowProfit,
+                grossProfitChange = if (beforeProfit != null && nowProfit != null) nowProfit - beforeProfit else null,
+                previousYearGrossMarginPercent = before?.grossMarginPercent,
+                currentYearGrossMarginPercent = now?.grossMarginPercent,
+            )
+        }
+    }
 
     /**
      * Computes crop profitability for an inclusive date window. Sales are selected by sale date;
