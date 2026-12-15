@@ -142,3 +142,12 @@ PR #40:
 - Added unit coverage for stable-ID updates, new inserts, normalization, and deletion isolation between gardens.
 - Existing local preference storage is retained; no permission, network, cloud, dependency or backup-schema changes.
 - DM-133 advanced from 60% to 75%; automated build and advisory verification are pending.
+
+
+## Multi-feature engineering batch — preservation journal and soil profiles (PR #124)
+
+- DM-129: preservation batches now support editing and confirmed deletion. Updates preserve stable IDs; deletion is garden-scoped. Added rule tests for update isolation and deletion scope. Existing harvest linkage fields are preserved when editing, but new harvest selection and stock integration remain future work.
+- DM-136: soil profiles now support editing and confirmed deletion. Updates preserve stable IDs; deletion is garden-scoped and removes associated soil-amendment history to avoid orphaned records. Added rule tests for update isolation and deletion scope.
+- Existing SharedPreferences stores and JSON record shapes are retained; no new dependencies, network permissions, cloud services or backup schema changes.
+- DM-129 advanced to 90%; DM-136 advanced to 90%. Build, unit tests and non-blocking accessibility checks are pending for this commit.
+- Physical-device acceptance remains deferred to the final acceptance phase.
