@@ -19,6 +19,7 @@ data class DachaTask(
     val completedEpochDay: Long? = null,
     val notes: String = "",
     val recurrenceIntervalDays: Int = 0,
+    val linkedAssetId: String = "",
 )
 
 object DachaTaskRules {
@@ -39,6 +40,7 @@ object DachaTaskRules {
         completedEpochDay = task.completedEpochDay?.takeIf(::isValidEpochDay),
         notes = task.notes.trim().take(1000),
         recurrenceIntervalDays = task.recurrenceIntervalDays.takeIf { it in recurrenceIntervalsDays } ?: 0,
+        linkedAssetId = task.linkedAssetId.trim().take(80),
     )
 
     /** Insert or update a task without changing its stable ID or crossing garden boundaries. */
@@ -107,6 +109,22 @@ object DachaTaskRules {
             )
             .take(limit.coerceAtMost(100))
             .toList()
+
+    /** Asset-linked service history, isolated by both selected garden and stable asset ID. */
+    fun maintenanceHistory(tasks: List<DachaTask>, gardenId: String, assetId: String, limit: Int = 10): List<DachaTask> {
+        val garden = gardenId.trim()
+        val asset = assetId.trim()
+        if (garden.isBlank() || asset.isBlank() || limit <= 0) return emptyList()
+        return tasks.asSequence()
+            .map(::normalize)
+            .filter { it.gardenId == garden && it.linkedAssetId == asset }
+            .sortedWith(
+                compareByDescending<DachaTask> { it.completedEpochDay ?: it.dueEpochDay ?: Long.MIN_VALUE }
+                    .thenBy { it.title.lowercase() },
+            )
+            .take(limit.coerceAtMost(100))
+            .toList()
+    }
 
     fun nextOccurrence(task: DachaTask, todayEpochDay: Long): DachaTask? {
         // Do not silently turn a malformed persisted due date into a new schedule.
@@ -198,6 +216,7 @@ object DachaTaskStore {
                         dueEpochDay = due,
                         priority = item.optString("priority"), completed = item.optBoolean("completed"),
                         completedEpochDay = completedOn, notes = item.optString("notes"), recurrenceIntervalDays = item.optInt("recurrenceIntervalDays", 0),
+                        linkedAssetId = item.optString("linkedAssetId"),
                     ).let(DachaTaskRules::normalize)
                     if (task.title.isNotBlank()) add(task)
                 }
@@ -216,7 +235,8 @@ object DachaTaskStore {
                     .put("dueEpochDay", task.dueEpochDay ?: -1L).put("dueDatePresent", task.dueEpochDay != null).put("priority", task.priority)
                     .put("completed", task.completed).put("completedEpochDay", task.completedEpochDay ?: -1L)
                     .put("completedDatePresent", task.completedEpochDay != null)
-                    .put("notes", task.notes).put("recurrenceIntervalDays", task.recurrenceIntervalDays),
+                    .put("notes", task.notes).put("recurrenceIntervalDays", task.recurrenceIntervalDays)
+                    .put("linkedAssetId", task.linkedAssetId),
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json.toString()).apply()
