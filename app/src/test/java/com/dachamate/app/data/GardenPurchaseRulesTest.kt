@@ -178,6 +178,46 @@ class GardenPurchaseRulesTest {
     }
 
     @Test
+    fun replenishmentPlanAggregatesMatchingLotsAndHonoursCustomMinimums() {
+        val records = listOf(
+            GardenPurchase(id = "a", gardenId = "g1", name = "Compost", category = "SOIL", quantity = 20.0, remainingQuantity = 2.0, unit = "kg"),
+            GardenPurchase(id = "b", gardenId = "g1", name = " compost ", category = "SOIL", quantity = 10.0, remainingQuantity = 8.0, unit = "kg"),
+            GardenPurchase(id = "c", gardenId = "g2", name = "Compost", category = "SOIL", quantity = 100.0, remainingQuantity = 0.0, unit = "kg"),
+        )
+        val plan = GardenPurchaseRules.replenishmentPlan(records, "g1", 20_000L, mapOf("a" to 5.0, "b" to 3.0))
+        val item = plan.single()
+        assertEquals("Compost", item.itemName)
+        assertEquals(10.0, item.currentQuantity, 0.001)
+        assertEquals(8.0, item.minimumQuantity, 0.001)
+        assertEquals(0.0, item.suggestedQuantity, 0.001)
+    }
+
+    @Test
+    fun replenishmentPlanCountsExpiredLotsAsUnusableAndNeverCrossesGardens() {
+        val today = 20_000L
+        val records = listOf(
+            GardenPurchase(id = "expired", gardenId = "g1", name = "Seed mix", quantity = 10.0, remainingQuantity = 8.0, unit = "kg", expiryEpochDay = today - 1),
+            GardenPurchase(id = "valid", gardenId = "g1", name = "Seed mix", quantity = 10.0, remainingQuantity = 9.0, unit = "kg", expiryEpochDay = today + 20),
+            GardenPurchase(id = "other", gardenId = "g2", name = "Seed mix", quantity = 100.0, remainingQuantity = 0.0, unit = "kg"),
+        )
+        val item = GardenPurchaseRules.replenishmentPlan(records, "g1", today).single()
+        assertEquals(9.0, item.currentQuantity, 0.001)
+        assertEquals(4.0, item.minimumQuantity, 0.001)
+        assertEquals(0.0, item.suggestedQuantity, 0.001)
+        assertEquals(1, item.expiredLots)
+        val forced = GardenPurchaseRules.replenishmentPlan(records, "g1", today, mapOf("expired" to 10.0)).single()
+        assertEquals(1.0, forced.suggestedQuantity, 0.001)
+    }
+
+    @Test
+    fun replenishmentPlanRejectsInvalidScopeDateAndThresholdFraction() {
+        val purchase = GardenPurchase(gardenId = "g", name = "Seeds", quantity = 10.0, remainingQuantity = 0.0)
+        assertTrue(GardenPurchaseRules.replenishmentPlan(listOf(purchase), " ", 20_000L).isEmpty())
+        assertTrue(GardenPurchaseRules.replenishmentPlan(listOf(purchase), "g", Long.MAX_VALUE).isEmpty())
+        assertTrue(GardenPurchaseRules.replenishmentPlan(listOf(purchase), "g", 20_000L, defaultMinimumFraction = Double.NaN).isEmpty())
+    }
+
+    @Test
     fun purchaseAlertsValidateDateHorizonAndThreshold() {
         val purchase = GardenPurchase(gardenId = "g", name = "Seeds", quantity = 10.0, remainingQuantity = 1.0)
         assertTrue(GardenPurchaseRules.alerts(listOf(purchase), "g", Long.MAX_VALUE).isEmpty())

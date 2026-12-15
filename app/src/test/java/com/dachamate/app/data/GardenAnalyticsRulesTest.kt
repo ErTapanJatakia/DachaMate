@@ -567,6 +567,24 @@ class GardenAnalyticsRulesTest {
     }
 
     @Test
+    fun itemConsumptionAnalyticsIsGardenAndCalendarYearScopedAndKeepsUnitsSeparate() {
+        val movements = listOf(
+            GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Compost", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", unitCost = 5.0, currency = "INR", occurredEpochDay = LocalDate.of(2026, 3, 1).toEpochDay()),
+            GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Compost", movementType = "CONSUMPTION", quantityChange = -3.0, unit = "kg", unitCost = 5.0, currency = "INR", occurredEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()),
+            GardenStockMovement(gardenId = "g1", purchaseId = "p2", itemName = "Compost", movementType = "CONSUMPTION", quantityChange = -4.0, unit = "bags", unitCost = 2.0, currency = "INR", occurredEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()),
+            GardenStockMovement(gardenId = "g2", purchaseId = "p3", itemName = "Compost", movementType = "CONSUMPTION", quantityChange = -50.0, unit = "kg", unitCost = 5.0, currency = "INR", occurredEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()),
+            GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Compost", movementType = "CONSUMPTION", quantityChange = -20.0, unit = "kg", unitCost = 5.0, currency = "INR", occurredEpochDay = LocalDate.of(2025, 7, 1).toEpochDay()),
+        )
+        val result = GardenAnalyticsRules.stockConsumptionByItem(movements, 2026, "g1")
+        assertEquals(2, result.size)
+        val kg = result.first { it.unit == "kg" }
+        assertEquals(5.0, kg.consumedQuantity, 0.001)
+        assertEquals(25.0, kg.consumedValue, 0.001)
+        assertEquals(2, kg.movementCount)
+        assertTrue(GardenAnalyticsRules.stockConsumptionByItem(movements, 2026, " ").isEmpty())
+    }
+
+    @Test
     fun stockConsumptionAnalyticsSupportsGardenScope() {
         val movements = listOf(
             GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0),

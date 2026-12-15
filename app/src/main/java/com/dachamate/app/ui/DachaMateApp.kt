@@ -1448,6 +1448,22 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         GardenPurchaseRules.totalRemaining(purchases, gardenId = selectedGardenId).forEach { (unit, remaining) ->
                                             Text(stringResource(R.string.purchase_stock_total, "%.2f".format(remaining), unit), color = Muted)
                                         }
+                                        val replenishmentPlan = GardenPurchaseRules.replenishmentPlan(
+                                            purchases, selectedGardenId, LocalDate.now().toEpochDay(),
+                                            minimumByPurchaseId = stockThresholds.filter { it.gardenId == selectedGardenId }
+                                                .associate { it.purchaseId to it.minimumQuantity },
+                                        )
+                                        if (replenishmentPlan.isNotEmpty()) {
+                                            Text(if (languageTag == "en-IN") "Consolidated restock plan" else "План пополнения запасов", fontWeight = FontWeight.SemiBold, color = Forest)
+                                            replenishmentPlan.forEach { item ->
+                                                Text(
+                                                    "• ${item.itemName}: +${"%.2f".format(item.suggestedQuantity)} ${item.unit} · ${item.affectedLots} lots" +
+                                                        if (item.expiredLots > 0) (if (languageTag == "en-IN") " · ${item.expiredLots} expired" else " · Просрочено: ${item.expiredLots}") else "",
+                                                    color = Muted,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                )
+                                            }
+                                        }
                                         val purchaseAlerts = GardenPurchaseRules.alerts(
                                             purchases, selectedGardenId, LocalDate.now().toEpochDay(),
                                         )
@@ -1746,6 +1762,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 Text(stringResource(R.string.analytics_resource_seed_totals, resourceSnapshot.seedLots, resourceSnapshot.seedsSown, resourceSnapshot.seedsGerminated), color = Muted)
                                 Text(stringResource(R.string.analytics_resource_water_total, resourceSnapshot.irrigationRuns, "%.1f".format(resourceSnapshot.irrigationLitres)), color = Muted)
                                 resourceSnapshot.consumedStockByCurrency.forEach { (currency, value) ->
+                                GardenAnalyticsRules.stockConsumptionByItem(gardenMovementsForAnalytics, currentAnalyticsYear, selectedGardenId).forEach { item ->
+                                    val label = if (languageTag == "en-IN") "Item use" else "Расход запасов"
+                                    Text(
+                                        "$label · ${item.itemName}: ${"%.2f".format(item.consumedQuantity)} ${item.unit} · ${item.currency} ${"%.2f".format(item.consumedValue)}",
+                                        color = Muted,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
                                     Text(stringResource(R.string.analytics_resource_stock_total, currency, "%.2f".format(value)), color = Muted)
                                 }
                                 Text(stringResource(R.string.analytics_resource_preservation_count, resourceSnapshot.preservationBatches), color = Muted)
