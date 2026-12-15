@@ -72,4 +72,33 @@ class PreservationBatchRulesTest {
         assertEquals(1.0, totals["Freezing" to "kg"] ?: Double.NaN, 0.0)
         assertTrue(totals.size == 3)
     }
+
+    @Test
+    fun linkedHarvestUsageIsScopedToGardenAndUnit() {
+        val batches = listOf(
+            PreservationBatch(id = "a", gardenId = "north", harvestRecordId = "harvest-1", cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg"),
+            PreservationBatch(id = "b", gardenId = "north", harvestRecordId = "harvest-1", cropName = "Tomato", method = "Freezing", quantity = 500.0, unit = "g"),
+            PreservationBatch(id = "c", gardenId = "south", harvestRecordId = "harvest-1", cropName = "Tomato", method = "Drying", quantity = 50.0, unit = "kg"),
+        )
+        val usage = PreservationBatchRules.linkedHarvestUsage(batches, "north")
+        assertEquals(2.0, usage["harvest-1" to "kg"] ?: 0.0, 0.0)
+        assertEquals(500.0, usage["harvest-1" to "g"] ?: 0.0, 0.0)
+        assertTrue(PreservationBatchRules.linkedHarvestUsage(batches, " ").isEmpty())
+    }
+
+    @Test
+    fun harvestLinkMustBelongToSameGarden() {
+        val batch = PreservationBatch(
+            id = "batch-1", gardenId = "north", harvestRecordId = "harvest-1",
+            cropName = "Tomato", method = "Drying", quantity = 1.0, unit = "kg",
+        )
+        val harvests = listOf(
+            HarvestRecord(id = "harvest-1", gardenId = "south", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+            HarvestRecord(id = "harvest-2", gardenId = "north", plantName = "Tomato", quantity = 5.0, unit = "kg"),
+        )
+        assertEquals("", PreservationBatchRules.validHarvestLink(batch, harvests))
+        assertEquals("harvest-2", PreservationBatchRules.validHarvestLink(batch.copy(harvestRecordId = "harvest-2"), harvests))
+        assertEquals("", PreservationBatchRules.validHarvestLink(batch.copy(harvestRecordId = ""), harvests))
+    }
+
 }
