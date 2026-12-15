@@ -621,4 +621,13 @@
     <string name="dacha_asset_service_history">Недавняя история обслуживания</string>
     <string name="dacha_asset_service_completed">Выполнено</string>
     <string name="dacha_asset_service_planned">Запланировано</string>
+    <string name="analytics_resource_comparison_title">Сравнение ресурсов по годам</string>
+    <string name="analytics_resource_change_line">%1$s: %2$s → %3$s (%4$s)</string>
+    <string name="analytics_resource_change_no_baseline">нет данных за предыдущий год</string>
+    <string name="analytics_resource_compare_irrigation">Поливная вода (л)</string>
+    <string name="analytics_resource_compare_stock">Расход материалов (%1$s)</string>
+    <string name="analytics_resource_compare_preserved">Заготовлено методом %1$s (%2$s)</string>
+    <string name="analytics_preservation_valuation_title">Себестоимость запасов заготовок</string>
+    <string name="analytics_preservation_valuation_line">%1$s · %2$s: %3$s %4$s; расчётная себестоимость %5$s %6$s</string>
+    <string name="analytics_preservation_valuation_unavailable">%1$s · %2$s: себестоимость недоступна</string>
 </resources>
