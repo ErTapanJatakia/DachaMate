@@ -180,6 +180,36 @@ class GardenPlannerAccessibilitySemanticsTest {
         plantCell.performClick()
         org.junit.Assert.assertEquals(plant, selectedPlant)
     }
+
+    @Test
+    fun positionedPlantHasExplicitAccessibleMoveAction() {
+        val zone = GardenZone(id = "zone-1", gardenId = "garden-1", name = "Vegetable bed")
+        val plant = GardenPlant(
+            id = "plant-move",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = "zone-1",
+            positionX = 3,
+            positionY = 4,
+        )
+        var selectedPlant: GardenPlant? = null
+
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = listOf(plant),
+                    onPosition = { selectedPlant = it },
+                )
+            }
+        }
+
+        val moveAction = composeRule.onNodeWithTag("garden_move_plant_${plant.id}")
+        moveAction.assertIsDisplayed()
+        moveAction.assertHasClickAction()
+        moveAction.performClick()
+        org.junit.Assert.assertEquals("The explicit Move action must open the existing placement editor", plant, selectedPlant)
+    }
 }
 
 
