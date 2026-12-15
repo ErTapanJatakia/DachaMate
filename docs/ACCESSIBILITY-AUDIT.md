@@ -12,7 +12,7 @@ This record distinguishes implemented accessibility measures, automated regressi
 - **Assessment owner:** Er. Tapan Jatakia, Chartered Engineer (IEI), WCAG Auditor
 - **Assessment scope:** Android application screens, navigation, controls, dialogs, forms, status and feedback, garden workflows, reminders, export, backup/restore and supported widget interactions.
 - **Assessment baseline:** `main` (PR #124 merged); the current planner enhancement is under PR #130.
-- **Latest signed APK build for the current planner enhancement:** Build #644 passed unit tests, debug/release APK assembly, release-certificate verification, APK output checks and artifact upload. The explicit Move-action instrumentation test is present in source but has not yet been run on the optional emulator workflow.
+- **Latest signed APK build for the current planner enhancement:** Build #644 passed unit tests, debug/release APK assembly, release-certificate verification, APK output checks and artifact upload. The explicit Move-action instrumentation test is present in source but has not yet been run on the optional emulator workflow. PR #130 also adds item-specific accessible names and stable test tags to infrastructure overlay Edit/Remove actions, with a focused instrumentation regression test; runtime execution remains pending.
 
 ## Verified evidence and latest implementation
 
@@ -40,7 +40,7 @@ The following source-level improvements have been added to PR #124. They remain 
 | Area | Implementation added | Validation state |
 |---|---|---|
 | Planner drag interaction and accessible alternative | Garden Planner supports cross-zone drag/drop and now exposes an explicit bilingual Move action for every positioned plant. The action opens the existing zone/coordinate editor and does not require a drag gesture. | Standard APK Build #644 passed. A focused Compose instrumentation test verifies the Move action is visible, actionable and invokes the placement editor callback; emulator runtime execution remains pending. |
-| Infrastructure overlay semantics | Planner cells render named infrastructure markers and expose row/column plus marker context through semantics. | Focused Compose test added; awaiting the same build/test run. |
+| Infrastructure overlay semantics and controls | Planner cells render named infrastructure markers and expose row/column plus marker context. Each Edit/Remove action now has a stable test tag and an item-specific accessible name (for example, the overlay label is included), avoiding indistinguishable repeated action names. | Source and focused Compose instrumentation regression added; runtime execution remains pending. |
 | Overlay lifecycle | Garden-scoped overlays support bounded labels, enumerated types, stable-ID upsert/removal and 1–10 coordinate validation. Records share the existing zone preference file, preserving the current backup-store allowlist and requiring no new preference-store migration. | Unit test added; awaiting build verification. |
 | Property inspection lifecycle | Dated inspections now have stable-ID garden-scoped upsert/removal, validated dates, sorted history and latest-inspection roll-up. | Unit test added; awaiting build verification. |
 
