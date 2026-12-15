@@ -160,6 +160,21 @@ class DachaTasksFinanceRulesTest {
     }
 
     @Test
+    fun editingHouseholdProfileRefreshesAssignedTaskNamesWithinGarden() {
+        val member = HouseholdMember(id = "member-1", gardenId = "north", name = "Alexandra")
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "Water beds", assignedTo = "Alex", assigneeMemberId = "member-1"),
+            DachaTask(gardenId = "south", title = "Repair gate", assignedTo = "Alex", assigneeMemberId = "member-1"),
+            DachaTask(gardenId = "north", title = "Legacy task", assignedTo = "Grandpa"),
+        )
+        val refreshed = DachaTaskRules.refreshAssigneeNames(tasks, listOf(member), " north ")
+        assertEquals("Alexandra", refreshed[0].assignedTo)
+        assertEquals("Alex", refreshed[1].assignedTo)
+        assertEquals("Grandpa", refreshed[2].assignedTo)
+        assertEquals("member-1", refreshed[0].assigneeMemberId)
+    }
+
+    @Test
     fun legacyTaskAssigneeRemainsReadableWhenNoMemberIdExists() {
         val legacy = DachaTask(gardenId = "g1", title = "Repair fence", assignedTo = "Grandpa")
         val normalized = DachaTaskRules.normalize(legacy)
