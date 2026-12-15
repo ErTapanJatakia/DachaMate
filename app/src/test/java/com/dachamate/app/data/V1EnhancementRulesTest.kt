@@ -239,4 +239,30 @@ class V1EnhancementRulesTest {
         assertTrue(OfflineKnowledgeExpansion.search("weed control", "PEST").isEmpty())
         assertTrue(OfflineKnowledgeExpansion.search("", "unknown-topic").isEmpty())
     }
+
+    @Test
+    fun infrastructureOverlayLifecyclePreservesStableIdsAndGardenBoundaries() {
+        val original = GardenInfrastructureOverlay(
+            id = "overlay-1", gardenId = "g1", zoneId = "zone-1",
+            type = "water", label = " Water point ", positionX = 14, positionY = 0,
+        )
+        val normalized = GardenInfrastructureOverlayRules.normalize(original)
+        assertEquals("WATER", normalized.type)
+        assertEquals("Water point", normalized.label)
+        assertEquals(10, normalized.positionX)
+        assertEquals(1, normalized.positionY)
+
+        val otherGarden = normalized.copy(gardenId = "g2", label = "Other garden marker")
+        val edited = normalized.copy(label = "Garden tap", positionX = 5, positionY = 6)
+        val inserted = GardenInfrastructureOverlayRules.upsert(listOf(normalized, otherGarden), edited)
+        assertEquals(2, inserted.size)
+        assertEquals("Garden tap", inserted.first { it.id == "overlay-1" && it.gardenId == "g1" }.label)
+        assertEquals("Other garden marker", inserted.first { it.gardenId == "g2" }.label)
+
+        val removed = GardenInfrastructureOverlayRules.remove(inserted, "g1", "overlay-1")
+        assertEquals(listOf("g2"), removed.map { it.gardenId })
+        assertEquals(1, GardenInfrastructureOverlayRules.forZone(inserted, "g1", "zone-1").size)
+        assertTrue(GardenInfrastructureOverlayRules.upsert(inserted, edited.copy(label = "   ")).size == inserted.size)
+    }
+
 }
