@@ -657,6 +657,23 @@ class CropProfitabilityMarginRulesTest {
     }
 
     @Test
+    fun profitabilityWithholdsOverflowedAggregateMetrics() {
+        val harvest = listOf(
+            HarvestRecord(id = "h1", gardenId = "g", plantName = "Tomato", quantity = 1.0, unit = "kg"),
+            HarvestRecord(id = "h2", gardenId = "g", plantName = "Tomato", quantity = 1.0, unit = "kg"),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g", harvestRecordId = "h1", cropName = "Tomato",
+                quantity = 1.0, unit = "kg", amount = Double.MAX_VALUE * 0.75),
+            HarvestSale(gardenId = "g", harvestRecordId = "h2", cropName = "Tomato",
+                quantity = 1.0, unit = "kg", amount = Double.MAX_VALUE * 0.75),
+        )
+        assertTrue(GardenAnalyticsRules.cropRevenueAndProfit(
+            sales, harvest, emptyList(),
+        ).isEmpty())
+    }
+
+    @Test
     fun grossMarginCanBeNegativeAndIsNotClampedToZero() {
         val harvest = listOf(HarvestRecord(id = "h", gardenId = "g", plantName = "Carrot", quantity = 10.0, unit = "kg"))
         val sales = listOf(HarvestSale(gardenId = "g", harvestRecordId = "h", cropName = "Carrot", quantity = 2.0, unit = "kg", amount = 5.0))
