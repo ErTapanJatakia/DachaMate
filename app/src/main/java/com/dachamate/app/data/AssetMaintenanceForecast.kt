@@ -14,6 +14,10 @@ data class AssetMaintenanceForecast(
     val completedServiceCount: Int,
     val openTaskCount: Int,
     val overdueByDays: Long,
+    val partsCostTotal: Double,
+    val labourCostTotal: Double,
+    val maintenanceCostTotal: Double,
+    val currency: String,
     val status: String,
 )
 
@@ -74,6 +78,10 @@ object AssetMaintenanceForecastRules {
                 completedServiceCount = completed.size,
                 openTaskCount = records.count { !it.completed },
                 overdueByDays = overdueDays,
+                partsCostTotal = records.sumOf { it.partsCost },
+                labourCostTotal = records.sumOf { it.labourCost },
+                maintenanceCostTotal = records.sumOf { it.partsCost + it.labourCost },
+                currency = records.map { it.maintenanceCurrency }.distinct().singleOrNull() ?: "MIXED",
                 status = status,
             )
         }
