@@ -51,6 +51,15 @@ class SoilTestReviewRulesTest {
         assertEquals(0L, review.daysUntilReview)
     }
 
+    @Test fun invalidConfiguredReviewIntervalsFallBackToSafeDefault() {
+        val tooShort = requireNotNull(SoilTestReviewRules.review(profile(365), today, reviewIntervalDays = 1))
+        val tooLong = requireNotNull(SoilTestReviewRules.review(profile(365), today, reviewIntervalDays = 5000))
+        assertEquals(SoilTestReviewStatus.REVIEW_DUE, tooShort.status)
+        assertEquals(SoilTestReviewStatus.REVIEW_DUE, tooLong.status)
+        assertEquals(365L, tooShort.daysSinceTest)
+        assertEquals(365L, tooLong.daysSinceTest)
+    }
+
     @Test fun futureDatesInvalidDatesAndNonPositiveIntervalsAreRejected() {
         assertNull(SoilTestReviewRules.review(profile(-1), today))
         assertNull(SoilTestReviewRules.review(profile(0), Long.MAX_VALUE))
