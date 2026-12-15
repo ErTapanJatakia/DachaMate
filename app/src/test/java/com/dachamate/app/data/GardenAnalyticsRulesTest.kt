@@ -547,3 +547,53 @@ class GardenAnalyticsRulesTest {
     }
 
 }
+
+
+class AdvancedResourceAnalyticsRulesTest {
+    @Test
+    fun preservationValuationUsesOperationalCostBasisWithoutMixingGardens() {
+        val batches = listOf(
+            PreservationBatch(gardenId = "g1", cropName = "Tomato", method = "Freezing", quantity = 2.0, unit = "kg"),
+            PreservationBatch(gardenId = "g1", cropName = "Tomato", method = "Freezing", quantity = 1.0, unit = "kg"),
+            PreservationBatch(gardenId = "g2", cropName = "Tomato", method = "Freezing", quantity = 50.0, unit = "kg"),
+        )
+        val cost = CropOperationalCostSummary(
+            crop = "Tomato", directExpenseCost = 20.0, stockConsumedCost = 10.0,
+            totalCost = 30.0, totalHarvest = 10.0, harvestUnit = "kg",
+            currency = "INR", costPerUnit = 3.0,
+        )
+        val result = GardenAnalyticsRules.preservationValuation(batches, listOf(cost), "g1").single()
+        assertEquals(3.0, result.quantity, 0.001)
+        assertEquals(2, result.batches)
+        assertEquals(9.0, result.estimatedCostBasis!!, 0.001)
+        assertEquals("INR", result.currency)
+        assertTrue(GardenAnalyticsRules.preservationValuation(batches, listOf(cost), " ").isEmpty())
+    }
+
+    @Test
+    fun resourceComparisonKeepsCurrenciesAndPhysicalUnitsSeparate() {
+        val previous = ResourceUsageSnapshot(
+            seedLots = 2, seedsSown = 10, seedsGerminated = 8,
+            irrigationRuns = 3, irrigationLitres = 100.0,
+            consumedStockByCurrency = mapOf("INR" to 20.0),
+            preservationBatches = 1, preservedByMethodAndUnit = mapOf(("Freezing" to "kg") to 4.0),
+        )
+        val current = ResourceUsageSnapshot(
+            seedLots = 3, seedsSown = 15, seedsGerminated = 10,
+            irrigationRuns = 4, irrigationLitres = 150.0,
+            consumedStockByCurrency = mapOf("INR" to 30.0, "USD" to 5.0),
+            preservationBatches = 2,
+            preservedByMethodAndUnit = mapOf(("Freezing" to "kg") to 2.0, ("Drying" to "kg") to 3.0),
+        )
+        val comparison = GardenAnalyticsRules.compareResourceUsage(2025, previous, 2026, current)
+        assertEquals(2025, comparison.previousYear)
+        assertEquals(2026, comparison.currentYear)
+        assertEquals(50.0, comparison.irrigationLitres.changePercent!!, 0.001)
+        assertEquals(50.0, comparison.seedsSown.changePercent!!, 0.001)
+        assertEquals(25.0, comparison.seedsGerminated.changePercent!!, 0.001)
+        assertEquals(50.0, comparison.consumedStockByCurrency["INR"]!!.changePercent!!, 0.001)
+        assertTrue(comparison.consumedStockByCurrency["USD"]!!.changePercent == null)
+        assertEquals(-50.0, comparison.preservedByMethodAndUnit["Freezing" to "kg"]!!.changePercent!!, 0.001)
+        assertTrue(comparison.preservedByMethodAndUnit["Drying" to "kg"]!!.changePercent == null)
+    }
+}
