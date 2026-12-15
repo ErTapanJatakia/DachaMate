@@ -3596,8 +3596,26 @@ internal fun GardenPlanner(
                 zoneOverlays.forEach { overlay ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("${overlay.label} · ${overlayTypeLabels[overlay.id].orEmpty()} (${overlay.positionX},${overlay.positionY})", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { overlayBeingEdited = overlay; showOverlayDialog = true }) { Text(stringResource(R.string.garden_overlay_edit)) }
-                        TextButton(onClick = { onRemoveOverlay(overlay.id) }) { Text(stringResource(R.string.garden_overlay_remove)) }
+                        TextButton(
+                            onClick = { overlayBeingEdited = overlay; showOverlayDialog = true },
+                            modifier = Modifier.semantics {
+                                contentDescription = if (context.resources.configuration.locales[0].language == "en") {
+                                    "Edit ${overlay.label}, ${overlayTypeLabels[overlay.id].orEmpty()}, row ${overlay.positionY}, column ${overlay.positionX}"
+                                } else {
+                                    "Изменить ${overlay.label}, ${overlayTypeLabels[overlay.id].orEmpty()}, строка ${overlay.positionY}, столбец ${overlay.positionX}"
+                                }
+                            },
+                        ) { Text(stringResource(R.string.garden_overlay_edit)) }
+                        TextButton(
+                            onClick = { onRemoveOverlay(overlay.id) },
+                            modifier = Modifier.semantics {
+                                contentDescription = if (context.resources.configuration.locales[0].language == "en") {
+                                    "Remove ${overlay.label} from garden plan"
+                                } else {
+                                    "Удалить ${overlay.label} с плана сада"
+                                }
+                            },
+                        ) { Text(stringResource(R.string.garden_overlay_remove)) }
                     }
                 }
             }
