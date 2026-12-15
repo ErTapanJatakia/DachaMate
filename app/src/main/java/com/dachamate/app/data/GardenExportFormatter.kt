@@ -29,6 +29,8 @@ object GardenExportFormatter {
         purchases: List<GardenPurchase> = emptyList(),
         stockMovements: List<GardenStockMovement> = emptyList(),
         preservationBatches: List<PreservationBatch> = emptyList(),
+        infrastructureOverlays: List<GardenInfrastructureOverlay> = emptyList(),
+        propertyInspections: List<PropertyInspection> = emptyList(),
     ): String = buildString {
         appendLine("DachaMate — Complete garden and dacha export")
         appendLine("Garden: $gardenName")
@@ -38,6 +40,11 @@ object GardenExportFormatter {
 
         appendLine("GARDEN ZONES")
         zones.forEach { appendLine("- ${it.name} | ${it.type}") }
+        appendLine()
+        appendLine("GARDEN INFRASTRUCTURE OVERLAYS")
+        infrastructureOverlays.forEach {
+            appendLine("- ${it.label} | type=${it.type} | zone=${it.zoneId} | position=${it.positionX},${it.positionY}")
+        }
         appendLine()
 
         appendLine("PLANTS")
@@ -79,6 +86,11 @@ object GardenExportFormatter {
         appendLine("PROPERTY REGISTER")
         propertyRecords.forEach {
             appendLine("- ${it.name} | type=${it.type} | location=${it.location} | condition=${it.condition} | notes=${it.notes}")
+        }
+        appendLine()
+        appendLine("PROPERTY INSPECTION HISTORY")
+        propertyInspections.sortedBy { it.inspectedEpochDay }.forEach {
+            appendLine("- ${date(it.inspectedEpochDay)} | propertyId=${it.propertyId} | condition=${it.condition} | defects=${it.defects} | action=${it.recommendedAction} | followUpTaskId=${it.followUpTaskId}")
         }
         appendLine()
 
@@ -135,7 +147,7 @@ object GardenExportFormatter {
 
         appendLine("HOUSEHOLD TASKS")
         tasks.forEach {
-            appendLine("- ${it.title} | category=${it.category} | assignedTo=${it.assignedTo} | assigneeMemberId=${it.assigneeMemberId} | due=${it.dueEpochDay?.let(::date) ?: "not set"} | priority=${it.priority} | completed=${it.completed} | completedOn=${it.completedEpochDay?.let(::date) ?: "not completed"} | notes=${it.notes}")
+            appendLine("- ${it.title} | category=${it.category} | assignedTo=${it.assignedTo} | assigneeMemberId=${it.assigneeMemberId} | due=${it.dueEpochDay?.let(::date) ?: "not set"} | priority=${it.priority} | linkedAssetId=${it.linkedAssetId} | completed=${it.completed} | completedOn=${it.completedEpochDay?.let(::date) ?: "not completed"} | notes=${it.notes}")
         }
         appendLine()
 
