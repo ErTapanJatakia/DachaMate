@@ -93,7 +93,7 @@ object DachaRecordRules {
 
     fun property(value: DachaPropertyRecord) = value.copy(
         id = value.id.ifBlank { UUID.randomUUID().toString() },
-        gardenId = value.gardenId.ifBlank { "garden-default" },
+        gardenId = value.gardenId.trim().ifBlank { "garden-default" },
         name = value.name.trim().take(80),
         type = value.type.trim().uppercase().takeIf { it in propertyTypes } ?: "OTHER",
         location = value.location.trim().take(80),
