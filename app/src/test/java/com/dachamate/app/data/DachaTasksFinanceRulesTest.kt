@@ -26,6 +26,17 @@ class DachaTasksFinanceRulesTest {
     }
 
     @Test
+    fun householdMemberActiveListIsGardenScopedAndAlphabetical() {
+        val members = listOf(
+            HouseholdMember(id = "b", gardenId = "north", name = "  Boris "),
+            HouseholdMember(id = "a", gardenId = "north", name = " Alex "),
+            HouseholdMember(id = "inactive", gardenId = "north", name = "Inactive", active = false),
+            HouseholdMember(id = "south", gardenId = "south", name = "South"),
+        )
+        assertEquals(listOf("Alex", "Boris"), HouseholdMemberRules.activeForGarden(members, " north ").map { it.name })
+    }
+
+    @Test
     fun taskCompletionRecordsAndClearsCompletionDate() {
         val task = DachaTask(gardenId = "garden-default", title = "Repair fence")
         val day = LocalDate.of(2026, 12, 9).toEpochDay()
