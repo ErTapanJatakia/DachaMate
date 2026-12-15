@@ -18,7 +18,7 @@ class DachaTasksFinanceRulesTest {
         assertEquals(2, edited.size)
         assertEquals("member-1", edited.first { it.gardenId == "north" }.id)
         assertEquals("Alexandra", edited.first { it.gardenId == "north" }.name)
-        assertEquals(" Updated ", edited.first { it.gardenId == "north" }.notes.let { " $it " }.trim().let { it })
+        assertEquals("Updated", edited.first { it.gardenId == "north" }.notes)
         val duplicate = HouseholdMemberRules.upsert(edited, HouseholdMember(id = "member-2", gardenId = "north", name = "alexandra"))
         assertEquals(2, duplicate.size)
         val otherGarden = HouseholdMemberRules.upsert(edited, HouseholdMember(id = "member-2", gardenId = "south", name = "Alexandra"))
