@@ -101,4 +101,39 @@ class PreservationBatchRulesTest {
         assertEquals("", PreservationBatchRules.validHarvestLink(batch.copy(harvestRecordId = ""), harvests))
     }
 
+
+    @Test
+    fun harvestAllocationReconcilesLinkedPreservationWithoutMutatingStock() {
+        val batches = listOf(
+            PreservationBatch(id = "a", gardenId = "north", harvestRecordId = "h1",
+                cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg"),
+            PreservationBatch(id = "b", gardenId = "north", harvestRecordId = "h1",
+                cropName = "Tomato", method = "Freezing", quantity = 1.0, unit = "kg"),
+            PreservationBatch(id = "c", gardenId = "south", harvestRecordId = "h1",
+                cropName = "Tomato", method = "Drying", quantity = 50.0, unit = "kg"),
+            PreservationBatch(id = "d", gardenId = "north", harvestRecordId = "h1",
+                cropName = "Tomato", method = "Drying", quantity = 500.0, unit = "g"),
+        )
+        val allocation = PreservationBatchRules.allocationForHarvest(batches, "north", "h1", 5.0, "kg")!!
+        assertEquals(5.0, allocation.harvestedQuantity, 0.0)
+        assertEquals(3.0, allocation.preservedQuantity, 0.0)
+        assertEquals(2.0, allocation.remainingQuantity, 0.0)
+        assertEquals(2, allocation.batchCount)
+        assertEquals(false, allocation.overAllocated)
+        assertEquals(4, batches.size)
+    }
+
+    @Test
+    fun harvestAllocationFlagsOverPreservationAndRejectsInvalidInputs() {
+        val batches = listOf(
+            PreservationBatch(gardenId = "g", harvestRecordId = "h",
+                cropName = "Apple", method = "Drying", quantity = 4.0, unit = "kg"),
+        )
+        val allocation = PreservationBatchRules.allocationForHarvest(batches, "g", "h", 2.0, "kg")!!
+        assertEquals(4.0, allocation.preservedQuantity, 0.0)
+        assertEquals(0.0, allocation.remainingQuantity, 0.0)
+        assertTrue(allocation.overAllocated)
+        assertEquals(null, PreservationBatchRules.allocationForHarvest(batches, " ", "h", 2.0, "kg"))
+        assertEquals(null, PreservationBatchRules.allocationForHarvest(batches, "g", "h", Double.NaN, "kg"))
+    }
 }
