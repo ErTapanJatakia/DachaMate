@@ -90,6 +90,11 @@ object HouseholdAssetRules {
         return entries.filterNot { it.gardenId == scope && it.id == id }
     }
 
+    fun warrantyStatus(asset: HouseholdAsset, today: LocalDate = LocalDate.now()): String {
+        val expiry = runCatching { LocalDate.parse(asset.warrantyUntil) }.getOrNull() ?: return "UNSPECIFIED"
+        return if (expiry.isBefore(today)) "EXPIRED" else "ACTIVE"
+    }
+
     fun serviceStatus(asset: HouseholdAsset, today: LocalDate = LocalDate.now()): String {
         val due = runCatching { LocalDate.parse(asset.nextServiceDate) }.getOrNull() ?: return "UNSCHEDULED"
         return when {
