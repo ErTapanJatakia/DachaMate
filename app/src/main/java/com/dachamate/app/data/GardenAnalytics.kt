@@ -678,7 +678,7 @@ object GardenAnalyticsRules {
         // Garden-wide expenses have no crop assignment and no linked stock purchase.
         // Allocate them by each crop's share of revenue, independently per currency.
         val sharedOverheadByCurrency = sharedExpenses
-            .filter { scope == null || it.gardenId.trim() == scope }
+            .filter { scope != null && it.gardenId.trim() == scope }
             .map(GardenExpenseRules::normalize)
             .filter { it.amount > 0.0 && it.cropName.isBlank() && it.purchaseId.isBlank() }
             .groupBy { it.currency }

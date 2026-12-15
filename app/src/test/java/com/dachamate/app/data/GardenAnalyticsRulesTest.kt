@@ -713,4 +713,27 @@ class CropProfitabilityMarginRulesTest {
         assertEquals(5.0, result.estimatedCost!!, 0.001)
     }
 
+    @Test
+    fun sharedOverheadRequiresAnExplicitGardenScope() {
+        val harvest = listOf(
+            HarvestRecord(id = "h1", gardenId = "g1", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+            HarvestRecord(id = "h2", gardenId = "g2", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+        )
+        val sales = listOf(
+            HarvestSale(gardenId = "g1", harvestRecordId = "h1", cropName = "Tomato", quantity = 5.0, unit = "kg", amount = 100.0),
+            HarvestSale(gardenId = "g2", harvestRecordId = "h2", cropName = "Tomato", quantity = 5.0, unit = "kg", amount = 100.0),
+        )
+        val costs = listOf(CropOperationalCostSummary("Tomato", 10.0, 0.0, 10.0, 10.0, "kg", "INR", 1.0))
+        val shared = listOf(
+            GardenExpense(gardenId = "g1", description = "Garden A overhead", amount = 20.0),
+            GardenExpense(gardenId = "g2", description = "Garden B overhead", amount = 80.0),
+        )
+
+        val unscoped = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, sharedExpenses = shared)
+        assertTrue(unscoped.all { it.sharedOverheadAllocated == 0.0 })
+
+        val scoped = GardenAnalyticsRules.cropRevenueAndProfit(sales, harvest, costs, gardenId = "g1", sharedExpenses = shared)
+        assertEquals(20.0, scoped.single().sharedOverheadAllocated!!, 0.001)
+    }
+
 }
