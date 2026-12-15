@@ -1019,6 +1019,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(stringResource(R.string.preservation_batch_line, dateLabel, batch.cropName, batch.method, "%.2f".format(batch.quantity), batch.unit), color = Muted, style = MaterialTheme.typography.bodySmall)
+                                            if (batch.harvestRecordId.isNotBlank()) {
+                                                val linkedHarvest = harvestRecords.firstOrNull { it.id == batch.harvestRecordId && it.gardenId == selectedGardenId }
+                                                Text(
+                                                    if (languageTag == "en-IN") "Linked harvest: " + (linkedHarvest?.plantName ?: "Record unavailable")
+                                                    else "Связанный урожай: " + (linkedHarvest?.plantName ?: "Запись недоступна"),
+                                                    color = Muted, style = MaterialTheme.typography.bodySmall,
+                                                )
+                                            }
                                             if (batch.notes.isNotBlank()) Text(batch.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 TextButton(onClick = { preservationBatchBeingEdited = batch; showPreservationDialog = true }) { Text(if (languageTag == "en-IN") "Edit" else "Изменить") }
