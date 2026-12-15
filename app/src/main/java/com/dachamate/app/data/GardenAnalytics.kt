@@ -708,7 +708,9 @@ object GardenAnalyticsRules {
             if (units.size != 1 || currencies.size != 1) return@mapNotNull null
             val sold = records.sumOf { it.quantity }
             val revenue = records.sumOf { it.amount }
-            if (sold <= 0.0 || revenue <= 0.0) return@mapNotNull null
+            // Aggregates can overflow even when every persisted row is individually finite.
+            // Do not publish misleading profitability metrics from an unrepresentable total.
+            if (!sold.isFinite() || !revenue.isFinite() || sold <= 0.0 || revenue <= 0.0) return@mapNotNull null
             val cost = costs[key]?.takeIf {
                 it.harvestUnit == units.single() && it.currency == currencies.single() &&
                     it.costPerUnit.isFinite() && it.costPerUnit >= 0.0
@@ -717,17 +719,23 @@ object GardenAnalyticsRules {
                 ?.takeIf { it.isFinite() && it >= 0.0 }
             val overheadTotal = sharedOverheadByCurrency[currencies.single()] ?: 0.0
             val currencyRevenue = revenueByCurrency[currencies.single()] ?: 0.0
-            val overheadAllocation = if (overheadTotal > 0.0 && currencyRevenue > 0.0) {
+            val overheadAllocation = if (overheadTotal.isFinite() && currencyRevenue.isFinite() &&
+                overheadTotal > 0.0 && currencyRevenue > 0.0
+            ) {
                 (overheadTotal * (revenue / currencyRevenue)).takeIf { it.isFinite() && it >= 0.0 }
-            } else {
+            } else if (overheadTotal == 0.0 && currencyRevenue.isFinite()) {
                 0.0
+            } else {
+                null
             }
             val allocatedCost = if (directAllocatedCost != null && overheadAllocation != null) {
                 (directAllocatedCost + overheadAllocation).takeIf { it.isFinite() && it >= 0.0 }
             } else {
                 null
             }
-            val grossProfit = allocatedCost?.let { revenue - it }
+            val grossProfit = allocatedCost?.let { revenue - it }?.takeIf { it.isFinite() }
+            val averagePrice = (revenue / sold).takeIf { it.isFinite() && it >= 0.0 }
+            val grossMargin = grossProfit?.let { (it / revenue) * 100.0 }?.takeIf { it.isFinite() }
             CropRevenueSummary(
                 crop = records.first().cropName,
                 soldQuantity = sold,
@@ -736,8 +744,8 @@ object GardenAnalyticsRules {
                 currency = currencies.single(),
                 estimatedCost = allocatedCost,
                 grossProfit = grossProfit,
-                averageSellingPricePerUnit = revenue / sold,
-                grossMarginPercent = grossProfit?.let { (it / revenue) * 100.0 },
+                averageSellingPricePerUnit = averagePrice,
+                grossMarginPercent = grossMargin,
                 breakEvenPricePerUnit = allocatedCost?.let { it / sold }?.takeIf { it.isFinite() && it >= 0.0 },
                 priceAboveBreakEvenPerUnit = allocatedCost?.let { (revenue / sold) - (it / sold) }?.takeIf { it.isFinite() },
                 sharedOverheadAllocated = overheadAllocation,
