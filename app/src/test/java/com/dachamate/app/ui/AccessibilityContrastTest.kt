@@ -94,4 +94,30 @@ class AccessibilityContrastTest {
             }
         }
     }
+    @Test
+    fun interactiveBoundariesAndFocusColourMeetNonTextContrastOnAppSurfaces() {
+        // Material3 primary/outline also supplies the app's visible keyboard-focus
+        // and outlined-control colour. WCAG 1.4.11 uses a 3:1 threshold.
+        val appSurfaces = listOf(
+            "white" to 0xFFFFFFFFL,
+            "cream" to CREAM_ARGB,
+            "soft green" to SOFT_GREEN_SURFACE_ARGB,
+            "soft yellow" to SOFT_YELLOW_SURFACE_ARGB,
+        )
+        val nonTextColours = listOf(
+            "primary/focus/outline" to FOREST_ARGB,
+            "secondary outline" to MUTED_ARGB,
+        )
+
+        nonTextColours.forEach { (colourName, foreground) ->
+            appSurfaces.forEach { (surfaceName, surface) ->
+                val ratio = contrastRatio(foreground, surface)
+                assertTrue(
+                    "$colourName against $surfaceName must reach 3:1; was ${"%.2f".format(ratio)}:1",
+                    ratio >= 3.0,
+                )
+            }
+        }
+    }
+
 }
