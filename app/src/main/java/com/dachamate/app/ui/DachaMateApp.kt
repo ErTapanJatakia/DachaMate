@@ -373,7 +373,26 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         if (granted) GardenReminderScheduler.scheduleAll(context, plants)
     }
 
-    val backupExportLauncher = rememberLauncherForActivityResult(
+    // Capture the selected garden's report before opening the system document picker.
+    var pendingGardenExport by rememberSaveable { mutableStateOf<String?>(null) }
+    val gardenExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+        val report = pendingGardenExport
+        pendingGardenExport = null
+        if (uri != null && report != null) {
+            backupStatus = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use {
+                    it.write(report.toByteArray(Charsets.UTF_8))
+                } ?: throw IllegalStateException("Unable to write export")
+                context.getString(R.string.garden_export_saved)
+            }.getOrElse { error ->
+                context.getString(R.string.backup_failed, error.message ?: "Unknown error")
+            }
+        }
+    }
+
+
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         if (uri != null) {
@@ -2147,7 +2166,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     infrastructureOverlays = infrastructureOverlays.filter { it.gardenId == selectedGardenId },
                                     propertyInspections = propertyInspections.filter { it.gardenId == selectedGardenId },
                                 )
-                                shareGardenData(context, exportText)
+                                pendingGardenExport = exportText
+                                gardenExportLauncher.launch("DachaMate-garden.txt")
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
