@@ -118,6 +118,69 @@ object PreservationBatchRules {
             .mapValues { (_, linked) -> linked.sumOf { it.quantity } }
     }
 
+
+    data class InventoryConversion(
+        val purchase: GardenPurchase,
+        val movement: GardenStockMovement,
+    )
+
+    /**
+     * Convert a complete preservation batch into one preserved-produce stock lot.
+     * The deterministic lot/movement ID makes retries idempotent. No purchase expense
+     * is created because preservation is not a new acquisition.
+     */
+    fun convertToInventory(
+        batch: PreservationBatch,
+        existingPurchases: List<GardenPurchase>,
+        existingMovements: List<GardenStockMovement>,
+    ): InventoryConversion? {
+        val normalized = normalize(batch)
+        if (normalized.gardenId.isBlank() || normalized.cropName.isBlank() ||
+            normalized.method.isBlank() || !normalized.quantity.isFinite() ||
+            normalized.quantity <= 0.0 || !GardenPurchaseRules.isValidEpochDay(normalized.preservedEpochDay)
+        ) return null
+        val lotId = "preservation-${normalized.gardenId}-${normalized.id}"
+        if (existingPurchases.any { it.id == lotId && it.gardenId.trim() == normalized.gardenId }) return null
+        if (existingMovements.any {
+                it.id == lotId || (it.purchaseId == lotId && it.gardenId.trim() == normalized.gardenId)
+            }) return null
+
+        val itemName = "${normalized.cropName} — ${normalized.method}"
+        val purchase = GardenPurchaseRules.normalize(
+            GardenPurchase(
+                id = lotId,
+                gardenId = normalized.gardenId,
+                name = itemName,
+                category = "PRESERVED",
+                plantName = normalized.cropName,
+                quantity = normalized.quantity,
+                remainingQuantity = normalized.quantity,
+                unit = normalized.unit,
+                totalCost = 0.0,
+                currency = "INR",
+                purchasedEpochDay = normalized.preservedEpochDay,
+                notes = "Converted from preservation batch ${normalized.id}. ${normalized.notes}".trim(),
+            ),
+        )
+        val movement = GardenStockMovementRules.normalize(
+            GardenStockMovement(
+                id = lotId,
+                gardenId = normalized.gardenId,
+                purchaseId = lotId,
+                itemName = purchase.name,
+                movementType = "PRESERVATION_CONVERSION",
+                quantityChange = normalized.quantity,
+                unit = normalized.unit,
+                occurredEpochDay = normalized.preservedEpochDay,
+                cropName = normalized.cropName,
+                unitCost = 0.0,
+                currency = "INR",
+                notes = "Converted from preservation batch ${normalized.id}",
+            ),
+        ) ?: return null
+        return InventoryConversion(purchase, movement)
+    }
+
     /** Keep a link only when its harvest record belongs to the same garden. */
     fun validHarvestLink(
         batch: PreservationBatch,

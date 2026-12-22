@@ -149,4 +149,49 @@ class PreservationBatchRulesTest {
         assertEquals(emptyMap<Pair<String, String>, Double>(), PreservationBatchRules.totalsByMethod(batches, " "))
     }
 
+
+    @Test
+    fun convertsPreservationBatchToInventoryWithStableIdAndNoPurchaseCost() {
+        val batch = PreservationBatch(
+            id = "batch-42", gardenId = "north", cropName = "Tomato", method = "Drying",
+            quantity = 2.5, unit = "kg", preservedEpochDay = java.time.LocalDate.of(2026, 12, 15).toEpochDay(),
+            notes = "Sun dried",
+        )
+        val converted = PreservationBatchRules.convertToInventory(batch, emptyList(), emptyList())!!
+        assertEquals("preservation-north-batch-42", converted.purchase.id)
+        assertEquals("north", converted.purchase.gardenId)
+        assertEquals("PRESERVED", converted.purchase.category)
+        assertEquals(2.5, converted.purchase.quantity, 0.0)
+        assertEquals(2.5, converted.purchase.remainingQuantity, 0.0)
+        assertEquals(0.0, converted.purchase.totalCost, 0.0)
+        assertEquals(batch.preservedEpochDay, converted.purchase.purchasedEpochDay)
+        assertEquals("PRESERVATION_CONVERSION", converted.movement.movementType)
+        assertEquals(2.5, converted.movement.quantityChange, 0.0)
+        assertEquals(0.0, converted.movement.unitCost, 0.0)
+    }
+
+    @Test
+    fun conversionIsIdempotentAndGardenScoped() {
+        val batch = PreservationBatch(
+            id = "same-batch", gardenId = "north", cropName = "Apple", method = "Canning",
+            quantity = 4.0, unit = "jars",
+        )
+        val first = PreservationBatchRules.convertToInventory(batch, emptyList(), emptyList())!!
+        assertEquals(null, PreservationBatchRules.convertToInventory(batch, listOf(first.purchase), listOf(first.movement)))
+        val otherGardenBatch = batch.copy(gardenId = "south")
+        assertTrue(PreservationBatchRules.convertToInventory(otherGardenBatch, listOf(first.purchase), listOf(first.movement)) != null)
+    }
+
+    @Test
+    fun conversionRejectsInvalidOrNonPositiveBatchQuantities() {
+        val valid = PreservationBatch(
+            id = "invalid-check", gardenId = "north", cropName = "Apple", method = "Drying",
+            quantity = 0.0, unit = "kg",
+        )
+        assertEquals(null, PreservationBatchRules.convertToInventory(valid, emptyList(), emptyList()))
+        assertEquals(null, PreservationBatchRules.convertToInventory(valid.copy(quantity = Double.NaN), emptyList(), emptyList()))
+        assertEquals(null, PreservationBatchRules.convertToInventory(valid.copy(quantity = -1.0), emptyList(), emptyList()))
+    }
+
+
 }

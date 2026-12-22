@@ -271,6 +271,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var preservationBatches by remember { mutableStateOf(PreservationBatchStore.load(context)) }
     var preservationBatchBeingEdited by remember { mutableStateOf<PreservationBatch?>(null) }
     var preservationBatchPendingDeletion by remember { mutableStateOf<PreservationBatch?>(null) }
+    var preservationBatchPendingConversion by remember { mutableStateOf<PreservationBatch?>(null) }
     var propertyRecords by remember { mutableStateOf(DachaPropertyStore.load(context)) }
     var propertyInspections by remember { mutableStateOf(PropertyInspectionStore.load(context)) }
     var selectedPropertyRecord by remember { mutableStateOf<DachaPropertyRecord?>(null) }
@@ -1170,6 +1171,19 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 TextButton(onClick = { preservationBatchBeingEdited = batch; showPreservationDialog = true }) { Text(if (languageTag == "en-IN") "Edit" else "Изменить") }
                                                 TextButton(onClick = { preservationBatchPendingDeletion = batch }) { Text(if (languageTag == "en-IN") "Delete" else "Удалить") }
+                                            }
+                                            val alreadyInInventory = gardenPurchases.any { it.id == "preservation-${batch.gardenId}-${batch.id}" && it.gardenId == selectedGardenId }
+                                            TextButton(
+                                                onClick = { if (!alreadyInInventory) preservationBatchPendingConversion = batch },
+                                                enabled = !alreadyInInventory,
+                                            ) {
+                                                Text(
+                                                    if (alreadyInInventory) {
+                                                        if (languageTag == "en-IN") "Added to inventory" else "Добавлено в запасы"
+                                                    } else {
+                                                        if (languageTag == "en-IN") "Add to inventory" else "Добавить в запасы"
+                                                    },
+                                                )
                                             }
                                         }
                                     }
@@ -2811,6 +2825,34 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     }) { Text(if (english) "Delete" else "Удалить") }
                 },
                 dismissButton = { TextButton(onClick = { preservationBatchPendingDeletion = null }) { Text(if (english) "Cancel" else "Отмена") } },
+            )
+        }
+        preservationBatchPendingConversion?.let { pending ->
+            val english = context.resources.configuration.locales[0].language == "en"
+            AlertDialog(
+                onDismissRequest = { preservationBatchPendingConversion = null },
+                title = { Text(if (english) "Add preserved produce to inventory?" else "Добавить заготовку в запасы?") },
+                text = {
+                    Text(
+                        if (english) "Add the full ${"%.2f".format(pending.quantity)} ${pending.unit} of ${pending.cropName} (${pending.method}) as a preserved-produce stock lot? This does not create a purchase expense."
+                        else "Добавить весь объём ${"%.2f".format(pending.quantity)} ${pending.unit} — ${pending.cropName} (${pending.method}) — как запас готовой продукции? Расход на покупку не создаётся.",
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val conversion = PreservationBatchRules.convertToInventory(pending, gardenPurchases, stockMovements)
+                        if (conversion != null) {
+                            gardenPurchases = GardenPurchaseStore.save(context, gardenPurchases + conversion.purchase)
+                            stockMovements = GardenStockMovementStore.save(context, stockMovements + conversion.movement)
+                        }
+                        preservationBatchPendingConversion = null
+                    }) { Text(if (english) "Add to inventory" else "Добавить") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { preservationBatchPendingConversion = null }) {
+                        Text(if (english) "Cancel" else "Отмена")
+                    }
+                },
             )
         }
         if (showHarvestDialog) {
