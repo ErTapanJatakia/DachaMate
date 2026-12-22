@@ -45,6 +45,17 @@ class AssetLifecycleRulesTest {
     }
 
     @Test
+    fun missingPurchaseCostDoesNotProduceAZeroValueEstimate() {
+        val asset = HouseholdAsset(
+            gardenId = "north", name = "Inherited pump",
+            purchaseEpochDay = purchaseDay, expectedUsefulLifeYears = 10,
+        )
+        val result = AssetLifecycleRules.snapshot(asset, LocalDate.of(2024, 1, 1).toEpochDay())
+        assertNull(result.estimatedCurrentValue)
+        assertEquals(LocalDate.of(2032, 1, 1).toEpochDay(), result.estimatedReplacementEpochDay)
+    }
+
+    @Test
     fun invalidLifecycleMetadataIsBoundedAndCanonicalized() {
         val normalized = DachaRecordRules.asset(
             HouseholdAsset(
