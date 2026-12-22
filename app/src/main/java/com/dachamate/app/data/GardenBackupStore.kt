@@ -222,21 +222,8 @@ object GardenBackupStore {
                 "Unable to prepare plant photo storage"
             }
         }
-        val createdPhotos = mutableListOf<File>()
         try {
-            stagedPhotos.forEach { (name, data) ->
-                val target = File(photoDirectory, name).canonicalFile
-                require(target.parentFile == photoDirectory.canonicalFile) { "Unsafe photo destination" }
-                if (!target.exists()) {
-                    val temporary = File(photoDirectory, "$name.restore-tmp")
-                    temporary.writeBytes(data)
-                    if (!temporary.renameTo(target)) {
-                        temporary.delete()
-                        throw IllegalStateException("Unable to restore a plant photo")
-                    }
-                    createdPhotos += target
-                }
-            }
+            replacePhotoFilesAtomically(photoDirectory, stagedPhotos)
 
             stagedPreferences.forEach { (name, values) ->
                 val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
@@ -248,11 +235,64 @@ object GardenBackupStore {
                 val oldValues = original[name] ?: return@forEach
                 replacePreferences(context.getSharedPreferences(name, Context.MODE_PRIVATE), oldValues)
             }
-            createdPhotos.forEach(File::delete)
             throw failure
         }
 
         return stagedPreferences.size + stagedPhotos.size
+    }
+
+    /**
+     * Replaces same-name photos as well as adding new ones. Existing files are first
+     * renamed to private rollback files; if any later replacement fails, earlier
+     * replacements are rolled back in reverse order.
+     */
+    internal fun replacePhotoFilesAtomically(
+        photoDirectory: File,
+        stagedPhotos: List<Pair<String, ByteArray>>,
+    ) {
+        if (stagedPhotos.isEmpty()) return
+        require((photoDirectory.exists() || photoDirectory.mkdirs()) && photoDirectory.isDirectory) {
+            "Unable to prepare plant photo storage"
+        }
+        val canonicalDirectory = photoDirectory.canonicalFile
+        val staged = stagedPhotos.map { (name, data) ->
+            require(GardenBackupRules.isSafePhotoFileName(name)) { "Unsafe photo name" }
+            require(data.size <= 10 * 1024 * 1024) { "A restored plant photo exceeds the 10 MB limit" }
+            val target = File(canonicalDirectory, name).canonicalFile
+            require(target.parentFile == canonicalDirectory) { "Unsafe photo destination" }
+            val temporary = File(canonicalDirectory, "$name.restore-tmp")
+            val backup = File(canonicalDirectory, "$name.restore-backup-tmp")
+            require(!backup.exists()) { "A previous photo restore requires recovery" }
+            Triple(target, temporary, backup)
+        }
+        val committed = mutableListOf<Triple<File, File, File>>()
+        try {
+            stagedPhotos.zip(staged).forEach { (photo, files) ->
+                files.second.writeBytes(photo.second)
+            }
+            staged.forEach { (target, temporary, backup) ->
+                if (target.exists()) {
+                    require(target.isFile) { "Photo destination is not a regular file" }
+                    require(target.renameTo(backup)) { "Unable to stage the existing plant photo" }
+                }
+                if (!temporary.renameTo(target)) {
+                    if (backup.exists()) backup.renameTo(target)
+                    throw IllegalStateException("Unable to restore a plant photo")
+                }
+                committed += Triple(target, temporary, backup)
+            }
+            committed.forEach { (_, _, backup) -> backup.delete() }
+        } catch (failure: Exception) {
+            committed.asReversed().forEach { (target, _, backup) ->
+                target.delete()
+                if (backup.exists() && !backup.renameTo(target)) {
+                    failure.addSuppressed(IllegalStateException("Unable to roll back plant photo: " + target.name))
+                }
+            }
+            throw failure
+        } finally {
+            staged.forEach { (_, temporary, _) -> temporary.delete() }
+        }
     }
 
     private fun referencedPhotoNames(rawPlants: String?): Set<String> {

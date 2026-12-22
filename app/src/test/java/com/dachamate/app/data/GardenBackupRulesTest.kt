@@ -110,4 +110,50 @@ class GardenBackupRulesTest {
         assertTrue(GardenBackupRules.isSafePhotoFileName("photo_01.jpg"))
     }
 
+
+    @Test
+    fun restoreReplacesExistingPhotoWithBackupContents() {
+        val directory = java.nio.file.Files.createTempDirectory("dachamate-photo-restore").toFile()
+        try {
+            val existing = java.io.File(directory, "plant-1.img")
+            existing.writeBytes("newer-local-photo".toByteArray())
+            GardenBackupStore.replacePhotoFilesAtomically(
+                directory,
+                listOf("plant-1.img" to "photo-from-backup".toByteArray()),
+            )
+            assertEquals("photo-from-backup", existing.readText())
+            assertFalse(java.io.File(directory, "plant-1.img.restore-backup-tmp").exists())
+            assertFalse(java.io.File(directory, "plant-1.img.restore-tmp").exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun failedPhotoReplacementRollsBackEarlierReplacements() {
+        val directory = java.nio.file.Files.createTempDirectory("dachamate-photo-rollback").toFile()
+        try {
+            val existing = java.io.File(directory, "plant-1.img")
+            existing.writeBytes("original-photo".toByteArray())
+            java.io.File(directory, "blocked.img").mkdir()
+            try {
+                GardenBackupStore.replacePhotoFilesAtomically(
+                    directory,
+                    listOf(
+                        "plant-1.img" to "replacement-photo".toByteArray(),
+                        "blocked.img" to "cannot-replace-directory".toByteArray(),
+                    ),
+                )
+                throw AssertionError("Expected a directory destination to reject the restore")
+            } catch (_: IllegalArgumentException) {
+                // Expected: the earlier file must be restored to its original bytes.
+            }
+            assertEquals("original-photo", existing.readText())
+            assertFalse(java.io.File(directory, "plant-1.img.restore-backup-tmp").exists())
+            assertFalse(java.io.File(directory, "plant-1.img.restore-tmp").exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
 }
