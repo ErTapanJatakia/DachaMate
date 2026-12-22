@@ -3731,9 +3731,11 @@ internal fun GardenPlanner(
                 }
                 Text(stringResource(R.string.garden_zone_plants, zonePlants.size) + " · $positionedCells/100 cells", color = Muted, style = MaterialTheme.typography.labelSmall)
                 if (zonePlants.isNotEmpty()) {
-                    Text(zonePlants.sortedWith(compareBy<GardenPlant> { it.positionY }.thenBy { it.positionX }).joinToString("  ·  ") {
-                        "${it.name} (${it.positionX},${it.positionY})"
-                    }, color = Muted, style = MaterialTheme.typography.bodySmall)
+                    zonePlants.sortedWith(compareBy<GardenPlant> { it.positionY }.thenBy { it.positionX }).forEach { plant ->
+                        TextButton(onClick = { onPosition(plant) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("${plant.name} (${plant.positionX},${plant.positionY})", color = Forest)
+                        }
+                    }
                 }
                 Button(onClick = { overlayBeingEdited = null; showOverlayDialog = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.garden_overlay_add))
