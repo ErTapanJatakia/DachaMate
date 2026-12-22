@@ -183,4 +183,64 @@ class GardenBackupStoreInstrumentationTest {
         }
     }
 
+    @Test
+    fun legacySchemasOneThroughSevenRestoreAgainstRealPreferenceStores() {
+        val originalBackup = GardenBackupStore.createBackup(context)
+        try {
+            val originalRoot = JSONObject(String(originalBackup, Charsets.UTF_8))
+            (1..7).forEach { schemaVersion ->
+                val legacyRoot = JSONObject(originalRoot.toString())
+                    .put("schemaVersion", schemaVersion)
+                val preferences = legacyRoot.getJSONObject("preferences")
+                val requiredStores = GardenBackupRules.requiredStores(schemaVersion)
+                GardenBackupRules.currentPreferenceStores
+                    .filterNot { it in requiredStores }
+                    .forEach { preferences.remove(it) }
+
+                val restoredCount = GardenBackupStore.restoreBackup(
+                    context,
+                    legacyRoot.toString().toByteArray(Charsets.UTF_8),
+                )
+                assertTrue(
+                    "Schema $schemaVersion must restore its required stores",
+                    restoredCount >= requiredStores.size,
+                )
+
+                if (schemaVersion < 3) {
+                    assertTrue(
+                        "Schema $schemaVersion must initialise the newer water-supply store as empty",
+                        context.getSharedPreferences(WaterSupplyStore.PREFERENCES_NAME, Context.MODE_PRIVATE).all.isEmpty(),
+                    )
+                }
+                if (schemaVersion < 4) {
+                    assertTrue(
+                        "Schema $schemaVersion must initialise the newer greenhouse store as empty",
+                        context.getSharedPreferences(GreenhouseStore.PREFERENCES_NAME, Context.MODE_PRIVATE).all.isEmpty(),
+                    )
+                }
+                if (schemaVersion < 5) {
+                    assertTrue(
+                        "Schema $schemaVersion must initialise the newer irrigation store as empty",
+                        context.getSharedPreferences(IrrigationStore.PREFERENCES_NAME, Context.MODE_PRIVATE).all.isEmpty(),
+                    )
+                }
+                if (schemaVersion < 6) {
+                    assertTrue(
+                        "Schema $schemaVersion must initialise the newer preservation store as empty",
+                        context.getSharedPreferences(PreservationBatchStore.PREFERENCES_NAME, Context.MODE_PRIVATE).all.isEmpty(),
+                    )
+                }
+                if (schemaVersion < 7) {
+                    assertTrue(
+                        "Schema $schemaVersion must initialise the newer household-profile store as empty",
+                        context.getSharedPreferences(HouseholdMemberStore.PREFERENCES_NAME, Context.MODE_PRIVATE).all.isEmpty(),
+                    )
+                }
+            }
+        } finally {
+            // Restore the exact pre-test state, including photo references and private photo bytes.
+            GardenBackupStore.restoreBackup(context, originalBackup)
+        }
+    }
+
 }
