@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -53,7 +54,7 @@ fun GardenSearchResultRow(result: GardenSearchResult) {
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text(category, color = SearchForest, fontWeight = FontWeight.SemiBold)
-            Text(result.title, color = SearchForest, fontWeight = FontWeight.Bold)
+            Text(result.title, color = SearchForest, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
             if (result.detail.isNotBlank()) Text(result.detail, color = SearchMuted)
         }
     }
