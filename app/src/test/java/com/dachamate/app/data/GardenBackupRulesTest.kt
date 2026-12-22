@@ -277,4 +277,44 @@ class GardenBackupRulesTest {
         }
     }
 
+
+    @Test
+    fun everySupportedSchemaRejectsAnEmptyPreferencePayloadAsIncomplete() {
+        (1..7).forEach { schemaVersion ->
+            val required = GardenBackupRules.requiredStores(schemaVersion)
+            assertTrue("Schema $schemaVersion must declare required stores", required.isNotEmpty())
+            assertEquals(
+                "Schema $schemaVersion must report every required store as missing",
+                required,
+                GardenBackupRules.missingRequiredStores(schemaVersion, emptySet()),
+            )
+        }
+    }
+
+    @Test
+    fun eachSchemaPreservesEarlierStoresAndIncludesItsIntroducedStore() {
+        val introducedStore = mapOf(
+            2 to "dachamate_care_reminders",
+            3 to WaterSupplyStore.PREFERENCES_NAME,
+            4 to GreenhouseStore.PREFERENCES_NAME,
+            5 to IrrigationStore.PREFERENCES_NAME,
+            6 to PreservationBatchStore.PREFERENCES_NAME,
+            7 to HouseholdMemberStore.PREFERENCES_NAME,
+        )
+        (1..7).forEach { schemaVersion ->
+            val required = GardenBackupRules.requiredStores(schemaVersion)
+            val previous = if (schemaVersion == 1) emptySet() else GardenBackupRules.requiredStores(schemaVersion - 1)
+            assertTrue(
+                "Schema $schemaVersion must preserve every store required by its predecessor",
+                required.containsAll(previous),
+            )
+            introducedStore[schemaVersion]?.let { store ->
+                assertTrue(
+                    "Schema $schemaVersion must include its newly introduced store $store",
+                    store in required,
+                )
+            }
+        }
+    }
+
 }
