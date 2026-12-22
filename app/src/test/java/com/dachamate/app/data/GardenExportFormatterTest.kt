@@ -242,4 +242,67 @@ class GardenExportFormatterTest {
         assertTrue(export.indexOf("earlier movement") < export.indexOf("later movement"))
     }
 
+
+    @Test
+    fun exportsHouseholdProfilesInfrastructureOverlaysAndPropertyInspectionHistory() {
+        val export = GardenExportFormatter.build(
+            gardenName = "Complete records",
+            plants = emptyList(),
+            zones = emptyList(),
+            careEvents = emptyList(),
+            seeds = emptyList(),
+            soilProfiles = emptyList(),
+            harvestRecords = emptyList(),
+            propertyRecords = emptyList(),
+            householdAssets = emptyList(),
+            utilityReadings = emptyList(),
+            visits = emptyList(),
+            tasks = emptyList(),
+            householdMembers = listOf(
+                HouseholdMember(
+                    gardenId = "g1",
+                    name = "Alex",
+                    relationship = "Owner",
+                    notes = "Primary gardener",
+                    active = true,
+                ),
+            ),
+            expenses = emptyList(),
+            rotationRecords = emptyList(),
+            completedSeasonalTaskIds = emptySet(),
+            infrastructureOverlays = listOf(
+                GardenInfrastructureOverlay(
+                    gardenId = "g1",
+                    zoneId = "zone-north",
+                    type = "PATH",
+                    label = "North path",
+                    positionX = 3,
+                    positionY = 7,
+                ),
+            ),
+            propertyInspections = listOf(
+                PropertyInspection(
+                    gardenId = "g1",
+                    propertyId = "shed-1",
+                    inspectedEpochDay = LocalDate.of(2026, 9, 12).toEpochDay(),
+                    condition = "FAIR",
+                    defects = "Roof leak",
+                    recommendedAction = "Repair flashing",
+                    followUpTaskId = "task-roof",
+                ),
+            ),
+        )
+
+        assertTrue(export.contains("GARDEN INFRASTRUCTURE OVERLAYS"))
+        assertTrue(export.contains("North path | type=PATH | zone=zone-north | position=3,7"))
+        assertTrue(export.contains("PROPERTY INSPECTION HISTORY"))
+        assertTrue(export.contains("propertyId=shed-1"))
+        assertTrue(export.contains("condition=FAIR"))
+        assertTrue(export.contains("defects=Roof leak"))
+        assertTrue(export.contains("action=Repair flashing"))
+        assertTrue(export.contains("followUpTaskId=task-roof"))
+        assertTrue(export.contains("HOUSEHOLD PROFILES"))
+        assertTrue(export.contains("Alex | relationship=Owner | active=true | notes=Primary gardener"))
+    }
+
 }
