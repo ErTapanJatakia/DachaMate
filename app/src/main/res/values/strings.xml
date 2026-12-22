@@ -555,6 +555,14 @@
     <string name="analytics_sales_profit_title">Продажи и расчётная валовая прибыль</string>
     <string name="analytics_sales_empty">Продаж урожая пока нет. Добавьте продажу из записи об урожае.</string>
     <string name="analytics_sales_revenue_line">%1$s · продано %2$s %3$s · выручка %4$s %5$s</string>
+    <string name="analytics_sales_average_price">Средняя цена продажи: %1$s %2$s за %3$s</string>
+    <string name="analytics_sales_gross_margin">Валовая маржа: %1$s%% от выручки</string>
+    <string name="analytics_sales_break_even_price">Цена безубыточности: %1$s %2$s за %3$s</string>
+    <string name="analytics_sales_price_variance">Отклонение цены от безубыточности: %1$s %2$s за %3$s</string>
+    <string name="analytics_sales_year_compare_title">Рентабельность культур · %1$d и %2$d</string>
+    <string name="analytics_sales_year_compare_empty">Нет сопоставимых продаж урожая за эти два года.</string>
+    <string name="analytics_sales_year_compare_line">%1$s · %2$s/%3$s · выручка %4$s → %5$s (%6$s) · изменение валовой прибыли %7$s · маржа %8$s → %9$s</string>
+    <string name="analytics_sales_year_compare_note">Выручка сравнивается отдельно для каждой культуры, единицы урожая и валюты. При отсутствии совместимых данных о затратах прибыль и маржа не рассчитываются.</string>
     <string name="analytics_sales_profit_line">Расчётная валовая прибыль: %1$s %2$s (распределённые затраты %3$s)</string>
     <string name="analytics_sales_profit_unavailable">Выручка записана; прибыль недоступна из-за отсутствия совместимых данных о затратах, валюте или единице урожая.</string>
     <string name="analytics_dashboard_title">Сводка эффективности сада</string>
@@ -631,6 +639,7 @@
     <string name="analytics_preservation_valuation_line">%1$s · %2$s: %3$s %4$s; расчётная себестоимость %5$s %6$s</string>
     <string name="analytics_preservation_valuation_unavailable">%1$s · %2$s: себестоимость недоступна</string>
     <string name="garden_overlay_edit">Изменить объект инфраструктуры</string>
+    <string name="analytics_sales_shared_overhead">Распределённые общие расходы сада за всё время: %1$s %2$s</string>
     <string name="launch_overlay_subtitle">Время для вашего сада. Планируйте, выращивайте и заботьтесь о даче.</string>
     <string name="launch_overlay_tap">Нажмите в любом месте, чтобы продолжить</string>
     <string name="launch_overlay_countdown">Продолжение через %1$d сек.</string>
