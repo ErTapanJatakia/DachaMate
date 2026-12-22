@@ -3683,6 +3683,7 @@ internal fun GardenPlanner(
                                 (1..10).forEach { x ->
                                     val occupants = zonePlants.filter { it.positionX == x && it.positionY == y }
                                     val cellOverlays = zoneOverlays.filter { it.positionX == x && it.positionY == y }
+                                    val gridPositionLabel = stringResource(R.string.garden_grid_cell_position, y, x)
                                     val cellLabel = buildList {
                                         occupants.forEach { add(it.name) }
                                         cellOverlays.forEach { add("${it.label} · ${overlayTypeLabels[it.id].orEmpty()}") }
@@ -3704,7 +3705,7 @@ internal fun GardenPlanner(
                                         Box(
                                             Modifier.fillMaxSize().semantics {
                                                 contentDescription = buildString {
-                                                    append(context.getString(R.string.garden_grid_cell_position, y, x))
+                                                    append(gridPositionLabel)
                                                     if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
                                                     if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
                                                 }
