@@ -223,12 +223,12 @@ object GardenBackupStore {
             }
         }
         try {
-            replacePhotoFilesAtomically(photoDirectory, stagedPhotos)
-
-            stagedPreferences.forEach { (name, values) ->
-                val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
-                val success = replacePreferences(prefs, values)
-                if (!success) throw IllegalStateException("Unable to restore preference store: $name")
+            replacePhotoFilesAtomically(photoDirectory, stagedPhotos) {
+                stagedPreferences.forEach { (name, values) ->
+                    val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+                    val success = replacePreferences(prefs, values)
+                    if (!success) throw IllegalStateException("Unable to restore preference store: $name")
+                }
             }
         } catch (failure: Exception) {
             stagedPreferences.keys.forEach { name ->
@@ -249,8 +249,12 @@ object GardenBackupStore {
     internal fun replacePhotoFilesAtomically(
         photoDirectory: File,
         stagedPhotos: List<Pair<String, ByteArray>>,
+        afterReplace: () -> Unit = {},
     ) {
-        if (stagedPhotos.isEmpty()) return
+        if (stagedPhotos.isEmpty()) {
+            afterReplace()
+            return
+        }
         require((photoDirectory.exists() || photoDirectory.mkdirs()) && photoDirectory.isDirectory) {
             "Unable to prepare plant photo storage"
         }
@@ -281,6 +285,8 @@ object GardenBackupStore {
                 }
                 committed += Triple(target, temporary, backup)
             }
+            // Keep rollback copies until preference commits also succeed.
+            afterReplace()
             committed.forEach { (_, _, backup) -> backup.delete() }
         } catch (failure: Exception) {
             committed.asReversed().forEach { (target, _, backup) ->
