@@ -66,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -3890,7 +3891,12 @@ internal fun PlantPlacementDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 zones.forEach { zone ->
-                    TextButton(onClick = { selectedZoneId = zone.id }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(
+                        onClick = { selectedZoneId = zone.id },
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            selected = selectedZoneId == zone.id
+                        },
+                    ) {
                         Text((if (selectedZoneId == zone.id) "✓ " else "") + zone.name, color = if (selectedZoneId == zone.id) Forest else Muted)
                     }
                 }
