@@ -227,4 +227,54 @@ class GardenBackupRulesTest {
         assertTrue(restored)
     }
 
+
+    @Test
+    fun duplicatePhotoNamesAreRejectedBeforeAnyStagingWrites() {
+        val directory = java.nio.file.Files.createTempDirectory("dachamate-duplicate-photo-staging").toFile()
+        try {
+            val existing = java.io.File(directory, "plant-1.img")
+            existing.writeText("original-photo")
+            try {
+                GardenBackupStore.replacePhotoFilesAtomically(
+                    directory,
+                    listOf(
+                        "plant-1.img" to "first-replacement".toByteArray(),
+                        "plant-1.img" to "second-replacement".toByteArray(),
+                    ),
+                )
+                throw AssertionError("Expected duplicate photo names to be rejected")
+            } catch (_: IllegalArgumentException) {
+                // Duplicate names must be rejected before temporary files are written.
+            }
+            assertEquals("original-photo", existing.readText())
+            assertFalse(java.io.File(directory, "plant-1.img.restore-tmp").exists())
+            assertFalse(java.io.File(directory, "plant-1.img.restore-backup-tmp").exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun oversizedPhotoPayloadIsRejectedWithoutReplacingExistingPhoto() {
+        val directory = java.nio.file.Files.createTempDirectory("dachamate-oversized-photo-staging").toFile()
+        try {
+            val existing = java.io.File(directory, "plant-1.img")
+            existing.writeText("original-photo")
+            try {
+                GardenBackupStore.replacePhotoFilesAtomically(
+                    directory,
+                    listOf("plant-1.img" to ByteArray(10 * 1024 * 1024 + 1)),
+                )
+                throw AssertionError("Expected oversized photo payload to be rejected")
+            } catch (_: IllegalArgumentException) {
+                // The existing photo must remain untouched.
+            }
+            assertEquals("original-photo", existing.readText())
+            assertFalse(java.io.File(directory, "plant-1.img.restore-tmp").exists())
+            assertFalse(java.io.File(directory, "plant-1.img.restore-backup-tmp").exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
 }
