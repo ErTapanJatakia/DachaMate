@@ -81,4 +81,33 @@ class GardenBackupRulesTest {
         assertFalse(GardenBackupRules.isSafePhotoFileName(".."))
         assertFalse(GardenBackupRules.isSafePhotoFileName("restore.img.restore-tmp"))
     }
+
+    @Test
+    fun reportsExactlyWhichRequiredStoresAreMissing() {
+        val required = GardenBackupRules.requiredStores(7)
+        val supplied = required - setOf("dachamate_garden", HouseholdMemberStore.PREFERENCES_NAME)
+        assertEquals(
+            setOf("dachamate_garden", HouseholdMemberStore.PREFERENCES_NAME),
+            GardenBackupRules.missingRequiredStores(7, supplied),
+        )
+        assertTrue(GardenBackupRules.missingRequiredStores(7, required).isEmpty())
+    }
+
+    @Test
+    fun rejectsUnknownBackupSchemasBeforeStoreValidation() {
+        assertTrue(GardenBackupRules.requiredStores(0).isEmpty())
+        assertTrue(GardenBackupRules.requiredStores(-1).isEmpty())
+        assertTrue(GardenBackupRules.requiredStores(8).isEmpty())
+        assertFalse(GardenBackupRules.isSupportedBackup("dachamate-backup", 0, "com.dachamate.app"))
+        assertFalse(GardenBackupRules.isSupportedBackup("dachamate-backup", -1, "com.dachamate.app"))
+    }
+
+    @Test
+    fun rejectsPhotoNamesThatCouldTargetDirectoriesOrTemporaryRestoreFiles() {
+        listOf("", ".", "..", "../photo.jpg", "folder/photo.jpg", "photo.jpg.restore-tmp").forEach {
+            assertFalse("Unsafe photo name accepted: $it", GardenBackupRules.isSafePhotoFileName(it))
+        }
+        assertTrue(GardenBackupRules.isSafePhotoFileName("photo_01.jpg"))
+    }
+
 }
