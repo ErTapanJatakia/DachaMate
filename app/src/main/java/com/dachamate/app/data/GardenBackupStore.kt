@@ -231,9 +231,12 @@ object GardenBackupStore {
                 }
             }
         } catch (failure: Exception) {
-            stagedPreferences.keys.forEach { name ->
-                val oldValues = original[name] ?: return@forEach
-                replacePreferences(context.getSharedPreferences(name, Context.MODE_PRIVATE), oldValues)
+            try {
+                rollbackPreferenceStores(original) { name, oldValues ->
+                    replacePreferences(context.getSharedPreferences(name, Context.MODE_PRIVATE), oldValues)
+                }
+            } catch (rollbackFailure: Exception) {
+                failure.addSuppressed(rollbackFailure)
             }
             throw failure
         }
@@ -298,6 +301,25 @@ object GardenBackupStore {
             throw failure
         } finally {
             staged.forEach { (_, temporary, _) -> temporary.delete() }
+        }
+    }
+
+    /**
+     * Attempts every preference rollback and surfaces any failed commit. A failed
+     * recovery must never be silently presented as an ordinary restore failure.
+     */
+    internal fun rollbackPreferenceStores(
+        original: Map<String, Map<String, Any>>,
+        restoreStore: (String, Map<String, Any>) -> Boolean,
+    ) {
+        val failedStores = mutableListOf<String>()
+        original.forEach { (name, values) ->
+            if (!restoreStore(name, values)) failedStores += name
+        }
+        if (failedStores.isNotEmpty()) {
+            throw IllegalStateException(
+                "Unable to roll back preference stores: ${failedStores.sorted().joinToString()}",
+            )
         }
     }
 
