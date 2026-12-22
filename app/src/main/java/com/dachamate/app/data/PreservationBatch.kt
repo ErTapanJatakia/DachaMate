@@ -139,7 +139,7 @@ object PreservationBatchRules {
             normalized.method.isBlank() || !normalized.quantity.isFinite() ||
             normalized.quantity <= 0.0 || !GardenPurchaseRules.isValidEpochDay(normalized.preservedEpochDay)
         ) return null
-        val lotId = "preservation-${normalized.id}"
+        val lotId = "preservation-${normalized.gardenId}-${normalized.id}"
         if (existingPurchases.any { it.id == lotId && it.gardenId.trim() == normalized.gardenId }) return null
         if (existingMovements.any {
                 it.id == lotId || (it.purchaseId == lotId && it.gardenId.trim() == normalized.gardenId)
