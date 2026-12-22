@@ -101,6 +101,7 @@ import com.dachamate.app.data.UtilityConsumptionRules
 import com.dachamate.app.data.DachaVisit
 import com.dachamate.app.data.DachaVisitStore
 import com.dachamate.app.data.AssetMaintenanceForecastRules
+import com.dachamate.app.data.AssetLifecycleRules
 import com.dachamate.app.data.DachaTask
 import com.dachamate.app.data.DachaTaskRules
 import com.dachamate.app.data.DachaTaskStore
@@ -2594,12 +2595,21 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             HouseholdAssetDialog(
                 asset = assetBeingEdited,
                 onDismiss = { showAssetDialog = false; assetBeingEdited = null },
-                onSave = { name, category, room, condition, notes ->
+                onSave = { name, category, room, condition, notes, manufacturer, model, serial, purchaseEpoch, purchaseCost, currency, usefulLife, warrantyEpoch, maintenanceInterval ->
                     val existing = assetBeingEdited
                     householdAssets = HouseholdAssetRules.upsert(
                         householdAssets,
-                        if (existing == null) HouseholdAsset(gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes)
-                        else existing.copy(name = name, category = category, room = room, condition = condition, notes = notes),
+                        if (existing == null) HouseholdAsset(
+                            gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes,
+                            manufacturer = manufacturer, model = model, serialNumber = serial, purchaseEpochDay = purchaseEpoch,
+                            purchaseCost = purchaseCost, assetCurrency = currency, expectedUsefulLifeYears = usefulLife,
+                            warrantyExpiryEpochDay = warrantyEpoch, maintenanceIntervalDays = maintenanceInterval,
+                        ) else existing.copy(
+                            name = name, category = category, room = room, condition = condition, notes = notes,
+                            manufacturer = manufacturer, model = model, serialNumber = serial, purchaseEpochDay = purchaseEpoch,
+                            purchaseCost = purchaseCost, assetCurrency = currency, expectedUsefulLifeYears = usefulLife,
+                            warrantyExpiryEpochDay = warrantyEpoch, maintenanceIntervalDays = maintenanceInterval,
+                        ),
                     )
                     HouseholdAssetStore.save(context, householdAssets)
                     showAssetDialog = false
@@ -4611,10 +4621,24 @@ private fun DachaPropertyCard(record: DachaPropertyRecord, latestInspection: Pro
 
 @Composable
 private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDelete: () -> Unit, onScheduleMaintenance: () -> Unit) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val lifecycle = AssetLifecycleRules.snapshot(asset, LocalDate.now().toEpochDay())
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(asset.name, fontWeight = FontWeight.Bold, color = Forest)
             Text(listOf(asset.category, asset.room, asset.condition).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
+            if (asset.manufacturer.isNotBlank() || asset.model.isNotBlank()) Text(listOf(asset.manufacturer, asset.model).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
+            if (asset.serialNumber.isNotBlank()) Text(if (locale.language == "en") "Serial: ${asset.serialNumber}" else "Серийный номер: ${asset.serialNumber}", color = Muted, style = MaterialTheme.typography.bodySmall)
+            lifecycle.estimatedCurrentValue?.let { value -> Text("${asset.assetCurrency} ${"%.2f".format(value)} · ${if (locale.language == "en") "estimated value" else "оценочная стоимость"}", color = Muted, style = MaterialTheme.typography.bodySmall) }
+            lifecycle.estimatedReplacementEpochDay?.let { day ->
+                val date = runCatching { LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
+                if (date.isNotBlank()) Text(if (locale.language == "en") "Estimated replacement: $date" else "Ориентировочная замена: $date", color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+            if (asset.warrantyExpiryEpochDay != null) Text(
+                if (lifecycle.warrantyStatus == AssetLifecycleRules.WARRANTY_ACTIVE) { if (locale.language == "en") "Warranty active" else "Гарантия действует" }
+                else if (locale.language == "en") "Warranty expired" else "Гарантия истекла",
+                color = Muted, style = MaterialTheme.typography.bodySmall,
+            )
             if (asset.notes.isNotBlank()) Text(asset.notes, color = Muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit" else "Изменить") }
@@ -4739,24 +4763,51 @@ internal fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String,
 }
 
 @Composable
-private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, onSave: (String, String, String, String, String) -> Unit) {
+private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, onSave: (String, String, String, String, String, String, String, String, Long?, Double, String, Int, Long?, Int) -> Unit) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val english = locale.language == "en"
     var name by rememberSaveable(asset?.id) { mutableStateOf(asset?.name.orEmpty()) }
     var category by rememberSaveable(asset?.id) { mutableStateOf(asset?.category.orEmpty()) }
     var room by rememberSaveable(asset?.id) { mutableStateOf(asset?.room.orEmpty()) }
     var condition by rememberSaveable(asset?.id) { mutableStateOf(asset?.condition ?: "GOOD") }
     var notes by rememberSaveable(asset?.id) { mutableStateOf(asset?.notes.orEmpty()) }
+    var manufacturer by rememberSaveable(asset?.id) { mutableStateOf(asset?.manufacturer.orEmpty()) }
+    var model by rememberSaveable(asset?.id) { mutableStateOf(asset?.model.orEmpty()) }
+    var serial by rememberSaveable(asset?.id) { mutableStateOf(asset?.serialNumber.orEmpty()) }
+    var purchaseDate by rememberSaveable(asset?.id) { mutableStateOf(asset?.purchaseEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
+    var purchaseCost by rememberSaveable(asset?.id) { mutableStateOf(if (asset == null || asset.purchaseCost == 0.0) "" else asset.purchaseCost.toString()) }
+    var currency by rememberSaveable(asset?.id) { mutableStateOf(asset?.assetCurrency ?: "INR") }
+    var usefulLife by rememberSaveable(asset?.id) { mutableStateOf(asset?.expectedUsefulLifeYears?.takeIf { it > 0 }?.toString().orEmpty()) }
+    var warrantyDate by rememberSaveable(asset?.id) { mutableStateOf(asset?.warrantyExpiryEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
+    var maintenanceInterval by rememberSaveable(asset?.id) { mutableStateOf(asset?.maintenanceIntervalDays?.takeIf { it > 0 }?.toString().orEmpty()) }
+    val purchaseEpoch = purchaseDate.trim().takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
+    val warrantyEpoch = warrantyDate.trim().takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
+    val cost = purchaseCost.trim().takeIf { it.isNotBlank() }?.toDoubleOrNull()
+    val life = usefulLife.toIntOrNull() ?: 0
+    val interval = maintenanceInterval.toIntOrNull() ?: 0
+    val datesValid = (purchaseDate.isBlank() || purchaseEpoch != null) && (warrantyDate.isBlank() || warrantyEpoch != null)
+    val costValid = purchaseCost.isBlank() || (cost != null && cost.isFinite() && cost >= 0.0)
     SimpleRecordDialog(
-        title = if (asset == null) stringResource(R.string.dacha_add_asset) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit asset" else "Изменить вещь",
+        title = if (asset == null) stringResource(R.string.dacha_add_asset) else if (english) "Edit asset" else "Изменить вещь",
         fields = listOf(
             RecordField(name, { name = it }, stringResource(R.string.dacha_name)),
             RecordField(category, { category = it }, stringResource(R.string.dacha_category)),
             RecordField(room, { room = it }, stringResource(R.string.dacha_room)),
             RecordField(condition, { condition = it }, stringResource(R.string.dacha_condition)),
+            RecordField(manufacturer, { manufacturer = it }, if (english) "Manufacturer" else "Производитель"),
+            RecordField(model, { model = it }, if (english) "Model" else "Модель"),
+            RecordField(serial, { serial = it }, if (english) "Serial number" else "Серийный номер"),
+            RecordField(purchaseDate, { purchaseDate = it.take(10) }, if (english) "Purchase date (YYYY-MM-DD)" else "Дата покупки (ГГГГ-ММ-ДД)"),
+            RecordField(purchaseCost, { purchaseCost = it.filter { ch -> ch.isDigit() || ch == '.' } }, if (english) "Purchase cost" else "Стоимость покупки"),
+            RecordField(currency, { currency = it.take(3).uppercase() }, if (english) "Currency (ISO code)" else "Валюта (код ISO)"),
+            RecordField(usefulLife, { usefulLife = it.filter(Char::isDigit).take(3) }, if (english) "Useful life (years)" else "Срок службы (лет)"),
+            RecordField(warrantyDate, { warrantyDate = it.take(10) }, if (english) "Warranty expiry (YYYY-MM-DD)" else "Окончание гарантии (ГГГГ-ММ-ДД)"),
+            RecordField(maintenanceInterval, { maintenanceInterval = it.filter(Char::isDigit).take(5) }, if (english) "Maintenance interval (days)" else "Интервал обслуживания (дней)"),
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
-        onSave = { onSave(name, category, room, condition, notes) },
-        enabled = name.isNotBlank(),
+        onSave = { onSave(name, category, room, condition, notes, manufacturer, model, serial, purchaseEpoch, cost ?: 0.0, currency, life, warrantyEpoch, interval) },
+        enabled = name.isNotBlank() && datesValid && costValid && life in 0..100 && interval in 0..36500,
     )
 }
 
