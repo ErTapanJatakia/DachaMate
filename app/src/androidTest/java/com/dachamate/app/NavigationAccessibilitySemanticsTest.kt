@@ -143,6 +143,29 @@ class NavigationAccessibilitySemanticsTest {
     }
 
     @Test
+    fun accessibilityTextScalePersistsAcrossActivityRecreation() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+            assertTrue("The text-size slider must accept 150%", setProgress(150f))
+        }
+        assertTrue(
+            "The selected 150% text scale must be visible before recreation",
+            slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 150f,
+        )
+
+        composeRule.activityRule.scenario.recreate()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        val restoredSlider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        restoredSlider.assertIsDisplayed()
+        assertTrue(
+            "The 150% accessibility text scale must survive activity recreation",
+            restoredSlider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 150f,
+        )
+    }
+
+    @Test
     fun bottomNavigationTargetsMeetFortyEightDpMinimum() {
         val density = composeRule.density
         repeat(6) { index ->
