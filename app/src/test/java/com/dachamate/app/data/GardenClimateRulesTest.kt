@@ -208,9 +208,10 @@ class GardenClimateRulesTest {
             listOf(plant), listOf(house), listOf(olderReading), todayEpochDay = 100L, maxReadingAgeDays = 10L,
         ).single()
         assertEquals(10L, expanded.readingAgeDays)
+        val beyondMaximumAge = olderReading.copy(recordedEpochDay = -266L)
         assertTrue(
             GardenClimateRules.frostAlerts(
-                listOf(plant), listOf(house), listOf(olderReading), todayEpochDay = 100L, maxReadingAgeDays = 400L,
+                listOf(plant), listOf(house), listOf(beyondMaximumAge), todayEpochDay = 100L, maxReadingAgeDays = 400L,
             ).isEmpty(),
         )
     }
