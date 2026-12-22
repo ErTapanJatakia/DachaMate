@@ -345,6 +345,19 @@ object GardenAnalyticsRules {
         val scopedExpenses = expenses.filter { scope == null || it.gardenId.trim() == scope }
         val scopedMovements = movements.filter { scope == null || it.gardenId.trim() == scope }
         val scopedHarvest = harvest.filter { scope == null || it.gardenId.trim() == scope }
+        // Reject out-of-contract raw values for the affected crop before normalization
+        // can clamp them into plausible-looking financial figures.
+        val invalidExpenseCrops = scopedExpenses.asSequence()
+            .filter { it.cropName.isNotBlank() && (!it.amount.isFinite() || it.amount < 0.0 || it.amount > 1_000_000_000.0) }
+            .map { it.cropName.trim().lowercase() }.toSet()
+        val invalidMovementCrops = scopedMovements.asSequence()
+            .filter {
+                it.movementType.trim().equals("CONSUMPTION", ignoreCase = true) &&
+                    it.cropName.isNotBlank() && it.quantityChange < 0.0 &&
+                    (!it.quantityChange.isFinite() || -it.quantityChange > 1_000_000_000.0 ||
+                        !it.unitCost.isFinite() || it.unitCost < 0.0 || it.unitCost > 1_000_000_000.0)
+            }
+            .map { it.cropName.trim().lowercase() }.toSet()
         val cropExpenses = scopedExpenses.map(GardenExpenseRules::normalize)
             .filter { it.amount > 0.0 && it.cropName.isNotBlank() }
             .groupBy { it.cropName.trim().lowercase() }
@@ -356,6 +369,7 @@ object GardenAnalyticsRules {
             .groupBy { it.plantName.trim().lowercase() }
 
         return (cropExpenses.keys + cropMovements.keys).intersect(cropHarvest.keys).sorted().mapNotNull { key ->
+            if (key in invalidExpenseCrops || key in invalidMovementCrops) return@mapNotNull null
             val yields = cropHarvest[key].orEmpty()
             val units = yields.map { it.unit }.distinct()
             if (units.size != 1) return@mapNotNull null
@@ -728,6 +742,14 @@ object GardenAnalyticsRules {
         val scopedHarvest = harvest.filter { scope == null || it.gardenId.trim() == scope }
             .map(HarvestRecordRules::normalize)
         val harvestById = scopedHarvest.associateBy { it.id }
+        val invalidSaleCrops = sales.asSequence()
+            .filter { scope == null || it.gardenId.trim() == scope }
+            .filter {
+                it.cropName.isNotBlank() &&
+                    (!it.quantity.isFinite() || it.quantity <= 0.0 || it.quantity > 1_000_000.0 ||
+                        !it.amount.isFinite() || it.amount <= 0.0 || it.amount > 1_000_000_000.0)
+            }
+            .map { it.cropName.trim().lowercase() }.toSet()
         val grouped = sales.filter { scope == null || it.gardenId.trim() == scope }
             .map(HarvestSaleRules::normalize)
             .filter { sale ->
@@ -752,6 +774,7 @@ object GardenAnalyticsRules {
             .groupBy { it.currency }
             .mapValues { (_, rows) -> rows.sumOf { it.amount } }
         return grouped.keys.sorted().mapNotNull { key ->
+            if (key in invalidSaleCrops) return@mapNotNull null
             val records = grouped[key].orEmpty()
             val units = records.map { it.unit }.distinct()
             val currencies = records.map { it.currency }.distinct()
