@@ -655,7 +655,8 @@ class CropOperationalCostOverflowTest {
         ))
         val movements = listOf(
             GardenStockMovement(
-                gardenId = "g", movementType = "CONSUMPTION", quantityChange = -1.0e308,
+                gardenId = "g", purchaseId = "purchase-1", itemName = "Fertilizer",
+                movementType = "CONSUMPTION", quantityChange = -1.0e308,
                 unit = "kg", cropName = "Tomato", unitCost = 10.0,
             ),
         )
