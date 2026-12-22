@@ -3928,22 +3928,30 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
         LocalDate.of(2024, 1, 1).plusDays(offset.toLong()).format(DateTimeFormatter.ofPattern("EEEEE", locale))
     }
 
+    val previousMonthDescription = stringResource(R.string.calendar_previous_month)
+    val nextMonthDescription = stringResource(R.string.calendar_next_month)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = {
-            val previous = month.minusMonths(1)
-            monthValue = previous.toString()
-            selectedDateValue = previous.atDay(1).toString()
-        }) { Text("‹") }
+        TextButton(
+            onClick = {
+                val previous = month.minusMonths(1)
+                monthValue = previous.toString()
+                selectedDateValue = previous.atDay(1).toString()
+            },
+            modifier = Modifier.semantics { contentDescription = previousMonthDescription },
+        ) { Text("‹") }
         Text(monthLabel, fontWeight = FontWeight.Bold, color = Forest)
-        TextButton(onClick = {
-            val next = month.plusMonths(1)
-            monthValue = next.toString()
-            selectedDateValue = next.atDay(1).toString()
-        }) { Text("›") }
+        TextButton(
+            onClick = {
+                val next = month.plusMonths(1)
+                monthValue = next.toString()
+                selectedDateValue = next.atDay(1).toString()
+            },
+            modifier = Modifier.semantics { contentDescription = nextMonthDescription },
+        ) { Text("›") }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
         weekdayLabels.forEach { label ->
