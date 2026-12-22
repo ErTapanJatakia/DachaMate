@@ -380,7 +380,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     ) { uri ->
         val stagedPath = pendingGardenExportPath
         pendingGardenExportPath = null
-        val stagedReport = stagedPath?.let(::java.io.File)
+        val stagedReport = stagedPath?.let { java.io.File(it) }
         try {
             if (uri != null && stagedReport != null) {
                 backupStatus = runCatching {
