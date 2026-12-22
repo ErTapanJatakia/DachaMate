@@ -277,4 +277,40 @@ class GardenBackupRulesTest {
         }
     }
 
+
+    @Test
+    fun everySupportedSchemaRejectsAnEmptyPreferencePayloadAsIncomplete() {
+        (1..7).forEach { schemaVersion ->
+            val required = GardenBackupRules.requiredStores(schemaVersion)
+            assertTrue("Schema $schemaVersion must declare required stores", required.isNotEmpty())
+            assertEquals(
+                "Schema $schemaVersion must report every required store as missing",
+                required,
+                GardenBackupRules.missingRequiredStores(schemaVersion, emptySet()),
+            )
+        }
+    }
+
+    @Test
+    fun eachSchemaRequiresOnlyStoresIntroducedByItsOwnVersion() {
+        val expectedAdditions = mapOf(
+            1 to emptySet(),
+            2 to setOf("dachamate_care_reminders"),
+            3 to setOf(WaterSupplyStore.PREFERENCES_NAME),
+            4 to setOf(GreenhouseStore.PREFERENCES_NAME),
+            5 to setOf(IrrigationStore.PREFERENCES_NAME),
+            6 to setOf(PreservationBatchStore.PREFERENCES_NAME),
+            7 to setOf(HouseholdMemberStore.PREFERENCES_NAME),
+        )
+        (1..7).forEach { schemaVersion ->
+            val required = GardenBackupRules.requiredStores(schemaVersion)
+            val previous = if (schemaVersion == 1) emptySet() else GardenBackupRules.requiredStores(schemaVersion - 1)
+            assertEquals(
+                "Unexpected store migration boundary for schema $schemaVersion",
+                expectedAdditions.getValue(schemaVersion),
+                required - previous,
+            )
+        }
+    }
+
 }
