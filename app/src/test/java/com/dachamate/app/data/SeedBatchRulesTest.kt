@@ -38,4 +38,14 @@ class SeedBatchRulesTest {
         assertEquals(0, batch.germinatedCount)
         assertTrue(batch.id.isNotBlank())
     }
+    @Test
+    fun unknownLegacyAcquisitionDateRemainsUnknownAndInvalidDatesAreDiscarded() {
+        val legacy = SeedBatchRules.normalize(SeedBatch(gardenId = "g", plantName = "Tomato"))
+        assertEquals(null, legacy.acquiredEpochDay)
+        val invalid = SeedBatchRules.normalize(SeedBatch(
+            gardenId = "g", plantName = "Tomato", acquiredEpochDay = Long.MAX_VALUE,
+        ))
+        assertEquals(null, invalid.acquiredEpochDay)
+    }
+
 }
