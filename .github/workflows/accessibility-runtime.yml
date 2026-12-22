@@ -2,12 +2,24 @@ name: Accessibility Runtime Tests
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+    paths:
+      - ".github/workflows/accessibility-runtime.yml"
+      - "app/src/main/**"
+      - "app/src/androidTest/**"
 
 permissions:
   contents: read
 
 concurrency:
-  group: accessibility-runtime-${{ github.ref }}
+  group: accessibility-runtime-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -93,7 +105,7 @@ jobs:
             echo "## Accessibility runtime test"
             echo
             echo "- Emulator instrumentation outcome: **${RUNTIME_OUTCOME}**"
-            echo "- This workflow runs on relevant pull-request updates or manual dispatch, and is advisory-only."
+            echo "- This workflow runs on accessibility-relevant pull-request updates or manual dispatch, and is advisory-only."
             echo "- It does not gate builds, pull requests, merges, or releases."
             echo "- Runtime checks cover navigation labels, selected state, activation, target dimensions, Garden Planner cell semantics, and a labelled notification toggle at 200% system text scale; they are not a complete WCAG 2.2 AA audit."
           } >> "$GITHUB_STEP_SUMMARY"
