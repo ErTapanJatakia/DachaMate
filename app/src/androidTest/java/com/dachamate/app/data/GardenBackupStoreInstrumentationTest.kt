@@ -63,4 +63,34 @@ class GardenBackupStoreInstrumentationTest {
             preferences.edit().remove(key).commit()
         }
     }
+
+    @Test
+    fun missingReferencedPhotoIsRejectedBeforeExistingPreferencesAreChanged() {
+        val preferences = context.getSharedPreferences("dachamate_garden", Context.MODE_PRIVATE)
+        val key = "instrumentation_missing_photo_probe"
+        val originalValue = "must-survive-" + System.currentTimeMillis()
+        try {
+            assertTrue("Probe value must be written", preferences.edit().putString(key, originalValue).commit())
+            val root = JSONObject(String(GardenBackupStore.createBackup(context), Charsets.UTF_8))
+            val gardenStore = root.getJSONObject("preferences").getJSONObject("dachamate_garden")
+            gardenStore.put(
+                "plants_json",
+                JSONObject()
+                    .put("type", "string")
+                    .put("value", """[{"photoFileName":"missing-photo.img"}]"""),
+            )
+            root.put("plantPhotos", org.json.JSONArray())
+
+            try {
+                GardenBackupStore.restoreBackup(context, root.toString().toByteArray(Charsets.UTF_8))
+                throw AssertionError("Backup with a missing referenced photo must be rejected")
+            } catch (expected: IllegalArgumentException) {
+                // Photo references are validated before preference or photo mutation.
+            }
+
+            assertEquals("Invalid backup must not mutate existing data", originalValue, preferences.getString(key, null))
+        } finally {
+            preferences.edit().remove(key).commit()
+        }
+    }
 }
