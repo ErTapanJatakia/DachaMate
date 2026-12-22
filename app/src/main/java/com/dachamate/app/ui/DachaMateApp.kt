@@ -129,6 +129,8 @@ import com.dachamate.app.data.LanguageStore
 import com.dachamate.app.data.GardenProfile
 import com.dachamate.app.data.GardenExportFormatter
 import com.dachamate.app.data.GardenAnalyticsRules
+import com.dachamate.app.data.GardenStockMovement
+import com.dachamate.app.data.CropOperationalCostSummary
 import com.dachamate.app.data.GardenAnalyticsFormatter
 import com.dachamate.app.data.GardenBackupStore
 import com.dachamate.app.data.GardenCareReminder
@@ -1979,21 +1981,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         Text(stringResource(R.string.analytics_crop_cost_line, summary.crop, summary.currency, "%.2f".format(summary.costPerUnit), summary.harvestUnit), color = Muted)
                                     }
                                 }
-                                Text(stringResource(R.string.analytics_sales_profit_title), fontWeight = FontWeight.SemiBold, color = Forest)
-                                val gardenSales = harvestSales.filter { it.gardenId == selectedGardenId }
-                                val revenueSummaries = GardenAnalyticsRules.cropRevenueAndProfit(gardenSales, gardenHarvest, cropOperationalCosts)
-                                if (revenueSummaries.isEmpty()) {
-                                    Text(stringResource(R.string.analytics_sales_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
-                                } else {
-                                    revenueSummaries.forEach { summary ->
-                                        Text(stringResource(R.string.analytics_sales_revenue_line, summary.crop, "%.2f".format(summary.soldQuantity), summary.unit, summary.currency, "%.2f".format(summary.revenue)), color = Muted)
-                                        if (summary.grossProfit != null) {
-                                            Text(stringResource(R.string.analytics_sales_profit_line, summary.currency, "%.2f".format(summary.grossProfit), "%.2f".format(summary.estimatedCost)), color = Muted, style = MaterialTheme.typography.bodySmall)
-                                        } else {
-                                            Text(stringResource(R.string.analytics_sales_profit_unavailable), color = Muted, style = MaterialTheme.typography.bodySmall)
-                                        }
-                                    }
-                                }
+                                CropProfitabilitySalesSection(
+                                    gardenId = selectedGardenId,
+                                    gardenSales = harvestSales.filter { it.gardenId == selectedGardenId },
+                                    gardenHarvest = gardenHarvest,
+                                    gardenExpenses = gardenExpensesForReport,
+                                    stockMovements = stockMovements,
+                                    cropOperationalCosts = cropOperationalCosts,
+                                )
                                 Text(stringResource(R.string.analytics_stock_consumption), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val stockConsumption = GardenAnalyticsRules.stockConsumptionByCrop(stockMovements, gardenId = selectedGardenId)
                                 if (stockConsumption.isEmpty()) {
@@ -5395,3 +5390,107 @@ private fun CompanionPairCheck(guide: PlantGuide, languageTag: String) {
         }
     }
 }
+
+@Composable
+private fun CropProfitabilitySalesSection(
+    gardenId: String,
+    gardenSales: List<HarvestSale>,
+    gardenHarvest: List<HarvestRecord>,
+    gardenExpenses: List<GardenExpense>,
+    stockMovements: List<GardenStockMovement>,
+    cropOperationalCosts: List<CropOperationalCostSummary>,
+) {
+Text(stringResource(R.string.analytics_sales_profit_title), fontWeight = FontWeight.SemiBold, color = Forest)
+val revenueSummaries = GardenAnalyticsRules.cropRevenueAndProfit(gardenSales, gardenHarvest, cropOperationalCosts, gardenId = gardenId, sharedExpenses = gardenExpenses)
+if (revenueSummaries.isEmpty()) {
+    Text(stringResource(R.string.analytics_sales_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+} else {
+    revenueSummaries.forEach { summary ->
+        Text(stringResource(R.string.analytics_sales_revenue_line, summary.crop, "%.2f".format(summary.soldQuantity), summary.unit, summary.currency, "%.2f".format(summary.revenue)), color = Muted)
+        summary.averageSellingPricePerUnit?.let { average ->
+            Text(stringResource(R.string.analytics_sales_average_price, summary.currency, "%.2f".format(average), summary.unit), color = Muted, style = MaterialTheme.typography.bodySmall)
+        }
+        summary.breakEvenPricePerUnit?.let { breakEven ->
+            Text(
+                stringResource(
+                    R.string.analytics_sales_break_even_price,
+                    summary.currency,
+                    "%.2f".format(breakEven),
+                    summary.unit,
+                ),
+                color = Muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        summary.sharedOverheadAllocated?.takeIf { it > 0.0 }?.let { overhead ->
+            Text(
+                stringResource(
+                    R.string.analytics_sales_shared_overhead,
+                    summary.currency,
+                    "%.2f".format(overhead),
+                ),
+                color = Muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        summary.priceAboveBreakEvenPerUnit?.let { variance ->
+            Text(
+                stringResource(
+                    R.string.analytics_sales_price_variance,
+                    summary.currency,
+                    "%+.2f".format(variance),
+                    summary.unit,
+                ),
+                color = Muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (summary.grossProfit != null) {
+            Text(stringResource(R.string.analytics_sales_profit_line, summary.currency, "%.2f".format(summary.grossProfit), "%.2f".format(summary.estimatedCost)), color = Muted, style = MaterialTheme.typography.bodySmall)
+            summary.grossMarginPercent?.let { margin ->
+                Text(stringResource(R.string.analytics_sales_gross_margin, "%.1f".format(margin)), color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+        } else {
+            Text(stringResource(R.string.analytics_sales_profit_unavailable), color = Muted, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+val comparisonYear = LocalDate.now().year
+val yearComparisons = GardenAnalyticsRules.compareCropProfitabilityByYear(
+    sales = gardenSales,
+    harvest = gardenHarvest,
+    expenses = gardenExpenses,
+    movements = stockMovements,
+    gardenId = gardenId,
+    currentYear = comparisonYear,
+)
+Text(
+    stringResource(R.string.analytics_sales_year_compare_title, comparisonYear - 1, comparisonYear),
+    fontWeight = FontWeight.SemiBold,
+    color = Forest,
+)
+if (yearComparisons.isEmpty()) {
+    Text(stringResource(R.string.analytics_sales_year_compare_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
+} else {
+    yearComparisons.forEach { comparison ->
+        Text(
+            stringResource(
+                R.string.analytics_sales_year_compare_line,
+                comparison.crop,
+                comparison.currency,
+                comparison.unit,
+                "%.2f".format(comparison.previousYearRevenue),
+                "%.2f".format(comparison.currentYearRevenue),
+                comparison.revenueChangePercent?.let { "%+.1f%%".format(it) } ?: "—",
+                comparison.grossProfitChange?.let { "%+.2f".format(it) } ?: "—",
+                comparison.previousYearGrossMarginPercent?.let { "%.1f%%".format(it) } ?: "—",
+                comparison.currentYearGrossMarginPercent?.let { "%.1f%%".format(it) } ?: "—",
+            ),
+            color = Muted,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    Text(stringResource(R.string.analytics_sales_year_compare_note), color = Muted, style = MaterialTheme.typography.bodySmall)
+}
+}
+
