@@ -55,7 +55,7 @@ internal fun DachaMateLaunchOverlay(onDismiss: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xDDF7F5EC))
-            .clickable(role = Role.Button, onClick = onDismiss)
+            .clickable(onClickLabel = stringResource(R.string.launch_overlay_tap), role = Role.Button, onClick = onDismiss)
             .semantics(mergeDescendants = true) {}
             .testTag("launch_overlay"),
         contentAlignment = Alignment.Center,
