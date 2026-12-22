@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
@@ -135,7 +137,7 @@ internal fun SeasonalPropertyChecklistCard(
         colors = CardDefaults.cardColors(containerColor = Color.White),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (english) "Seasonal property readiness" else "Сезонная подготовка участка", color = Color(0xFF1E513B), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Text(if (english) "Seasonal property readiness" else "Сезонная подготовка участка", modifier = Modifier.semantics { heading() }, color = Color(0xFF1E513B), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             Text(
                 if (english) "$done of ${tasks.size} checks complete · ${SeasonalPropertyChecklist.completionPercent(season, completed)}%"
                 else "Выполнено проверок: $done из ${tasks.size} · ${SeasonalPropertyChecklist.completionPercent(season, completed)}%",
@@ -179,6 +181,7 @@ internal fun SeasonalPropertyChecklistCard(
                             "UTILITIES" -> if (english) "Utilities" else "Коммуникации"
                             else -> if (english) "Machinery and equipment" else "Техника и оборудование"
                         }) + " · ${progress.first}/${progress.second}",
+                        modifier = Modifier.semantics { heading() },
                         color = Color(0xFF1E513B),
                         fontWeight = FontWeight.SemiBold,
                     )
