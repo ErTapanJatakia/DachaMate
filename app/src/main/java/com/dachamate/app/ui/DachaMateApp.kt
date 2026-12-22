@@ -3193,7 +3193,7 @@ private fun UpdatePlantLifecycleDialog(currentStage: String, onDismiss: () -> Un
     val stages = listOf("SEEDLING", "GROWING", "FLOWERING", "FRUITING", "HARVEST_READY", "DORMANT")
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.plant_stage_dialog_title)) },
+        title = { Text(stringResource(R.string.plant_stage_dialog_title), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 stages.forEach { stage ->
@@ -3239,7 +3239,7 @@ private fun AddPlantDialog(
     var showDateValidation by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.dialog_add_title)) },
+        title = { Text(stringResource(R.string.dialog_add_title), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it; showValidation = false }, label = { Text(stringResource(R.string.field_name)) }, singleLine = true)
@@ -3303,7 +3303,7 @@ private fun AddGardenDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.add_garden_title)) },
+        title = { Text(stringResource(R.string.add_garden_title), modifier = Modifier.semantics { heading() }) },
         text = {
             OutlinedTextField(
                 value = name,
@@ -3331,7 +3331,7 @@ private fun GardenManagerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.manage_gardens)) },
+        title = { Text(stringResource(R.string.manage_gardens), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 gardens.forEach { garden ->
@@ -3376,7 +3376,7 @@ private fun AddCareEventDialog(
     var note by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.add_journal_entry)) },
+        title = { Text(stringResource(R.string.add_journal_entry), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -3534,7 +3534,7 @@ private fun AddSeedBatchDialog(
     val acquisitionDateValid = runCatching { LocalDate.parse(acquired) }.isSuccess
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.seed_add_batch)) },
+        title = { Text(stringResource(R.string.seed_add_batch), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(plantName, { plantName = it.take(80) }, label = { Text(stringResource(R.string.seed_plant_name)) }, singleLine = true)
@@ -3575,7 +3575,7 @@ private fun UpdateGerminationDialog(batch: SeedBatch, onDismiss: () -> Unit, onS
     var count by rememberSaveable(batch.id) { mutableStateOf(batch.germinatedCount.toString()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.seed_update_germination)) },
+        title = { Text(stringResource(R.string.seed_update_germination), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.seed_germination_hint, batch.sownCount))
