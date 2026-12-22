@@ -81,6 +81,8 @@ data class ResourcePeriodComparison(
     val irrigationLitres: ResourceMetricChange,
     val consumedStockByCurrency: Map<String, ResourceMetricChange>,
     val preservedByMethodAndUnit: Map<Pair<String, String>, ResourceMetricChange>,
+    val seedLotsAcquired: ResourceMetricChange = ResourceMetricChange(0.0, 0.0, null),
+    val seedQuantityAcquired: ResourceMetricChange = ResourceMetricChange(0.0, 0.0, null),
 )
 
 data class BedSeasonalHarvestComparison(val bedName: String, val crop: String, val unit: String, val previousYearQuantity: Double, val currentYearQuantity: Double, val changePercent: Double?)
@@ -135,6 +137,8 @@ data class ResourceUsageSnapshot(
     val consumedStockByCurrency: Map<String, Double>,
     val preservationBatches: Int,
     val preservedByMethodAndUnit: Map<Pair<String, String>, Double>,
+    val seedLotsAcquired: Int = 0,
+    val seedQuantityAcquired: Int = 0,
 )
 
 data class SeedUsageSummary(
@@ -477,6 +481,13 @@ object GardenAnalyticsRules {
             consumedStockByCurrency = stockByCurrency,
             preservationBatches = normalizedPreservation.size,
             preservedByMethodAndUnit = PreservationBatchRules.totalsByMethod(normalizedPreservation),
+            // Legacy seed lots have no reliable acquisition date and are excluded from annual trends.
+            seedLotsAcquired = normalizedSeeds.count { batch ->
+                batch.acquiredEpochDay?.let { day -> runCatching { LocalDate.ofEpochDay(day).year == year }.getOrDefault(false) } == true
+            },
+            seedQuantityAcquired = normalizedSeeds.filter { batch ->
+                batch.acquiredEpochDay?.let { day -> runCatching { LocalDate.ofEpochDay(day).year == year }.getOrDefault(false) } == true
+            }.sumOf { it.quantity },
         )
     }
 
@@ -539,6 +550,8 @@ object GardenAnalyticsRules {
             previousYear = previousYear,
             currentYear = currentYear,
             irrigationLitres = change(previous.irrigationLitres, current.irrigationLitres),
+            seedLotsAcquired = change(previous.seedLotsAcquired.toDouble(), current.seedLotsAcquired.toDouble()),
+            seedQuantityAcquired = change(previous.seedQuantityAcquired.toDouble(), current.seedQuantityAcquired.toDouble()),
             consumedStockByCurrency = currencies.associateWith { currency ->
                 change(previous.consumedStockByCurrency[currency] ?: 0.0, current.consumedStockByCurrency[currency] ?: 0.0)
             },
