@@ -326,4 +326,40 @@ class GardenBackupStoreInstrumentationTest {
         }
     }
 
+
+    @Test
+    fun backupCreationRejectsPlantRecordsWithMissingPrivatePhotoFiles() {
+        val preferences = context.getSharedPreferences("dachamate_garden", Context.MODE_PRIVATE)
+        val originalPlantsJson = preferences.getString("plants_json", null)
+        val referencedPhotoName = "instrumentation-missing-photo-${System.currentTimeMillis()}.img"
+        try {
+            val plants = org.json.JSONArray()
+                .put(JSONObject().put("photoFileName", referencedPhotoName))
+            assertTrue(
+                "Missing-photo probe must be committed",
+                preferences.edit().putString("plants_json", plants.toString()).commit(),
+            )
+
+            try {
+                GardenBackupStore.createBackup(context)
+                throw AssertionError("Backup creation must reject a missing referenced private photo")
+            } catch (expected: IllegalArgumentException) {
+                assertEquals(
+                    "One or more plant photos are missing from private storage; backup was not created",
+                    expected.message,
+                )
+            }
+
+            assertEquals(
+                "Backup refusal must not mutate the plant records",
+                plants.toString(),
+                preferences.getString("plants_json", null),
+            )
+        } finally {
+            val editor = preferences.edit()
+            if (originalPlantsJson == null) editor.remove("plants_json") else editor.putString("plants_json", originalPlantsJson)
+            assertTrue("Original plant records must be restored", editor.commit())
+        }
+    }
+
 }
