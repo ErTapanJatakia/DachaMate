@@ -75,6 +75,28 @@ class GardenBackupRulesTest {
     }
 
     @Test
+    fun backupPhotoReferenceValidationReportsMissingPhotosWithoutRejectingUnreferencedFiles() {
+        assertEquals(
+            setOf("missing-plant.img", "missing-seedling.img"),
+            GardenBackupRules.missingReferencedPhotos(
+                referenced = setOf("present.img", "missing-plant.img", "missing-seedling.img"),
+                available = setOf("present.img", "unreferenced.img"),
+            ),
+        )
+    }
+
+    @Test
+    fun backupPhotoReferenceValidationAcceptsEmptyAndCompleteReferences() {
+        assertTrue(GardenBackupRules.missingReferencedPhotos(emptySet(), emptySet()).isEmpty())
+        assertTrue(
+            GardenBackupRules.missingReferencedPhotos(
+                referenced = setOf("plant.img", "seedling.img"),
+                available = setOf("plant.img", "seedling.img", "extra.img"),
+            ).isEmpty(),
+        )
+    }
+
+    @Test
     fun photoNamesCannotEscapePrivateStorageOrReferenceTemporaryFiles() {
         assertTrue(GardenBackupRules.isSafePhotoFileName("plant-123.img"))
         assertFalse(GardenBackupRules.isSafePhotoFileName("../outside.img"))

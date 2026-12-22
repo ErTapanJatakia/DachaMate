@@ -53,6 +53,9 @@ object GardenBackupRules {
     fun missingRequiredStores(schemaVersion: Int, supplied: Set<String>): Set<String> =
         requiredStores(schemaVersion) - supplied
 
+    internal fun missingReferencedPhotos(referenced: Set<String>, available: Set<String>): Set<String> =
+        referenced - available
+
     fun isSupportedBackup(format: String, schemaVersion: Int, applicationId: String): Boolean =
         format == "dachamate-backup" && schemaVersion in 1..7 && applicationId == "com.dachamate.app"
 
@@ -107,7 +110,7 @@ object GardenBackupStore {
         val referencedPhotos = referencedPhotoNames(
             context.getSharedPreferences("dachamate_garden", Context.MODE_PRIVATE).getString("plants_json", "[]"),
         )
-        require(photoNames.containsAll(referencedPhotos)) {
+        require(GardenBackupRules.missingReferencedPhotos(referencedPhotos, photoNames).isEmpty()) {
             "One or more plant photos are missing from private storage; backup was not created"
         }
         root.put("plantPhotos", photos)
@@ -206,7 +209,12 @@ object GardenBackupStore {
         val referencedPhotos = referencedPhotoNames(
             stagedPreferences["dachamate_garden"]?.get("plants_json") as? String,
         )
-        require(stagedPhotos.map { it.first }.toSet().containsAll(referencedPhotos)) {
+        require(
+            GardenBackupRules.missingReferencedPhotos(
+                referencedPhotos,
+                stagedPhotos.map { it.first }.toSet(),
+            ).isEmpty(),
+        ) {
             "Backup is missing one or more plant photos referenced by garden records"
         }
 
