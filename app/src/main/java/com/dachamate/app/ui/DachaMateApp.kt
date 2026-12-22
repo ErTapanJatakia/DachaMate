@@ -3970,7 +3970,7 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
                     val date = month.atDay(day)
                     val dueCount = GardenCalendarRules.plantsDueOn(plants, date.toEpochDay()).size
                     val harvestCount = GardenCalendarRules.plantsExpectedHarvestOn(plants, date.toEpochDay()).size
-                    val selected = date == selectedDate
+                    val isSelectedDay = date == selectedDate
                     val dayDescription = stringResource(
                         R.string.calendar_day_accessibility,
                         date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)),
@@ -3981,12 +3981,12 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
                             .weight(1f)
                             .height(48.dp)
                             .semantics {
-                                selected = selected
+                                selected = isSelectedDay
                                 contentDescription = dayDescription
                             },
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                            Text(day.toString(), color = if (selected) Forest else MaterialTheme.colorScheme.onSurface)
+                            Text(day.toString(), color = if (isSelectedDay) Forest else MaterialTheme.colorScheme.onSurface)
                             val markers = listOfNotNull(if (dueCount > 0) "W$dueCount" else null, if (harvestCount > 0) "H$harvestCount" else null).joinToString(" · ")
                             Text(markers.ifBlank { " " }, color = Forest, style = MaterialTheme.typography.labelSmall)
                         }
