@@ -97,6 +97,26 @@ object DachaTaskRules {
         }
     }
 
+    fun removeProfile(
+        members: List<HouseholdMember>,
+        tasks: List<DachaTask>,
+        gardenId: String,
+        memberId: String,
+    ): Pair<List<HouseholdMember>, List<DachaTask>> {
+        val scope = gardenId.trim()
+        val id = memberId.trim()
+        if (scope.isBlank() || id.isBlank()) return members to tasks
+        val exists = members.any { it.gardenId.trim() == scope && it.id.trim() == id }
+        if (!exists) return members to tasks
+        val remainingMembers = members.filterNot { it.gardenId.trim() == scope && it.id.trim() == id }
+        val detachedTasks = tasks.map { task ->
+            if (task.gardenId.trim() == scope && task.assigneeMemberId.trim() == id) {
+                task.copy(assigneeMemberId = "")
+            } else task
+        }
+        return remainingMembers to detachedTasks
+    }
+
     fun setCompleted(task: DachaTask, completed: Boolean, todayEpochDay: Long): DachaTask =
         normalize(task.copy(
             completed = completed && isValidEpochDay(todayEpochDay),
