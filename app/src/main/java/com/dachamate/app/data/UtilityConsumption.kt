@@ -5,6 +5,7 @@ package com.dachamate.app.data
  * not negative consumption; the interval is excluded and surfaced in resetCount.
  */
 data class UtilityConsumptionSummary(
+    val gardenId: String,
     val meterType: String,
     val unit: String,
     val totalUsage: Double,
@@ -18,7 +19,7 @@ object UtilityConsumptionRules {
     fun summaries(readings: List<UtilityReading>): List<UtilityConsumptionSummary> {
         return readings
             .filter { it.meterType.isNotBlank() && it.unit.isNotBlank() && it.reading.isFinite() && it.reading >= 0.0 }
-            .groupBy { it.meterType.trim().uppercase() to it.unit.trim() }
+            .groupBy { Triple(it.gardenId, it.meterType.trim().uppercase(), it.unit.trim()) }
             .map { (key, group) ->
                 // There is only a calendar date, not a timestamp. Keep the highest
                 // same-day value so duplicate entries cannot create artificial usage.
@@ -45,8 +46,9 @@ object UtilityConsumptionRules {
                     }
                 }
                 UtilityConsumptionSummary(
-                    meterType = key.first,
-                    unit = key.second,
+                    gardenId = key.first,
+                    meterType = key.second,
+                    unit = key.third,
                     totalUsage = total,
                     latestPeriodUsage = latestUsage,
                     latestPeriodDays = latestDays,
@@ -54,6 +56,6 @@ object UtilityConsumptionRules {
                     resetCount = resets,
                 )
             }
-            .sortedWith(compareBy<UtilityConsumptionSummary> { it.meterType }.thenBy { it.unit })
+            .sortedWith(compareBy<UtilityConsumptionSummary> { it.gardenId }.thenBy { it.meterType }.thenBy { it.unit })
     }
 }
