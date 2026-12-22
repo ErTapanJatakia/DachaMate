@@ -68,6 +68,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.Color
@@ -3804,13 +3806,13 @@ private fun GardenInfrastructureOverlayDialog(
     var y by rememberSaveable(zone.id, initial?.id) { mutableStateOf((initial?.positionY ?: 1).toString()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (initial == null) R.string.garden_overlay_add else R.string.garden_overlay_edit)) },
+        title = { Text(stringResource(if (initial == null) R.string.garden_overlay_add else R.string.garden_overlay_edit), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(label, { label = it.take(32) }, modifier = Modifier.fillMaxWidth().testTag("garden_overlay_label_input"), label = { Text(stringResource(R.string.garden_overlay_label)) }, singleLine = true)
-                Text(stringResource(R.string.garden_overlay_type), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.garden_overlay_type), fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 GardenInfrastructureOverlayRules.types.forEach { option ->
-                    TextButton(onClick = { type = option }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { type = option }, modifier = Modifier.fillMaxWidth().semantics { selected = type == option; role = Role.RadioButton }) {
                         Text((if (type == option) "✓ " else "") + when (option) {
                             "PATH" -> stringResource(R.string.garden_overlay_path)
                             "BED" -> stringResource(R.string.garden_overlay_bed)
