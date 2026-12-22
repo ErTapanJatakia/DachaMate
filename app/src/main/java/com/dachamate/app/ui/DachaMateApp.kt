@@ -3856,14 +3856,14 @@ private fun AddZoneDialog(onDismiss: () -> Unit, onSave: (String, String) -> Uni
     var type by rememberSaveable { mutableStateOf("BED") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.garden_add_zone)) },
+        title = { Text(stringResource(R.string.garden_add_zone), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it.take(40) }, label = { Text(stringResource(R.string.garden_zone_name)) }, singleLine = true)
-                Text(stringResource(R.string.garden_zone_type_label), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.garden_zone_type_label), fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     GardenZoneRules.types.forEach { option ->
-                        TextButton(onClick = { type = option }, modifier = Modifier.fillMaxWidth()) {
+                        TextButton(onClick = { type = option }, modifier = Modifier.fillMaxWidth().semantics { selected = type == option; role = Role.RadioButton }) {
                             Text((if (type == option) "✓ " else "") + option.lowercase(), color = if (type == option) Forest else Muted)
                         }
                     }
@@ -3892,7 +3892,7 @@ internal fun PlantPlacementDialog(
     var positionY by rememberSaveable(plant.id) { mutableStateOf(plant.positionY.toString()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.garden_placement_title, plant.name)) },
+        title = { Text(stringResource(R.string.garden_placement_title, plant.name), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 zones.forEach { zone ->
@@ -3900,6 +3900,7 @@ internal fun PlantPlacementDialog(
                         onClick = { selectedZoneId = zone.id },
                         modifier = Modifier.fillMaxWidth().semantics {
                             selected = selectedZoneId == zone.id
+                            role = Role.RadioButton
                         },
                     ) {
                         Text((if (selectedZoneId == zone.id) "✓ " else "") + zone.name, color = if (selectedZoneId == zone.id) Forest else Muted)
