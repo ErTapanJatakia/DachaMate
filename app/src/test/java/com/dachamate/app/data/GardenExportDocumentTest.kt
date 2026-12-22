@@ -5,6 +5,7 @@ import java.io.IOException
 import java.io.OutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -19,6 +20,50 @@ class GardenExportDocumentTest {
         GardenExportDocument.write(report, output)
         assertEquals(report, output.toByteArray().toString(Charsets.UTF_8))
         assertFalse(closed)
+    }
+
+    @Test
+    fun stagedSnapshotCanBeWrittenAfterTheOriginalReportIsGone() {
+        val directory = java.nio.file.Files.createTempDirectory("dachamate-export-stage").toFile()
+        try {
+            val staged = GardenExportDocument.stage(directory, "Дача\n урожай ₹500")
+            val output = ByteArrayOutputStream()
+            GardenExportDocument.write(staged, output)
+            assertEquals("Дача\n урожай ₹500", output.toByteArray().toString(Charsets.UTF_8))
+            assertTrue(staged.isFile)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun stagedSnapshotDoesNotCloseDestinationStream() {
+        val directory = java.nio.file.Files.createTempDirectory("dachamate-export-stream").toFile()
+        try {
+            val staged = GardenExportDocument.stage(directory, "report")
+            var closed = false
+            val output = object : ByteArrayOutputStream() {
+                override fun close() { closed = true; super.close() }
+            }
+            GardenExportDocument.write(staged, output)
+            assertFalse(closed)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun stagingRejectsAFileWherePrivateDirectoryIsRequired() {
+        val parent = java.nio.file.Files.createTempDirectory("dachamate-export-not-directory").toFile()
+        try {
+            val blocker = java.io.File(parent, "not-a-directory")
+            blocker.writeText("file")
+            assertThrows(IllegalArgumentException::class.java) {
+                GardenExportDocument.stage(blocker, "report")
+            }
+        } finally {
+            parent.deleteRecursively()
+        }
     }
 
     @Test
