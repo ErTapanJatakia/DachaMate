@@ -254,6 +254,9 @@ object GardenBackupStore {
         stagedPhotos: List<Pair<String, ByteArray>>,
         afterReplace: () -> Unit = {},
     ) {
+        require(stagedPhotos.map { it.first }.toSet().size == stagedPhotos.size) {
+            "Backup contains duplicate photo names"
+        }
         if (stagedPhotos.isEmpty()) {
             afterReplace()
             return
