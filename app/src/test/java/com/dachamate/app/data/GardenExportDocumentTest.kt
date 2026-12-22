@@ -51,7 +51,7 @@ class GardenExportDocumentTest {
     @Test
     fun suggestedFileNameRemovesPathSeparatorsAndUnsafeCharacters() {
         assertEquals(
-            "DachaMate-North-garden.txt",
+            "DachaMate-North-garden-report.txt",
             GardenExportDocument.suggestedFileName("../North garden\\report:*?"),
         )
     }
