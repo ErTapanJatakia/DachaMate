@@ -33,7 +33,7 @@ object AssetLifecycleRules {
         } else null
         val estimatedValue = if (
             purchase != null && usefulLife != null &&
-            asset.purchaseCost.isFinite() && asset.purchaseCost >= 0.0 &&
+            asset.purchaseCost.isFinite() && asset.purchaseCost > 0.0 &&
             !today.isBefore(purchase)
         ) {
             val end = runCatching { purchase.plusYears(usefulLife.toLong()) }.getOrNull()
