@@ -5401,8 +5401,7 @@ private fun CropProfitabilitySalesSection(
     cropOperationalCosts: List<CropOperationalCostSummary>,
 ) {
 Text(stringResource(R.string.analytics_sales_profit_title), fontWeight = FontWeight.SemiBold, color = Forest)
-val gardenSales = harvestSales.filter { it.gardenId == selectedGardenId }
-val revenueSummaries = GardenAnalyticsRules.cropRevenueAndProfit(gardenSales, gardenHarvest, cropOperationalCosts, gardenId = selectedGardenId, sharedExpenses = gardenExpensesForReport)
+val revenueSummaries = GardenAnalyticsRules.cropRevenueAndProfit(gardenSales, gardenHarvest, cropOperationalCosts, gardenId = gardenId, sharedExpenses = gardenExpenses)
 if (revenueSummaries.isEmpty()) {
     Text(stringResource(R.string.analytics_sales_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
 } else {
@@ -5460,9 +5459,9 @@ val comparisonYear = LocalDate.now().year
 val yearComparisons = GardenAnalyticsRules.compareCropProfitabilityByYear(
     sales = gardenSales,
     harvest = gardenHarvest,
-    expenses = gardenExpensesForReport,
+    expenses = gardenExpenses,
     movements = stockMovements,
-    gardenId = selectedGardenId,
+    gardenId = gardenId,
     currentYear = comparisonYear,
 )
 Text(
