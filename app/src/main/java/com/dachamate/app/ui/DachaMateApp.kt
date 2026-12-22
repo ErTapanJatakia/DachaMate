@@ -197,6 +197,7 @@ import com.dachamate.app.data.PlantProtectionKnowledgeBase
 import com.dachamate.app.data.GardenRecommendationRules
 import com.dachamate.app.data.SeasonalChecklistBase
 import com.dachamate.app.data.SeasonalChecklistStore
+import com.dachamate.app.data.SeasonalChecklistRules
 import com.dachamate.app.data.SeedBatch
 import com.dachamate.app.data.SeedBatchRules
 import com.dachamate.app.data.SeedBatchStore
@@ -950,7 +951,43 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                                 val tasks = SeasonalChecklistBase.tasks(selectedSeason)
-                                Text(stringResource(R.string.seasonal_progress, tasks.count { it.id in completedTaskIds }, tasks.size), color = Forest, fontWeight = FontWeight.SemiBold)
+                                val seasonalProgress = SeasonalChecklistRules.progress(selectedSeason, tasks, completedTaskIds)
+                                val annualProgress = SeasonalChecklistRules.annualProgress(
+                                    SeasonalChecklistBase.seasons.flatMap { SeasonalChecklistBase.tasks(it) },
+                                    completedTaskIds,
+                                )
+                                Text(
+                                    if (languageTag == "en-IN") {
+                                        "${seasonalProgress.completedTasks} of ${seasonalProgress.totalTasks} seasonal tasks complete · ${seasonalProgress.completionPercent}%"
+                                    } else {
+                                        "Выполнено сезонных задач: ${seasonalProgress.completedTasks} из ${seasonalProgress.totalTasks} · ${seasonalProgress.completionPercent}%"
+                                    },
+                                    color = Forest,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    if (languageTag == "en-IN") {
+                                        "Annual readiness: ${SeasonalChecklistRules.annualCompletionPercent(annualProgress)}% · ${annualProgress.sumOf { it.outstandingTasks }} tasks remaining"
+                                    } else {
+                                        "Готовность за год: ${SeasonalChecklistRules.annualCompletionPercent(annualProgress)}% · Осталось задач: ${annualProgress.sumOf { it.outstandingTasks }}"
+                                    },
+                                    color = Muted,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                seasonalProgress.outstandingByCategory.forEach { (category, count) ->
+                                    Text(
+                                        if (languageTag == "en-IN") "$category remaining: $count" else "Осталось ($category): $count",
+                                        color = Muted,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                seasonalProgress.nextOutstandingTask?.let { nextTask ->
+                                    Text(
+                                        if (languageTag == "en-IN") "Next: ${nextTask.titleEn}" else "Далее: ${nextTask.titleRu}",
+                                        color = Forest,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
                                 tasks.forEach { task ->
                                     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                                         Row(
