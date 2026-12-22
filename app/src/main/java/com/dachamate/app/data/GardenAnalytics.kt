@@ -96,6 +96,31 @@ data class StockConsumptionCropSummary(
 data class CropRevenueSummary(
     val crop: String, val soldQuantity: Double, val unit: String, val revenue: Double,
     val currency: String, val estimatedCost: Double?, val grossProfit: Double?,
+    /** Average realised selling price for each sold unit; only meaningful within this crop/unit/currency. */
+    val averageSellingPricePerUnit: Double? = null,
+    /** Gross margin as a percentage of revenue; null when compatible cost data is unavailable. */
+    val grossMarginPercent: Double? = null,
+    /** Minimum realised selling price per unit needed to cover the allocated operational cost. */
+    val breakEvenPricePerUnit: Double? = null,
+    /** Realised average price minus break-even price; negative means the crop is sold below cost. */
+    val priceAboveBreakEvenPerUnit: Double? = null,
+    /** Garden-wide overhead allocated to this crop by its share of same-currency sales revenue. */
+    val sharedOverheadAllocated: Double? = null,
+)
+
+/** Adjacent-calendar-year comparison. Amounts are comparable only within the same crop, unit and currency. */
+data class CropProfitabilityYearComparison(
+    val crop: String,
+    val unit: String,
+    val currency: String,
+    val previousYearRevenue: Double,
+    val currentYearRevenue: Double,
+    val revenueChangePercent: Double?,
+    val previousYearGrossProfit: Double?,
+    val currentYearGrossProfit: Double?,
+    val grossProfitChange: Double?,
+    val previousYearGrossMarginPercent: Double?,
+    val currentYearGrossMarginPercent: Double?,
 )
 data class GardenDashboardSnapshot(
     val plantCount: Int,
@@ -295,7 +320,7 @@ object GardenAnalyticsRules {
                 totalHarvest = totalHarvest,
                 harvestUnit = units.single(),
                 currency = currencies.single(),
-                costPerUnit = totalCost / totalHarvest,
+                costPerUnit = costPerUnit,
             )
         }
     }
@@ -342,7 +367,14 @@ object GardenAnalyticsRules {
             val stockCost = consumed.sumOf { -it.quantityChange * it.unitCost }
             val totalCost = directCost + stockCost
             val totalHarvest = yields.sumOf { it.quantity }
-            if (totalCost <= 0.0 || totalHarvest <= 0.0) return@mapNotNull null
+            val costPerUnit = totalCost / totalHarvest
+            // Individually valid records can still overflow when aggregated or multiplied.
+            // Withhold the estimate rather than persisting NaN/Infinity into downstream margins.
+            if (!directCost.isFinite() || !stockCost.isFinite() || !totalCost.isFinite() ||
+                !totalHarvest.isFinite() || !costPerUnit.isFinite() ||
+                directCost < 0.0 || stockCost < 0.0 || totalCost <= 0.0 ||
+                totalHarvest <= 0.0 || costPerUnit < 0.0
+            ) return@mapNotNull null
 
             CropOperationalCostSummary(
                 crop = yields.first().plantName,
@@ -682,11 +714,19 @@ object GardenAnalyticsRules {
     fun seasonalHarvest(records: List<HarvestRecord>, year: Int, season: String): List<HarvestRecord> =
         records.filter { isInSeason(it.harvestedEpochDay, year, season) }
     fun cropRevenueAndProfit(
-        sales: List<HarvestSale>, harvest: List<HarvestRecord>,
+        sales: List<HarvestSale>,
+        harvest: List<HarvestRecord>,
         operationalCosts: List<CropOperationalCostSummary>,
+        gardenId: String? = null,
+        sharedExpenses: List<GardenExpense> = emptyList(),
     ): List<CropRevenueSummary> {
-        val harvestById = harvest.map(HarvestRecordRules::normalize).associateBy { it.id }
-        val grouped = sales.map(HarvestSaleRules::normalize)
+        val scope = gardenId?.trim()
+        if (gardenId != null && scope.isNullOrBlank()) return emptyList()
+        val scopedHarvest = harvest.filter { scope == null || it.gardenId.trim() == scope }
+            .map(HarvestRecordRules::normalize)
+        val harvestById = scopedHarvest.associateBy { it.id }
+        val grouped = sales.filter { scope == null || it.gardenId.trim() == scope }
+            .map(HarvestSaleRules::normalize)
             .filter { sale ->
                 val source = harvestById[sale.harvestRecordId]
                 sale.quantity > 0.0 && sale.amount > 0.0 && sale.cropName.isNotBlank() &&
@@ -694,7 +734,20 @@ object GardenAnalyticsRules {
                     source.plantName.equals(sale.cropName, ignoreCase = true) && source.unit == sale.unit
             }
             .groupBy { it.cropName.trim().lowercase() }
-        val costs = operationalCosts.associateBy { it.crop.trim().lowercase() }
+        val costs = operationalCosts
+            .filter { scope == null || it.crop.isNotBlank() }
+            .associateBy { it.crop.trim().lowercase() }
+        // Garden-wide expenses have no crop assignment and no linked stock purchase.
+        // Allocate them by each crop's share of revenue, independently per currency.
+        val sharedOverheadByCurrency = sharedExpenses
+            .filter { scope != null && it.gardenId.trim() == scope }
+            .map(GardenExpenseRules::normalize)
+            .filter { it.amount > 0.0 && it.cropName.isBlank() && it.purchaseId.isBlank() }
+            .groupBy { it.currency }
+            .mapValues { (_, rows) -> rows.sumOf { it.amount } }
+        val revenueByCurrency = grouped.values.flatten()
+            .groupBy { it.currency }
+            .mapValues { (_, rows) -> rows.sumOf { it.amount } }
         return grouped.keys.sorted().mapNotNull { key ->
             val records = grouped[key].orEmpty()
             val units = records.map { it.unit }.distinct()
@@ -702,11 +755,157 @@ object GardenAnalyticsRules {
             if (units.size != 1 || currencies.size != 1) return@mapNotNull null
             val sold = records.sumOf { it.quantity }
             val revenue = records.sumOf { it.amount }
-            val cost = costs[key]?.takeIf { it.harvestUnit == units.single() && it.currency == currencies.single() }
-            val allocatedCost = cost?.let { it.costPerUnit * sold }
-            CropRevenueSummary(records.first().cropName, sold, units.single(), revenue, currencies.single(),
-                allocatedCost, allocatedCost?.let { revenue - it })
+            // Aggregates can overflow even when every persisted row is individually finite.
+            // Do not publish misleading profitability metrics from an unrepresentable total.
+            if (!sold.isFinite() || !revenue.isFinite() || sold <= 0.0 || revenue <= 0.0) return@mapNotNull null
+            val cost = costs[key]?.takeIf {
+                it.harvestUnit == units.single() && it.currency == currencies.single() &&
+                    it.costPerUnit.isFinite() && it.costPerUnit >= 0.0
+            }
+            val directAllocatedCost = cost?.let { it.costPerUnit * sold }
+                ?.takeIf { it.isFinite() && it >= 0.0 }
+            val overheadTotal = sharedOverheadByCurrency[currencies.single()] ?: 0.0
+            val currencyRevenue = revenueByCurrency[currencies.single()] ?: 0.0
+            val overheadAllocation = if (overheadTotal.isFinite() && currencyRevenue.isFinite() &&
+                overheadTotal > 0.0 && currencyRevenue > 0.0
+            ) {
+                (overheadTotal * (revenue / currencyRevenue)).takeIf { it.isFinite() && it >= 0.0 }
+            } else if (overheadTotal == 0.0 && currencyRevenue.isFinite()) {
+                0.0
+            } else {
+                null
+            }
+            val allocatedCost = if (directAllocatedCost != null && overheadAllocation != null) {
+                (directAllocatedCost + overheadAllocation).takeIf { it.isFinite() && it >= 0.0 }
+            } else {
+                null
+            }
+            val grossProfit = allocatedCost?.let { revenue - it }?.takeIf { it.isFinite() }
+            val averagePrice = (revenue / sold).takeIf { it.isFinite() && it >= 0.0 }
+            val grossMargin = grossProfit?.let { (it / revenue) * 100.0 }?.takeIf { it.isFinite() }
+            CropRevenueSummary(
+                crop = records.first().cropName,
+                soldQuantity = sold,
+                unit = units.single(),
+                revenue = revenue,
+                currency = currencies.single(),
+                estimatedCost = allocatedCost,
+                grossProfit = grossProfit,
+                averageSellingPricePerUnit = averagePrice,
+                grossMarginPercent = grossMargin,
+                breakEvenPricePerUnit = allocatedCost?.let { it / sold }?.takeIf { it.isFinite() && it >= 0.0 },
+                priceAboveBreakEvenPerUnit = allocatedCost?.let { (revenue / sold) - (it / sold) }?.takeIf { it.isFinite() },
+                sharedOverheadAllocated = overheadAllocation,
+            )
         }
+    }
+
+
+    /**
+     * Compare crop revenue and available gross-profit evidence across adjacent calendar years.
+     * Each year is recalculated from events inside that year; currencies and harvest units are never mixed.
+     * Missing compatible cost data remains null rather than being treated as zero profit.
+     */
+    fun compareCropProfitabilityByYear(
+        sales: List<HarvestSale>,
+        harvest: List<HarvestRecord>,
+        expenses: List<GardenExpense>,
+        movements: List<GardenStockMovement>,
+        gardenId: String,
+        currentYear: Int,
+    ): List<CropProfitabilityYearComparison> {
+        val scope = gardenId.trim()
+        if (scope.isBlank() || currentYear !in 2..9999) return emptyList()
+        fun period(year: Int): List<CropRevenueSummary> {
+            val start = LocalDate.of(year, 1, 1).toEpochDay()
+            val end = LocalDate.of(year, 12, 31).toEpochDay()
+            return cropRevenueAndProfitForPeriod(
+                sales = sales,
+                harvest = harvest,
+                expenses = expenses,
+                movements = movements,
+                gardenId = scope,
+                startEpochDay = start,
+                endEpochDay = end,
+            )
+        }
+        val previous = period(currentYear - 1).associateBy {
+            Triple(it.crop.trim().lowercase(), it.unit.trim(), it.currency.trim().uppercase())
+        }
+        val current = period(currentYear).associateBy {
+            Triple(it.crop.trim().lowercase(), it.unit.trim(), it.currency.trim().uppercase())
+        }
+        return (previous.keys + current.keys).sortedWith(
+            compareBy<Triple<String, String, String>> { it.first }.thenBy { it.second }.thenBy { it.third },
+        ).mapNotNull { key ->
+            val before = previous[key]
+            val now = current[key]
+            val exemplar = now ?: before ?: return@mapNotNull null
+            val beforeRevenue = before?.revenue ?: 0.0
+            val nowRevenue = now?.revenue ?: 0.0
+            val beforeProfit = before?.grossProfit
+            val nowProfit = now?.grossProfit
+            CropProfitabilityYearComparison(
+                crop = exemplar.crop,
+                unit = exemplar.unit,
+                currency = exemplar.currency,
+                previousYearRevenue = beforeRevenue,
+                currentYearRevenue = nowRevenue,
+                revenueChangePercent = if (beforeRevenue > 0.0) ((nowRevenue - beforeRevenue) / beforeRevenue) * 100.0 else null,
+                previousYearGrossProfit = beforeProfit,
+                currentYearGrossProfit = nowProfit,
+                grossProfitChange = if (beforeProfit != null && nowProfit != null) nowProfit - beforeProfit else null,
+                previousYearGrossMarginPercent = before?.grossMarginPercent,
+                currentYearGrossMarginPercent = now?.grossMarginPercent,
+            )
+        }
+    }
+
+    /**
+     * Computes crop profitability for an inclusive date window. Sales are selected by sale date;
+     * operational inputs are selected by their own event dates. Source harvest records remain
+     * available for validating sale links even when the harvest itself predates the window.
+     * Costs and yields are recalculated from records inside the same window, so lifetime cost
+     * summaries cannot leak into a seasonal or custom-period report.
+     */
+    fun cropRevenueAndProfitForPeriod(
+        sales: List<HarvestSale>,
+        harvest: List<HarvestRecord>,
+        expenses: List<GardenExpense>,
+        movements: List<GardenStockMovement>,
+        gardenId: String,
+        startEpochDay: Long,
+        endEpochDay: Long,
+    ): List<CropRevenueSummary> {
+        val scope = gardenId.trim()
+        if (scope.isBlank() || startEpochDay > endEpochDay) return emptyList()
+        if (runCatching { LocalDate.ofEpochDay(startEpochDay) }.isFailure ||
+            runCatching { LocalDate.ofEpochDay(endEpochDay) }.isFailure
+        ) return emptyList()
+
+        fun inWindow(day: Long): Boolean =
+            runCatching { LocalDate.ofEpochDay(day) }.isSuccess && day in startEpochDay..endEpochDay
+
+        val scopedHarvest = harvest.filter { it.gardenId.trim() == scope }
+        val periodHarvest = scopedHarvest.filter { inWindow(it.harvestedEpochDay) }
+        val periodExpenses = expenses.filter { it.gardenId.trim() == scope && inWindow(it.spentEpochDay) }
+        val periodMovements = movements.filter { it.gardenId.trim() == scope && inWindow(it.occurredEpochDay) }
+        val periodSales = sales.filter { it.gardenId.trim() == scope && inWindow(it.soldEpochDay) }
+        if (periodSales.isEmpty()) return emptyList()
+
+        val periodCosts = cropOperationalCostPerHarvestUnit(
+            expenses = periodExpenses,
+            movements = periodMovements,
+            harvest = periodHarvest,
+            gardenId = scope,
+        )
+        return cropRevenueAndProfit(
+            sales = periodSales,
+            harvest = scopedHarvest,
+            operationalCosts = periodCosts,
+            gardenId = scope,
+            sharedExpenses = periodExpenses,
+        )
     }
 
 }
