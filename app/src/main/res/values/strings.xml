@@ -588,7 +588,9 @@
     <string name="privacy_policy_title">Как DachaMate обрабатывает ваши данные?</string>
     <string name="accessibility_statement_title">Заявление о доступности</string>
     <string name="legal_language">ru</string>
-    <string name="wcag_badge_description">Знак соответствия требованиям доступности WCAG 2.2 уровня AA</string>
+    <string name="wcag_badge_description">Целевой ориентир доступности WCAG 2.2 AA; оценка продолжается</string>
+    <string name="wcag_badge_title">WCAG 2.2 AA · ЦЕЛЕВОЙ ОРИЕНТИР</string>
+    <string name="wcag_badge_status">Оценка продолжается · не является сертификацией</string>
     <string name="accessibility_text_size_title">Размер текста</string>
     <string name="accessibility_text_size_description">Настройте размер текста в приложении. Изменения применяются сразу.</string>
     <string name="accessibility_text_size_value">Текущий размер: %1$d%%</string>
