@@ -134,3 +134,8 @@ DM-156 remains open. Outstanding work still includes malformed JSON/typed-value 
 PR #223 merged into main as `a174b9462433f22a2d26b87a0d16b29b9a616e05`. Exact-head workflow #51187688515 passed all steps: Android SDK setup, unit tests, instrumentation-source compilation, APK assembly, release-certificate verification, APK verification and artifact upload. This is build and compile evidence; the workflow does not execute instrumentation tests on an emulator/device. The added cases cover unknown preference stores, duplicate photo names, unsafe photo paths, unsupported typed preference values and oversized input streams, while asserting malformed restores leave existing preference probes unchanged.
 
 A further Android instrumentation case is being prepared to prove that backup creation refuses to package garden records which reference a missing private photo, and leaves the original plant records intact. DM-156 remains open pending emulator/device execution and remaining end-to-end rollback evidence.
+
+
+## Evidence updates — 23 December 2026 (malformed JSON and incomplete-store rejection)
+
+A follow-on Context-backed instrumentation batch adds two pre-mutation guarantees: malformed JSON is rejected before any existing preference value changes, and a structurally valid backup missing a schema-required preference store is rejected before mutation. Both cases preserve and then clean up a unique probe value in the real Android SharedPreferences store. These tests strengthen DM-156 validation coverage but remain instrumentation-source compilation evidence until an emulator/device workflow executes them.
