@@ -73,3 +73,12 @@ Use these distinct states in release reporting:
 6. **Physical acceptance** — tested and explicitly accepted on target hardware.
 
 No item should be promoted to a stronger state without its corresponding evidence. Physical-device acceptance remains a separate final acceptance activity.
+
+
+## Evidence updates — backup recovery and frost alert auditability
+
+PR #202 is merged into main as `4906dfe5ada79ad810c05831277cb821a76afbdd`. Its exact-head APK workflow #51171320963 passed on `b6b07bc1079d0180020f39dfdda10e5378c84ed4`. The change attempts rollback of every original preference store and reports any failed rollback store as a suppressed recovery exception while preserving the original restore failure. Post-merge main APK workflow #51172454232 is still running; do not mark main CI complete until it finishes.
+
+PR #203 exposed a malformed Compose `Text` call in both frost alert surfaces. The original failure was exact-head workflow #51171257655 on `ed77a3434c73525c82dbec38143485434e23685c`; the compiler reported syntax errors and unresolved `Text` references in `DachaMateApp.kt` at the Protection and Analytics frost rows. The call sites have been corrected on the PR branch. Three additional regression tests now cover deterministic critical-first/name ordering, garden-plus-zone isolation, and expanded-but-capped reading-age windows. A fresh workflow is pending for the latest branch head; this is not yet CI-verified.
+
+These changes improve backup recovery diagnostics and frost alert auditability but do not close the full backup or frost P1 work packages. Physical acceptance and external Tracer receipt remain outstanding.
