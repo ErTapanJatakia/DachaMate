@@ -79,6 +79,7 @@ class NavigationAccessibilitySemanticsTest {
         assertTrue("Text scale minimum must be 50%", initialRange.range.start == 50f)
         assertTrue("Text scale maximum must be 200%", initialRange.range.endInclusive == 200f)
         assertTrue("Text scale must start at 100%", initialRange.current == 100f)
+        assertTrue("Text scale must expose 5% increments from 50% through 200%", initialRange.steps == 29)
 
         // Exercise the semantic adjustable action used by assistive technologies,
         // rather than changing the slider only through pointer gestures.
@@ -87,6 +88,21 @@ class NavigationAccessibilitySemanticsTest {
         }
         val adjustedRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
         assertTrue("The slider must expose its updated 150% value", adjustedRange.current == 150f)
+
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+            assertTrue("The text-size slider must accept its 50% lower boundary", setProgress(50f))
+        }
+        assertTrue(
+            "The text-size slider must expose 50%",
+            slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 50f,
+        )
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+            assertTrue("The text-size slider must accept its 200% upper boundary", setProgress(200f))
+        }
+        assertTrue(
+            "The text-size slider must expose 200%",
+            slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 200f,
+        )
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.accessibility_text_size_value, 150),
         ).assertIsDisplayed()
