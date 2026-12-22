@@ -59,4 +59,27 @@ class GardenExportFormatterTest {
         assertTrue(export.contains("125.0 INR"))
     }
 
+
+    @Test
+    fun datedExportSectionsAreChronologicalRegardlessOfInputOrder() {
+        val export = GardenExportFormatter.build(
+            gardenName = "North Garden",
+            plants = emptyList(), zones = emptyList(),
+            careEvents = listOf(
+                GardenCareEvent(gardenId = "g", plantName = "Tomato", type = "WATERED", epochDay = LocalDate.of(2026, 6, 3).toEpochDay(), note = "later"),
+                GardenCareEvent(gardenId = "g", plantName = "Tomato", type = "FED", epochDay = LocalDate.of(2026, 6, 1).toEpochDay(), note = "earlier"),
+            ),
+            seeds = emptyList(), soilProfiles = emptyList(), harvestRecords = emptyList(),
+            harvestSales = listOf(
+                HarvestSale(gardenId = "g", harvestRecordId = "h", cropName = "Tomato", quantity = 1.0, unit = "kg", amount = 10.0, currency = "INR", soldEpochDay = LocalDate.of(2026, 6, 3).toEpochDay(), notes = "later-sale"),
+                HarvestSale(gardenId = "g", harvestRecordId = "h", cropName = "Tomato", quantity = 1.0, unit = "kg", amount = 8.0, currency = "INR", soldEpochDay = LocalDate.of(2026, 6, 1).toEpochDay(), notes = "earlier-sale"),
+            ),
+            propertyRecords = emptyList(), householdAssets = emptyList(), utilityReadings = emptyList(),
+            visits = emptyList(), tasks = emptyList(), expenses = emptyList(), rotationRecords = emptyList(),
+            completedSeasonalTaskIds = emptySet(),
+        )
+        assertTrue(export.indexOf("earlier") < export.indexOf("later"))
+        assertTrue(export.indexOf("earlier-sale") < export.indexOf("later-sale"))
+    }
+
 }
