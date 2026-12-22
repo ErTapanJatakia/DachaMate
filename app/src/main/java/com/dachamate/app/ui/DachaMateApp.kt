@@ -592,10 +592,16 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         Text(stringResource(R.string.garden_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
                         Text(stringResource(R.string.garden_subtitle), color = Muted)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { gardenViewMode = "LIST" }) {
+                            TextButton(
+                                modifier = Modifier.semantics { selected = gardenViewMode == "LIST" },
+                                onClick = { gardenViewMode = "LIST" },
+                            ) {
                                 Text(stringResource(R.string.garden_list_view), color = if (gardenViewMode == "LIST") Forest else Muted)
                             }
-                            TextButton(onClick = { gardenViewMode = "PLANNER" }) {
+                            TextButton(
+                                modifier = Modifier.semantics { selected = gardenViewMode == "PLANNER" },
+                                onClick = { gardenViewMode = "PLANNER" },
+                            ) {
                                 Text(stringResource(R.string.garden_planner_view), color = if (gardenViewMode == "PLANNER") Forest else Muted)
                             }
                             TextButton(onClick = { showAddZoneDialog = true }) {
@@ -1271,7 +1277,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     listOf("PROPERTY", "ASSETS", "UTILITIES", "WATER", "VISITS", "TASKS", "MEMBERS", "FINANCE").forEach { mode ->
-                                        TextButton(onClick = { dachaMode = mode }) {
+                                        TextButton(
+                                            modifier = Modifier.semantics { selected = dachaMode == mode },
+                                            onClick = { dachaMode = mode },
+                                        ) {
                                             Text(
                                                 stringResource(
                                                     when (mode) {
