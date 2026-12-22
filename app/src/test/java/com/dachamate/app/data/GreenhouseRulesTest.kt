@@ -68,4 +68,49 @@ class GreenhouseRulesTest {
         assertEquals(-1L, normalized.recordedEpochDay)
         assertNull(GreenhouseRules.normalizeReading(historical.copy(recordedEpochDay = Long.MAX_VALUE)))
     }
+
+    @Test
+    fun acceptsInclusiveTemperatureAndHumidityBoundaries() {
+        val base = GreenhouseClimateReading(
+            gardenId = "north",
+            greenhouseId = "gh-1",
+            temperatureCelsius = -50.0,
+            humidityPercent = 0,
+        )
+        assertEquals(-50.0, GreenhouseRules.normalizeReading(base)?.temperatureCelsius ?: 0.0, 0.0)
+        assertEquals(0, GreenhouseRules.normalizeReading(base)?.humidityPercent)
+        val upper = base.copy(temperatureCelsius = 80.0, humidityPercent = 100)
+        assertEquals(80.0, GreenhouseRules.normalizeReading(upper)?.temperatureCelsius ?: 0.0, 0.0)
+        assertEquals(100, GreenhouseRules.normalizeReading(upper)?.humidityPercent)
+    }
+
+    @Test
+    fun rejectsMissingGreenhouseIdentityAndInvalidEpochDays() {
+        val base = GreenhouseClimateReading(
+            gardenId = "north",
+            greenhouseId = " ",
+            temperatureCelsius = 12.0,
+            humidityPercent = 50,
+        )
+        assertNull(GreenhouseRules.normalizeReading(base))
+        assertNull(GreenhouseRules.normalizeReading(base.copy(greenhouseId = "gh-1", recordedEpochDay = Long.MIN_VALUE)))
+        assertNull(GreenhouseRules.normalizeReading(base.copy(greenhouseId = "gh-1", recordedEpochDay = Long.MAX_VALUE)))
+    }
+
+    @Test
+    fun rejectsNonFiniteTemperaturesAndPreservesTrimmedNotes() {
+        val base = GreenhouseClimateReading(
+            gardenId = " north ",
+            greenhouseId = " gh-1 ",
+            temperatureCelsius = Double.NaN,
+            humidityPercent = 50,
+            notes = "  inspected  ",
+        )
+        assertNull(GreenhouseRules.normalizeReading(base))
+        val valid = GreenhouseRules.normalizeReading(base.copy(temperatureCelsius = 0.0))
+        assertEquals("north", valid?.gardenId)
+        assertEquals("gh-1", valid?.greenhouseId)
+        assertEquals("inspected", valid?.notes)
+    }
+
 }
