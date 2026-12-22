@@ -158,7 +158,7 @@ class PreservationBatchRulesTest {
             notes = "Sun dried",
         )
         val converted = PreservationBatchRules.convertToInventory(batch, emptyList(), emptyList())!!
-        assertEquals("preservation-batch-42", converted.purchase.id)
+        assertEquals("preservation-north-batch-42", converted.purchase.id)
         assertEquals("north", converted.purchase.gardenId)
         assertEquals("PRESERVED", converted.purchase.category)
         assertEquals(2.5, converted.purchase.quantity, 0.0)
