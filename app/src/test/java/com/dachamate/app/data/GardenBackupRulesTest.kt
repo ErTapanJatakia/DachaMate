@@ -189,9 +189,10 @@ class GardenBackupRulesTest {
                 GardenBackupStore.replacePhotoFilesAtomically(
                     directory,
                     listOf("plant-1.img" to "replacement-photo".toByteArray()),
-                ) {
-                    throw IllegalStateException("simulated preference commit failure")
-                }
+                    afterReplace = {
+                        throw IllegalStateException("simulated preference commit failure")
+                    },
+                )
                 throw AssertionError("Expected the simulated preference failure")
             } catch (_: IllegalStateException) {
                 // The old photo must remain intact when the data-store commit fails.
@@ -209,9 +210,11 @@ class GardenBackupRulesTest {
         val directory = java.nio.file.Files.createTempDirectory("dachamate-empty-photo-restore").toFile()
         try {
             var committed = false
-            GardenBackupStore.replacePhotoFilesAtomically(directory, emptyList()) {
-                committed = true
-            }
+            GardenBackupStore.replacePhotoFilesAtomically(
+                directory,
+                emptyList(),
+                afterReplace = { committed = true },
+            )
             assertTrue(committed)
         } finally {
             directory.deleteRecursively()
