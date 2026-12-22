@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -36,7 +37,10 @@ private val CareMuted = androidx.compose.ui.graphics.Color(0xFF626F66)
 
 @Composable
 fun CareReminderRow(reminder: GardenCareReminder, onDelete: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Text(reminder.title, fontWeight = FontWeight.SemiBold, color = CareForest)
         val typeLabel = when (reminder.type) {
             "FERTILIZE" -> stringResource(R.string.care_type_fertilize)
