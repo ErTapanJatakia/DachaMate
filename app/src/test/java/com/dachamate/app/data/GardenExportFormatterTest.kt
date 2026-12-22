@@ -120,4 +120,46 @@ class GardenExportFormatterTest {
         assertTrue(export.indexOf("earlier-expense") < export.indexOf("later-expense"))
     }
 
+    @Test
+    fun preservesRussianGardenAndPlantTextThroughUtf8ExportEncoding() {
+        val export = GardenExportFormatter.build(
+            gardenName = "Дача Северная",
+            plants = listOf(
+                GardenPlant(
+                    name = "Томат",
+                    variety = "Чёрный принц",
+                    plantedEpochDay = LocalDate.of(2026, 5, 1).toEpochDay(),
+                ),
+            ),
+            zones = emptyList(),
+            careEvents = listOf(
+                GardenCareEvent(
+                    gardenId = "g",
+                    plantName = "Томат",
+                    type = "WATERED",
+                    epochDay = LocalDate.of(2026, 6, 2).toEpochDay(),
+                    note = "Полив после посадки",
+                ),
+            ),
+            seeds = emptyList(),
+            soilProfiles = emptyList(),
+            harvestRecords = emptyList(),
+            propertyRecords = emptyList(),
+            householdAssets = emptyList(),
+            utilityReadings = emptyList(),
+            visits = emptyList(),
+            tasks = emptyList(),
+            expenses = emptyList(),
+            rotationRecords = emptyList(),
+            completedSeasonalTaskIds = emptySet(),
+        )
+        val encoded = export.toByteArray(Charsets.UTF_8)
+        val decoded = encoded.toString(Charsets.UTF_8)
+        assertTrue(decoded.contains("Дача Северная"))
+        assertTrue(decoded.contains("Томат"))
+        assertTrue(decoded.contains("Чёрный принц"))
+        assertTrue(decoded.contains("Полив после посадки"))
+        assertTrue(decoded.contains("Format: UTF-8 plain text"))
+    }
+
 }
