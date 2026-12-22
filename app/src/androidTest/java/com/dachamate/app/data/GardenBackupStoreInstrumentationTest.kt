@@ -129,4 +129,29 @@ class GardenBackupStoreInstrumentationTest {
             editor.commit()
         }
     }
+    @Test
+    fun backupExcludesInterruptedPhotoRollbackFilesButKeepsRealPhotos() {
+        val directory = java.io.File(context.filesDir, "plant-photos")
+        assertTrue("Photo directory must be creatable", directory.exists() || directory.mkdirs())
+        val suffix = System.currentTimeMillis().toString()
+        val realPhotoName = "instrumentation-real-$suffix.img"
+        val rollbackName = "instrumentation-stale-$suffix.img.restore-backup-tmp"
+        val realPhoto = java.io.File(directory, realPhotoName)
+        val rollbackFile = java.io.File(directory, rollbackName)
+        try {
+            realPhoto.writeText("real-photo")
+            rollbackFile.writeText("interrupted-rollback-copy")
+
+            val root = JSONObject(String(GardenBackupStore.createBackup(context), Charsets.UTF_8))
+            val names = root.getJSONArray("plantPhotos")
+            val archivedNames = (0 until names.length()).map { names.getJSONObject(it).getString("name") }
+
+            assertTrue("A regular private photo must remain in the backup", realPhotoName in archivedNames)
+            assertTrue("A rollback temporary file must never enter the backup", rollbackName !in archivedNames)
+        } finally {
+            realPhoto.delete()
+            rollbackFile.delete()
+        }
+    }
+
 }

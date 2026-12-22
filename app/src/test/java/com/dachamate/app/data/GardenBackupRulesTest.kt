@@ -102,6 +102,7 @@ class GardenBackupRulesTest {
         assertFalse(GardenBackupRules.isSafePhotoFileName("../outside.img"))
         assertFalse(GardenBackupRules.isSafePhotoFileName(".."))
         assertFalse(GardenBackupRules.isSafePhotoFileName("restore.img.restore-tmp"))
+        assertFalse(GardenBackupRules.isSafePhotoFileName("restore.img.restore-backup-tmp"))
     }
 
     @Test
@@ -126,7 +127,7 @@ class GardenBackupRulesTest {
 
     @Test
     fun rejectsPhotoNamesThatCouldTargetDirectoriesOrTemporaryRestoreFiles() {
-        listOf("", ".", "..", "../photo.jpg", "folder/photo.jpg", "photo.jpg.restore-tmp").forEach {
+        listOf("", ".", "..", "../photo.jpg", "folder/photo.jpg", "photo.jpg.restore-tmp", "photo.jpg.restore-backup-tmp").forEach {
             assertFalse("Unsafe photo name accepted: $it", GardenBackupRules.isSafePhotoFileName(it))
         }
         assertTrue(GardenBackupRules.isSafePhotoFileName("photo_01.jpg"))
