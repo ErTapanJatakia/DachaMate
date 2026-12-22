@@ -941,8 +941,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                                 Text(stringResource(R.string.climate_frost_alert, alert.plantName, alert.greenhouseName, "%.1f".format(alert.temperatureCelsius), "%.1f".format(alert.minimumSafeCelsius)), color = if (alert.severity == "CRITICAL") Color(ERROR_ARGB) else Forest, fontWeight = FontWeight.SemiBold)
                                                 Text(if (languageTag == "en-IN") alert.actionEn else alert.actionRu, color = Muted, style = MaterialTheme.typography.bodySmall)
-                                                Text(stringResource(R.string.climate_frost_reading_age, alert.readingAgeDays)
-                                            Text(stringResource(R.string.climate_frost_reading_date, LocalDate.ofEpochDay(alert.readingEpochDay).toString()), color = Muted, style = MaterialTheme.typography.labelSmall), color = Muted, style = MaterialTheme.typography.labelSmall)
+                                                Text(stringResource(R.string.climate_frost_reading_age, alert.readingAgeDays), color = Muted, style = MaterialTheme.typography.labelSmall)
+                                                Text(stringResource(R.string.climate_frost_reading_date, LocalDate.ofEpochDay(alert.readingEpochDay).toString()), color = Muted, style = MaterialTheme.typography.labelSmall)
                                             }
                                         }
                                     }
@@ -1846,8 +1846,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             style = MaterialTheme.typography.bodySmall,
                                         )
                                         Text(
-                                            stringResource(R.string.climate_frost_reading_age, alert.readingAgeDays)
-                                            Text(stringResource(R.string.climate_frost_reading_date, LocalDate.ofEpochDay(alert.readingEpochDay).toString()), color = Muted, style = MaterialTheme.typography.labelSmall),
+                                            stringResource(R.string.climate_frost_reading_age, alert.readingAgeDays),
+                                            color = Muted,
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                        Text(
+                                            stringResource(R.string.climate_frost_reading_date, LocalDate.ofEpochDay(alert.readingEpochDay).toString()),
                                             color = Muted,
                                             style = MaterialTheme.typography.labelSmall,
                                         )
