@@ -168,7 +168,7 @@ object GardenExportFormatter {
         }
         appendLine()
         appendLine("STOCK MOVEMENT HISTORY")
-        stockMovements.sortedByDescending { it.occurredEpochDay }.forEach {
+        stockMovements.sortedBy { it.occurredEpochDay }.forEach {
             val sign = if (it.quantityChange > 0.0) "+" else ""
             appendLine("- ${date(it.occurredEpochDay)} | ${it.itemName} | ${it.movementType} | ${sign}${it.quantityChange} ${it.unit} | crop=${it.cropName} | unitCost=${it.unitCost} ${it.currency} | notes=${it.notes}")
         }
