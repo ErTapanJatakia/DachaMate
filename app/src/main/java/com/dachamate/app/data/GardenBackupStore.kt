@@ -60,7 +60,10 @@ object GardenBackupRules {
         format == "dachamate-backup" && schemaVersion in 1..7 && applicationId == "com.dachamate.app"
 
     fun isSafePhotoFileName(value: String): Boolean =
-        PlantPhotoRules.normalizeFileName(value) == value && value.isNotBlank() && !value.endsWith(".restore-tmp")
+        PlantPhotoRules.normalizeFileName(value) == value &&
+            value.isNotBlank() &&
+            !value.endsWith(".restore-tmp") &&
+            !value.endsWith(".restore-backup-tmp")
 }
 
 object GardenBackupStore {
@@ -96,7 +99,7 @@ object GardenBackupStore {
             require(directory.isDirectory) { "Photo storage is not a directory" }
             directory.listFiles()?.filter { it.isFile }?.sortedBy { it.name }?.forEach { file ->
                 val safeName = PlantPhotoRules.normalizeFileName(file.name)
-                if (safeName.isNotBlank() && !safeName.endsWith(".restore-tmp")) {
+                if (GardenBackupRules.isSafePhotoFileName(safeName)) {
                     require(file.length() <= 10L * 1024L * 1024L) { "A plant photo exceeds the 10 MB limit" }
                     photos.put(
                         JSONObject()
