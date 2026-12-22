@@ -18,6 +18,21 @@
 
 Percentages above are planning estimates, not measured test coverage, verified conformance or production readiness.
 
+
+## Evidence updates — 23 December 2026
+
+The following implementation and CI evidence has been added since the previous revision. These entries do not close the P1 work packages by themselves.
+
+| Feature | Change / evidence | Remaining limitation |
+|---|---|---|
+| DM-155 | PR #187 adds deterministic chronological ordering for dated export sections and stable alphabetical ordering for catalogue-style sections. Exact-head APK CI #51163527952 passed before integration. | Verify all record families, garden scoping and UTF-8 output semantics on the current main branch. |
+| DM-156 | PR #186 replaces same-name plant-photo files during restore and rolls back earlier replacements if a later photo replacement fails. PR #189 extends the rollback window until preference stores have committed; exact-head APK CI #51164871860 passed and merge commit is `53639958c381a3bf4d629af86779264ff839a9bb`. | Complete end-to-end restore validation across schema versions 1–7 and preference-store failure scenarios. |
+| DM-141 | PR #190 exposed a cross-garden aggregation defect; replacement PR #191 scopes derived summaries by garden, meter type and unit and adds isolation/order tests. | PR #191 is awaiting exact-head APK CI; do not count it as merged or main-verified until integration completes. |
+| DM-161 | Privacy statements now explicitly disclose the manifest INTERNET permission as being for optional configured Tracer release diagnostics only, and clarify that it is not used for garden-data sync, cloud storage or advertising. Both language versions have aligned update dates. | Reconcile all disclosed data fields and retention against current vendor documentation and record external confirmation. |
+| DM-162 | Accessibility statement explicitly says the WCAG 2.2 AA label is a design target, not certification or a conformance declaration. | Full criterion-by-criterion assessment and manual assistive-technology verification remain open. |
+
+The Android manifest currently declares `INTERNET`, `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED`. Tracer runtime collection is guarded by both build-time credentials and a non-debug build; ordinary garden data remains locally stored. The manifest permission's presence alone does not prove that a diagnostic event was sent.
+
 ## Verification work packages
 
 ### P1-A — Frost alert correctness (DM-122)
