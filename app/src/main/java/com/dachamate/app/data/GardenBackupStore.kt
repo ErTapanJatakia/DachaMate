@@ -234,13 +234,17 @@ object GardenBackupStore {
             }
         }
         try {
-            replacePhotoFilesAtomically(photoDirectory, stagedPhotos) {
-                stagedPreferences.forEach { (name, values) ->
-                    val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
-                    val success = replacePreferences(prefs, values)
-                    if (!success) throw IllegalStateException("Unable to restore preference store: $name")
-                }
-            }
+            replacePhotoFilesAtomically(
+                photoDirectory,
+                stagedPhotos,
+                afterReplace = {
+                    stagedPreferences.forEach { (name, values) ->
+                        val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+                        val success = replacePreferences(prefs, values)
+                        if (!success) throw IllegalStateException("Unable to restore preference store: $name")
+                    }
+                },
+            )
         } catch (failure: Exception) {
             try {
                 rollbackPreferenceStores(original) { name, oldValues ->
