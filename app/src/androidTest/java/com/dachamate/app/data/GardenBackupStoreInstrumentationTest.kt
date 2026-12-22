@@ -301,9 +301,25 @@ class GardenBackupStoreInstrumentationTest {
 
     @Test
     fun oversizedBackupStreamIsRejectedBeforeRestore() {
-        val oversized = ByteArray(30 * 1024 * 1024 + 1)
+        val input = object : java.io.InputStream() {
+            private var remaining = 30 * 1024 * 1024 + 1
+
+            override fun read(): Int {
+                if (remaining == 0) return -1
+                remaining--
+                return 0
+            }
+
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (remaining == 0) return -1
+                val count = minOf(length, remaining)
+                java.util.Arrays.fill(buffer, offset, offset + count, 0.toByte())
+                remaining -= count
+                return count
+            }
+        }
         try {
-            GardenBackupStore.restoreBackup(context, oversized.inputStream())
+            GardenBackupStore.restoreBackup(context, input)
             throw AssertionError("An oversized backup stream must be rejected")
         } catch (expected: IllegalArgumentException) {
             assertEquals("Backup exceeds the 30 MB limit", expected.message)
