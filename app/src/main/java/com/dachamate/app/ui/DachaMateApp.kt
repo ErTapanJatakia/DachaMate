@@ -3632,7 +3632,7 @@ internal fun GardenPlanner(
         var overlayBeingEdited by remember(zone.id) { mutableStateOf<GardenInfrastructureOverlay?>(null) }
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium)
+                Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(stringResource(R.string.garden_zone_type, zone.type.lowercase()), color = Muted, style = MaterialTheme.typography.labelSmall)
                 Text(stringResource(R.string.garden_drag_hint), color = Muted, style = MaterialTheme.typography.labelSmall)
                 var draggedPlant by remember(zone.id) { mutableStateOf<GardenPlant?>(null) }
@@ -3782,7 +3782,7 @@ internal fun GardenPlanner(
     if (unassigned.isNotEmpty()) {
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
-                Text(stringResource(R.string.garden_unassigned), fontWeight = FontWeight.Bold, color = Forest)
+                Text(stringResource(R.string.garden_unassigned), fontWeight = FontWeight.Bold, color = Forest, modifier = Modifier.semantics { heading() })
                 unassigned.forEach { plant ->
                     TextButton(onClick = { onPosition(plant) }) {
                         Text("${plant.name} · ${plant.positionX},${plant.positionY}", color = Muted)
