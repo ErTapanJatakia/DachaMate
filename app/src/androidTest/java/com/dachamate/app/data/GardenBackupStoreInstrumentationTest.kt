@@ -243,4 +243,71 @@ class GardenBackupStoreInstrumentationTest {
         }
     }
 
+
+    @Test
+    fun malformedBackupPayloadsAreRejectedBeforeExistingPreferencesChange() {
+        val preferences = context.getSharedPreferences("dachamate_garden", Context.MODE_PRIVATE)
+        val key = "instrumentation_malformed_backup_probe"
+        val originalValue = "must-survive-" + System.currentTimeMillis()
+        try {
+            assertTrue("Probe value must be written", preferences.edit().putString(key, originalValue).commit())
+            val baseline = JSONObject(String(GardenBackupStore.createBackup(context), Charsets.UTF_8))
+
+            val unknownStore = JSONObject(baseline.toString())
+                .getJSONObject("preferences")
+                .put("unrelated_android_store", JSONObject())
+
+            val duplicatePhoto = JSONObject(baseline.toString())
+            duplicatePhoto.put(
+                "plantPhotos",
+                org.json.JSONArray()
+                    .put(JSONObject().put("name", "duplicate.img").put("data", ""))
+                    .put(JSONObject().put("name", "duplicate.img").put("data", "")),
+            )
+
+            val unsafePhotoName = JSONObject(baseline.toString())
+                .put(
+                    "plantPhotos",
+                    org.json.JSONArray().put(JSONObject().put("name", "../outside.img").put("data", "")),
+                )
+
+            val unsupportedPreferenceType = JSONObject(baseline.toString())
+            unsupportedPreferenceType.getJSONObject("preferences")
+                .getJSONObject("dachamate_garden")
+                .put("instrumentation_invalid_type", JSONObject().put("type", "object").put("value", JSONObject()))
+
+            listOf(
+                "unknown preference store" to unknownStore,
+                "duplicate photo name" to duplicatePhoto,
+                "unsafe photo path" to unsafePhotoName,
+                "unsupported preference type" to unsupportedPreferenceType,
+            ).forEach { (description, invalidRoot) ->
+                try {
+                    GardenBackupStore.restoreBackup(context, invalidRoot.toString().toByteArray(Charsets.UTF_8))
+                    throw AssertionError("Backup with $description must be rejected")
+                } catch (expected: IllegalArgumentException) {
+                    // Structural validation must finish before existing stores are mutated.
+                }
+                assertEquals(
+                    "Rejected $description must not mutate existing data",
+                    originalValue,
+                    preferences.getString(key, null),
+                )
+            }
+        } finally {
+            preferences.edit().remove(key).commit()
+        }
+    }
+
+    @Test
+    fun oversizedBackupStreamIsRejectedBeforeRestore() {
+        val oversized = ByteArray(30 * 1024 * 1024 + 1)
+        try {
+            GardenBackupStore.restoreBackup(context, oversized.inputStream())
+            throw AssertionError("An oversized backup stream must be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertEquals("Backup exceeds the 30 MB limit", expected.message)
+        }
+    }
+
 }
