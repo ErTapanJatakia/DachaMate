@@ -1,9 +1,7 @@
 package com.dachamate.app.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,7 +12,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dachamate.app.R
@@ -37,6 +34,7 @@ fun AccessibilityStatementDialog(onDismiss: () -> Unit) {
         title = stringResource(R.string.accessibility_statement_title),
         content = if (russian) ACCESSIBILITY_RU else ACCESSIBILITY_EN,
         onDismiss = onDismiss,
+        showWcagBadge = true,
     )
 }
 
@@ -53,14 +51,21 @@ private fun LegalStatementDialog(
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                 if (showWcagBadge) {
-                    Image(
-                        painter = painterResource(R.drawable.wcag_22_aa_gold),
-                        contentDescription = stringResource(R.string.wcag_badge_description),
-                        modifier = Modifier
-                            .width(220.dp)
-                            .heightIn(max = 78.dp)
-                            .align(Alignment.CenterHorizontally),
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.wcag_badge_title),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            text = stringResource(R.string.wcag_badge_status),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
                 Text(content, style = MaterialTheme.typography.bodyMedium)
             }
