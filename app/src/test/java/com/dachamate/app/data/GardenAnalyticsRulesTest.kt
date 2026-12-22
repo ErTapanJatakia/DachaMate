@@ -645,3 +645,25 @@ class AdvancedResourceAnalyticsRulesTest {
         assertTrue(comparison.preservedByMethodAndUnit["Drying" to "kg"]!!.changePercent == null)
     }
 }
+
+
+class AnnualSeedAcquisitionAnalyticsTest {
+    @Test
+    fun annualSeedAcquisitionUsesOnlyDatedLotsInSelectedGardenAndYear() {
+        val seeds = listOf(
+            SeedBatch(gardenId = "g1", plantName = "Tomato", quantity = 20, acquiredEpochDay = LocalDate.of(2025, 2, 1).toEpochDay()),
+            SeedBatch(gardenId = "g1", plantName = "Carrot", quantity = 40, acquiredEpochDay = LocalDate.of(2026, 3, 1).toEpochDay()),
+            SeedBatch(gardenId = "g2", plantName = "Potato", quantity = 90, acquiredEpochDay = LocalDate.of(2026, 4, 1).toEpochDay()),
+            SeedBatch(gardenId = "g1", plantName = "Legacy", quantity = 10),
+        )
+        val previous = GardenAnalyticsRules.resourceUsageSnapshot(seeds, emptyList(), emptyList(), emptyList(), 2025, "g1")
+        val current = GardenAnalyticsRules.resourceUsageSnapshot(seeds, emptyList(), emptyList(), emptyList(), 2026, "g1")
+        assertEquals(1, previous.seedLotsAcquired)
+        assertEquals(20, previous.seedQuantityAcquired)
+        assertEquals(1, current.seedLotsAcquired)
+        assertEquals(40, current.seedQuantityAcquired)
+        val comparison = GardenAnalyticsRules.compareResourceUsage(2025, previous, 2026, current)
+        assertEquals(0.0, comparison.seedLotsAcquired.changePercent!!, 0.001)
+        assertEquals(100.0, comparison.seedQuantityAcquired.changePercent!!, 0.001)
+    }
+}
