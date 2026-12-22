@@ -4045,7 +4045,7 @@ private fun ProtectionObservationDialog(onDismiss: () -> Unit, onSave: (String, 
     var followUp by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.protection_log_title)) },
+        title = { Text(stringResource(R.string.protection_log_title), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(plantName, { plantName = it.take(80) }, label = { Text(stringResource(R.string.protection_plant_name)) }, singleLine = true)
@@ -4149,7 +4149,7 @@ private fun AddSoilProfileDialog(
     var notes by rememberSaveable(profile?.id) { mutableStateOf(profile?.notes.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (profile == null) stringResource(R.string.soil_add_test) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit soil profile" else "Изменить профиль почвы") },
+        title = { Text(if (profile == null) stringResource(R.string.soil_add_test) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit soil profile" else "Изменить профиль почвы", modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (zones.isNotEmpty()) {
@@ -4213,7 +4213,7 @@ private fun AddHarvestDialog(
     var notes by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.harvest_add)) },
+        title = { Text(stringResource(R.string.harvest_add), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(plantName, { plantName = it.take(80) }, label = { Text(stringResource(R.string.harvest_plant_name)) }, singleLine = true)
@@ -4248,7 +4248,7 @@ private fun AddHarvestSaleDialog(
     var notes by rememberSaveable(record.id) { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.harvest_record_sale_title, record.plantName)) },
+        title = { Text(stringResource(R.string.harvest_record_sale_title, record.plantName), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.harvest_sale_available, "%.2f".format(availableQuantity), record.unit), color = Muted)
@@ -4290,7 +4290,7 @@ private fun AddPreservationBatchDialog(
     val english = LocalContext.current.resources.configuration.locales[0].language == "en"
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (batch == null) stringResource(R.string.preservation_add_batch) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit preservation batch" else "Изменить заготовку") },
+        title = { Text(if (batch == null) stringResource(R.string.preservation_add_batch) else if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit preservation batch" else "Изменить заготовку", modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(crop, { crop = it.take(80) }, label = { Text(stringResource(R.string.preservation_crop)) }, singleLine = true)
@@ -4330,7 +4330,7 @@ private fun UpdateHarvestRemainingDialog(record: HarvestRecord, onDismiss: () ->
     var remaining by rememberSaveable(record.id) { mutableStateOf(record.remainingQuantity.toString()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.harvest_update_remaining)) },
+        title = { Text(stringResource(R.string.harvest_update_remaining), modifier = Modifier.semantics { heading() }) },
         text = {
             OutlinedTextField(
                 value = remaining,
@@ -4406,7 +4406,7 @@ private fun AddIrrigationSystemDialog(
     val validTime = time.matches(Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$"))
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.irrigation_add_system)) },
+        title = { Text(stringResource(R.string.irrigation_add_system), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.irrigation_name)) }, singleLine = true)
@@ -4455,7 +4455,7 @@ private fun AddIrrigationRunDialog(
     val litresValue = litres.toDoubleOrNull()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.irrigation_log_title, system.name)) },
+        title = { Text(stringResource(R.string.irrigation_log_title, system.name), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(duration, { duration = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.irrigation_duration)) }, singleLine = true)
@@ -4530,7 +4530,7 @@ private fun AddGreenhouseDialog(
     val selectedZone = zones.firstOrNull { it.id == selectedZoneId }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.greenhouse_add)) },
+        title = { Text(stringResource(R.string.greenhouse_add), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.greenhouse_name)) }, singleLine = true)
@@ -4571,7 +4571,7 @@ private fun AddGreenhouseReadingDialog(
     val humidityValue = humidity.toIntOrNull()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.greenhouse_add_reading_title, greenhouse.name)) },
+        title = { Text(stringResource(R.string.greenhouse_add_reading_title, greenhouse.name), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(temperature, { temperature = it.filter { ch -> ch.isDigit() || ch == '.' || ch == '-' } }, label = { Text(stringResource(R.string.greenhouse_temperature)) }, singleLine = true)
@@ -4653,7 +4653,7 @@ private fun UpdateWaterSupplyLevelDialog(
     val value = current.toDoubleOrNull()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.dacha_water_update_level)) },
+        title = { Text(stringResource(R.string.dacha_water_update_level), modifier = Modifier.semantics { heading() }) },
         text = {
             OutlinedTextField(
                 value = current,
@@ -5278,7 +5278,7 @@ private fun ConsumeGardenPurchaseDialog(
     var notes by rememberSaveable(purchaseRecord.id) { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.purchase_consume_stock)) },
+        title = { Text(stringResource(R.string.purchase_consume_stock), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.purchase_consume_available, purchaseRecord.remainingQuantity, purchaseRecord.unit), color = Muted)
@@ -5316,7 +5316,7 @@ private fun UpdateGardenPurchaseDialog(purchaseRecord: GardenPurchase, onDismiss
     var remaining by rememberSaveable(purchaseRecord.id) { mutableStateOf(purchaseRecord.remainingQuantity.toString()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.purchase_update_stock)) },
+        title = { Text(stringResource(R.string.purchase_update_stock), modifier = Modifier.semantics { heading() }) },
         text = {
             OutlinedTextField(
                 value = remaining,
@@ -5340,7 +5340,7 @@ private fun GardenBudgetDialog(onDismiss: () -> Unit, onSave: (Double) -> Unit) 
     var amount by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.dacha_set_budget)) },
+        title = { Text(stringResource(R.string.dacha_set_budget), modifier = Modifier.semantics { heading() }) },
         text = {
             OutlinedTextField(
                 value = amount,
@@ -5383,7 +5383,7 @@ private fun AddCropRotationDialog(
     var year by rememberSaveable { mutableStateOf(LocalDate.now().year.toString()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.rotation_add)) },
+        title = { Text(stringResource(R.string.rotation_add), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (zones.isNotEmpty()) {
