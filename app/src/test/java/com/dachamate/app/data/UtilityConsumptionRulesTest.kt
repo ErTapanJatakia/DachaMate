@@ -76,4 +76,36 @@ class UtilityConsumptionRulesTest {
         assertNull(result.latestPeriodDays)
         assertEquals(1, result.resetCount)
     }
+    @Test
+    fun keepsIdenticalMetersInDifferentGardensCompletelyIndependent() {
+        val result = UtilityConsumptionRules.summaries(
+            listOf(
+                UtilityReading(gardenId = "north", meterType = "WATER", reading = 100.0, unit = "L", recordedEpochDay = 1),
+                UtilityReading(gardenId = "north", meterType = "WATER", reading = 125.0, unit = "L", recordedEpochDay = 2),
+                UtilityReading(gardenId = "south", meterType = "WATER", reading = 900.0, unit = "L", recordedEpochDay = 1),
+                UtilityReading(gardenId = "south", meterType = "WATER", reading = 910.0, unit = "L", recordedEpochDay = 2),
+            ),
+        )
+        assertEquals(2, result.size)
+        val north = result.single { it.gardenId == "north" }
+        val south = result.single { it.gardenId == "south" }
+        assertEquals(25.0, north.totalUsage, 0.001)
+        assertEquals(10.0, south.totalUsage, 0.001)
+        assertEquals("WATER", north.meterType)
+        assertEquals("L", south.unit)
+    }
+
+    @Test
+    fun sortsUtilitySummariesByGardenThenMeterAndUnit() {
+        val result = UtilityConsumptionRules.summaries(
+            listOf(
+                UtilityReading(gardenId = "south", meterType = "WATER", reading = 1.0, unit = "L", recordedEpochDay = 1),
+                UtilityReading(gardenId = "north", meterType = "GAS", reading = 1.0, unit = "m3", recordedEpochDay = 1),
+                UtilityReading(gardenId = "north", meterType = "WATER", reading = 1.0, unit = "L", recordedEpochDay = 1),
+            ),
+        )
+        assertEquals(listOf("north", "north", "south"), result.map { it.gardenId })
+        assertEquals(listOf("GAS", "WATER", "WATER"), result.map { it.meterType })
+    }
+
 }
