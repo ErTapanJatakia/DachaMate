@@ -77,7 +77,7 @@ private fun LegalStatementDialog(
 }
 
 private val PRIVACY_EN = """
-Last updated: 15 December 2026
+Last updated: 23 December 2026
 App version covered: 1.0.0
 
 1. Overview
@@ -99,7 +99,7 @@ If you enable reminders, DachaMate schedules local notifications on your device.
 Export and backup are user-initiated. Exported records are handed to Android's sharing interface and the destination app or service you choose may process them under its own terms. A DachaMate backup is a JSON file and is not encrypted by DachaMate. It can contain app preference records and selected plant photos. Keep it in a location you control and do not share it publicly. Restoring a backup replaces the corresponding DachaMate records on this device; review the file and keep a separate copy before restoring. A backup or export already saved outside the app is not automatically deleted when you remove app data.
 
 7. Data sharing, tracking and advertising
-DachaMate contains no advertising SDK, account sign-in, remote database or cloud synchronisation. Release builds can use Tracer (operated by OK.TECH/VK) to report application crashes, ANRs and crash-free session metrics. For these diagnostic reports, Tracer may process technical device and app information such as device model, manufacturer, ABI, Android version, mobile operator, installer package, app version and diagnostic stack traces. Tracer's documentation states that event data is retained for 90 days. DachaMate does not deliberately attach garden records, household records, plant photos, backups or user-entered notes to diagnostic events. However, an exception message or stack trace can contain information included by the code that raised the error; diagnostic events should therefore be treated as potentially sensitive. The app's ordinary garden workflows and local data remain available offline; only diagnostic delivery requires network access. Tracer is a third-party service and its own privacy terms apply to data it receives. Debug builds do not send Tracer reports.
+DachaMate contains no advertising SDK, account sign-in, remote database or cloud synchronisation. The Android manifest declares the INTERNET permission for optional diagnostics. Release builds can use Tracer (operated by OK.TECH/VK) to report application crashes, ANRs and crash-free session metrics when both Tracer build credentials are configured. This permission is not used for garden-data synchronisation, cloud storage or advertising. For these diagnostic reports, Tracer may process technical device and app information such as device model, manufacturer, ABI, Android version, mobile operator, installer package, app version and diagnostic stack traces. Tracer's documentation states that event data is retained for 90 days. DachaMate does not deliberately attach garden records, household records, plant photos, backups or user-entered notes to diagnostic events. However, an exception message or stack trace can contain information included by the code that raised the error; diagnostic events should therefore be treated as potentially sensitive. The app's ordinary garden workflows and local data remain available offline; only diagnostic delivery requires network access. Tracer is a third-party service and its own privacy terms apply to data it receives. Debug builds do not send Tracer reports.
 
 8. Retention and deletion
 Records remain in the app's local storage until you remove them using available app controls, clear DachaMate's storage in Android settings, or uninstall the app. Clearing storage or uninstalling removes local app data and locally stored plant photos. Separately exported or backed-up files remain wherever you saved or shared them and must be deleted separately.
@@ -112,7 +112,7 @@ This notice describes the app version identified above and may be revised when t
 """.trimIndent()
 
 private val PRIVACY_RU = """
-Обновлено: 12 декабря 2026 г.
+Обновлено: 23 декабря 2026 г.
 Версия приложения: 1.0.0
 
 1. Общая информация
@@ -134,7 +134,7 @@ DachaMate — автономное приложение для ведения з
 Экспорт и резервное копирование запускаются пользователем. Экспортируемые записи передаются в системный интерфейс Android для отправки; выбранное вами приложение или служба назначения обрабатывает их по собственным правилам. Резервная копия DachaMate представляет собой JSON-файл и не шифруется приложением. Она может содержать записи настроек и выбранные фотографии растений. Храните её в контролируемом вами месте и не публикуйте. Восстановление заменяет соответствующие записи DachaMate на этом устройстве; перед восстановлением проверьте файл и сохраните отдельную копию. Файлы, ранее сохранённые или отправленные за пределы приложения, не удаляются автоматически при удалении данных приложения.
 
 7. Передача данных, отслеживание и реклама
-DachaMate не содержит рекламных SDK, входа в учётную запись, удалённой базы данных или облачной синхронизации. Release-сборки могут использовать Tracer (сервис OK.TECH/VK) для отправки отчётов о сбоях приложения, ANR и расчёта показателя сессий без сбоев. Для диагностики Tracer может обрабатывать технические сведения об устройстве и приложении, например модель и производителя устройства, ABI, версию Android, мобильного оператора, установщик пакета, версию приложения и диагностические stack trace. Согласно документации Tracer, события хранятся 90 дней. DachaMate намеренно не прикрепляет к диагностическим событиям садовые и бытовые записи, фотографии растений, резервные копии или введённые пользователем заметки. При этом текст исключения или stack trace может содержать сведения, добавленные кодом, вызвавшим ошибку; поэтому диагностические события следует считать потенциально чувствительными. Обычные функции сада и локальные данные доступны офлайн; сетевое соединение требуется только для доставки диагностики. Tracer является сторонним сервисом, и к полученным им данным применяются его собственные условия конфиденциальности. Debug-сборки не отправляют отчёты Tracer.
+DachaMate не содержит рекламных SDK, входа в учётную запись, удалённой базы данных или облачной синхронизации. В манифесте Android указано разрешение INTERNET для необязательной диагностики. Release-сборки могут использовать Tracer (сервис OK.TECH/VK) для отправки отчётов о сбоях приложения, ANR и расчёта показателя сессий без сбоев, если при сборке настроены оба учётных параметра Tracer. Это разрешение не используется для синхронизации садовых данных, облачного хранения или рекламы. Для диагностики Tracer может обрабатывать технические сведения об устройстве и приложении, например модель и производителя устройства, ABI, версию Android, мобильного оператора, установщик пакета, версию приложения и диагностические stack trace. Согласно документации Tracer, события хранятся 90 дней. DachaMate намеренно не прикрепляет к диагностическим событиям садовые и бытовые записи, фотографии растений, резервные копии или введённые пользователем заметки. При этом текст исключения или stack trace может содержать сведения, добавленные кодом, вызвавшим ошибку; поэтому диагностические события следует считать потенциально чувствительными. Обычные функции сада и локальные данные доступны офлайн; сетевое соединение требуется только для доставки диагностики. Tracer является сторонним сервисом, и к полученным им данным применяются его собственные условия конфиденциальности. Debug-сборки не отправляют отчёты Tracer.
 
 8. Срок хранения и удаление
 Записи остаются в локальном хранилище, пока вы не удалите их доступными средствами приложения, не очистите данные DachaMate в настройках Android или не удалите приложение. Очистка данных или удаление приложения удаляет локальные записи и фотографии растений. Отдельно экспортированные и резервные файлы остаются в местах сохранения или отправки; их необходимо удалить отдельно.
@@ -147,14 +147,14 @@ DachaMate — универсальный инструмент для садов�
 """.trimIndent()
 
 private val ACCESSIBILITY_EN = """
-Last updated: 13 December 2026
+Last updated: 23 December 2026
 App version covered: 1.0.0
 
 Our commitment
 DachaMate is designed to support inclusive, practical garden and household record-keeping. Its native Android experience uses labelled navigation, text-based controls, scrollable content and the accessibility capabilities of the Android platform.
 
 Accessibility assessment status
-DachaMate V1.0.0 is being assessed against the applicable WCAG 2.2 Level A and Level AA success criteria for equivalent native Android user experiences. Accessibility improvements and automated regression checks are being implemented in stages. The assessment remains in progress while screen-wide contrast, text and display scaling, touch-target dimensions, keyboard and switch access, focus behavior, TalkBack announcements, forms, dialogs and widget interactions are verified.
+DachaMate V1.0.0 is being assessed against the applicable WCAG 2.2 Level A and Level AA success criteria for equivalent native Android user experiences. The WCAG 2.2 AA label is a design target, not a certification or declaration of conformance. Accessibility improvements and automated regression checks are being implemented in stages. The assessment remains in progress while screen-wide contrast, text and display scaling, touch-target dimensions, keyboard and switch access, focus behavior, TalkBack announcements, forms, dialogs and widget interactions are verified.
 
 Assessment scope
 The planned assessment covers the DachaMate V1.0.0 Android application, including screens, navigation, dialogs, forms, status and feedback messages, garden planner, settings, privacy and accessibility information, reminder workflows, data export, backup and restore flows, and supported home-screen widget interactions. Each WCAG criterion will be evaluated for applicability to native Android behavior and equivalent user outcomes.
@@ -174,14 +174,14 @@ Application version: 1.0.0
 """.trimIndent()
 
 private val ACCESSIBILITY_RU = """
-Обновлено: 13 декабря 2026 г.
+Обновлено: 23 декабря 2026 г.
 Версия приложения: 1.0.0
 
 Наш подход
 DachaMate создан для удобного и доступного ведения садовых и бытовых записей. В нативном приложении Android используются подписанная навигация, текстовые элементы управления, прокручиваемые разделы и возможности платформы Android для обеспечения доступности.
 
 Статус оценки доступности
-DachaMate V1.0.0 проходит оценку по применимым критериям WCAG 2.2 уровней A и AA с учётом эквивалентных пользовательских сценариев нативного приложения Android. Улучшения доступности и автоматизированные регрессионные проверки внедряются поэтапно. Оценка продолжается: предстоит проверить контраст на всех экранах, масштабирование текста и интерфейса, размеры интерактивных областей, управление с клавиатуры и переключателей, фокус, объявления TalkBack, формы, диалоги и виджеты.
+DachaMate V1.0.0 проходит оценку по применимым критериям WCAG 2.2 уровней A и AA с учётом эквивалентных пользовательских сценариев нативного приложения Android. Обозначение WCAG 2.2 AA является целевым ориентиром, а не сертификацией или заявлением о соответствии. Улучшения доступности и автоматизированные регрессионные проверки внедряются поэтапно. Оценка продолжается: предстоит проверить контраст на всех экранах, масштабирование текста и интерфейса, размеры интерактивных областей, управление с клавиатуры и переключателей, фокус, объявления TalkBack, формы, диалоги и виджеты.
 
 Область оценки
 Планируемая оценка охватывает Android-приложение DachaMate V1.0.0, включая экраны, навигацию, диалоги, формы, сообщения о состоянии и обратной связи, планировщик сада, настройки, сведения о конфиденциальности и доступности, напоминания, экспорт данных, резервное копирование и восстановление, а также поддерживаемые взаимодействия с виджетом главного экрана. Применимость каждого критерия рассматривается с учётом особенностей нативной среды Android и эквивалентных пользовательских сценариев.
