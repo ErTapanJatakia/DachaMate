@@ -180,3 +180,38 @@ object SoilProfileStore {
             .edit().putString(SOIL_KEY, json.toString()).apply()
     }
 }
+
+
+/** Compares successive recorded pH readings for the same garden zone; it does not infer a cause. */
+data class SoilPhTrend(
+    val previousEpochDay: Long,
+    val currentEpochDay: Long,
+    val previousPh: Double,
+    val currentPh: Double,
+) {
+    val delta: Double get() = currentPh - previousPh
+    val direction: String get() = when {
+        delta > 0.05 -> "INCREASED"
+        delta < -0.05 -> "DECREASED"
+        else -> "STABLE"
+    }
+}
+
+object SoilProfileTrendRules {
+    fun compare(profiles: List<SoilProfile>, current: SoilProfile): SoilPhTrend? {
+        val latest = SoilProfileRules.normalize(current)
+        if (!SoilProfileRules.isValidEpochDay(latest.testedEpochDay)) return null
+        val zoneKey = latest.zoneId.ifBlank { latest.zoneName }.trim().lowercase()
+        if (zoneKey.isBlank() || latest.ph == null) return null
+        val previous = profiles.asSequence()
+            .map(SoilProfileRules::normalize)
+            .filter {
+                it.id != latest.id && it.gardenId == latest.gardenId &&
+                    it.zoneId.ifBlank { it.zoneName }.trim().lowercase() == zoneKey &&
+                    it.ph != null && it.testedEpochDay < latest.testedEpochDay &&
+                    SoilProfileRules.isValidEpochDay(it.testedEpochDay)
+            }
+            .maxWithOrNull(compareBy<SoilProfile> { it.testedEpochDay }.thenBy { it.id }) ?: return null
+        return SoilPhTrend(previous.testedEpochDay, latest.testedEpochDay, previous.ph!!, latest.ph!!)
+    }
+}

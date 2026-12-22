@@ -174,4 +174,24 @@ class FeedingAndSoilRulesTest {
         )
     }
 
+    @Test
+    fun soilPhTrendComparesOnlyEarlierReadingsForSameGardenAndZone() {
+        val older = SoilProfile(id = "old", gardenId = "north", zoneId = "bed-1", ph = 5.8, testedEpochDay = 100)
+        val current = SoilProfile(id = "new", gardenId = "north", zoneId = "bed-1", ph = 6.4, testedEpochDay = 200)
+        val later = current.copy(id = "future", ph = 7.0, testedEpochDay = 300)
+        val otherGarden = older.copy(id = "other", gardenId = "south", testedEpochDay = 150)
+        val trend = requireNotNull(SoilProfileTrendRules.compare(listOf(older, later, otherGarden), current))
+        assertEquals(5.8, trend.previousPh, 0.001)
+        assertEquals(6.4, trend.currentPh, 0.001)
+        assertEquals("INCREASED", trend.direction)
+    }
+
+    @Test
+    fun soilPhTrendRequiresComparableZoneAndValidPhValues() {
+        val older = SoilProfile(id = "old", gardenId = "g", zoneName = "North bed", ph = 6.0, testedEpochDay = 10)
+        val current = older.copy(id = "new", ph = 6.02, testedEpochDay = 20)
+        assertEquals("STABLE", SoilProfileTrendRules.compare(listOf(older), current)?.direction)
+        assertNull(SoilProfileTrendRules.compare(listOf(older), current.copy(zoneName = "South bed")))
+        assertNull(SoilProfileTrendRules.compare(listOf(older), current.copy(ph = null)))
+    }
 }

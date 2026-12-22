@@ -16,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -98,6 +99,16 @@ fun PropertyInspectionHistoryCard(
                 if (entry.defects.isNotBlank()) Text((if (english) "Defects: " else "Дефекты: ") + entry.defects, color = EnhancementMuted, style = MaterialTheme.typography.bodySmall)
                 if (entry.recommendedAction.isNotBlank()) Text((if (english) "Action: " else "Действие: ") + entry.recommendedAction, color = EnhancementMuted, style = MaterialTheme.typography.bodySmall)
                 if (entry.followUpTaskId.isNotBlank()) Text(if (english) "Follow-up task created" else "Создана задача для последующего обслуживания", color = EnhancementMuted, style = MaterialTheme.typography.labelSmall)
+                entry.nextReviewEpochDay?.let { reviewDay ->
+                    val reviewDate = runCatching { LocalDate.ofEpochDay(reviewDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
+                    val overdue = reviewDay <= LocalDate.now().toEpochDay()
+                    Text(
+                        (if (english) "Next inspection: " else "Следующий осмотр: ") + reviewDate +
+                            if (overdue) (if (english) " · Due" else " · Срок наступил") else "",
+                        color = if (overdue) MaterialTheme.colorScheme.error else EnhancementMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 TextButton(onClick = { onRemove(entry) }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (english) "Delete inspection" else "Удалить осмотр")
                 }
@@ -108,11 +119,17 @@ fun PropertyInspectionHistoryCard(
 }
 
 @Composable
-fun AddPropertyInspectionDialog(record: DachaPropertyRecord, onDismiss: () -> Unit, onSave: (String, String, String) -> Unit) {
+fun AddPropertyInspectionDialog(record: DachaPropertyRecord, onDismiss: () -> Unit, onSave: (String, String, String, Long?) -> Unit) {
     val english = LocalContext.current.resources.configuration.locales[0].language == "en"
     var condition by rememberSaveable { mutableStateOf("GOOD") }
     var defects by rememberSaveable { mutableStateOf("") }
     var action by rememberSaveable { mutableStateOf("") }
+    var nextReviewDate by rememberSaveable { mutableStateOf("") }
+    val parsedReviewDay: Long? = remember(nextReviewDate) {
+        if (nextReviewDate.isBlank()) null
+        else runCatching { LocalDate.parse(nextReviewDate.trim()).toEpochDay() }.getOrNull()
+    }
+    val reviewDateValid = nextReviewDate.isBlank() || parsedReviewDay != null
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (english) "Inspect property" else "Осмотр объекта") },
@@ -123,9 +140,18 @@ fun AddPropertyInspectionDialog(record: DachaPropertyRecord, onDismiss: () -> Un
                 OutlinedTextField(condition, { condition = it.uppercase().take(20) }, label = { Text(if (english) "Condition" else "Состояние") }, singleLine = true)
                 OutlinedTextField(defects, { defects = it.take(700) }, label = { Text(if (english) "Defects / observations" else "Дефекты / наблюдения") }, minLines = 2)
                 OutlinedTextField(action, { action = it.take(700) }, label = { Text(if (english) "Recommended maintenance action" else "Рекомендуемое обслуживание") }, minLines = 2)
+                OutlinedTextField(
+                    nextReviewDate,
+                    { nextReviewDate = it.take(10) },
+                    label = { Text(if (english) "Next inspection date (YYYY-MM-DD, optional)" else "Дата следующего осмотра (ГГГГ-ММ-ДД, необязательно)") },
+                    supportingText = {
+                        if (!reviewDateValid) Text(if (english) "Enter a valid calendar date." else "Введите корректную календарную дату.")
+                    },
+                    singleLine = true,
+                )
             }
         },
-        confirmButton = { Button(onClick = { onSave(condition, defects.trim(), action.trim()) }) { Text(if (english) "Save inspection" else "Сохранить осмотр") } },
+        confirmButton = { Button(onClick = { onSave(condition, defects.trim(), action.trim(), parsedReviewDay) }, enabled = reviewDateValid) { Text(if (english) "Save inspection" else "Сохранить осмотр") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(if (english) "Cancel" else "Отмена") } },
     )
 }

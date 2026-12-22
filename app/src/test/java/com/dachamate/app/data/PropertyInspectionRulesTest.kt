@@ -57,4 +57,25 @@ class PropertyInspectionRulesTest {
         )
         assertEquals(entries, PropertyInspectionRules.remove(entries, "garden-3", "shed-1", "new"))
     }
+    @Test
+    fun scheduledInspectionsAreGardenScopedAndDueAtInclusiveBoundary() {
+        val today = 20_000L
+        val due = PropertyInspection(id = "due", gardenId = "garden-1", propertyId = "shed-1",
+            inspectedEpochDay = today - 30, nextReviewEpochDay = today)
+        val overdue = due.copy(id = "overdue", propertyId = "fence-1", nextReviewEpochDay = today - 1)
+        val upcoming = due.copy(id = "upcoming", propertyId = "well-1", nextReviewEpochDay = today + 1)
+        val otherGarden = due.copy(id = "other", gardenId = "garden-2")
+        val results = PropertyInspectionRules.scheduledReviews(listOf(due, overdue, upcoming, otherGarden), "garden-1", today)
+        assertEquals(listOf("overdue", "due"), results.map { it.id })
+        assertTrue(PropertyInspectionRules.scheduledReviews(listOf(due), " ", today).isEmpty())
+        assertTrue(PropertyInspectionRules.scheduledReviews(listOf(due), "garden-1", Long.MAX_VALUE).isEmpty())
+    }
+
+    @Test
+    fun invalidNextInspectionDateIsDiscardedDuringNormalization() {
+        val value = PropertyInspectionRules.normalize(
+            PropertyInspection(gardenId = "g", propertyId = "shed", nextReviewEpochDay = Long.MAX_VALUE),
+        )
+        assertEquals(null, value.nextReviewEpochDay)
+    }
 }
