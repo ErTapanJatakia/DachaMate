@@ -304,6 +304,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var taskDialogInitialTitle by remember { mutableStateOf("") }
     var taskDialogInitialCategory by remember { mutableStateOf("PROPERTY") }
     var taskDialogInitialNotes by remember { mutableStateOf("") }
+    var taskDialogInitialDueDate by remember { mutableStateOf("") }
     var taskDialogLinkedAssetId by remember { mutableStateOf("") }
     var taskBeingEdited by remember { mutableStateOf<DachaTask?>(null) }
     var taskPendingDeletion by remember { mutableStateOf<DachaTask?>(null) }
@@ -1371,6 +1372,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                         taskDialogInitialTitle = "Maintain ${asset.name}"
                                                         taskDialogInitialCategory = "EQUIPMENT"
                                                         taskDialogInitialNotes = "Suggested from recorded maintenance interval (${maintenanceSuggestion.intervalDays} days; due ${dueLabel}). Asset: ${asset.name}; category: ${asset.category}; room: ${asset.room}."
+                                                        taskDialogInitialDueDate = dueLabel
                                                         taskDialogLinkedAssetId = asset.id
                                                         dachaMode = "TASKS"
                                                         showTaskDialog = true
@@ -2482,12 +2484,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 initialTitle = taskBeingEdited?.title ?: taskDialogInitialTitle,
                 initialCategory = taskBeingEdited?.category ?: taskDialogInitialCategory,
                 initialNotes = taskBeingEdited?.notes ?: taskDialogInitialNotes,
+                initialDueDate = taskBeingEdited?.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") } ?: taskDialogInitialDueDate,
                 onDismiss = {
                     showTaskDialog = false
                     taskBeingEdited = null
                     taskDialogInitialTitle = ""
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
+                    taskDialogInitialDueDate = ""
                     taskDialogLinkedAssetId = ""
                 },
                 householdMembers = HouseholdMemberRules.activeForGarden(householdMembers, selectedGardenId),
