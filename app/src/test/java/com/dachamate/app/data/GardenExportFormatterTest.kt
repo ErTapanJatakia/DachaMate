@@ -215,4 +215,31 @@ class GardenExportFormatterTest {
         assertTrue(export.indexOf("Earlier batch") < export.indexOf("Later batch"))
     }
 
+
+    @Test
+    fun stockMovementHistoryIsChronologicalRegardlessOfInputOrder() {
+        val export = GardenExportFormatter.build(
+            gardenName = "Stock chronology",
+            plants = emptyList(),
+            zones = emptyList(),
+            careEvents = emptyList(),
+            seeds = emptyList(),
+            soilProfiles = emptyList(),
+            harvestRecords = emptyList(),
+            propertyRecords = emptyList(),
+            householdAssets = emptyList(),
+            utilityReadings = emptyList(),
+            visits = emptyList(),
+            tasks = emptyList(),
+            expenses = emptyList(),
+            rotationRecords = emptyList(),
+            completedSeasonalTaskIds = emptySet(),
+            stockMovements = listOf(
+                GardenStockMovement(gardenId = "g", purchaseId = "p", itemName = "Compost", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", occurredEpochDay = 20, notes = "later movement"),
+                GardenStockMovement(gardenId = "g", purchaseId = "p", itemName = "Compost", movementType = "CONSUMPTION", quantityChange = -1.0, unit = "kg", occurredEpochDay = 10, notes = "earlier movement"),
+            ),
+        )
+        assertTrue(export.indexOf("earlier movement") < export.indexOf("later movement"))
+    }
+
 }
