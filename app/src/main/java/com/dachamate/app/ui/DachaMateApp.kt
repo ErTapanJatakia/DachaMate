@@ -2168,7 +2168,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     propertyInspections = propertyInspections.filter { it.gardenId == selectedGardenId },
                                 )
                                 pendingGardenExport = exportText
-                                gardenExportLauncher.launch("DachaMate-garden.txt")
+                                gardenExportLauncher.launch(
+                                    com.dachamate.app.data.GardenExportDocument.suggestedFileName(
+                                        gardens.firstOrNull { it.id == selectedGardenId }?.name.orEmpty(),
+                                    ),
+                                )
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
