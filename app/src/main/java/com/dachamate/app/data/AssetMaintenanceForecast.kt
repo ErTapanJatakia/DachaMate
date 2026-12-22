@@ -87,3 +87,72 @@ object AssetMaintenanceForecastRules {
         }
     }
 }
+
+/** A proposed maintenance task derived from an explicitly recorded asset interval. */
+data class AssetMaintenanceTaskSuggestion(
+    val assetId: String,
+    val assetName: String,
+    val gardenId: String,
+    val dueEpochDay: Long,
+    val intervalDays: Int,
+    val basedOnEpochDay: Long,
+    val basis: String,
+    val overdue: Boolean,
+)
+
+/**
+ * Creates suggestions only; callers must ask the user before persisting them.
+ * A recorded last-service date takes precedence over purchase date. Assets without
+ * either date are deliberately omitted, and an existing open task suppresses duplicates.
+ */
+object AssetMaintenanceSuggestionRules {
+    const val BASIS_LAST_SERVICE = "LAST_SERVICE"
+    const val BASIS_PURCHASE_DATE = "PURCHASE_DATE"
+
+    fun suggest(
+        assets: List<HouseholdAsset>,
+        tasks: List<DachaTask>,
+        gardenId: String,
+        todayEpochDay: Long,
+    ): List<AssetMaintenanceTaskSuggestion> {
+        val garden = gardenId.trim()
+        if (garden.isBlank() || !DachaTaskRules.isValidEpochDay(todayEpochDay)) return emptyList()
+        val scopedTasks = tasks.map(DachaTaskRules::normalize)
+            .filter { it.gardenId == garden && it.linkedAssetId.isNotBlank() }
+        val openAssetIds = scopedTasks.filterNot { it.completed }
+            .map { it.linkedAssetId }.toSet()
+        val latestServiceByAsset = scopedTasks.filter { it.completed }
+            .mapNotNull { task ->
+                val day = (task.completedEpochDay ?: task.dueEpochDay)
+                    ?.takeIf(DachaTaskRules::isValidEpochDay) ?: return@mapNotNull null
+                task.linkedAssetId to day
+            }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, days) -> days.maxOrNull()!! }
+
+        return assets.asSequence()
+            .map(DachaRecordRules::asset)
+            .filter { it.gardenId == garden && it.name.isNotBlank() }
+            .filter { it.maintenanceIntervalDays in 1..36500 && it.id !in openAssetIds }
+            .mapNotNull { asset ->
+                val lastService = latestServiceByAsset[asset.id]
+                val purchaseDate = asset.purchaseEpochDay?.takeIf(DachaRecordRules::isValidEpochDay)
+                val basisDate = lastService ?: purchaseDate ?: return@mapNotNull null
+                val due = runCatching {
+                    Math.addExact(basisDate, asset.maintenanceIntervalDays.toLong())
+                }.getOrNull()?.takeIf(DachaTaskRules::isValidEpochDay) ?: return@mapNotNull null
+                AssetMaintenanceTaskSuggestion(
+                    assetId = asset.id,
+                    assetName = asset.name,
+                    gardenId = garden,
+                    dueEpochDay = due,
+                    intervalDays = asset.maintenanceIntervalDays,
+                    basedOnEpochDay = basisDate,
+                    basis = if (lastService != null) BASIS_LAST_SERVICE else BASIS_PURCHASE_DATE,
+                    overdue = due < todayEpochDay,
+                )
+            }
+            .sortedWith(compareBy<AssetMaintenanceTaskSuggestion> { it.dueEpochDay }.thenBy { it.assetName.lowercase() })
+            .toList()
+    }
+}
