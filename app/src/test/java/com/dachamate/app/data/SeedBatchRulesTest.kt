@@ -27,6 +27,16 @@ class SeedBatchRulesTest {
     }
 
     @Test
+    fun unknownLegacyAcquisitionDateRemainsUnknownAndInvalidDatesAreDiscarded() {
+        val legacy = SeedBatchRules.normalize(SeedBatch(gardenId = "g", plantName = "Tomato"))
+        assertEquals(null, legacy.acquiredEpochDay)
+        val invalid = SeedBatchRules.normalize(SeedBatch(
+            gardenId = "g", plantName = "Tomato", acquiredEpochDay = Long.MAX_VALUE,
+        ))
+        assertEquals(null, invalid.acquiredEpochDay)
+    }
+
+    @Test
     fun normalizesNamesCountsAndGardenId() {
         val batch = SeedBatchRules.normalize(
             SeedBatch(gardenId = "", plantName = "  Basil  ", quantity = -5, sownCount = -1, germinatedCount = 3),
