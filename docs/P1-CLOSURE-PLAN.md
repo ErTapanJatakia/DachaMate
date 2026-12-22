@@ -104,3 +104,7 @@ A source review identified a recovery edge case in the photo backup path: the re
 The fix routes backup photo inclusion through the shared safe-photo-name predicate and rejects both internal temporary suffixes (`.restore-tmp` and `.restore-backup-tmp`). Unit coverage now checks both suffixes. A Context-backed instrumentation test creates a normal photo and a simulated stale rollback file, creates a real backup, and asserts the normal photo is retained while the rollback file is excluded.
 
 This is a targeted source/test correction. It is not yet CI-verified or runtime-executed at the time this change is prepared. The backup P1 remains open pending exact-head CI and actual emulator/device execution of the Context-backed suite.
+
+## Export record-family coverage follow-up — 23 December 2026
+
+A further formatter regression case now covers three record families that were not explicitly asserted together in the existing export test suite: household profiles, garden infrastructure overlays and property inspection history. The test checks the identifying fields and inspection follow-up linkage are present in the generated UTF-8 text. This strengthens formatter-level completeness evidence only; it does not verify selected-garden filtering at the export call site, filesystem creation, Android share-sheet handoff or exported-file inspection. DM-155 remains open pending those integration checks.
