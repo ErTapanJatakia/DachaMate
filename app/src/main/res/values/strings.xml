@@ -101,6 +101,12 @@
     <string name="seed_sown_count">Посеяно для теста</string>
     <string name="seed_germinated_count">Проросло</string>
     <string name="seed_germination">Всхожесть: %1$d из %2$d (%3$d%%)</string>
+    <string name="seed_acquired_input">Дата приобретения (ГГГГ-ММ-ДД)</string>
+    <string name="seed_acquired_invalid">Введите корректную дату в формате ГГГГ-ММ-ДД.</string>
+    <string name="seed_acquired">Добавлено: %1$s</string>
+    <string name="analytics_resource_seed_acquisition_total">Приобретено партий семян за год: %1$d · количество семян: %2$d</string>
+    <string name="analytics_resource_compare_seed_lots">Приобретённые партии семян</string>
+    <string name="analytics_resource_compare_seed_quantity">Количество приобретённых семян</string>
     <string name="seed_expiry_input">Срок годности (ГГГГ-ММ-ДД)</string>
     <string name="seed_expiry">Годен до: %1$s</string>
     <string name="seed_update_germination">Обновить тест всхожести</string>

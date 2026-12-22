@@ -17,6 +17,8 @@ data class SeedBatch(
     val sownCount: Int = 0,
     val germinatedCount: Int = 0,
     val expiryEpochDay: Long? = null,
+    /** Date this lot was added; null for legacy records with unknown acquisition date. */
+    val acquiredEpochDay: Long? = null,
 )
 
 object SeedBatchRules {
@@ -31,7 +33,8 @@ object SeedBatchRules {
             quantity = batch.quantity.coerceIn(0, 100000),
             sownCount = sown,
             germinatedCount = batch.germinatedCount.coerceIn(0, sown),
-            expiryEpochDay = batch.expiryEpochDay?.coerceAtLeast(0L),
+            expiryEpochDay = batch.expiryEpochDay?.takeIf { runCatching { LocalDate.ofEpochDay(it) }.isSuccess },
+            acquiredEpochDay = batch.acquiredEpochDay?.takeIf { runCatching { LocalDate.ofEpochDay(it) }.isSuccess },
         )
     }
 
@@ -62,6 +65,7 @@ object SeedBatchStore {
                         sownCount = item.optInt("sownCount", 0),
                         germinatedCount = item.optInt("germinatedCount", 0),
                         expiryEpochDay = expiry,
+                        acquiredEpochDay = item.optLong("acquiredEpochDay", -1L).takeIf { it >= 0L },
                     )
                     val normalized = SeedBatchRules.normalize(batch)
                     if (normalized.plantName.isNotBlank()) add(normalized)
@@ -85,7 +89,8 @@ object SeedBatchStore {
                         .put("quantity", batch.quantity)
                         .put("sownCount", batch.sownCount)
                         .put("germinatedCount", batch.germinatedCount)
-                        .put("expiryEpochDay", batch.expiryEpochDay ?: -1L),
+                        .put("expiryEpochDay", batch.expiryEpochDay ?: -1L)
+                        .put("acquiredEpochDay", batch.acquiredEpochDay ?: -1L),
                 )
             }
         }
