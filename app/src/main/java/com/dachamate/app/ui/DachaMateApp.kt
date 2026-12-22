@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -2026,7 +2027,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             },
                             valueRange = 50f..200f,
                             steps = 29,
-                            modifier = Modifier.fillMaxWidth().testTag("accessibility_text_scale_slider").semantics { contentDescription = context.getString(R.string.accessibility_text_size_title) },
+                            modifier = Modifier.fillMaxWidth().testTag("accessibility_text_scale_slider").semantics {
+                                contentDescription = context.getString(R.string.accessibility_text_size_title)
+                                stateDescription = context.getString(R.string.accessibility_text_size_value, textScalePercent)
+                            },
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
