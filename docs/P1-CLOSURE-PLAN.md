@@ -86,3 +86,14 @@ PR #202 is merged into main as `4906dfe5ada79ad810c05831277cb821a76afbdd`. Its e
 PR #203 initially failed exact-head workflow #51171257655 on `ed77a3434c73525c82dbec38143485434e23685c` because the frost reading-age and reading-date Compose `Text` calls were malformed in the Protection and Analytics surfaces. Those call sites were corrected. The next exact-head workflow #51172646889 compiled both debug and release Kotlin successfully and reached the unit-test stage, where one newly added test failed: it incorrectly expected a 10-day-old reading to be rejected when requesting a 400-day window, even though production code intentionally caps that window at 365 days. The regression now uses a reading 366 days old to test the cap correctly. Three further tests cover deterministic critical-first/name ordering, garden-plus-zone isolation, and expanded-but-capped reading-age windows. Latest branch head `96a935eb6a8377896fdac53f6cc0abffd559574c` is awaiting a fresh exact-head workflow; no passing result is claimed yet.
 
 These changes improve backup recovery diagnostics and frost alert auditability but do not close the full backup or frost P1 work packages. Physical acceptance and external Tracer receipt remain outstanding.
+
+
+## Evidence updates — backup staging and export chronology (23 December 2026)
+
+PR #206 merged into main as `7f23efbfb44ae57c60f824464b712319eea24cff`. Exact-head Android APK workflow #51175870509 passed before merge, and post-merge main workflow #51176520197 passed. The change rejects duplicate staged photo names before temporary writes and adds regression tests for duplicate names and oversized photo payloads. This strengthens the internal photo-staging boundary; it is not a substitute for Context-backed end-to-end restore tests.
+
+PR #208 is open against the updated main branch. It changes stock movement export history to chronological order and adds a reversed-input regression test. Exact-head workflow #51178150485 is running; no pass or merge is claimed yet. The earlier PR #207 targets an outdated base and is superseded by #208; it remains open until #208 is merged, after which it can be closed.
+
+PR #209 is open against main and adds test-only assertions for missing required preference stores and the additive migration boundary for each supported backup schema (1–7). Its exact-head CI result is pending. These tests supplement existing schema identity, required-store, unsafe-photo-name, photo replacement rollback, and preference rollback tests; they do not prove a complete on-device restore round trip.
+
+The post-merge main APK workflow #51176520197 passed on `7f23efbfb44ae57c60f824464b712319eea24cff`. Continue to require exact-head CI for every open PR and post-merge main CI after integration. No physical-device acceptance, Tracer dashboard receipt, WCAG conformance declaration or RuStore submission is implied by these engineering results.
