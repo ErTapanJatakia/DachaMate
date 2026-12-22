@@ -167,9 +167,10 @@ class GardenBackupStoreInstrumentationTest {
                 GardenBackupStore.replacePhotoFilesAtomically(
                     directory,
                     listOf("existing-photo.img" to "replacement-photo".toByteArray(Charsets.UTF_8)),
-                ) {
-                    throw IllegalStateException("simulated preference commit failure")
-                }
+                    afterReplace = {
+                        throw IllegalStateException("simulated preference commit failure")
+                    },
+                )
                 throw AssertionError("Expected the simulated preference failure")
             } catch (expected: IllegalStateException) {
                 assertEquals("simulated preference commit failure", expected.message)
