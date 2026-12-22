@@ -283,6 +283,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var householdMembers by remember { mutableStateOf(HouseholdMemberStore.load(context)) }
     var showHouseholdMemberDialog by remember { mutableStateOf(false) }
     var memberBeingEdited by remember { mutableStateOf<HouseholdMember?>(null) }
+    var memberPendingDeletion by remember { mutableStateOf<HouseholdMember?>(null) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
     var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
     var stockThresholds by remember { mutableStateOf(StockThresholdStore.load(context)) }
@@ -1478,6 +1479,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                             householdMembers = householdMembers.map { if (it.id == member.id && it.gardenId == selectedGardenId) it.copy(active = !it.active) else it }
                                                             HouseholdMemberStore.save(context, householdMembers)
                                                         }) { Text(stringResource(if (member.active) R.string.dacha_member_deactivate else R.string.dacha_member_activate)) }
+                                                        TextButton(
+                                                            onClick = { memberPendingDeletion = member },
+                                                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                                        ) { Text(if (context.resources.configuration.locales[0].language == "en") "Remove" else "Удалить") }
                                                     }
                                                 }
                                             }
@@ -2397,6 +2402,39 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 enabled = memberName.isNotBlank() && householdMembers.none {
                     it.gardenId == selectedGardenId && it.id != editingMember?.id &&
                         it.name.equals(memberName.trim(), ignoreCase = true)
+                },
+            )
+        }
+        memberPendingDeletion?.let { pending ->
+            val english = LanguageStore.getLanguageTag(context) == "en-IN"
+            AlertDialog(
+                onDismissRequest = { memberPendingDeletion = null },
+                title = { Text(if (english) "Remove household profile?" else "Удалить профиль члена семьи?") },
+                text = {
+                    Text(
+                        if (english) "Remove ${pending.name} from this garden? Linked maintenance tasks will be unassigned but keep the recorded assignee name for history. Profiles and assignments in other gardens will not be changed."
+                        else "Удалить профиль «${pending.name}» из этой дачи? Связанные задачи обслуживания потеряют связь с профилем, но сохранят записанное имя исполнителя в истории. Профили и назначения в других садах не изменятся."
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val (remainingMembers, detachedTasks) = DachaTaskRules.removeProfile(
+                                householdMembers, dachaTasks, pending.gardenId, pending.id,
+                            )
+                            householdMembers = remainingMembers
+                            dachaTasks = detachedTasks
+                            HouseholdMemberStore.save(context, householdMembers)
+                            DachaTaskStore.save(context, dachaTasks)
+                            memberPendingDeletion = null
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) { Text(if (english) "Remove profile" else "Удалить профиль") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { memberPendingDeletion = null }) {
+                        Text(if (english) "Cancel" else "Отмена")
+                    }
                 },
             )
         }
