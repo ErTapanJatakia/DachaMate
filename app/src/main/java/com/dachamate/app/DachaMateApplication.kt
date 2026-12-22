@@ -13,7 +13,7 @@ import ru.ok.tracer.crash.report.CrashReportConfiguration
  */
 class DachaMateApplication : Application(), HasTracerConfiguration {
     override val tracerConfiguration: List<TracerConfiguration>
-        get() = if (!BuildConfig.TRACER_ENABLED) {
+        get() = if (!TracerDiagnosticsPolicy.isEnabled(BuildConfig.TRACER_ENABLED, BuildConfig.DEBUG)) {
             emptyList()
         } else {
             listOf(

@@ -121,4 +121,50 @@ class GardenClimateRulesTest {
         val reading = GreenhouseClimateReading(gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 0, temperatureCelsius = -5.0, humidityPercent = 55)
         assertTrue(GardenClimateRules.frostAlerts(listOf(plant), listOf(house), listOf(reading), todayEpochDay = Long.MAX_VALUE).isEmpty())
     }
+
+    @Test fun frostThresholdsAreInclusiveAndCropSpecific() {
+        val tomato = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
+        val lettuce = GardenPlant(name = "Lettuce", gardenId = "g1", zoneId = "z1")
+        fun alertsAt(celsius: Double, plant: GardenPlant) = GardenClimateRules.frostAlerts(
+            listOf(plant), listOf(house),
+            listOf(GreenhouseClimateReading(gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 100, temperatureCelsius = celsius, humidityPercent = 55)),
+            todayEpochDay = 100L,
+        )
+        assertEquals("WARNING", alertsAt(5.0, tomato).single().severity)
+        assertTrue(alertsAt(5.01, tomato).isEmpty())
+        assertEquals("CRITICAL", alertsAt(-2.0, lettuce).single().severity)
+        assertTrue(alertsAt(-1.99, lettuce).isEmpty())
+    }
+
+    @Test fun readingAgeBoundaryIsInclusiveAndNegativeWindowMeansCurrentDayOnly() {
+        val plant = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
+        val twoDaysOld = GreenhouseClimateReading(
+            id = "accepted", gardenId = "g1", greenhouseId = "house-1",
+            recordedEpochDay = 98, temperatureCelsius = 3.0, humidityPercent = 55,
+        )
+        val threeDaysOld = twoDaysOld.copy(id = "stale", recordedEpochDay = 97, temperatureCelsius = -5.0)
+        val accepted = GardenClimateRules.frostAlerts(
+            listOf(plant), listOf(house), listOf(twoDaysOld, threeDaysOld), todayEpochDay = 100L,
+        ).single()
+        assertEquals(98L, accepted.readingEpochDay)
+        assertTrue(
+            GardenClimateRules.frostAlerts(
+                listOf(plant), listOf(house), listOf(twoDaysOld),
+                todayEpochDay = 100L, maxReadingAgeDays = -1L,
+            ).isEmpty(),
+        )
+    }
+
+    @Test fun sameDayReadingWinsOverOlderColdReading() {
+        val plant = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
+        val readings = listOf(
+            GreenhouseClimateReading(id = "old", gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 99, temperatureCelsius = -5.0, humidityPercent = 55),
+            GreenhouseClimateReading(id = "new", gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 100, temperatureCelsius = 4.0, humidityPercent = 55),
+        )
+        val alert = GardenClimateRules.frostAlerts(listOf(plant), listOf(house), readings, todayEpochDay = 100L).single()
+        assertEquals(100L, alert.readingEpochDay)
+        assertEquals(4.0, alert.temperatureCelsius, 0.0)
+        assertEquals("WARNING", alert.severity)
+    }
+
 }
