@@ -153,4 +153,48 @@ class UtilityConsumptionRulesTest {
         assertEquals(1, result.latestPeriodDays)
     }
 
+
+    @Test
+    fun ignoresReadingsWithEpochDaysOutsideTheSupportedCalendarRange() {
+        val result = UtilityConsumptionRules.summaries(
+            listOf(
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 500.0, unit = "L", recordedEpochDay = Long.MIN_VALUE),
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 100.0, unit = "L", recordedEpochDay = 10),
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 125.0, unit = "L", recordedEpochDay = 20),
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 900.0, unit = "L", recordedEpochDay = Long.MAX_VALUE),
+            ),
+        ).single()
+
+        assertEquals(25.0, result.totalUsage, 0.001)
+        assertEquals(2, result.readingCount)
+        assertEquals(10, result.latestPeriodDays)
+    }
+
+    @Test
+    fun returnsNoSummaryWhenEveryReadingHasAnInvalidCalendarDate() {
+        val result = UtilityConsumptionRules.summaries(
+            listOf(
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 10.0, unit = "L", recordedEpochDay = Long.MIN_VALUE),
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 20.0, unit = "L", recordedEpochDay = Long.MAX_VALUE),
+            ),
+        )
+
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun validReadingsRemainChronologicalWhenInputOrderIsReversed() {
+        val result = UtilityConsumptionRules.summaries(
+            listOf(
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 30.0, unit = "L", recordedEpochDay = 30),
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 10.0, unit = "L", recordedEpochDay = 10),
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 20.0, unit = "L", recordedEpochDay = 20),
+            ),
+        ).single()
+
+        assertEquals(20.0, result.totalUsage, 0.001)
+        assertEquals(10, result.latestPeriodDays)
+        assertEquals(3, result.readingCount)
+    }
+
 }
