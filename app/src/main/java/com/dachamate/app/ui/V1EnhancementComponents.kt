@@ -20,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +45,7 @@ fun SoilAmendmentHistoryCard(profile: SoilProfile, entries: List<SoilAmendment>,
     val english = locale.language == "en"
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(if (english) "Amendment history" else "История внесения добавок", color = EnhancementForest, fontWeight = FontWeight.SemiBold)
+            Text(if (english) "Amendment history" else "История внесения добавок", modifier = Modifier.semantics { heading() }, color = EnhancementForest, fontWeight = FontWeight.SemiBold)
             if (entries.isEmpty()) Text(if (english) "No amendments recorded for this soil profile." else "Для этого профиля добавки ещё не записаны.", color = EnhancementMuted, style = MaterialTheme.typography.bodySmall)
             entries.forEach { entry ->
                 val date = runCatching { LocalDate.ofEpochDay(entry.appliedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
@@ -91,7 +93,7 @@ fun PropertyInspectionHistoryCard(
     val english = locale.language == "en"
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(if (english) "Inspection history" else "История осмотров", color = EnhancementForest, fontWeight = FontWeight.SemiBold)
+            Text(if (english) "Inspection history" else "История осмотров", modifier = Modifier.semantics { heading() }, color = EnhancementForest, fontWeight = FontWeight.SemiBold)
             if (entries.isEmpty()) Text(if (english) "No inspections recorded for this property." else "Для этого объекта осмотры ещё не записаны.", color = EnhancementMuted, style = MaterialTheme.typography.bodySmall)
             entries.forEach { entry ->
                 val date = runCatching { LocalDate.ofEpochDay(entry.inspectedEpochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
