@@ -450,6 +450,46 @@ class GardenBackupStoreInstrumentationTest {
     }
 
     @Test
+    fun laterPhotoInstallFailureRollsBackEarlierCommittedPhoto() {
+        val directory = java.io.File(context.cacheDir, "backup-photo-multi-rollback-${System.currentTimeMillis()}")
+        assertTrue("Test directory must be creatable", directory.mkdirs())
+        val first = java.io.File(directory, "first-photo.img")
+        val second = java.io.File(directory, "second-photo.img")
+        val firstBytes = "first-original".toByteArray(Charsets.UTF_8)
+        val secondBytes = "second-original".toByteArray(Charsets.UTF_8)
+        try {
+            first.writeBytes(firstBytes)
+            second.writeBytes(secondBytes)
+            try {
+                GardenBackupStore.replacePhotoFilesAtomically(
+                    directory,
+                    listOf(
+                        "first-photo.img" to "first-replacement".toByteArray(Charsets.UTF_8),
+                        "second-photo.img" to "second-replacement".toByteArray(Charsets.UTF_8),
+                    ),
+                    renameFile = { source, destination ->
+                        if (source.name == "second-photo.img.restore-tmp" && destination == second) {
+                            false
+                        } else {
+                            source.renameTo(destination)
+                        }
+                    },
+                )
+                throw AssertionError("Expected the second photo installation to fail")
+            } catch (expected: IllegalStateException) {
+                assertEquals("Unable to restore a plant photo", expected.message)
+                assertTrue("Successful rollback must not add suppressed failures", expected.suppressed.isEmpty())
+            }
+            assertEquals("The first photo must be restored after a later failure", firstBytes.toList(), first.readBytes().toList())
+            assertEquals("The failing second photo must retain its original bytes", secondBytes.toList(), second.readBytes().toList())
+            assertTrue("First rollback staging file must be removed", !java.io.File(directory, "first-photo.img.restore-backup-tmp").exists())
+            assertTrue("Second rollback staging file must be removed", !java.io.File(directory, "second-photo.img.restore-backup-tmp").exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun failedOriginalPhotoRecoveryIsReportedAndRollbackCopyIsPreserved() {
         val directory = java.io.File(context.cacheDir, "backup-photo-recovery-failure-${System.currentTimeMillis()}")
         assertTrue("Test directory must be creatable", directory.mkdirs())
