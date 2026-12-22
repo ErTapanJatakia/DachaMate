@@ -101,3 +101,68 @@ class AssetMaintenanceForecastRulesTest {
     }
 }
 
+
+
+class AssetMaintenanceSuggestionRulesTest {
+    private val today = LocalDate.of(2026, 12, 22).toEpochDay()
+
+    @Test
+    fun usesLatestCompletedServiceAndDoesNotDuplicateOpenTasks() {
+        val assets = listOf(
+            HouseholdAsset(id = "pump", gardenId = "north", name = "Water pump", maintenanceIntervalDays = 180),
+            HouseholdAsset(id = "mower", gardenId = "north", name = "Mower", maintenanceIntervalDays = 90,
+                purchaseEpochDay = today - 100),
+        )
+        val tasks = listOf(
+            DachaTask(id = "old", gardenId = "north", title = "Old pump service", linkedAssetId = "pump",
+                completed = true, completedEpochDay = today - 400),
+            DachaTask(id = "recent", gardenId = "north", title = "Recent pump service", linkedAssetId = "pump",
+                completed = true, completedEpochDay = today - 20),
+            DachaTask(id = "open", gardenId = "north", title = "Mower inspection", linkedAssetId = "mower",
+                dueEpochDay = today + 10),
+        )
+
+        val suggestions = AssetMaintenanceSuggestionRules.suggest(assets, tasks, "north", today)
+        assertEquals(1, suggestions.size)
+        assertEquals("pump", suggestions.single().assetId)
+        assertEquals(today + 160, suggestions.single().dueEpochDay)
+        assertEquals(AssetMaintenanceSuggestionRules.BASIS_LAST_SERVICE, suggestions.single().basis)
+        assertEquals(false, suggestions.single().overdue)
+    }
+
+    @Test
+    fun fallsBackToRecordedPurchaseDateAndMarksOverdueSuggestions() {
+        val asset = HouseholdAsset(
+            id = "generator", gardenId = "north", name = "Generator",
+            purchaseEpochDay = today - 400, maintenanceIntervalDays = 365,
+        )
+        val suggestion = AssetMaintenanceSuggestionRules.suggest(
+            listOf(asset), emptyList(), "north", today,
+        ).single()
+        assertEquals(today - 35, suggestion.dueEpochDay)
+        assertEquals(AssetMaintenanceSuggestionRules.BASIS_PURCHASE_DATE, suggestion.basis)
+        assertEquals(true, suggestion.overdue)
+    }
+
+    @Test
+    fun neverInventsDatesOrCrossesGardenBoundaries() {
+        val assets = listOf(
+            HouseholdAsset(id = "unknown", gardenId = "north", name = "Unknown date", maintenanceIntervalDays = 30),
+            HouseholdAsset(id = "south", gardenId = "south", name = "Other garden", purchaseEpochDay = today - 90, maintenanceIntervalDays = 30),
+        )
+        assertTrue(AssetMaintenanceSuggestionRules.suggest(assets, emptyList(), "north", today).isEmpty())
+        assertTrue(AssetMaintenanceSuggestionRules.suggest(assets, emptyList(), " ", today).isEmpty())
+        assertTrue(AssetMaintenanceSuggestionRules.suggest(assets, emptyList(), "north", Long.MAX_VALUE).isEmpty())
+    }
+
+    @Test
+    fun ignoresInvalidIntervalsAndDateOverflow() {
+        val assets = listOf(
+            HouseholdAsset(id = "bad-interval", gardenId = "north", name = "Bad interval",
+                purchaseEpochDay = today, maintenanceIntervalDays = 0),
+            HouseholdAsset(id = "overflow", gardenId = "north", name = "Overflow",
+                purchaseEpochDay = LocalDate.MAX.toEpochDay(), maintenanceIntervalDays = 365),
+        )
+        assertTrue(AssetMaintenanceSuggestionRules.suggest(assets, emptyList(), "north", today).isEmpty())
+    }
+}
