@@ -362,4 +362,58 @@ class GardenBackupStoreInstrumentationTest {
         }
     }
 
+
+    @Test
+    fun malformedJsonIsRejectedBeforeExistingPreferencesAreChanged() {
+        val preferences = context.getSharedPreferences("dachamate_garden", Context.MODE_PRIVATE)
+        val key = "instrumentation_malformed_json_probe"
+        val originalValue = "must-survive-" + System.currentTimeMillis()
+        try {
+            assertTrue("Probe value must be written", preferences.edit().putString(key, originalValue).commit())
+            try {
+                GardenBackupStore.restoreBackup(context, "{not-valid-json".toByteArray(Charsets.UTF_8))
+                throw AssertionError("Malformed JSON must be rejected")
+            } catch (expected: RuntimeException) {
+                // JSON parsing must fail before any application preference store is mutated.
+            }
+            assertEquals(
+                "Malformed JSON must not mutate existing data",
+                originalValue,
+                preferences.getString(key, null),
+            )
+        } finally {
+            assertTrue("Probe value must be removed", preferences.edit().remove(key).commit())
+        }
+    }
+
+    @Test
+    fun incompleteRequiredStoreSetIsRejectedBeforeExistingPreferencesAreChanged() {
+        val preferences = context.getSharedPreferences("dachamate_garden", Context.MODE_PRIVATE)
+        val key = "instrumentation_incomplete_store_probe"
+        val originalValue = "must-survive-" + System.currentTimeMillis()
+        try {
+            assertTrue("Probe value must be written", preferences.edit().putString(key, originalValue).commit())
+            val root = JSONObject(String(GardenBackupStore.createBackup(context), Charsets.UTF_8))
+            root.getJSONObject("preferences").remove("dachamate_finance")
+
+            try {
+                GardenBackupStore.restoreBackup(context, root.toString().toByteArray(Charsets.UTF_8))
+                throw AssertionError("A backup missing a schema-required store must be rejected")
+            } catch (expected: IllegalArgumentException) {
+                assertTrue(
+                    "Failure must identify an incomplete backup",
+                    expected.message.orEmpty().contains("incomplete"),
+                )
+            }
+
+            assertEquals(
+                "Incomplete backup must not mutate existing data",
+                originalValue,
+                preferences.getString(key, null),
+            )
+        } finally {
+            assertTrue("Probe value must be removed", preferences.edit().remove(key).commit())
+        }
+    }
+
 }
