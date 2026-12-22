@@ -154,4 +154,33 @@ class GardenBackupStoreInstrumentationTest {
         }
     }
 
+
+    @Test
+    fun photoReplacementOnAndroidRuntimeRestoresOriginalBytesWhenPreferenceCommitFails() {
+        val directory = java.io.File(context.cacheDir, "backup-photo-rollback-${System.currentTimeMillis()}")
+        assertTrue("Test directory must be creatable", directory.mkdirs())
+        val photo = java.io.File(directory, "existing-photo.img")
+        val originalBytes = "original-private-photo".toByteArray(Charsets.UTF_8)
+        try {
+            photo.writeBytes(originalBytes)
+            try {
+                GardenBackupStore.replacePhotoFilesAtomically(
+                    directory,
+                    listOf("existing-photo.img" to "replacement-photo".toByteArray(Charsets.UTF_8)),
+                ) {
+                    throw IllegalStateException("simulated preference commit failure")
+                }
+                throw AssertionError("Expected the simulated preference failure")
+            } catch (expected: IllegalStateException) {
+                assertEquals("simulated preference commit failure", expected.message)
+            }
+
+            assertEquals("Android runtime rollback must preserve the original bytes", originalBytes.toList(), photo.readBytes().toList())
+            assertTrue("Rollback staging file must be removed", !java.io.File(directory, "existing-photo.img.restore-backup-tmp").exists())
+            assertTrue("Restore staging file must be removed", !java.io.File(directory, "existing-photo.img.restore-tmp").exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
 }
