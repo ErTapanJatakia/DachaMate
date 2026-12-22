@@ -2206,7 +2206,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             val pendingPlant = plantPendingRemoval!!
             AlertDialog(
                 onDismissRequest = { plantPendingRemoval = null },
-                title = { Text(stringResource(R.string.remove_confirm_title)) },
+                title = { Text(stringResource(R.string.remove_confirm_title), modifier = Modifier.semantics { heading() }) },
                 text = { Text(stringResource(R.string.remove_confirm_body, pendingPlant.name)) },
                 confirmButton = {
                     TextButton(
@@ -2269,7 +2269,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         if (showBackupRestoreConfirm) {
             AlertDialog(
                 onDismissRequest = { showBackupRestoreConfirm = false },
-                title = { Text(stringResource(R.string.backup_restore_confirm_title)) },
+                title = { Text(stringResource(R.string.backup_restore_confirm_title), modifier = Modifier.semantics { heading() }) },
                 text = { Text(stringResource(R.string.backup_restore_confirm_body)) },
                 confirmButton = {
                     Button(onClick = {
@@ -2288,7 +2288,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         if (showRecoveryDialog) {
             AlertDialog(
                 onDismissRequest = { showRecoveryDialog = false },
-                title = { Text(stringResource(R.string.recovery_title)) },
+                title = { Text(stringResource(R.string.recovery_title), modifier = Modifier.semantics { heading() }) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.recovery_body))
@@ -2395,7 +2395,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             val english = LanguageStore.getLanguageTag(context) == "en-IN"
             AlertDialog(
                 onDismissRequest = { memberPendingDeletion = null },
-                title = { Text(if (english) "Remove household profile?" else "Удалить профиль члена семьи?") },
+                title = { Text(if (english) "Remove household profile?" else "Удалить профиль члена семьи?", modifier = Modifier.semantics { heading() }) },
                 text = {
                     Text(
                         if (english) "Remove ${pending.name} from this garden? Linked maintenance tasks will be unassigned but keep the recorded assignee name for history. Profiles and assignments in other gardens will not be changed."
@@ -2427,7 +2427,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         taskPendingDeletion?.let { pending ->
             AlertDialog(
                 onDismissRequest = { taskPendingDeletion = null },
-                title = { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Delete maintenance task?" else "Удалить задачу обслуживания?") },
+                title = { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "Delete maintenance task?" else "Удалить задачу обслуживания?", modifier = Modifier.semantics { heading() }) },
                 text = { Text(if (LanguageStore.getLanguageTag(context) == "en-IN") "This removes only this task from the selected garden. Completed history and tasks in other gardens are not changed." else "Будет удалена только эта задача из выбранного сада. История выполненных задач и задачи других садов не изменятся.") },
                 confirmButton = {
                     TextButton(onClick = {
@@ -2608,7 +2608,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             val english = context.resources.configuration.locales[0].language == "en"
             AlertDialog(
                 onDismissRequest = { assetPendingDeletion = null },
-                title = { Text(if (english) "Delete inventory item?" else "Удалить запись инвентаря?") },
+                title = { Text(if (english) "Delete inventory item?" else "Удалить запись инвентаря?", modifier = Modifier.semantics { heading() }) },
                 text = { Text(if (english) "“${pending.name}” will be removed from this garden's local inventory. Existing maintenance tasks are kept." else "«${pending.name}» будет удалено из локального инвентаря этой дачи. Существующие задачи обслуживания сохранятся.") },
                 confirmButton = {
                     TextButton(onClick = {
@@ -2764,7 +2764,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             val english = context.resources.configuration.locales[0].language == "en"
             AlertDialog(
                 onDismissRequest = { preservationBatchPendingDeletion = null },
-                title = { Text(if (english) "Delete preservation batch?" else "Удалить заготовку?") },
+                title = { Text(if (english) "Delete preservation batch?" else "Удалить заготовку?", modifier = Modifier.semantics { heading() }) },
                 text = { Text(if (english) "“${pending.cropName}” will be removed from this garden's preservation journal." else "«${pending.cropName}» будет удалено из журнала заготовок этой дачи.") },
                 confirmButton = {
                     TextButton(onClick = {
@@ -2780,7 +2780,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             val english = context.resources.configuration.locales[0].language == "en"
             AlertDialog(
                 onDismissRequest = { preservationBatchPendingConversion = null },
-                title = { Text(if (english) "Add preserved produce to inventory?" else "Добавить заготовку в запасы?") },
+                title = { Text(if (english) "Add preserved produce to inventory?" else "Добавить заготовку в запасы?", modifier = Modifier.semantics { heading() }) },
                 text = {
                     Text(
                         if (english) "Add the full ${"%.2f".format(pending.quantity)} ${pending.unit} of ${pending.cropName} (${pending.method}) as a preserved-produce stock lot? This does not create a purchase expense."
@@ -2927,7 +2927,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             val english = context.resources.configuration.locales[0].language == "en"
             AlertDialog(
                 onDismissRequest = { propertyInspectionPendingDeletion = null },
-                title = { Text(if (english) "Delete inspection?" else "Удалить запись осмотра?") },
+                title = { Text(if (english) "Delete inspection?" else "Удалить запись осмотра?", modifier = Modifier.semantics { heading() }) },
                 text = { Text(if (english) "This dated inspection record will be removed from this property's history." else "Эта запись осмотра будет удалена из истории объекта.") },
                 confirmButton = {
                     TextButton(onClick = {
@@ -2966,7 +2966,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             val english = context.resources.configuration.locales[0].language == "en"
             AlertDialog(
                 onDismissRequest = { soilProfilePendingDeletion = null },
-                title = { Text(if (english) "Delete soil profile?" else "Удалить профиль почвы?") },
+                title = { Text(if (english) "Delete soil profile?" else "Удалить профиль почвы?", modifier = Modifier.semantics { heading() }) },
                 text = { Text(if (english) "The profile and its linked amendment history for this garden will be removed." else "Профиль и связанная с ним история внесения добавок для этой дачи будут удалены.") },
                 confirmButton = {
                     TextButton(onClick = {
