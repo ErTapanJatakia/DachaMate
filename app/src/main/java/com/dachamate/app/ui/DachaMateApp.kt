@@ -1172,7 +1172,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 TextButton(onClick = { preservationBatchBeingEdited = batch; showPreservationDialog = true }) { Text(if (languageTag == "en-IN") "Edit" else "Изменить") }
                                                 TextButton(onClick = { preservationBatchPendingDeletion = batch }) { Text(if (languageTag == "en-IN") "Delete" else "Удалить") }
                                             }
-                                            val alreadyInInventory = gardenPurchases.any { it.id == "preservation-${batch.id}" && it.gardenId == selectedGardenId }
+                                            val alreadyInInventory = gardenPurchases.any { it.id == "preservation-${batch.gardenId}-${batch.id}" && it.gardenId == selectedGardenId }
                                             TextButton(
                                                 onClick = { if (!alreadyInInventory) preservationBatchPendingConversion = batch },
                                                 enabled = !alreadyInInventory,
