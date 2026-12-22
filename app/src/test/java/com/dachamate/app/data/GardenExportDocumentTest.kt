@@ -35,4 +35,37 @@ class GardenExportDocumentTest {
         GardenExportDocument.write("", output)
         assertEquals(0, output.size())
     }
+
+    @Test
+    fun suggestedFileNamePreservesRussianAndIndianLanguageCharacters() {
+        assertEquals(
+            "DachaMate-Дача-Северная.txt",
+            GardenExportDocument.suggestedFileName("Дача Северная"),
+        )
+        assertEquals(
+            "DachaMate-मेरी-बगिया.txt",
+            GardenExportDocument.suggestedFileName("मेरी बगिया"),
+        )
+    }
+
+    @Test
+    fun suggestedFileNameRemovesPathSeparatorsAndUnsafeCharacters() {
+        assertEquals(
+            "DachaMate-North-garden.txt",
+            GardenExportDocument.suggestedFileName("../North garden\\report:*?"),
+        )
+    }
+
+    @Test
+    fun blankOrFullyUnsafeGardenNameUsesNeutralFallback() {
+        assertEquals("DachaMate-garden.txt", GardenExportDocument.suggestedFileName("   "))
+        assertEquals("DachaMate-garden.txt", GardenExportDocument.suggestedFileName("///\\\\"))
+    }
+
+    @Test
+    fun suggestedFileNameIsBoundedForVeryLongGardenNames() {
+        val fileName = GardenExportDocument.suggestedFileName("A".repeat(200))
+        assertEquals(48 + "DachaMate-".length + ".txt".length, fileName.length)
+        assertEquals("DachaMate-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.txt", fileName)
+    }
 }
