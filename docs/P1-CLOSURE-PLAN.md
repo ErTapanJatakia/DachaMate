@@ -95,3 +95,12 @@ PR #215 is merged into main as `97c3ad9f67f104dde53f41db8b9b31c6f538368d`. Its e
 PR #217 adds Context-backed Android instrumentation tests for (1) a real `SharedPreferences` backup/restore round trip and (2) rejection of an unsupported schema before existing preferences are mutated. The normal APK workflow is also being extended to compile the Android instrumentation source set. These tests are not evidence of runtime execution until an emulator/device job actually runs them; no runtime pass is claimed here.
 
 The backup P1 remains open. The outstanding evidence still includes runtime execution of the Context-backed tests, photo round-trip and missing-photo scenarios, schema 1–7 restore behavior against real stores, malformed/oversized payload handling, same-name photo replacement, and preference/photo rollback under injected commit failures. Existing unit tests and successful APK CI are not a substitute for these integration checks.
+
+
+## Backup temporary-file exclusion hardening — 23 December 2026
+
+A source review identified a recovery edge case in the photo backup path: the restore transaction uses `.restore-backup-tmp` files to retain prior photo bytes until preference commits succeed. The backup creator previously excluded `.restore-tmp` staging files but did not exclude the separate `.restore-backup-tmp` rollback files. If the process were interrupted while a rollback file remained, that private recovery copy could have been included in a subsequent backup archive as if it were a normal photo.
+
+The fix routes backup photo inclusion through the shared safe-photo-name predicate and rejects both internal temporary suffixes (`.restore-tmp` and `.restore-backup-tmp`). Unit coverage now checks both suffixes. A Context-backed instrumentation test creates a normal photo and a simulated stale rollback file, creates a real backup, and asserts the normal photo is retained while the rollback file is excluded.
+
+This is a targeted source/test correction. It is not yet CI-verified or runtime-executed at the time this change is prepared. The backup P1 remains open pending exact-head CI and actual emulator/device execution of the Context-backed suite.
