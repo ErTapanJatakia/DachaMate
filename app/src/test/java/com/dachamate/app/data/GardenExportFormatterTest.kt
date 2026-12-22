@@ -82,4 +82,42 @@ class GardenExportFormatterTest {
         assertTrue(export.indexOf("earlier-sale") < export.indexOf("later-sale"))
     }
 
+
+    @Test
+    fun allDatedOperationalSectionsAreChronologicalRegardlessOfInputOrder() {
+        val export = GardenExportFormatter.build(
+            gardenName = "Chronology",
+            plants = emptyList(),
+            zones = emptyList(),
+            careEvents = emptyList(),
+            seeds = emptyList(),
+            soilProfiles = emptyList(),
+            harvestRecords = emptyList(),
+            propertyRecords = emptyList(),
+            householdAssets = emptyList(),
+            utilityReadings = listOf(
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 20.0, unit = "L", recordedEpochDay = 20, notes = "later-meter"),
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 10.0, unit = "L", recordedEpochDay = 10, notes = "earlier-meter"),
+            ),
+            visits = listOf(
+                DachaVisit(gardenId = "g", visitEpochDay = 20, activities = "later-visit"),
+                DachaVisit(gardenId = "g", visitEpochDay = 10, activities = "earlier-visit"),
+            ),
+            tasks = listOf(
+                DachaTask(gardenId = "g", title = "Later task", dueEpochDay = 20),
+                DachaTask(gardenId = "g", title = "Earlier task", dueEpochDay = 10),
+            ),
+            expenses = listOf(
+                GardenExpense(gardenId = "g", description = "later-expense", amount = 20.0, spentEpochDay = 20),
+                GardenExpense(gardenId = "g", description = "earlier-expense", amount = 10.0, spentEpochDay = 10),
+            ),
+            rotationRecords = emptyList(),
+            completedSeasonalTaskIds = emptySet(),
+        )
+        assertTrue(export.indexOf("earlier-meter") < export.indexOf("later-meter"))
+        assertTrue(export.indexOf("earlier-visit") < export.indexOf("later-visit"))
+        assertTrue(export.indexOf("Earlier task") < export.indexOf("Later task"))
+        assertTrue(export.indexOf("earlier-expense") < export.indexOf("later-expense"))
+    }
+
 }
