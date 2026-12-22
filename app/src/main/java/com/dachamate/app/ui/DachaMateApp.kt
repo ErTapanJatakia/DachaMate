@@ -383,7 +383,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         if (uri != null && report != null) {
             backupStatus = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use {
-                    it.write(report.toByteArray(Charsets.UTF_8))
+                    com.dachamate.app.data.GardenExportDocument.write(report, it)
                 } ?: throw IllegalStateException("Unable to write export")
                 context.getString(R.string.garden_export_saved)
             }.getOrElse { error ->
