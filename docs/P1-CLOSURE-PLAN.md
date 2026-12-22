@@ -86,3 +86,12 @@ PR #202 is merged into main as `4906dfe5ada79ad810c05831277cb821a76afbdd`. Its e
 PR #203 initially failed exact-head workflow #51171257655 on `ed77a3434c73525c82dbec38143485434e23685c` because the frost reading-age and reading-date Compose `Text` calls were malformed in the Protection and Analytics surfaces. Those call sites were corrected. The next exact-head workflow #51172646889 compiled both debug and release Kotlin successfully and reached the unit-test stage, where one newly added test failed: it incorrectly expected a 10-day-old reading to be rejected when requesting a 400-day window, even though production code intentionally caps that window at 365 days. The regression now uses a reading 366 days old to test the cap correctly. Three further tests cover deterministic critical-first/name ordering, garden-plus-zone isolation, and expanded-but-capped reading-age windows. Latest branch head `96a935eb6a8377896fdac53f6cc0abffd559574c` is awaiting a fresh exact-head workflow; no passing result is claimed yet.
 
 These changes improve backup recovery diagnostics and frost alert auditability but do not close the full backup or frost P1 work packages. Physical acceptance and external Tracer receipt remain outstanding.
+
+
+## Evidence updates — 23 December 2026 (backup integration coverage)
+
+PR #215 is merged into main as `97c3ad9f67f104dde53f41db8b9b31c6f538368d`. Its exact-head Android APK workflow #51181397701 passed. Post-merge main APK workflow #51182410536 also passed all steps, including unit tests, debug/release APK assembly, release-certificate verification, output verification and artifact upload.
+
+PR #217 adds Context-backed Android instrumentation tests for (1) a real `SharedPreferences` backup/restore round trip and (2) rejection of an unsupported schema before existing preferences are mutated. The normal APK workflow is also being extended to compile the Android instrumentation source set. These tests are not evidence of runtime execution until an emulator/device job actually runs them; no runtime pass is claimed here.
+
+The backup P1 remains open. The outstanding evidence still includes runtime execution of the Context-backed tests, photo round-trip and missing-photo scenarios, schema 1–7 restore behavior against real stores, malformed/oversized payload handling, same-name photo replacement, and preference/photo rollback under injected commit failures. Existing unit tests and successful APK CI are not a substitute for these integration checks.

@@ -12,13 +12,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onRoot
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.Role
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
 import com.dachamate.app.data.GardenPlant
 import com.dachamate.app.data.GardenZone
@@ -104,14 +107,14 @@ class NavigationAccessibilitySemanticsTest {
             slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 200f,
         )
         composeRule.onNodeWithText(
-            composeRule.activity.getString(R.string.accessibility_text_size_value, 150),
+            InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.accessibility_text_size_value, 150),
         ).assertIsDisplayed()
 
         composeRule.onNodeWithTag("accessibility_text_scale_reset").assertIsDisplayed().performClick()
         val resetRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
         assertTrue("Reset must return the slider to 100%", resetRange.current == 100f)
         composeRule.onNodeWithText(
-            composeRule.activity.getString(R.string.accessibility_text_size_value, 100),
+            InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.accessibility_text_size_value, 100),
         ).assertIsDisplayed()
     }
 
@@ -256,13 +259,11 @@ class GardenPlannerPlacementDialogTest {
             }
         }
 
-        composeRule.onNodeWithTag("garden_placement_x")
-            .performTextClearance()
-            .performTextInput("10")
-        composeRule.onNodeWithTag("garden_placement_y")
-            .performTextClearance()
-            .performTextInput("10")
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.save)).performClick()
+        composeRule.onNodeWithTag("garden_placement_x").performTextClearance()
+        composeRule.onNodeWithTag("garden_placement_x").performTextInput("10")
+        composeRule.onNodeWithTag("garden_placement_y").performTextClearance()
+        composeRule.onNodeWithTag("garden_placement_y").performTextInput("10")
+        composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.save)).performClick()
 
         org.junit.Assert.assertEquals(Triple("zone-1", 10, 10), saved)
     }
@@ -294,7 +295,7 @@ class CareReminderTypeAccessibilityTest {
             R.string.care_type_custom,
         )
         val options = optionResources.map { resource ->
-            composeRule.onNodeWithText(composeRule.activity.getString(resource))
+            composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(resource))
         }
 
         fun assertSingleSelection(expectedIndex: Int) {
@@ -338,20 +339,20 @@ class MaintenanceRecurrencePickerAccessibilityTest {
                 com.dachamate.app.ui.DachaTaskDialog(
                     onDismiss = {},
                     householdMembers = emptyList(),
-                    onSave = { _, _, _, _, _, _, _, repeatDays -> savedRepeatDays = repeatDays },
+                    onSave = { _, _, _, _, _, _, _, repeatDays, _, _, _, _ -> savedRepeatDays = repeatDays },
                 )
             }
         }
 
         composeRule.onNodeWithTag("maintenance_repeat_interval").assertIsDisplayed().performClick()
-        val thirtyDays = composeRule.activity.getString(R.string.dacha_task_repeat_days, 30)
+        val thirtyDays = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.dacha_task_repeat_days, 30)
         composeRule.onNodeWithText(thirtyDays).assertIsDisplayed().performClick()
 
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.dacha_task_title))
+        composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.dacha_task_title))
             .performTextInput("Service mower")
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.dacha_task_due_input))
+        composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.dacha_task_due_input))
             .performTextInput("2026-12-20")
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.save)).performClick()
+        composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.save)).performClick()
 
         org.junit.Assert.assertEquals(30, savedRepeatDays)
     }
@@ -378,15 +379,15 @@ class PropertyRegisterPickerTest {
             }
         }
 
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.dacha_name))
+        composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.dacha_name))
             .performTextInput("North boundary fence")
         composeRule.onNodeWithTag("property_type_picker").assertIsDisplayed().performClick()
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.property_type_fence))
+        composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.property_type_fence))
             .performClick()
         composeRule.onNodeWithTag("property_condition_picker").assertIsDisplayed().performClick()
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.property_condition_critical))
+        composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.property_condition_critical))
             .performClick()
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.save)).performClick()
+        composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.save)).performClick()
 
         org.junit.Assert.assertEquals(
             listOf("North boundary fence", "FENCE", "", "CRITICAL", ""),
@@ -489,7 +490,8 @@ class GardenPlannerDragAndOverlayEditTest {
             }
         }
         composeRule.onNodeWithText("Edit infrastructure overlay").performClick()
-        composeRule.onNodeWithTag("garden_overlay_label_input").performTextClearance().performTextInput("Garden tap")
+        composeRule.onNodeWithTag("garden_overlay_label_input").performTextClearance()
+        composeRule.onNodeWithTag("garden_overlay_label_input").performTextInput("Garden tap")
         composeRule.onNodeWithText("Save").performClick()
         org.junit.Assert.assertEquals("stable-overlay-id", saved?.id)
         org.junit.Assert.assertEquals("Garden tap", saved?.label)
