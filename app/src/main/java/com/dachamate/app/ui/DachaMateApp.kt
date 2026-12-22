@@ -504,7 +504,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     gardens.forEach { garden ->
-                        TextButton(onClick = { selectGarden(garden.id) }) {
+                        TextButton(
+                            modifier = Modifier.semantics { selected = garden.id == selectedGardenId },
+                            onClick = { selectGarden(garden.id) },
+                        ) {
                             Text(
                                 text = if (garden.id == selectedGardenId) "● ${garden.name}" else garden.name,
                                 color = if (garden.id == selectedGardenId) Forest else Muted,
