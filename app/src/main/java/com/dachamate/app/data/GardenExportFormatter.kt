@@ -39,7 +39,7 @@ object GardenExportFormatter {
         appendLine()
 
         appendLine("GARDEN ZONES")
-        zones.forEach { appendLine("- ${it.name} | ${it.type}") }
+        zones.sortedBy { it.name.lowercase() }.forEach { appendLine("- ${it.name} | ${it.type}") }
         appendLine()
         appendLine("GARDEN INFRASTRUCTURE OVERLAYS")
         infrastructureOverlays.forEach {
@@ -48,7 +48,7 @@ object GardenExportFormatter {
         appendLine()
 
         appendLine("PLANTS")
-        plants.forEach {
+        plants.sortedBy { it.plantedEpochDay }.forEach {
             appendLine("- ${it.name} | variety=${it.variety} | bed=${it.bed} | stage=${it.lifecycleStage} | planted=${date(it.plantedEpochDay)} | expectedHarvest=${it.expectedHarvestEpochDay?.let(::date) ?: "not set"} | wateringIntervalDays=${it.wateringIntervalDays} | timesWatered=${it.timesWatered} | zone=${it.zoneId} | position=${it.positionX},${it.positionY} | photo=${it.photoFileName}")
         }
         appendLine()
@@ -60,7 +60,7 @@ object GardenExportFormatter {
         appendLine()
 
         appendLine("SEED BANK")
-        seeds.forEach {
+        seeds.sortedBy { it.expiryEpochDay ?: Long.MAX_VALUE }.forEach {
             appendLine("- ${it.plantName} | variety=${it.variety} | supplier=${it.supplier} | quantity=${it.quantity} | sown=${it.sownCount} | germinated=${it.germinatedCount} | expiry=${it.expiryEpochDay?.let(::date) ?: "not set"}")
         }
         appendLine()
@@ -72,7 +72,7 @@ object GardenExportFormatter {
         appendLine()
 
         appendLine("HARVEST AND PRODUCE")
-        harvestRecords.forEach {
+        harvestRecords.sortedBy { it.harvestedEpochDay }.forEach {
             appendLine("- ${date(it.harvestedEpochDay)} | ${it.plantName} | zone=${it.zoneName.ifBlank { "unassigned" }} | bed=${it.bedName.ifBlank { "unassigned" }} | harvested=${it.quantity} ${it.unit} | remaining=${it.remainingQuantity} ${it.unit} | storage=${it.storageMethod} | notes=${it.notes}")
         }
         appendLine()
@@ -84,7 +84,7 @@ object GardenExportFormatter {
         appendLine()
 
         appendLine("PROPERTY REGISTER")
-        propertyRecords.forEach {
+        propertyRecords.sortedBy { it.name.lowercase() }.forEach {
             appendLine("- ${it.name} | type=${it.type} | location=${it.location} | condition=${it.condition} | notes=${it.notes}")
         }
         appendLine()
@@ -95,25 +95,25 @@ object GardenExportFormatter {
         appendLine()
 
         appendLine("HOUSEHOLD INVENTORY")
-        householdAssets.forEach {
+        householdAssets.sortedBy { it.name.lowercase() }.forEach {
             appendLine("- ${it.name} | category=${it.category} | room=${it.room} | condition=${it.condition} | notes=${it.notes}")
         }
         appendLine()
 
         appendLine("UTILITY READINGS")
-        utilityReadings.forEach {
+        utilityReadings.sortedBy { it.recordedEpochDay }.forEach {
             appendLine("- ${date(it.recordedEpochDay)} | ${it.meterType} | ${it.reading} ${it.unit} | ${it.notes}")
         }
         appendLine()
 
         appendLine("WATER SUPPLY")
-        waterSupplies.forEach {
+        waterSupplies.sortedBy { it.updatedEpochDay }.forEach {
             appendLine("- ${it.name} | type=${it.sourceType} | available=${it.currentLitres} L | capacity=${it.capacityLitres} L | location=${it.location} | notes=${it.notes} | updated=${date(it.updatedEpochDay)}")
         }
         appendLine()
 
         appendLine("GREENHOUSES")
-        greenhouses.forEach {
+        greenhouses.sortedBy { it.name.lowercase() }.forEach {
             appendLine("- ${it.name} | zone=${it.zoneName} | covering=${it.coveringType} | area=${it.areaSquareMetres} m² | ventilation=${it.ventilation} | heating=${it.heating} | notes=${it.notes}")
         }
         appendLine()
@@ -126,7 +126,7 @@ object GardenExportFormatter {
         appendLine()
 
         appendLine("IRRIGATION SYSTEMS")
-        irrigationSystems.forEach {
+        irrigationSystems.sortedBy { it.name.lowercase() }.forEach {
             appendLine("- ${it.name} | method=${it.method} | zone=${it.zoneName} | waterSource=${it.waterSourceName} | days=${it.scheduleDays} | start=${it.startTime} | duration=${it.durationMinutes} min | flow=${it.flowRateLitresPerMinute} L/min | enabled=${it.enabled} | notes=${it.notes}")
         }
         appendLine()
@@ -140,30 +140,30 @@ object GardenExportFormatter {
         appendLine()
 
         appendLine("DACHA VISITS")
-        visits.forEach {
+        visits.sortedBy { it.visitEpochDay }.forEach {
             appendLine("- ${date(it.visitEpochDay)} | activities=${it.activities} | notes=${it.notes}")
         }
         appendLine()
 
         appendLine("HOUSEHOLD TASKS")
-        tasks.forEach {
+        tasks.sortedWith(compareBy<DachaTask> { it.dueEpochDay ?: Long.MAX_VALUE }.thenBy { it.title.lowercase() }).forEach {
             appendLine("- ${it.title} | category=${it.category} | assignedTo=${it.assignedTo} | assigneeMemberId=${it.assigneeMemberId} | due=${it.dueEpochDay?.let(::date) ?: "not set"} | priority=${it.priority} | linkedAssetId=${it.linkedAssetId} | completed=${it.completed} | completedOn=${it.completedEpochDay?.let(::date) ?: "not completed"} | notes=${it.notes}")
         }
         appendLine()
 
         appendLine("HOUSEHOLD PROFILES")
-        householdMembers.forEach { appendLine("- ${it.name} | relationship=${it.relationship} | active=${it.active} | notes=${it.notes}") }
+        householdMembers.sortedBy { it.name.lowercase() }.forEach { appendLine("- ${it.name} | relationship=${it.relationship} | active=${it.active} | notes=${it.notes}") }
         appendLine()
 
         appendLine("EXPENSES")
-        expenses.forEach {
+        expenses.sortedBy { it.spentEpochDay }.forEach {
             appendLine("- ${date(it.spentEpochDay)} | ${it.description} | ${it.amount} ${it.currency} | category=${it.category} | crop=${it.cropName} | purchaseId=${it.purchaseId} | notes=${it.notes}")
         }
         appendLine("Total expenses by currency: ${GardenAnalyticsRules.expensesByCurrency(expenses)}")
         appendLine()
 
         appendLine("PURCHASE AND SUPPLY STOCK")
-        purchases.forEach {
+        purchases.sortedBy { it.purchasedEpochDay }.forEach {
             appendLine("- ${it.name} | category=${it.category} | crop=${it.plantName} | stock=${it.remainingQuantity}/${it.quantity} ${it.unit} | cost=${it.totalCost} ${it.currency} | supplier=${it.supplier} | purchased=${date(it.purchasedEpochDay)} | expiry=${it.expiryEpochDay?.let(::date) ?: "not set"} | notes=${it.notes}")
         }
         appendLine()
@@ -182,7 +182,7 @@ object GardenExportFormatter {
         appendLine()
 
         appendLine("CROP ROTATION")
-        rotationRecords.forEach {
+        rotationRecords.sortedWith(compareBy<CropRotationRecord> { it.year }.thenBy { it.zoneName }.thenBy { it.cropName }).forEach {
             appendLine("- ${it.year} | ${it.zoneName} | ${it.cropName} | family=${it.cropFamily}")
         }
         appendLine()
