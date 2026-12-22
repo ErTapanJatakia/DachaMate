@@ -101,6 +101,7 @@ import com.dachamate.app.data.UtilityConsumptionRules
 import com.dachamate.app.data.DachaVisit
 import com.dachamate.app.data.DachaVisitStore
 import com.dachamate.app.data.AssetMaintenanceForecastRules
+import com.dachamate.app.data.AssetMaintenanceSuggestionRules
 import com.dachamate.app.data.AssetLifecycleRules
 import com.dachamate.app.data.DachaTask
 import com.dachamate.app.data.DachaTaskRules
@@ -303,6 +304,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var taskDialogInitialTitle by remember { mutableStateOf("") }
     var taskDialogInitialCategory by remember { mutableStateOf("PROPERTY") }
     var taskDialogInitialNotes by remember { mutableStateOf("") }
+    var taskDialogInitialDueDate by remember { mutableStateOf("") }
     var taskDialogLinkedAssetId by remember { mutableStateOf("") }
     var taskBeingEdited by remember { mutableStateOf<DachaTask?>(null) }
     var taskPendingDeletion by remember { mutableStateOf<DachaTask?>(null) }
@@ -1352,6 +1354,31 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 dachaMode = "TASKS"
                                                 showTaskDialog = true
                                             })
+                                            val maintenanceSuggestion = AssetMaintenanceSuggestionRules.suggest(
+                                                householdAssets.filter { it.gardenId == selectedGardenId }, dachaTasks,
+                                                selectedGardenId, LocalDate.now().toEpochDay(),
+                                            ).firstOrNull { it.assetId == asset.id }
+                                            if (maintenanceSuggestion != null) {
+                                                val english = context.resources.configuration.locales[0].language == "en"
+                                                val dueLabel = runCatching { LocalDate.ofEpochDay(maintenanceSuggestion.dueEpochDay).toString() }.getOrDefault("")
+                                                Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text(
+                                                        (if (english) "Suggested maintenance: " else "Рекомендуемое обслуживание: ") + dueLabel +
+                                                            (if (maintenanceSuggestion.overdue) (if (english) " · overdue" else " · просрочено") else ""),
+                                                        color = if (maintenanceSuggestion.overdue) MaterialTheme.colorScheme.error else Forest,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                    )
+                                                    TextButton(onClick = {
+                                                        taskDialogInitialTitle = "Maintain ${asset.name}"
+                                                        taskDialogInitialCategory = "EQUIPMENT"
+                                                        taskDialogInitialNotes = "Suggested from recorded maintenance interval (${maintenanceSuggestion.intervalDays} days; due ${dueLabel}). Asset: ${asset.name}; category: ${asset.category}; room: ${asset.room}."
+                                                        taskDialogInitialDueDate = dueLabel
+                                                        taskDialogLinkedAssetId = asset.id
+                                                        dachaMode = "TASKS"
+                                                        showTaskDialog = true
+                                                    }) { Text(if (english) "Review suggested task" else "Проверить рекомендуемую задачу") }
+                                                }
+                                            }
                                             val serviceHistory = DachaTaskRules.maintenanceHistory(dachaTasks, selectedGardenId, asset.id, limit = 5)
                                             if (serviceHistory.isNotEmpty()) {
                                                 Text(stringResource(R.string.dacha_asset_service_history), fontWeight = FontWeight.SemiBold, color = Forest)
@@ -2457,12 +2484,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 initialTitle = taskBeingEdited?.title ?: taskDialogInitialTitle,
                 initialCategory = taskBeingEdited?.category ?: taskDialogInitialCategory,
                 initialNotes = taskBeingEdited?.notes ?: taskDialogInitialNotes,
+                initialDueDate = taskBeingEdited?.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") } ?: taskDialogInitialDueDate,
                 onDismiss = {
                     showTaskDialog = false
                     taskBeingEdited = null
                     taskDialogInitialTitle = ""
                     taskDialogInitialCategory = "PROPERTY"
                     taskDialogInitialNotes = ""
+                    taskDialogInitialDueDate = ""
                     taskDialogLinkedAssetId = ""
                 },
                 householdMembers = HouseholdMemberRules.activeForGarden(householdMembers, selectedGardenId),
@@ -4966,6 +4995,7 @@ internal fun DachaTaskDialog(
     initialTitle: String = "",
     initialCategory: String = "PROPERTY",
     initialNotes: String = "",
+    initialDueDate: String = "",
     initialLinkedAssetId: String = "",
     onDismiss: () -> Unit,
     householdMembers: List<HouseholdMember>,
@@ -4977,7 +5007,7 @@ internal fun DachaTaskDialog(
     var assignee by rememberSaveable(task?.id) { mutableStateOf(task?.assignedTo.orEmpty()) }
     var assigneeMemberId by rememberSaveable(task?.id) { mutableStateOf(task?.assigneeMemberId.orEmpty()) }
     var memberMenuExpanded by remember { mutableStateOf(false) }
-    var dueDate by rememberSaveable(task?.id) { mutableStateOf(task?.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
+    var dueDate by rememberSaveable(task?.id, initialDueDate) { mutableStateOf(task?.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") } ?: initialDueDate) }
     var priority by rememberSaveable(task?.id) { mutableStateOf(task?.priority ?: "NORMAL") }
     var notes by rememberSaveable(task?.id, initialNotes) { mutableStateOf(task?.notes ?: initialNotes) }
     var repeatDays by rememberSaveable(task?.id) { mutableStateOf((task?.recurrenceIntervalDays ?: 0).toString()) }
