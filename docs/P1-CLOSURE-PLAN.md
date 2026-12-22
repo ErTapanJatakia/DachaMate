@@ -21,6 +21,10 @@ Percentages above are planning estimates, not measured test coverage, verified c
 
 ## Evidence updates — 23 December 2026
 
+PR #201 merged into main as `49319a63461ada1cf1b17618bde9d602b2989e62`; exact-head APK CI #51170504622 passed. It consolidates refreshed utility invalid-value/same-day and greenhouse boundary/identity regression coverage. The earlier PRs #198, #199 and #200 were closed as superseded after the merge.
+
+A new backup recovery hardening change is in progress: preference rollback now attempts every original store and reports any failed rollback commit instead of silently ignoring it. This is a recovery-path correctness improvement; it does not by itself establish full end-to-end restore verification.
+
 PR #197 is merged and verified on main. The original utility and greenhouse edge-test PRs passed exact-head CI but their branches became non-mergeable after main advanced; the utility tests are being refreshed on a current-main branch. Do not interpret a passing PR build as a merge or main-branch verification.
 
 The following implementation and CI evidence has been added since the previous revision. These entries do not close the P1 work packages by themselves.
