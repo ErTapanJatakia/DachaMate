@@ -118,3 +118,12 @@ The earlier export record-family follow-up PR #220 passed exact-head APK workflo
 PR #221 merged into main as `9a39b329e5f4eceaaff45434fb58edc64d5d9eb3` after exact-head Android APK workflow #51186502634 passed. It carries the household-profile, infrastructure-overlay and property-inspection export formatter regression test onto current main and reconciles the backup rollback CI history. Post-merge main APK workflow #51186876606 is pending at this plan revision; no post-merge success is claimed yet.
 
 A new Context-backed instrumentation scenario is being added to restore synthetic legacy backups for schema versions 1 through 7 against real Android SharedPreferences. Each version starts from a real current backup, removes stores introduced after that schema, exercises the production migration path, and asserts newer stores are initialized empty. The test restores the original backup in a finally block so it does not intentionally leave test mutations behind. This adds runtime test coverage when executed by an emulator/device workflow; compilation alone will not count as runtime verification. DM-156 remains open pending execution and further malformed/rollback cases.
+
+
+## Evidence updates — 23 December 2026 (schema migration and malformed backup coverage)
+
+PR #222 merged into main as `b5f6c1192a4661901cd12caa52b458c172b277aa` after exact-head Android APK workflow #51187093546 passed. The post-merge main workflow #51186876606 for the preceding export-coverage merge also completed successfully. PR #222 adds Context-backed restore coverage for legacy schema versions 1–7 and checks that stores introduced after each schema are initialized empty. The workflow compiled the instrumentation source set; it did not execute tests on an emulator/device.
+
+A follow-up instrumentation batch is now being prepared against that merged main: malformed backup payloads with an unknown preference store, duplicate photo names, unsafe photo paths and unsupported preference value types must all be rejected before existing preferences change; an oversized input stream must be rejected at the 30 MB boundary. These are additional runtime test cases, not proof of runtime execution until an emulator/device workflow runs them.
+
+DM-156 remains open. Outstanding work still includes malformed JSON/typed-value handling, full round-trip and missing-photo scenarios, same-name replacement, injected preference-store commit failure, and actual runtime execution of the instrumentation suite. No release-readiness claim is inferred from compilation alone.
