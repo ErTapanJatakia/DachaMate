@@ -162,4 +162,57 @@ class GardenExportFormatterTest {
         assertTrue(decoded.contains("Format: UTF-8 plain text"))
     }
 
+
+    @Test
+    fun exportsDatedPreservationBatchesInChronologicalOrderWithCompleteDetails() {
+        val export = GardenExportFormatter.build(
+            gardenName = "Preservation garden",
+            plants = emptyList(),
+            zones = emptyList(),
+            careEvents = emptyList(),
+            seeds = emptyList(),
+            soilProfiles = emptyList(),
+            harvestRecords = emptyList(),
+            propertyRecords = emptyList(),
+            householdAssets = emptyList(),
+            utilityReadings = emptyList(),
+            visits = emptyList(),
+            tasks = emptyList(),
+            expenses = emptyList(),
+            rotationRecords = emptyList(),
+            completedSeasonalTaskIds = emptySet(),
+            preservationBatches = listOf(
+                PreservationBatch(
+                    id = "later",
+                    gardenId = "g1",
+                    harvestRecordId = "harvest-2",
+                    cropName = "Cucumber",
+                    method = "Pickling",
+                    quantity = 4.0,
+                    unit = "jars",
+                    preservedEpochDay = LocalDate.of(2026, 8, 12).toEpochDay(),
+                    notes = "Later batch",
+                ),
+                PreservationBatch(
+                    id = "earlier",
+                    gardenId = "g1",
+                    harvestRecordId = "harvest-1",
+                    cropName = "Tomato",
+                    method = "Canning",
+                    quantity = 6.0,
+                    unit = "jars",
+                    preservedEpochDay = LocalDate.of(2026, 8, 3).toEpochDay(),
+                    notes = "Earlier batch",
+                ),
+            ),
+        )
+        assertTrue(export.contains("DATED PRESERVATION BATCHES"))
+        assertTrue(export.contains("harvestRecordId=harvest-1"))
+        assertTrue(export.contains("harvestRecordId=harvest-2"))
+        assertTrue(export.contains("6.0 jars"))
+        assertTrue(export.contains("4.0 jars"))
+        assertTrue(export.contains("Earlier batch"))
+        assertTrue(export.indexOf("Earlier batch") < export.indexOf("Later batch"))
+    }
+
 }
