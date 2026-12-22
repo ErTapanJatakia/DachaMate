@@ -77,3 +77,12 @@ Use these distinct states in release reporting:
 6. **Physical acceptance** — tested and explicitly accepted on target hardware.
 
 No item should be promoted to a stronger state without its corresponding evidence. Physical-device acceptance remains a separate final acceptance activity.
+
+
+## Evidence updates — backup recovery and frost alert auditability
+
+PR #202 is merged into main as `4906dfe5ada79ad810c05831277cb821a76afbdd`. Its exact-head APK workflow #51171320963 passed on `b6b07bc1079d0180020f39dfdda10e5378c84ed4`. The change attempts rollback of every original preference store and reports any failed rollback store as a suppressed recovery exception while preserving the original restore failure. Post-merge main APK workflow #51172454232 is still running; do not mark main CI complete until it finishes.
+
+PR #203 initially failed exact-head workflow #51171257655 on `ed77a3434c73525c82dbec38143485434e23685c` because the frost reading-age and reading-date Compose `Text` calls were malformed in the Protection and Analytics surfaces. Those call sites were corrected. The next exact-head workflow #51172646889 compiled both debug and release Kotlin successfully and reached the unit-test stage, where one newly added test failed: it incorrectly expected a 10-day-old reading to be rejected when requesting a 400-day window, even though production code intentionally caps that window at 365 days. The regression now uses a reading 366 days old to test the cap correctly. Three further tests cover deterministic critical-first/name ordering, garden-plus-zone isolation, and expanded-but-capped reading-age windows. Latest branch head `96a935eb6a8377896fdac53f6cc0abffd559574c` is awaiting a fresh exact-head workflow; no passing result is claimed yet.
+
+These changes improve backup recovery diagnostics and frost alert auditability but do not close the full backup or frost P1 work packages. Physical acceptance and external Tracer receipt remain outstanding.
