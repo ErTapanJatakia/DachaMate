@@ -108,4 +108,49 @@ class UtilityConsumptionRulesTest {
         assertEquals(listOf("GAS", "WATER", "WATER"), result.map { it.meterType })
     }
 
+
+    @Test
+    fun ignoresNegativeAndNonFiniteReadingsButKeepsZeroBaseline() {
+        val result = UtilityConsumptionRules.summaries(
+            listOf(
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = Double.NaN, unit = "L", recordedEpochDay = 0),
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = Double.POSITIVE_INFINITY, unit = "L", recordedEpochDay = 1),
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = -1.0, unit = "L", recordedEpochDay = 2),
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 0.0, unit = "L", recordedEpochDay = 3),
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 8.0, unit = "L", recordedEpochDay = 4),
+            ),
+        ).single()
+        assertEquals(8.0, result.totalUsage, 0.001)
+        assertEquals(2, result.readingCount)
+        assertEquals(0, result.resetCount)
+    }
+
+    @Test
+    fun normalizesMeterTypeAndUnitWhitespaceBeforeGrouping() {
+        val result = UtilityConsumptionRules.summaries(
+            listOf(
+                UtilityReading(gardenId = "g", meterType = " water ", reading = 10.0, unit = " L ", recordedEpochDay = 1),
+                UtilityReading(gardenId = "g", meterType = "WATER", reading = 15.0, unit = "L", recordedEpochDay = 2),
+            ),
+        ).single()
+        assertEquals("WATER", result.meterType)
+        assertEquals("L", result.unit)
+        assertEquals(5.0, result.totalUsage, 0.001)
+    }
+
+    @Test
+    fun sameDayReadingsDoNotCreateAnIntervalOrNegativeUsage() {
+        val result = UtilityConsumptionRules.summaries(
+            listOf(
+                UtilityReading(gardenId = "g", meterType = "GAS", reading = 25.0, unit = "m3", recordedEpochDay = 5),
+                UtilityReading(gardenId = "g", meterType = "GAS", reading = 20.0, unit = "m3", recordedEpochDay = 5),
+                UtilityReading(gardenId = "g", meterType = "GAS", reading = 30.0, unit = "m3", recordedEpochDay = 6),
+            ),
+        ).single()
+        assertEquals(5.0, result.totalUsage, 0.001)
+        assertEquals(2, result.readingCount)
+        assertEquals(0, result.resetCount)
+        assertEquals(1, result.latestPeriodDays)
+    }
+
 }
