@@ -167,4 +167,52 @@ class GardenClimateRulesTest {
         assertEquals("WARNING", alert.severity)
     }
 
+
+    @Test fun alertsAreSortedCriticalFirstThenByTemperatureAndNames() {
+        val plant = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
+        val houses = listOf(
+            house.copy(id = "warm", name = "Warm House"),
+            house.copy(id = "warning-z", name = "Zulu House"),
+            house.copy(id = "critical", name = "Critical House"),
+            house.copy(id = "warning-a", name = "Alpha House"),
+        )
+        val readings = listOf(
+            GreenhouseClimateReading(gardenId = "g1", greenhouseId = "warm", recordedEpochDay = 100, temperatureCelsius = 8.0, humidityPercent = 55),
+            GreenhouseClimateReading(gardenId = "g1", greenhouseId = "warning-z", recordedEpochDay = 100, temperatureCelsius = 3.0, humidityPercent = 55),
+            GreenhouseClimateReading(gardenId = "g1", greenhouseId = "critical", recordedEpochDay = 100, temperatureCelsius = -1.0, humidityPercent = 55),
+            GreenhouseClimateReading(gardenId = "g1", greenhouseId = "warning-a", recordedEpochDay = 100, temperatureCelsius = 3.0, humidityPercent = 55),
+        )
+        val alerts = GardenClimateRules.frostAlerts(listOf(plant), houses, readings, todayEpochDay = 100L)
+        assertEquals(listOf("CRITICAL", "WARNING", "WARNING"), alerts.map { it.severity })
+        assertEquals(listOf("Critical House", "Alpha House", "Zulu House"), alerts.map { it.greenhouseName })
+    }
+
+    @Test fun greenhouseZoneAndGardenMustBothMatchPlant() {
+        val plant = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
+        val wrongZone = house.copy(id = "wrong-zone", zoneId = "z2", name = "Wrong Zone")
+        val otherGarden = house.copy(id = "other-garden", gardenId = "g2", name = "Other Garden")
+        val readings = listOf(
+            GreenhouseClimateReading(gardenId = "g1", greenhouseId = "wrong-zone", recordedEpochDay = 100, temperatureCelsius = -8.0, humidityPercent = 55),
+            GreenhouseClimateReading(gardenId = "g2", greenhouseId = "other-garden", recordedEpochDay = 100, temperatureCelsius = -9.0, humidityPercent = 55),
+        )
+        assertTrue(GardenClimateRules.frostAlerts(listOf(plant), listOf(wrongZone, otherGarden), readings, todayEpochDay = 100L).isEmpty())
+    }
+
+    @Test fun alertAgeWindowCanBeExpandedButIsCappedAndNeverAcceptsFutureDates() {
+        val plant = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
+        val olderReading = GreenhouseClimateReading(
+            gardenId = "g1", greenhouseId = "house-1", recordedEpochDay = 90,
+            temperatureCelsius = 2.0, humidityPercent = 55,
+        )
+        val expanded = GardenClimateRules.frostAlerts(
+            listOf(plant), listOf(house), listOf(olderReading), todayEpochDay = 100L, maxReadingAgeDays = 10L,
+        ).single()
+        assertEquals(10L, expanded.readingAgeDays)
+        assertTrue(
+            GardenClimateRules.frostAlerts(
+                listOf(plant), listOf(house), listOf(olderReading), todayEpochDay = 100L, maxReadingAgeDays = 400L,
+            ).isEmpty(),
+        )
+    }
+
 }
