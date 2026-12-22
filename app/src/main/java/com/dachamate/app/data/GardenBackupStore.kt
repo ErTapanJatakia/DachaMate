@@ -58,6 +58,9 @@ object GardenBackupRules {
 
     fun isSafePhotoFileName(value: String): Boolean =
         PlantPhotoRules.normalizeFileName(value) == value && value.isNotBlank() && !value.endsWith(".restore-tmp")
+
+    fun canAddPhotoName(existingNames: Set<String>, candidate: String): Boolean =
+        candidate !in existingNames
 }
 
 object GardenBackupStore {
@@ -95,6 +98,9 @@ object GardenBackupStore {
                 val safeName = PlantPhotoRules.normalizeFileName(file.name)
                 if (safeName.isNotBlank() && !safeName.endsWith(".restore-tmp")) {
                     require(file.length() <= 10L * 1024L * 1024L) { "A plant photo exceeds the 10 MB limit" }
+                    require(GardenBackupRules.canAddPhotoName(photoNames, safeName)) {
+                        "Multiple plant photos resolve to the same backup filename"
+                    }
                     photos.put(
                         JSONObject()
                             .put("name", safeName)
