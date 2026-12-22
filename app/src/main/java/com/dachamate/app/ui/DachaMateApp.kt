@@ -3704,7 +3704,7 @@ internal fun GardenPlanner(
                                         Box(
                                             Modifier.fillMaxSize().semantics {
                                                 contentDescription = buildString {
-                                                    append("Row $y, column $x")
+                                                    append(context.getString(R.string.garden_grid_cell_position, y, x))
                                                     if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
                                                     if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
                                                 }
