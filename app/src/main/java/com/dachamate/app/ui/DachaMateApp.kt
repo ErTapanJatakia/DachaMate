@@ -3564,7 +3564,7 @@ private fun GuideLine(label: String, value: String) {
 @Composable
 private fun SeedBatchCard(batch: SeedBatch, onUpdate: () -> Unit) {
     val locale = LocalContext.current.resources.configuration.locales[0]
-    val acquired = batch.acquiredEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrNull() }
+    val acquired = batch.acquiredEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrNull() }
     val expiry = batch.expiryEpochDay?.let {
         runCatching { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrNull()
     }
@@ -3597,6 +3597,7 @@ private fun AddSeedBatchDialog(
     var germinated by rememberSaveable { mutableStateOf("0") }
     var expiry by rememberSaveable { mutableStateOf("") }
     var acquired by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    val acquisitionDateValid = runCatching { LocalDate.parse(acquired) }.isSuccess
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.seed_add_batch)) },
@@ -3608,7 +3609,14 @@ private fun AddSeedBatchDialog(
                 OutlinedTextField(quantity, { quantity = it.filter(Char::isDigit).take(6) }, label = { Text(stringResource(R.string.seed_quantity_label)) }, singleLine = true)
                 OutlinedTextField(sown, { sown = it.filter(Char::isDigit).take(6) }, label = { Text(stringResource(R.string.seed_sown_count)) }, singleLine = true)
                 OutlinedTextField(germinated, { germinated = it.filter(Char::isDigit).take(6) }, label = { Text(stringResource(R.string.seed_germinated_count)) }, singleLine = true)
-                OutlinedTextField(acquired, { acquired = it.take(10) }, label = { Text(stringResource(R.string.seed_acquired_input)) }, singleLine = true)
+                OutlinedTextField(
+                    acquired,
+                    { acquired = it.take(10) },
+                    label = { Text(stringResource(R.string.seed_acquired_input)) },
+                    singleLine = true,
+                    isError = !acquisitionDateValid,
+                    supportingText = { if (!acquisitionDateValid) Text(stringResource(R.string.seed_acquired_invalid)) },
+                )
                 OutlinedTextField(expiry, { expiry = it.take(10) }, label = { Text(stringResource(R.string.seed_expiry_input)) }, singleLine = true)
             }
         },
@@ -3621,7 +3629,7 @@ private fun AddSeedBatchDialog(
                         germinated.toIntOrNull() ?: 0, expiry.trim(), acquired.trim(),
                     )
                 },
-                enabled = plantName.isNotBlank(),
+                enabled = plantName.isNotBlank() && acquisitionDateValid,
             ) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
