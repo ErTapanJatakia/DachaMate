@@ -263,12 +263,13 @@ object GardenBackupStore {
             val temporary = File(canonicalDirectory, "$name.restore-tmp")
             val backup = File(canonicalDirectory, "$name.restore-backup-tmp")
             require(!backup.exists()) { "A previous photo restore requires recovery" }
-            temporary.delete()
-            temporary.writeBytes(data)
             Triple(target, temporary, backup)
         }
         val committed = mutableListOf<Triple<File, File, File>>()
         try {
+            stagedPhotos.zip(staged).forEach { (photo, files) ->
+                files.second.writeBytes(photo.second)
+            }
             staged.forEach { (target, temporary, backup) ->
                 if (target.exists()) {
                     require(target.isFile) { "Photo destination is not a regular file" }
