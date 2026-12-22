@@ -373,22 +373,27 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         if (granted) GardenReminderScheduler.scheduleAll(context, plants)
     }
 
-    // Capture the selected garden's report before opening the system document picker.
-    var pendingGardenExport by remember { mutableStateOf<String?>(null) }
+    // Stage the selected garden report privately so the snapshot survives activity recreation.
+    var pendingGardenExportPath by rememberSaveable { mutableStateOf<String?>(null) }
     val gardenExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain"),
     ) { uri ->
-        val report = pendingGardenExport
-        pendingGardenExport = null
-        if (uri != null && report != null) {
-            backupStatus = runCatching {
-                context.contentResolver.openOutputStream(uri)?.use {
-                    com.dachamate.app.data.GardenExportDocument.write(report, it)
-                } ?: throw IllegalStateException("Unable to write export")
-                context.getString(R.string.garden_export_saved)
-            }.getOrElse { error ->
-                context.getString(R.string.backup_failed, error.message ?: "Unknown error")
+        val stagedPath = pendingGardenExportPath
+        pendingGardenExportPath = null
+        val stagedReport = stagedPath?.let(::java.io.File)
+        try {
+            if (uri != null && stagedReport != null) {
+                backupStatus = runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use {
+                        com.dachamate.app.data.GardenExportDocument.write(stagedReport, it)
+                    } ?: throw IllegalStateException("Unable to write export")
+                    context.getString(R.string.garden_export_saved)
+                }.getOrElse { error ->
+                    context.getString(R.string.backup_failed, error.message ?: "Unknown error")
+                }
             }
+        } finally {
+            stagedReport?.delete()
         }
     }
 
@@ -2167,12 +2172,32 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     infrastructureOverlays = infrastructureOverlays.filter { it.gardenId == selectedGardenId },
                                     propertyInspections = propertyInspections.filter { it.gardenId == selectedGardenId },
                                 )
-                                pendingGardenExport = exportText
-                                gardenExportLauncher.launch(
-                                    com.dachamate.app.data.GardenExportDocument.suggestedFileName(
-                                        gardens.firstOrNull { it.id == selectedGardenId }?.name.orEmpty(),
-                                    ),
-                                )
+                                val stagedReport = runCatching {
+                                    com.dachamate.app.data.GardenExportDocument.stage(context.cacheDir, exportText)
+                                }.getOrElse { error ->
+                                    backupStatus = context.getString(
+                                        R.string.backup_failed,
+                                        error.message ?: "Unknown error",
+                                    )
+                                    null
+                                }
+                                if (stagedReport != null) {
+                                    pendingGardenExportPath = stagedReport.absolutePath
+                                    runCatching {
+                                        gardenExportLauncher.launch(
+                                            com.dachamate.app.data.GardenExportDocument.suggestedFileName(
+                                                gardens.firstOrNull { it.id == selectedGardenId }?.name.orEmpty(),
+                                            ),
+                                        )
+                                    }.onFailure { error ->
+                                        pendingGardenExportPath = null
+                                        stagedReport.delete()
+                                        backupStatus = context.getString(
+                                            R.string.backup_failed,
+                                            error.message ?: "Unknown error",
+                                        )
+                                    }
+                                }
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
