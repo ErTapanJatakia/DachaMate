@@ -317,4 +317,13 @@ class GardenBackupRulesTest {
         }
     }
 
+
+    @Test
+    fun backupPhotoCollectionRejectsNamesThatNormalizeToAnExistingEntry() {
+        val existing = setOf("tomato-plant.jpg", "cucumber.jpg")
+
+        assertFalse(GardenBackupRules.canAddPhotoName(existing, "tomato-plant.jpg"))
+        assertTrue(GardenBackupRules.canAddPhotoName(existing, "pepper.jpg"))
+    }
+
 }
