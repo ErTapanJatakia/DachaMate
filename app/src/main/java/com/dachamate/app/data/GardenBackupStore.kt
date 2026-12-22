@@ -264,6 +264,7 @@ object GardenBackupStore {
         photoDirectory: File,
         stagedPhotos: List<Pair<String, ByteArray>>,
         afterReplace: () -> Unit = {},
+        renameFile: (File, File) -> Boolean = { source, destination -> source.renameTo(destination) },
     ) {
         require(stagedPhotos.map { it.first }.toSet().size == stagedPhotos.size) {
             "Backup contains duplicate photo names"
@@ -296,9 +297,14 @@ object GardenBackupStore {
                     require(target.isFile) { "Photo destination is not a regular file" }
                     require(target.renameTo(backup)) { "Unable to stage the existing plant photo" }
                 }
-                if (!temporary.renameTo(target)) {
-                    if (backup.exists()) backup.renameTo(target)
-                    throw IllegalStateException("Unable to restore a plant photo")
+                if (!renameFile(temporary, target)) {
+                    val failure = IllegalStateException("Unable to restore a plant photo")
+                    if (backup.exists() && !renameFile(backup, target)) {
+                        failure.addSuppressed(
+                            IllegalStateException("Unable to recover the original plant photo: " + target.name),
+                        )
+                    }
+                    throw failure
                 }
                 committed += Triple(target, temporary, backup)
             }
