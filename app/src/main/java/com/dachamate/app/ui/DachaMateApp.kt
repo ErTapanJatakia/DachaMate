@@ -4044,12 +4044,21 @@ private fun ProtectionObservationDialog(onDismiss: () -> Unit, onSave: (String, 
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(plantName, { plantName = it.take(80) }, label = { Text(stringResource(R.string.protection_plant_name)) }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { category = "PEST" }) { Text((if (category == "PEST") "✓ " else "") + stringResource(R.string.protection_pest)) }
-                    TextButton(onClick = { category = "DISEASE" }) { Text((if (category == "DISEASE") "✓ " else "") + stringResource(R.string.protection_disease)) }
+                    TextButton(
+                        onClick = { category = "PEST" },
+                        modifier = Modifier.semantics { selected = category == "PEST" },
+                    ) { Text((if (category == "PEST") "✓ " else "") + stringResource(R.string.protection_pest)) }
+                    TextButton(
+                        onClick = { category = "DISEASE" },
+                        modifier = Modifier.semantics { selected = category == "DISEASE" },
+                    ) { Text((if (category == "DISEASE") "✓ " else "") + stringResource(R.string.protection_disease)) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("LOW", "MODERATE", "HIGH").forEach { level ->
-                        TextButton(onClick = { severity = level }) {
+                        TextButton(
+                            onClick = { severity = level },
+                            modifier = Modifier.semantics { selected = severity == level },
+                        ) {
                             Text((if (severity == level) "✓ " else "") + stringResource(when (level) { "LOW" -> R.string.protection_severity_low; "HIGH" -> R.string.protection_severity_high; else -> R.string.protection_severity_moderate }))
                         }
                     }
