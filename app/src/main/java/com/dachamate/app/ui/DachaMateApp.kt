@@ -1935,7 +1935,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 Text(stringResource(R.string.analytics_crop_economics), fontWeight = FontWeight.SemiBold, color = Forest)
                                 val cropOperationalCosts = GardenAnalyticsRules.cropOperationalCostPerHarvestUnit(gardenExpensesForReport, stockMovements.filter { it.gardenId == selectedGardenId }, gardenHarvest, gardenId = selectedGardenId)
                                 Text(stringResource(R.string.analytics_preservation_valuation_title), fontWeight = FontWeight.SemiBold, color = Forest)
-                                val preservationValuations = GardenAnalyticsRules.preservationValuation(gardenPreservationForAnalytics, cropOperationalCosts, selectedGardenId)
+                                val preservationValuations = GardenAnalyticsRules.preservationValuation(preservationBatches.filter { it.gardenId == selectedGardenId }, cropOperationalCosts, selectedGardenId)
                                 if (preservationValuations.isEmpty()) {
                                     Text(stringResource(R.string.analytics_preservation_empty), color = Muted, style = MaterialTheme.typography.bodySmall)
                                 } else {
