@@ -67,7 +67,7 @@ fun AddSoilAmendmentDialog(profile: SoilProfile, onDismiss: () -> Unit, onSave: 
     var notes by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (english) "Record soil amendment" else "Записать добавку в почву") },
+        title = { Text(if (english) "Record soil amendment" else "Записать добавку в почву", modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(profile.zoneName.ifBlank { if (english) "General zone" else "Общая зона" }, color = EnhancementMuted)
@@ -134,7 +134,7 @@ fun AddPropertyInspectionDialog(record: DachaPropertyRecord, onDismiss: () -> Un
     val reviewDateValid = nextReviewDate.isBlank() || parsedReviewDay != null
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (english) "Inspect property" else "Осмотр объекта") },
+        title = { Text(if (english) "Inspect property" else "Осмотр объекта", modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(record.name, color = EnhancementForest, fontWeight = FontWeight.SemiBold)
