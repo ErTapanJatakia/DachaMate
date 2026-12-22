@@ -86,3 +86,23 @@ PR #202 is merged into main as `4906dfe5ada79ad810c05831277cb821a76afbdd`. Its e
 PR #203 initially failed exact-head workflow #51171257655 on `ed77a3434c73525c82dbec38143485434e23685c` because the frost reading-age and reading-date Compose `Text` calls were malformed in the Protection and Analytics surfaces. Those call sites were corrected. The next exact-head workflow #51172646889 compiled both debug and release Kotlin successfully and reached the unit-test stage, where one newly added test failed: it incorrectly expected a 10-day-old reading to be rejected when requesting a 400-day window, even though production code intentionally caps that window at 365 days. The regression now uses a reading 366 days old to test the cap correctly. Three further tests cover deterministic critical-first/name ordering, garden-plus-zone isolation, and expanded-but-capped reading-age windows. Latest branch head `96a935eb6a8377896fdac53f6cc0abffd559574c` is awaiting a fresh exact-head workflow; no passing result is claimed yet.
 
 These changes improve backup recovery diagnostics and frost alert auditability but do not close the full backup or frost P1 work packages. Physical acceptance and external Tracer receipt remain outstanding.
+
+
+## Evidence updates — 23 December 2026 (latest main checkpoint)
+
+PR #208, **Export stock movement history chronologically**, merged into main as `bed3bb69fdea380c6735c69dc7c894aece9f1414`. Its exact-head Android APK workflow #51178150485 passed before merge. The post-merge main Android APK workflow #51179258957 also passed on that commit. Stock movement rows now use ascending `occurredEpochDay` ordering, with a regression test using deliberately reversed input.
+
+PR #212, **Expand backup schema compatibility regression coverage**, merged into main as `2196ace8789edf50e8f8e899190028f79dfcab05`. Its exact-head Android APK workflow #51179526735 passed, including unit tests, debug/release APK assembly, release-certificate verification and artifact upload. The test coverage checks that schemas 1–7 reject empty preference payloads as incomplete, preserve all predecessor stores, and include each documented schema-introduced store. This is schema-boundary unit evidence, not a full Android Context-backed restore test.
+
+PR #215, **Strengthen backup photo-reference integrity coverage**, is open and awaiting exact-head CI. It extracts the referenced-versus-available photo check into a shared internal rule used by both backup creation and restore, and adds tests for missing references, empty references, and extra unreferenced files. Do not treat it as merged or validated until its exact head passes the Android workflow and merge readback is confirmed.
+
+The latest verified main commit is `2196ace8789edf50e8f8e899190028f79dfcab05`. The successful post-merge build #51179258957 verifies the main commit produced debug and release APK outputs and that the configured release certificate matched. It does not establish physical-device acceptance, RuStore submission readiness, end-to-end backup round-trip behavior, or external Tracer event delivery.
+
+### Current P1 evidence position
+
+- **DM-155 — Export:** chronological stock movement export is now merged and CI-verified. Full record-family completeness, selected-garden scoping and actual file/share behavior remain separate verification tasks.
+- **DM-156 — Backup/restore:** schema 1–7 boundary tests are merged and CI-verified; duplicate/oversized photo staging and preference rollback hardening are already present. Missing referenced-photo handling is under additional unit-test coverage in PR #215. Full Context-backed round-trip, malformed backup and rollback integration verification remains open.
+- **DM-162 — Accessibility:** criterion-by-criterion assessment and manual TalkBack, switch-access, focus, reflow and target-size verification remain open. The automated workflow remains manual-dispatch and advisory-only.
+- **DM-165 — Tracer:** a successful signed APK build is not proof of event receipt. Controlled release-event and mapping verification remain outstanding.
+
+Keep all implementation percentages provisional. No P1 work package is closed solely because the standard Android APK workflow passes.
