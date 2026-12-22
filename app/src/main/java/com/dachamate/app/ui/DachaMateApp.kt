@@ -4991,6 +4991,7 @@ internal fun DachaTaskDialog(
     initialTitle: String = "",
     initialCategory: String = "PROPERTY",
     initialNotes: String = "",
+    initialDueDate: String = "",
     initialLinkedAssetId: String = "",
     onDismiss: () -> Unit,
     householdMembers: List<HouseholdMember>,
@@ -5002,7 +5003,7 @@ internal fun DachaTaskDialog(
     var assignee by rememberSaveable(task?.id) { mutableStateOf(task?.assignedTo.orEmpty()) }
     var assigneeMemberId by rememberSaveable(task?.id) { mutableStateOf(task?.assigneeMemberId.orEmpty()) }
     var memberMenuExpanded by remember { mutableStateOf(false) }
-    var dueDate by rememberSaveable(task?.id) { mutableStateOf(task?.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
+    var dueDate by rememberSaveable(task?.id, initialDueDate) { mutableStateOf(task?.dueEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") } ?: initialDueDate) }
     var priority by rememberSaveable(task?.id) { mutableStateOf(task?.priority ?: "NORMAL") }
     var notes by rememberSaveable(task?.id, initialNotes) { mutableStateOf(task?.notes ?: initialNotes) }
     var repeatDays by rememberSaveable(task?.id) { mutableStateOf((task?.recurrenceIntervalDays ?: 0).toString()) }
