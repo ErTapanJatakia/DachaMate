@@ -9,7 +9,10 @@ object GardenExportDocument {
         val slug = gardenName.trim()
             .map { character ->
                 when {
-                    character.isLetterOrDigit() -> character
+                    character.isLetterOrDigit() ||
+                        Character.getType(character) == Character.NON_SPACING_MARK.toInt() ||
+                        Character.getType(character) == Character.COMBINING_SPACING_MARK.toInt() ||
+                        Character.getType(character) == Character.ENCLOSING_MARK.toInt() -> character
                     character == '-' || character == '_' -> character
                     character.isWhitespace() -> '-'
                     else -> '-'
