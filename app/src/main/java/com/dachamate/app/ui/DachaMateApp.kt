@@ -374,7 +374,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     }
 
     // Capture the selected garden's report before opening the system document picker.
-    var pendingGardenExport by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingGardenExport by remember { mutableStateOf<String?>(null) }
     val gardenExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain"),
     ) { uri ->
