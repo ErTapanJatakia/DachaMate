@@ -93,4 +93,40 @@ class GardenBackupStoreInstrumentationTest {
             preferences.edit().remove(key).commit()
         }
     }
+
+    @Test
+    fun backupRestoreRoundTripRestoresReferencedPrivatePhotoBytes() {
+        val gardenPreferences = context.getSharedPreferences("dachamate_garden", Context.MODE_PRIVATE)
+        val photoDirectory = java.io.File(context.filesDir, "plant-photos")
+        assertTrue("Photo directory must be creatable", photoDirectory.exists() || photoDirectory.mkdirs())
+        val photo = java.io.File(photoDirectory, "instrumentation-roundtrip.img")
+        val hadOriginalPhoto = photo.exists()
+        val originalPhoto = if (hadOriginalPhoto) photo.readBytes() else null
+        val originalPlantsJson = gardenPreferences.getString("plants_json", null)
+        val backupPhoto = "backup-photo-bytes".toByteArray(Charsets.UTF_8)
+        try {
+            photo.writeBytes(backupPhoto)
+            val plantReference = """[{"photoFileName":"instrumentation-roundtrip.img"}]"""
+            assertTrue(
+                "Plant reference must be written",
+                gardenPreferences.edit().putString("plants_json", plantReference).commit(),
+            )
+
+            val backup = GardenBackupStore.createBackup(context)
+            photo.writeText("mutated-photo")
+
+            GardenBackupStore.restoreBackup(context, backup)
+
+            assertEquals("Restore must recover the exact photo bytes", backupPhoto.toList(), photo.readBytes().toList())
+        } finally {
+            if (hadOriginalPhoto && originalPhoto != null) {
+                photo.writeBytes(originalPhoto)
+            } else {
+                photo.delete()
+            }
+            val editor = gardenPreferences.edit()
+            if (originalPlantsJson == null) editor.remove("plants_json") else editor.putString("plants_json", originalPlantsJson)
+            editor.commit()
+        }
+    }
 }
