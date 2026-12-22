@@ -1893,6 +1893,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 )
                                 Text(stringResource(R.string.analytics_resource_overview), fontWeight = FontWeight.SemiBold, color = Forest)
                                 Text(stringResource(R.string.analytics_resource_seed_totals, resourceSnapshot.seedLots, resourceSnapshot.seedsSown, resourceSnapshot.seedsGerminated), color = Muted)
+                                Text(stringResource(R.string.analytics_resource_seed_acquisition_total, resourceSnapshot.seedLotsAcquired, resourceSnapshot.seedQuantityAcquired), color = Muted)
                                 Text(stringResource(R.string.analytics_resource_water_total, resourceSnapshot.irrigationRuns, "%.1f".format(resourceSnapshot.irrigationLitres)), color = Muted)
                                 resourceSnapshot.consumedStockByCurrency.forEach { (currency, value) ->
                                 GardenAnalyticsRules.stockConsumptionByItem(gardenMovementsForAnalytics, currentAnalyticsYear, selectedGardenId).forEach { item ->
@@ -1907,6 +1908,20 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 }
                                 Text(stringResource(R.string.analytics_resource_preservation_count, resourceSnapshot.preservationBatches), color = Muted)
                                 Text(stringResource(R.string.analytics_resource_comparison_title), fontWeight = FontWeight.SemiBold, color = Forest)
+                                Text(stringResource(
+                                    R.string.analytics_resource_change_line,
+                                    stringResource(R.string.analytics_resource_compare_seed_lots),
+                                    "%.0f".format(resourceComparison.seedLotsAcquired.previous),
+                                    "%.0f".format(resourceComparison.seedLotsAcquired.current),
+                                    resourceComparison.seedLotsAcquired.changePercent?.let { "%+.1f%%".format(it) } ?: stringResource(R.string.analytics_resource_change_no_baseline),
+                                ), color = Muted)
+                                Text(stringResource(
+                                    R.string.analytics_resource_change_line,
+                                    stringResource(R.string.analytics_resource_compare_seed_quantity),
+                                    "%.0f".format(resourceComparison.seedQuantityAcquired.previous),
+                                    "%.0f".format(resourceComparison.seedQuantityAcquired.current),
+                                    resourceComparison.seedQuantityAcquired.changePercent?.let { "%+.1f%%".format(it) } ?: stringResource(R.string.analytics_resource_change_no_baseline),
+                                ), color = Muted)
                                 val irrigationChange = resourceComparison.irrigationLitres.changePercent?.let { "%+.1f%%".format(it) } ?: stringResource(R.string.analytics_resource_change_no_baseline)
                                 Text(stringResource(
                                     R.string.analytics_resource_change_line,
