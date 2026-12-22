@@ -3971,9 +3971,19 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
                     val dueCount = GardenCalendarRules.plantsDueOn(plants, date.toEpochDay()).size
                     val harvestCount = GardenCalendarRules.plantsExpectedHarvestOn(plants, date.toEpochDay()).size
                     val selected = date == selectedDate
+                    val dayDescription = stringResource(
+                        R.string.calendar_day_accessibility,
+                        date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)),
+                    )
                     TextButton(
                         onClick = { selectedDateValue = date.toString() },
-                        modifier = Modifier.weight(1f).height(48.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .semantics {
+                                selected = selected
+                                contentDescription = dayDescription
+                            },
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
                             Text(day.toString(), color = if (selected) Forest else MaterialTheme.colorScheme.onSurface)
