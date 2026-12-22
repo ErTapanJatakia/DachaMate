@@ -195,4 +195,36 @@ class GardenBackupRulesTest {
         }
     }
 
+
+    @Test
+    fun preferenceRollbackAttemptsEveryStoreAndReportsFailedCommits() {
+        val original = linkedMapOf(
+            "store-a" to mapOf("value" to "before-a"),
+            "store-b" to mapOf("value" to "before-b"),
+            "store-c" to mapOf("value" to "before-c"),
+        )
+        val attempted = mutableListOf<String>()
+        try {
+            GardenBackupStore.rollbackPreferenceStores(original) { name, _ ->
+                attempted += name
+                name != "store-b"
+            }
+            throw AssertionError("Expected rollback failure to be reported")
+        } catch (failure: IllegalStateException) {
+            assertTrue(failure.message.orEmpty().contains("store-b"))
+        }
+        assertEquals(listOf("store-a", "store-b", "store-c"), attempted)
+    }
+
+    @Test
+    fun preferenceRollbackSucceedsWhenEveryStoreCommitSucceeds() {
+        val original = mapOf("store-a" to mapOf("value" to "before"))
+        var restored = false
+        GardenBackupStore.rollbackPreferenceStores(original) { name, values ->
+            restored = name == "store-a" && values["value"] == "before"
+            restored
+        }
+        assertTrue(restored)
+    }
+
 }
