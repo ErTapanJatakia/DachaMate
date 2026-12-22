@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -181,16 +183,24 @@ internal fun SeasonalPropertyChecklistCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                     categoryTasks.forEach { check ->
+                        val isCompleted = check.id in completed
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp)
+                                .toggleable(
+                                    value = isCompleted,
+                                    role = Role.Checkbox,
+                                    onValueChange = { checked ->
+                                        completed = SeasonalPropertyChecklistStore.setCompleted(context, gardenId, year, season, check.id, checked)
+                                    },
+                                ),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Checkbox(
-                                checked = check.id in completed,
-                                onCheckedChange = { checked ->
-                                    completed = SeasonalPropertyChecklistStore.setCompleted(context, gardenId, year, season, check.id, checked)
-                                },
+                                checked = isCompleted,
+                                onCheckedChange = null,
                             )
                             Column(Modifier.weight(1f)) {
                                 Text(if (english) check.titleEn else check.titleRu, color = Color(0xFF1E513B), fontWeight = FontWeight.Medium)
