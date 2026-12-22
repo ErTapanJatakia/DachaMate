@@ -313,7 +313,10 @@ object GardenAnalyticsRules {
             if (currencies.size != 1 || units.size != 1) return@mapNotNull null
             val totalCost = costs.sumOf { it.amount }
             val totalHarvest = yields.sumOf { it.quantity }
-            if (totalCost <= 0.0 || totalHarvest <= 0.0) return@mapNotNull null
+            val costPerUnit = totalCost / totalHarvest
+            if (!totalCost.isFinite() || !totalHarvest.isFinite() || !costPerUnit.isFinite() ||
+                totalCost <= 0.0 || totalHarvest <= 0.0 || costPerUnit <= 0.0
+            ) return@mapNotNull null
             CropCostYieldSummary(
                 crop = yields.first().plantName,
                 totalCost = totalCost,
