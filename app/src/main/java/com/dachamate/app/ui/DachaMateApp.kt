@@ -133,6 +133,7 @@ import com.dachamate.app.data.GardenClimateRules
 import com.dachamate.app.data.LanguageStore
 import com.dachamate.app.data.GardenProfile
 import com.dachamate.app.data.GardenExportFormatter
+import com.dachamate.app.data.GardenExportScope
 import com.dachamate.app.data.GardenAnalyticsRules
 import com.dachamate.app.data.GardenStockMovement
 import com.dachamate.app.data.CropOperationalCostSummary
@@ -2120,32 +2121,32 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             onClick = {
                                 val exportText = GardenExportFormatter.build(
                                     gardenName = gardens.firstOrNull { it.id == selectedGardenId }?.name.orEmpty(),
-                                    plants = gardenPlants,
-                                    zones = gardenZones,
-                                    careEvents = careEvents.filter { it.gardenId == selectedGardenId },
-                                    seeds = seedBatches.filter { it.gardenId == selectedGardenId },
-                                    soilProfiles = soilProfiles.filter { it.gardenId == selectedGardenId },
-                                    harvestRecords = harvestRecords.filter { it.gardenId == selectedGardenId },
-                                    harvestSales = harvestSales.filter { it.gardenId == selectedGardenId },
-                                    propertyRecords = propertyRecords.filter { it.gardenId == selectedGardenId },
-                                    householdAssets = householdAssets.filter { it.gardenId == selectedGardenId },
-                                    utilityReadings = utilityReadings.filter { it.gardenId == selectedGardenId },
-                                    visits = dachaVisits.filter { it.gardenId == selectedGardenId },
-                                    tasks = dachaTasks.filter { it.gardenId == selectedGardenId },
-                                    householdMembers = householdMembers.filter { it.gardenId == selectedGardenId },
-                                    expenses = gardenExpenses.filter { it.gardenId == selectedGardenId },
-                                    rotationRecords = cropRotationRecords.filter { it.gardenId == selectedGardenId },
-                                    waterSupplies = waterSupplyRecords.filter { it.gardenId == selectedGardenId },
-                                    greenhouses = greenhouses.filter { it.gardenId == selectedGardenId },
-                                    climateReadings = greenhouseReadings.filter { it.gardenId == selectedGardenId },
-                                    irrigationSystems = irrigationSystems.filter { it.gardenId == selectedGardenId },
-                                    irrigationRuns = irrigationRuns.filter { it.gardenId == selectedGardenId },
+                                    plants = GardenExportScope.forGarden(plants, selectedGardenId) { it.gardenId },
+                                    zones = GardenExportScope.forGarden(zones, selectedGardenId) { it.gardenId },
+                                    careEvents = GardenExportScope.forGarden(careEvents, selectedGardenId) { it.gardenId },
+                                    seeds = GardenExportScope.forGarden(seedBatches, selectedGardenId) { it.gardenId },
+                                    soilProfiles = GardenExportScope.forGarden(soilProfiles, selectedGardenId) { it.gardenId },
+                                    harvestRecords = GardenExportScope.forGarden(harvestRecords, selectedGardenId) { it.gardenId },
+                                    harvestSales = GardenExportScope.forGarden(harvestSales, selectedGardenId) { it.gardenId },
+                                    propertyRecords = GardenExportScope.forGarden(propertyRecords, selectedGardenId) { it.gardenId },
+                                    householdAssets = GardenExportScope.forGarden(householdAssets, selectedGardenId) { it.gardenId },
+                                    utilityReadings = GardenExportScope.forGarden(utilityReadings, selectedGardenId) { it.gardenId },
+                                    visits = GardenExportScope.forGarden(dachaVisits, selectedGardenId) { it.gardenId },
+                                    tasks = GardenExportScope.forGarden(dachaTasks, selectedGardenId) { it.gardenId },
+                                    householdMembers = GardenExportScope.forGarden(householdMembers, selectedGardenId) { it.gardenId },
+                                    expenses = GardenExportScope.forGarden(gardenExpenses, selectedGardenId) { it.gardenId },
+                                    rotationRecords = GardenExportScope.forGarden(cropRotationRecords, selectedGardenId) { it.gardenId },
+                                    waterSupplies = GardenExportScope.forGarden(waterSupplyRecords, selectedGardenId) { it.gardenId },
+                                    greenhouses = GardenExportScope.forGarden(greenhouses, selectedGardenId) { it.gardenId },
+                                    climateReadings = GardenExportScope.forGarden(greenhouseReadings, selectedGardenId) { it.gardenId },
+                                    irrigationSystems = GardenExportScope.forGarden(irrigationSystems, selectedGardenId) { it.gardenId },
+                                    irrigationRuns = GardenExportScope.forGarden(irrigationRuns, selectedGardenId) { it.gardenId },
                                     completedSeasonalTaskIds = completedTaskIds,
-                                    purchases = gardenPurchases.filter { it.gardenId == selectedGardenId },
-                                    stockMovements = stockMovements.filter { it.gardenId == selectedGardenId },
-                                    preservationBatches = preservationBatches.filter { it.gardenId == selectedGardenId },
-                                    infrastructureOverlays = infrastructureOverlays.filter { it.gardenId == selectedGardenId },
-                                    propertyInspections = propertyInspections.filter { it.gardenId == selectedGardenId },
+                                    purchases = GardenExportScope.forGarden(gardenPurchases, selectedGardenId) { it.gardenId },
+                                    stockMovements = GardenExportScope.forGarden(stockMovements, selectedGardenId) { it.gardenId },
+                                    preservationBatches = GardenExportScope.forGarden(preservationBatches, selectedGardenId) { it.gardenId },
+                                    infrastructureOverlays = GardenExportScope.forGarden(infrastructureOverlays, selectedGardenId) { it.gardenId },
+                                    propertyInspections = GardenExportScope.forGarden(propertyInspections, selectedGardenId) { it.gardenId },
                                 )
                                 shareGardenData(context, exportText)
                             },
