@@ -1295,7 +1295,7 @@ class GardenPlannerDragAndOverlayEditTest {
     @Test
     fun notificationCategoryPreferencesExposeAccessibleCheckboxesAndToggleReliably() {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
-        val context = composeRule.activity
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val categories = listOf(
             R.string.notification_category_watering,
             R.string.notification_category_fertilizing,
