@@ -798,7 +798,7 @@ class GardenPlannerDragAndOverlayEditTest {
         destination.assertHasClickAction()
         destination.performSemanticsAction(SemanticsActions.RequestFocus)
         destination.assertIsFocused()
-        destination.performKeyInput { pressKey(Key.Enter) }
+        destination.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 5, 4), moved)
     }
 
