@@ -1341,3 +1341,59 @@ class GardenPlannerDragAndOverlayEditTest {
     }
 
 }
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class SettingsNotificationKeyboardAccessibilityTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun allNotificationCategoriesCanBeFocusedAndToggledUsingEnter() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val categories = listOf(
+            R.string.notification_category_watering,
+            R.string.notification_category_fertilizing,
+            R.string.notification_category_pruning,
+            R.string.notification_category_pests,
+            R.string.notification_category_harvest,
+            R.string.notification_category_custom,
+        )
+
+        categories.forEach { labelResource ->
+            val label = context.getString(labelResource)
+            val preference = composeRule.onNodeWithText(label)
+            preference.assertIsDisplayed()
+            preference.performSemanticsAction(SemanticsActions.RequestFocus)
+            preference.assertIsFocused()
+            val initialState = preference.fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+
+            preference.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+            composeRule.waitForIdle()
+            val activatedState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must toggle through Enter",
+                activatedState != initialState,
+            )
+
+            val focusedPreference = composeRule.onNodeWithText(label)
+            focusedPreference.performSemanticsAction(SemanticsActions.RequestFocus)
+            focusedPreference.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+            composeRule.waitForIdle()
+            val restoredState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must restore its original state through Enter",
+                restoredState == initialState,
+            )
+        }
+    }
+}
