@@ -3684,6 +3684,7 @@ internal fun GardenPlanner(
                 Box(
                     Modifier.fillMaxWidth().height(480.dp)
                         .testTag("garden_planner_grid_${zone.id}")
+                        .semantics { isTraversalGroup = true }
                         .onGloballyPositioned { coordinates ->
                             val bounds = coordinates.boundsInRoot()
                             sourceBounds = bounds
@@ -3746,7 +3747,9 @@ internal fun GardenPlanner(
                                         cellOverlays.forEach { add("${it.label} · ${overlayTypeLabels[it.id].orEmpty()}") }
                                     }.joinToString("\n").ifBlank { "·" }
                                     Card(
-                                        modifier = Modifier.weight(1f).fillMaxHeight().clickable(
+                                        modifier = Modifier.weight(1f).fillMaxHeight().semantics {
+                                            traversalIndex = ((y - 1) * 10 + (x - 1)).toFloat()
+                                        }.clickable(
                                             enabled = occupants.isNotEmpty() || plantBeingMoved != null,
                                             role = Role.Button,
                                             onClick = {
