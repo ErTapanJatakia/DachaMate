@@ -3721,6 +3721,11 @@ internal fun GardenPlanner(
                                     val occupants = zonePlants.filter { it.positionX == x && it.positionY == y }
                                     val cellOverlays = zoneOverlays.filter { it.positionX == x && it.positionY == y }
                                     val gridPositionLabel = stringResource(R.string.garden_grid_cell_position, y, x)
+                                    val moveTargetActionLabel = if (plantBeingMoved != null) {
+                                        stringResource(R.string.garden_move_target_action)
+                                    } else {
+                                        ""
+                                    }
                                     val cellLabel = buildList {
                                         occupants.forEach { add(it.name) }
                                         cellOverlays.forEach { add("${it.label} · ${overlayTypeLabels[it.id].orEmpty()}") }
@@ -3753,7 +3758,7 @@ internal fun GardenPlanner(
                                                     append(gridPositionLabel)
                                                     if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
                                                     if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
-                                                    if (plantBeingMoved != null) append(". " + stringResource(R.string.garden_move_target_action))
+                                                    if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
                                                 }
                                                 role = Role.Button
                                             },
@@ -3776,6 +3781,10 @@ internal fun GardenPlanner(
                 if (zonePlants.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         zonePlants.sortedWith(compareBy<GardenPlant> { it.positionY }.thenBy { it.positionX }).forEach { plant ->
+                            val movePlantAccessibilityLabel = stringResource(
+                                R.string.garden_move_plant_accessibility,
+                                plant.name,
+                            )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -3794,7 +3803,7 @@ internal fun GardenPlanner(
                                 TextButton(
                                     onClick = { plantBeingMoved = plant },
                                     modifier = Modifier.semantics {
-                                        contentDescription = stringResource(R.string.garden_move_plant_accessibility, plant.name)
+                                        contentDescription = movePlantAccessibilityLabel
                                     },
                                 ) {
                                     Text(stringResource(R.string.garden_move_plant))
