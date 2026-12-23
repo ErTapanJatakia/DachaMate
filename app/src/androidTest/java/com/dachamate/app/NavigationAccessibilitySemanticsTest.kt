@@ -628,6 +628,47 @@ class GardenPlannerDragAndOverlayEditTest {
     }
 
     @Test
+    fun unassignedPlantCanBePlacedIntoZoneUsingAccessibleMoveControlsAndCancelled() {
+        val zone = GardenZone(id = "unassigned-target-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "unassigned-move-plant",
+            name = "Basil",
+            gardenId = "garden-1",
+            zoneId = "",
+            positionX = 0,
+            positionY = 0,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone),
+                        plants = listOf(plant),
+                        onPosition = {},
+                        onMove = { moving, zoneId, x, y ->
+                            moved = listOf(moving.id, zoneId, x, y)
+                        },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        composeRule.onNodeWithContentDescription(moveLabel).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
+        org.junit.Assert.assertNull(moved)
+
+        composeRule.onNodeWithContentDescription(moveLabel).performClick()
+        val targetLabel = context.getString(R.string.garden_grid_cell_position, 4, 5) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        composeRule.onNodeWithContentDescription(targetLabel).performClick()
+        org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 5, 4), moved)
+    }
+
+    @Test
     fun editingOverlayPreservesItsStableIdAndUpdatesItsPosition() {
         val zone = GardenZone(id = "overlay-edit-zone", gardenId = "garden-1", name = "North garden")
         val existing = com.dachamate.app.data.GardenInfrastructureOverlay(
