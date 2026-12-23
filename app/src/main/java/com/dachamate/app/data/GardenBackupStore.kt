@@ -267,8 +267,8 @@ object GardenBackupStore {
     internal fun replacePhotoFilesAtomically(
         photoDirectory: File,
         stagedPhotos: List<Pair<String, ByteArray>>,
-        afterReplace: () -> Unit = {},
         renameFile: (File, File) -> Boolean = { source, destination -> source.renameTo(destination) },
+        afterReplace: () -> Unit = {},
     ) {
         require(stagedPhotos.map { it.first }.toSet().size == stagedPhotos.size) {
             "Backup contains duplicate photo names"
