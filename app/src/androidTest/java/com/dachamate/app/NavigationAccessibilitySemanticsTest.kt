@@ -589,6 +589,45 @@ class GardenPlannerDragAndOverlayEditTest {
     }
 
     @Test
+    fun plantCanBeMovedUsingAccessibleControlsWithoutDragging() {
+        val zone = GardenZone(id = "tap-move-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "tap-move-plant",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            positionX = 1,
+            positionY = 1,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone),
+                        plants = listOf(plant),
+                        onPosition = {},
+                        onMove = { moving, zoneId, x, y ->
+                            moved = listOf(moving.id, zoneId, x, y)
+                        },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.garden_move_plant_accessibility, plant.name),
+        ).performClick()
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.garden_grid_cell_position, 2, 3) +
+                ". " + context.getString(R.string.garden_move_target_action),
+        ).performClick()
+        org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 3, 2), moved)
+    }
+
+    @Test
     fun editingOverlayPreservesItsStableIdAndUpdatesItsPosition() {
         val zone = GardenZone(id = "overlay-edit-zone", gardenId = "garden-1", name = "North garden")
         val existing = com.dachamate.app.data.GardenInfrastructureOverlay(
