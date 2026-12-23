@@ -404,6 +404,41 @@ class GardenInfrastructureOverlayAccessibilityTest {
     val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
 
     @Test
+    fun plantPlacementDialogExposesSelectedZoneAndLabelledCoordinates() {
+        val first = GardenZone(id = "placement-zone-1", gardenId = "garden-1", name = "North bed")
+        val second = GardenZone(id = "placement-zone-2", gardenId = "garden-1", name = "South bed")
+        val plant = GardenPlant(
+            id = "placement-plant",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = first.id,
+            positionX = 3,
+            positionY = 5,
+        )
+        var saved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                PlantPlacementDialog(
+                    plant = plant,
+                    zones = listOf(first, second),
+                    onDismiss = {},
+                    onSave = { zoneId, x, y -> saved = listOf(zoneId, x, y) },
+                )
+            }
+        }
+        composeRule.onNodeWithText(first.name).assertIsSelected()
+        composeRule.onNodeWithText(second.name).assertIsNotSelected()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText(context.getString(R.string.garden_position_x)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.garden_position_y)).assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_placement_x").assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_placement_y").assertIsDisplayed()
+        composeRule.onNodeWithText(second.name).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.save)).performClick()
+        org.junit.Assert.assertEquals(listOf(second.id, 3, 5), saved)
+    }
+
+    @Test
     fun overlayEditorExposesSelectedTypeAndLabelledCoordinateInputs() {
         val zone = GardenZone(id = "overlay-dialog-zone", gardenId = "garden-1", name = "North garden")
         val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
