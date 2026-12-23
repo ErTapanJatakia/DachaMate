@@ -772,8 +772,11 @@ class GardenPlannerDragAndOverlayEditTest {
         composeRule.onNodeWithContentDescription(moveLabel).performClick()
         composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
         org.junit.Assert.assertNull(moved)
+        composeRule.onNodeWithContentDescription(moveLabel).assertIsNotSelected()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
+            .assertDoesNotExist()
 
-        composeRule.onNodeWithContentDescription(moveLabel).performClick()
+        composeRule.onNodeWithContentDescription(moveLabel).performClick().assertIsSelected()
         val targetLabel = context.getString(R.string.garden_grid_cell_position, 4, 5) +
             ". " + context.getString(R.string.garden_move_target_action)
         composeRule.onNodeWithContentDescription(targetLabel).performClick()
