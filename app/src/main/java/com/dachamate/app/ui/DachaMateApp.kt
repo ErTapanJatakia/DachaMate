@@ -10,6 +10,8 @@ import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
@@ -3644,6 +3646,15 @@ internal fun GardenPlanner(
         var showOverlayDialog by remember(zone.id) { mutableStateOf(false) }
         var overlayBeingEdited by remember(zone.id) { mutableStateOf<GardenInfrastructureOverlay?>(null) }
         var overlayPendingRemoval by remember(zone.id) { mutableStateOf<GardenInfrastructureOverlay?>(null) }
+        var overlayFocusReturn by remember { mutableStateOf<FocusRequester?>(null) }
+        var restoreOverlayFocus by remember { mutableStateOf(false) }
+        LaunchedEffect(restoreOverlayFocus) {
+            if (restoreOverlayFocus) {
+                overlayFocusReturn?.requestFocus()
+                restoreOverlayFocus = false
+            }
+        }
+        val addOverlayFocusRequester = remember(zone.id) { FocusRequester() }
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -3817,7 +3828,14 @@ internal fun GardenPlanner(
                         }
                     }
                 }
-                Button(onClick = { overlayBeingEdited = null; showOverlayDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = {
+                        overlayFocusReturn = addOverlayFocusRequester
+                        overlayBeingEdited = null
+                        showOverlayDialog = true
+                    },
+                    modifier = Modifier.fillMaxWidth().focusRequester(addOverlayFocusRequester),
+                ) {
                     Text(stringResource(R.string.garden_overlay_add))
                 }
                 zoneOverlays.forEach { overlay ->
@@ -3831,15 +3849,24 @@ internal fun GardenPlanner(
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("${overlay.label} · ${overlayTypeLabels[overlay.id].orEmpty()} (${overlay.positionX},${overlay.positionY})", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        val editOverlayFocusRequester = remember(overlay.id) { FocusRequester() }
+                        val removeOverlayFocusRequester = remember(overlay.id) { FocusRequester() }
                         TextButton(
-                            onClick = { overlayBeingEdited = overlay; showOverlayDialog = true },
-                            modifier = Modifier.semantics {
+                            onClick = {
+                                overlayFocusReturn = editOverlayFocusRequester
+                                overlayBeingEdited = overlay
+                                showOverlayDialog = true
+                            },
+                            modifier = Modifier.focusRequester(editOverlayFocusRequester).semantics {
                                 contentDescription = editAccessibilityLabel
                             },
                         ) { Text(stringResource(R.string.garden_overlay_edit)) }
                         TextButton(
-                            onClick = { overlayPendingRemoval = overlay },
-                            modifier = Modifier.semantics {
+                            onClick = {
+                                overlayFocusReturn = removeOverlayFocusRequester
+                                overlayPendingRemoval = overlay
+                            },
+                            modifier = Modifier.focusRequester(removeOverlayFocusRequester).semantics {
                                 contentDescription = removeAccessibilityLabel
                             },
                         ) { Text(stringResource(R.string.garden_overlay_remove)) }
@@ -3850,17 +3877,18 @@ internal fun GardenPlanner(
         if (overlayPendingRemoval != null) {
             val pendingRemoval = overlayPendingRemoval!!
             AlertDialog(
-                onDismissRequest = { overlayPendingRemoval = null },
+                onDismissRequest = { overlayPendingRemoval = null; restoreOverlayFocus = true },
                 title = { Text(stringResource(R.string.garden_overlay_remove_title), modifier = Modifier.semantics { heading() }) },
                 text = { Text(stringResource(R.string.garden_overlay_remove_message, pendingRemoval.label)) },
                 confirmButton = {
                     Button(onClick = {
                         onRemoveOverlay(pendingRemoval.id)
                         overlayPendingRemoval = null
+                        restoreOverlayFocus = true
                     }) { Text(stringResource(R.string.garden_overlay_remove_confirm)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { overlayPendingRemoval = null }) {
+                    TextButton(onClick = { overlayPendingRemoval = null; restoreOverlayFocus = true }) {
                         Text(stringResource(R.string.cancel))
                     }
                 },
@@ -3870,11 +3898,12 @@ internal fun GardenPlanner(
             GardenInfrastructureOverlayDialog(
                 zone = zone,
                 initial = overlayBeingEdited,
-                onDismiss = { showOverlayDialog = false; overlayBeingEdited = null },
+                onDismiss = { showOverlayDialog = false; overlayBeingEdited = null; restoreOverlayFocus = true },
                 onSave = { overlay ->
                     onAddOverlay(overlay)
                     showOverlayDialog = false
                     overlayBeingEdited = null
+                    restoreOverlayFocus = true
                 },
             )
         }
