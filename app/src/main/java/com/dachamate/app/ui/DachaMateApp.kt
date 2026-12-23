@@ -3880,8 +3880,28 @@ internal fun GardenPlanner(
             Column(Modifier.padding(12.dp)) {
                 Text(stringResource(R.string.garden_unassigned), fontWeight = FontWeight.Bold, color = Forest, modifier = Modifier.semantics { heading() })
                 unassigned.forEach { plant ->
-                    TextButton(onClick = { onPosition(plant) }) {
-                        Text("${plant.name} · ${plant.positionX},${plant.positionY}", color = Muted)
+                    val movePlantAccessibilityLabel = stringResource(
+                        R.string.garden_move_plant_accessibility,
+                        plant.name,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(
+                            onClick = { onPosition(plant) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("${plant.name} · ${plant.positionX},${plant.positionY}", color = Muted)
+                        }
+                        TextButton(
+                            onClick = { plantBeingMoved = plant },
+                            modifier = Modifier.semantics {
+                                contentDescription = movePlantAccessibilityLabel
+                            },
+                        ) {
+                            Text(stringResource(R.string.garden_move_plant))
+                        }
                     }
                 }
             }
