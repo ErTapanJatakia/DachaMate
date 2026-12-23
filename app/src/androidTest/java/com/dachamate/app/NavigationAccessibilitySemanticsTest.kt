@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -694,6 +695,7 @@ class GardenInfrastructureOverlayAccessibilityTest {
 }
 
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class GardenPlannerDragAndOverlayEditTest {
     @get:Rule
@@ -762,7 +764,7 @@ class GardenPlannerDragAndOverlayEditTest {
         cell.assertHasClickAction()
         cell.performSemanticsAction(SemanticsActions.RequestFocus)
         cell.assertIsFocused()
-        cell.performKeyInput { pressKey(Key.Enter) }
+        cell.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         org.junit.Assert.assertEquals(plant.id, positioned)
     }
 
