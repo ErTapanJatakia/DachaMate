@@ -46,6 +46,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -3849,8 +3851,8 @@ private fun GardenInfrastructureOverlayDialog(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(x, { x = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_overlay_x"), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
-                    OutlinedTextField(y, { y = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_overlay_y"), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
+                    OutlinedTextField(x, { x = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_overlay_x"), label = { Text(stringResource(R.string.garden_position_x)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                    OutlinedTextField(y, { y = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_overlay_y"), label = { Text(stringResource(R.string.garden_position_y)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
                 }
             }
         },
@@ -3931,8 +3933,8 @@ internal fun PlantPlacementDialog(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(positionX, { positionX = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_placement_x"), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
-                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_placement_y"), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
+                    OutlinedTextField(positionX, { positionX = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_placement_x"), label = { Text(stringResource(R.string.garden_position_x)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_placement_y"), label = { Text(stringResource(R.string.garden_position_y)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
                 }
             }
         },
