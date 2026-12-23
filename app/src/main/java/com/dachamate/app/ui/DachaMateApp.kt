@@ -3638,6 +3638,7 @@ internal fun GardenPlanner(
         val positionedCells = zonePlants.map { it.positionX to it.positionY }.distinct().size
         var showOverlayDialog by remember(zone.id) { mutableStateOf(false) }
         var overlayBeingEdited by remember(zone.id) { mutableStateOf<GardenInfrastructureOverlay?>(null) }
+        var overlayPendingRemoval by remember(zone.id) { mutableStateOf<GardenInfrastructureOverlay?>(null) }
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -3782,7 +3783,7 @@ internal fun GardenPlanner(
                             },
                         ) { Text(stringResource(R.string.garden_overlay_edit)) }
                         TextButton(
-                            onClick = { onRemoveOverlay(overlay.id) },
+                            onClick = { overlayPendingRemoval = overlay },
                             modifier = Modifier.semantics {
                                 contentDescription = removeAccessibilityLabel
                             },
@@ -3790,6 +3791,25 @@ internal fun GardenPlanner(
                     }
                 }
             }
+        }
+        if (overlayPendingRemoval != null) {
+            val pendingRemoval = overlayPendingRemoval!!
+            AlertDialog(
+                onDismissRequest = { overlayPendingRemoval = null },
+                title = { Text(stringResource(R.string.garden_overlay_remove_title), modifier = Modifier.semantics { heading() }) },
+                text = { Text(stringResource(R.string.garden_overlay_remove_message, pendingRemoval.label)) },
+                confirmButton = {
+                    Button(onClick = {
+                        onRemoveOverlay(pendingRemoval.id)
+                        overlayPendingRemoval = null
+                    }) { Text(stringResource(R.string.garden_overlay_remove_confirm)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { overlayPendingRemoval = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
+            )
         }
         if (showOverlayDialog) {
             GardenInfrastructureOverlayDialog(
