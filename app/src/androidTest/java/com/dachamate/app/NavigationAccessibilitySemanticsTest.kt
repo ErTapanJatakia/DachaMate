@@ -409,6 +409,91 @@ class GardenInfrastructureOverlayAccessibilityTest {
     val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
 
     @Test
+    fun addOverlayDialogCanBeOpenedAndCancelledUsingKeyboard() {
+        val zone = GardenZone(id = "keyboard-add-overlay-zone", gardenId = "garden-1", name = "North garden")
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), onPosition = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val addLabel = context.getString(R.string.garden_overlay_add)
+        val addAction = composeRule.onNodeWithText(addLabel)
+        addAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        addAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.onNodeWithTag("garden_overlay_label_input").assertIsDisplayed()
+
+        val cancel = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        cancel.performSemanticsAction(SemanticsActions.RequestFocus)
+        cancel.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        addAction.assertIsFocused()
+    }
+
+    @Test
+    fun overlayRemovalAndConfirmationCanBeActivatedUsingKeyboard() {
+        val zone = GardenZone(id = "keyboard-remove-overlay-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "keyboard-remove-overlay", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        val removed = mutableListOf<String>()
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(overlay),
+                    onPosition = {}, onRemoveOverlay = { removed += it },
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val removeLabel = context.getString(R.string.garden_overlay_remove_accessibility, overlay.label)
+        val removeAction = composeRule.onNodeWithContentDescription(removeLabel)
+        removeAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        removeAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_title)).assertIsDisplayed()
+        org.junit.Assert.assertTrue(removed.isEmpty())
+
+        val confirm = composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_confirm))
+        confirm.performSemanticsAction(SemanticsActions.RequestFocus)
+        confirm.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        org.junit.Assert.assertEquals(listOf(overlay.id), removed)
+        removeAction.assertIsFocused()
+    }
+
+    @Test
+    fun overlayEditDialogCanBeOpenedAndCancelledUsingKeyboard() {
+        val zone = GardenZone(id = "keyboard-edit-overlay-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "keyboard-edit-overlay", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(overlay),
+                    onPosition = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val editLabel = context.getString(R.string.garden_overlay_edit_accessibility, overlay.label)
+        val editAction = composeRule.onNodeWithContentDescription(editLabel)
+        editAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        editAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.onNodeWithTag("garden_overlay_label_input").assertIsDisplayed()
+
+        val cancel = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        cancel.performSemanticsAction(SemanticsActions.RequestFocus)
+        cancel.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        editAction.assertIsFocused()
+    }
+
+    @Test
     fun plantPlacementDialogExposesSelectedZoneAndLabelledCoordinates() {
         val first = GardenZone(id = "placement-zone-1", gardenId = "garden-1", name = "North bed")
         val second = GardenZone(id = "placement-zone-2", gardenId = "garden-1", name = "South bed")
