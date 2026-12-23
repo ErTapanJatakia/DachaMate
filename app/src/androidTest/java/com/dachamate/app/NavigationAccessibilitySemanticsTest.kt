@@ -81,6 +81,31 @@ class NavigationAccessibilitySemanticsTest {
     }
 
     @Test
+    fun bottomNavigationItemsCanBeFocusedAndActivatedUsingKeyboard() {
+        fun tab(index: Int) = composeRule.onNodeWithTag("bottom_navigation_$index")
+
+        val first = tab(0)
+        first.performSemanticsAction(SemanticsActions.RequestFocus)
+        first.assertIsFocused()
+        first.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        first.assertIsSelected()
+
+        val garden = tab(1)
+        garden.performSemanticsAction(SemanticsActions.RequestFocus)
+        garden.assertIsFocused()
+        garden.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        garden.assertIsSelected()
+        first.assertIsNotSelected()
+
+        val settings = tab(5)
+        settings.performSemanticsAction(SemanticsActions.RequestFocus)
+        settings.assertIsFocused()
+        settings.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        settings.assertIsSelected()
+        garden.assertIsNotSelected()
+    }
+
+    @Test
     fun settingsExposePersistentTextScaleSliderFromFiftyToTwoHundredPercent() {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
