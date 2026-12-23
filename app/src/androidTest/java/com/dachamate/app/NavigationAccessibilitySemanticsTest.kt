@@ -403,6 +403,38 @@ class GardenInfrastructureOverlayAccessibilityTest {
     val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
 
     @Test
+    fun overlayEditorExposesSelectedTypeAndLabelledCoordinateInputs() {
+        val zone = GardenZone(id = "overlay-dialog-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "overlay-dialog-1",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            type = "WATER",
+            label = "Water point",
+            positionX = 4,
+            positionY = 6,
+        )
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = emptyList(),
+                    overlays = listOf(overlay),
+                    onPosition = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("Edit infrastructure overlay").performClick()
+        composeRule.onNodeWithText("Water").assertIsSelected()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_label)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.garden_position_x)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.garden_position_y)).assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_overlay_x").assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_overlay_y").assertIsDisplayed()
+    }
+
+    @Test
     fun infrastructureMarkersRemainVisibleAndHaveReadableCellContext() {
         val zone = GardenZone(id = "overlay-zone", gardenId = "garden-1", name = "North garden")
         val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
