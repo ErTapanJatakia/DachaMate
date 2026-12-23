@@ -3618,6 +3618,10 @@ internal fun GardenPlanner(
     var gridBounds by remember { mutableStateOf<Map<String, Rect>>(emptyMap()) }
     val latestGridBounds = rememberUpdatedState(gridBounds)
     var plantBeingMoved by remember { mutableStateOf<GardenPlant?>(null) }
+    LaunchedEffect(plantBeingMoved?.id, plants) {
+        val selectedPlantId = plantBeingMoved?.id ?: return@LaunchedEffect
+        plantBeingMoved = plants.firstOrNull { it.id == selectedPlantId }
+    }
     if (zones.isEmpty()) {
         Text(stringResource(R.string.garden_planner_empty), color = Muted)
         return
