@@ -18,9 +18,9 @@ concurrency:
 jobs:
   compose-accessibility-runtime:
     name: Optional Emulator Accessibility Tests (non-blocking)
-    # macOS 14 was retired by GitHub in November 2026. Use the supported
-    # Intel macOS 15 runner, which provides native virtualisation for Android Emulator.
-    runs-on: macos-15-intel
+    # Use the hosted Ubuntu runner with KVM-backed Android Emulator support.
+    # This avoids depending on the limited macOS Intel runner pool.
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     continue-on-error: true
     steps:
