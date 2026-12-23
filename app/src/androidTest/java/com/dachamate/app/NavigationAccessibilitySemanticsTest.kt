@@ -667,6 +667,41 @@ class GardenPlannerDragAndOverlayEditTest {
     }
 
     @Test
+    fun selectedPlantMoveIsClearedWhenPlantIsRemovedFromGardenState() {
+        val zone = GardenZone(id = "stale-selection-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "stale-selection-plant",
+            name = "Cucumber",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            positionX = 1,
+            positionY = 1,
+        )
+        val currentPlants = androidx.compose.runtime.mutableStateOf(listOf(plant))
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone),
+                        plants = currentPlants.value,
+                        onPosition = {},
+                        onMove = { _, _, _, _ -> },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        composeRule.onNodeWithContentDescription(moveLabel).performClick().assertIsSelected()
+        currentPlants.value = emptyList()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
+            .assertDoesNotExist()
+    }
+
+    @Test
     fun unassignedPlantCanBePlacedIntoZoneUsingAccessibleMoveControlsAndCancelled() {
         val zone = GardenZone(id = "unassigned-target-zone", gardenId = "garden-1", name = "North bed")
         val plant = GardenPlant(
