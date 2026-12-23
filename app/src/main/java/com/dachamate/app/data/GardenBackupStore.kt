@@ -288,6 +288,7 @@ object GardenBackupStore {
             require(target.parentFile == canonicalDirectory) { "Unsafe photo destination" }
             val temporary = File(canonicalDirectory, "$name.restore-tmp")
             val backup = File(canonicalDirectory, "$name.restore-backup-tmp")
+            require(!temporary.exists()) { "A previous photo restore has an incomplete staging file" }
             require(!backup.exists()) { "A previous photo restore requires recovery" }
             Triple(target, temporary, backup)
         }
