@@ -12,6 +12,9 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
@@ -3727,6 +3730,18 @@ internal fun GardenPlanner(
                                 },
                                 onDragCancel = { draggedPlant = null },
                             )
+                        }
+                        .onPreviewKeyEvent { event ->
+                            if (
+                                event.type == KeyEventType.KeyUp &&
+                                event.key == Key.Escape &&
+                                plantBeingMoved != null
+                            ) {
+                                plantBeingMoved = null
+                                true
+                            } else {
+                                false
+                            }
                         },
                 ) {
                     Column(Modifier.fillMaxSize()) {
