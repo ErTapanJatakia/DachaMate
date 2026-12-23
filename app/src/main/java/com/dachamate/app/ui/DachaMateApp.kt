@@ -3763,18 +3763,26 @@ internal fun GardenPlanner(
                     Text(stringResource(R.string.garden_overlay_add))
                 }
                 zoneOverlays.forEach { overlay ->
+                    val editAccessibilityLabel = stringResource(
+                        R.string.garden_overlay_edit_accessibility,
+                        overlay.label,
+                    )
+                    val removeAccessibilityLabel = stringResource(
+                        R.string.garden_overlay_remove_accessibility,
+                        overlay.label,
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("${overlay.label} · ${overlayTypeLabels[overlay.id].orEmpty()} (${overlay.positionX},${overlay.positionY})", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                         TextButton(
                             onClick = { overlayBeingEdited = overlay; showOverlayDialog = true },
                             modifier = Modifier.semantics {
-                                contentDescription = stringResource(R.string.garden_overlay_edit_accessibility, overlay.label)
+                                contentDescription = editAccessibilityLabel
                             },
                         ) { Text(stringResource(R.string.garden_overlay_edit)) }
                         TextButton(
                             onClick = { onRemoveOverlay(overlay.id) },
                             modifier = Modifier.semantics {
-                                contentDescription = stringResource(R.string.garden_overlay_remove_accessibility, overlay.label)
+                                contentDescription = removeAccessibilityLabel
                             },
                         ) { Text(stringResource(R.string.garden_overlay_remove)) }
                     }
