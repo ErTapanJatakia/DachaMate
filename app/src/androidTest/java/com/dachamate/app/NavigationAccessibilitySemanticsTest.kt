@@ -1291,4 +1291,53 @@ class GardenPlannerDragAndOverlayEditTest {
         org.junit.Assert.assertEquals(4, saved?.positionX)
         org.junit.Assert.assertEquals(6, saved?.positionY)
     }
+
+    @Test
+    fun notificationCategoryPreferencesExposeAccessibleCheckboxesAndToggleReliably() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        val context = composeRule.activity
+        val categories = listOf(
+            R.string.notification_category_watering,
+            R.string.notification_category_fertilizing,
+            R.string.notification_category_pruning,
+            R.string.notification_category_pests,
+            R.string.notification_category_harvest,
+            R.string.notification_category_custom,
+        )
+
+        categories.forEach { labelResource ->
+            val label = context.getString(labelResource)
+            val preference = composeRule.onNodeWithText(label)
+            preference.assertIsDisplayed()
+            preference.assertHasClickAction()
+            val initialState = preference.fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must expose checkbox semantics",
+                preference.fetchSemanticsNode().config[SemanticsProperties.Role] == Role.Checkbox,
+            )
+
+            preference.performClick()
+            composeRule.waitForIdle()
+            val updatedState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must change state when activated",
+                updatedState != initialState,
+            )
+
+            composeRule.onNodeWithText(label).performClick()
+            composeRule.waitForIdle()
+            val restoredState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must be reversible",
+                restoredState == initialState,
+            )
+        }
+    }
+
 }
