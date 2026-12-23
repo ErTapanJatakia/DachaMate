@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onRoot
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
@@ -733,6 +735,69 @@ class GardenPlannerDragAndOverlayEditTest {
         }
         composeRule.waitForIdle()
         org.junit.Assert.assertEquals(listOf("drag-plant", target.id, 2, 2), moved)
+    }
+
+    @Test
+    fun occupiedGardenGridCellCanReceiveKeyboardFocusAndActivatePlantPlacement() {
+        val zone = GardenZone(id = "keyboard-grid-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "keyboard-grid-plant", name = "Tomato", gardenId = "garden-1",
+            zoneId = zone.id, positionX = 3, positionY = 2,
+        )
+        var positioned: String? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone), plants = listOf(plant), onPosition = { positioned = it.id },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val cellLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) + ": " + plant.name
+        val cell = composeRule.onNodeWithContentDescription(cellLabel)
+        cell.assertHasClickAction()
+        cell.performSemanticsAction(SemanticsActions.RequestFocus)
+        cell.assertIsFocused()
+        cell.performKeyInput { pressKey(Key.Enter) }
+        org.junit.Assert.assertEquals(plant.id, positioned)
+    }
+
+    @Test
+    fun selectedPlantDestinationCellCanReceiveKeyboardFocusAndMovePlant() {
+        val zone = GardenZone(id = "keyboard-move-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "keyboard-move-plant", name = "Pepper", gardenId = "garden-1",
+            zoneId = zone.id, positionX = 1, positionY = 1,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone), plants = listOf(plant), onPosition = {},
+                        onMove = { moving, zoneId, x, y -> moved = listOf(moving.id, zoneId, x, y) },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.garden_move_plant_accessibility, plant.name),
+        ).performClick()
+        val destinationLabel = context.getString(R.string.garden_grid_cell_position, 4, 5) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        val destination = composeRule.onNodeWithContentDescription(destinationLabel)
+        destination.assertHasClickAction()
+        destination.performSemanticsAction(SemanticsActions.RequestFocus)
+        destination.assertIsFocused()
+        destination.performKeyInput { pressKey(Key.Enter) }
+        org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 5, 4), moved)
     }
 
     @Test
