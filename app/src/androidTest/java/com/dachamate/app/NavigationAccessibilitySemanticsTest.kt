@@ -803,6 +803,47 @@ class GardenPlannerDragAndOverlayEditTest {
     }
 
     @Test
+    fun moveActionAndCancellationCanBeActivatedUsingKeyboard() {
+        val zone = GardenZone(id = "keyboard-cancel-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "keyboard-cancel-plant", name = "Cucumber", gardenId = "garden-1",
+            zoneId = zone.id, positionX = 1, positionY = 1,
+        )
+        var moved = false
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone), plants = listOf(plant), onPosition = {},
+                        onMove = { _, _, _, _ -> moved = true },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        val moveAction = composeRule.onNodeWithContentDescription(moveLabel)
+        moveAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        moveAction.assertIsFocused()
+        moveAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        moveAction.assertIsSelected()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
+            .assertExists()
+
+        val cancel = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        cancel.performSemanticsAction(SemanticsActions.RequestFocus)
+        cancel.assertIsFocused()
+        cancel.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        org.junit.Assert.assertFalse(moved)
+        moveAction.assertIsNotSelected()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
+            .assertDoesNotExist()
+    }
+
+    @Test
     fun plantCanBeMovedUsingAccessibleControlsWithoutDragging() {
         val zone = GardenZone(id = "tap-move-zone", gardenId = "garden-1", name = "North bed")
         val plant = GardenPlant(
