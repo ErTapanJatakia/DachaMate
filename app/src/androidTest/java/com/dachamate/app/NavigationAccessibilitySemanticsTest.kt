@@ -1201,6 +1201,46 @@ class GardenPlannerDragAndOverlayEditTest {
     }
 
     @Test
+    fun escapeCancelsSelectedPlantKeyboardMoveWithoutChangingItsPosition() {
+        val zone = GardenZone(id = "escape-cancel-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "escape-cancel-plant",
+            name = "Basil",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            positionX = 1,
+            positionY = 1,
+        )
+        var moved = false
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = listOf(plant),
+                    onPosition = {},
+                    onMove = { _, _, _, _ -> moved = true },
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        val moveAction = composeRule.onNodeWithContentDescription(moveLabel)
+        moveAction.performClick().assertIsSelected()
+
+        val targetLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        val targetCell = composeRule.onNodeWithContentDescription(targetLabel)
+        targetCell.performSemanticsAction(SemanticsActions.RequestFocus)
+        targetCell.performKeyInput { keyDown(Key.Escape); keyUp(Key.Escape) }
+        composeRule.waitForIdle()
+
+        moveAction.assertIsNotSelected()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
+            .assertDoesNotExist()
+        org.junit.Assert.assertFalse("Escape must cancel selection without moving the plant", moved)
+    }
+
+    @Test
     fun editingOverlayPreservesItsStableIdAndUpdatesItsPosition() {
         val zone = GardenZone(id = "overlay-edit-zone", gardenId = "garden-1", name = "North garden")
         val existing = com.dachamate.app.data.GardenInfrastructureOverlay(
