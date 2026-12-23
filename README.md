@@ -19,7 +19,7 @@ DachaMate is an offline-first Android garden journal designed around the everyda
 - Browse offline bilingual crop guides, companion-planting relationships and plant-health knowledge notes.
 - Check another crop against the selected guide, with beneficial, caution or unknown relationship guidance.
 - Search offline plant-health notes in English and Russian, including nutrient, root, sunscald, pest and weed topics.
-- Keep all garden and household workflows available offline; release builds use network access only for Tracer crash and ANR diagnostics when configured.
+- Keep all garden and household workflows available offline; the Android `INTERNET` permission is used only for optional Tracer crash and ANR diagnostic delivery in configured release builds.
 
 Planting and watering guidance is intentionally general. Dates and routines should be adapted to local weather, region, soil, and plant variety.
 
@@ -54,7 +54,7 @@ DachaMate has its own dedicated signing identity, independent of every other app
 
 The in-app Settings section includes **How does DachaMate process your Data?** and an **Accessibility Statement**, in English (India) and Russian. The privacy notice explains local app-private storage, plant photos, local notifications and widgets, user-initiated export, unencrypted JSON backups, restore behavior, and deletion boundaries.
 
-DachaMate does not request Internet permission and does not provide an account, remote database or cloud synchronisation. Accessibility engineering and evidence-based assessment against WCAG 2.2 Level AA are in progress for the native Android V1.0.0 experience. Current work includes navigation semantics and target-size checks, expanded palette contrast regression tests, Garden Planner action semantics, labelled checkbox/toggle semantics and a bilingual home-screen widget description, plus an interactive-control accessible-name scan across the six main tabs. Advisory #69 and APK Build #442 have passed; the expanded emulator run at 200% system text scale is queued. Broader TalkBack, keyboard/switch, focus and screen-wide validation remains in the assessment plan. See [docs/ACCESSIBILITY-AUDIT.md](docs/ACCESSIBILITY-AUDIT.md) for evidence and completion criteria.
+DachaMate requests Android `INTERNET` permission solely to support optional Tracer crash and ANR diagnostic delivery in configured release builds; it does not provide an account, remote database or cloud synchronisation. Core garden and household data workflows remain local and usable offline. Accessibility engineering and evidence-based assessment against WCAG 2.2 Level AA are in progress for the native Android V1.0.0 experience. Current work includes navigation semantics and target-size checks, expanded palette contrast regression tests, Garden Planner action semantics, labelled checkbox/toggle semantics and a bilingual home-screen widget description, plus an interactive-control accessible-name scan across the six main tabs. Advisory #69 and APK Build #442 have passed; the expanded emulator run at 200% system text scale is queued. Broader TalkBack, keyboard/switch, focus and screen-wide validation remains in the assessment plan. See [docs/ACCESSIBILITY-AUDIT.md](docs/ACCESSIBILITY-AUDIT.md) for evidence and completion criteria.
 
 ## Local data
 
