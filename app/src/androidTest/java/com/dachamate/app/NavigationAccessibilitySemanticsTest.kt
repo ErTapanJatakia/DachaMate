@@ -702,6 +702,44 @@ class GardenPlannerDragAndOverlayEditTest {
     }
 
     @Test
+    fun selectedPlantMoveUsesLatestPlantRecordAfterGardenRefresh() {
+        val zone = GardenZone(id = "refreshed-selection-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "refreshed-selection-plant",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            positionX = 1,
+            positionY = 1,
+        )
+        val currentPlants = androidx.compose.runtime.mutableStateOf(listOf(plant))
+        var movedPlantName: String? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone),
+                        plants = currentPlants.value,
+                        onPosition = {},
+                        onMove = { moving, _, _, _ -> movedPlantName = moving.name },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        composeRule.onNodeWithContentDescription(moveLabel).performClick()
+        currentPlants.value = listOf(plant.copy(name = "Cherry tomato"))
+        composeRule.waitForIdle()
+        val targetLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        composeRule.onNodeWithContentDescription(targetLabel).performClick()
+        org.junit.Assert.assertEquals("Cherry tomato", movedPlantName)
+    }
+
+    @Test
     fun unassignedPlantCanBePlacedIntoZoneUsingAccessibleMoveControlsAndCancelled() {
         val zone = GardenZone(id = "unassigned-target-zone", gardenId = "garden-1", name = "North bed")
         val plant = GardenPlant(
