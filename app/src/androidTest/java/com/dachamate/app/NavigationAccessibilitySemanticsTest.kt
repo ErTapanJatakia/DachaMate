@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
@@ -625,6 +626,44 @@ class GardenPlannerDragAndOverlayEditTest {
                 ". " + context.getString(R.string.garden_move_target_action),
         ).performClick()
         org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 3, 2), moved)
+    }
+
+    @Test
+    fun selectedPlantCanBeMovedAcrossZonesUsingAccessibleCellActions() {
+        val source = GardenZone(id = "accessible-source-zone", gardenId = "garden-1", name = "North bed")
+        val target = GardenZone(id = "accessible-target-zone", gardenId = "garden-1", name = "South bed")
+        val plant = GardenPlant(
+            id = "accessible-cross-zone-plant",
+            name = "Pepper",
+            gardenId = "garden-1",
+            zoneId = source.id,
+            positionX = 1,
+            positionY = 1,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(source, target),
+                        plants = listOf(plant),
+                        onPosition = {},
+                        onMove = { moving, zoneId, x, y ->
+                            moved = listOf(moving.id, zoneId, x, y)
+                        },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        composeRule.onNodeWithContentDescription(moveLabel).performClick().assertIsSelected()
+        val targetLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        composeRule.onAllNodesWithContentDescription(targetLabel).onLast().performClick()
+        org.junit.Assert.assertEquals(listOf(plant.id, target.id, 3, 2), moved)
     }
 
     @Test
