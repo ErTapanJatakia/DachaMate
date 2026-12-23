@@ -3804,6 +3804,7 @@ internal fun GardenPlanner(
                                     onClick = { plantBeingMoved = plant },
                                     modifier = Modifier.semantics {
                                         contentDescription = movePlantAccessibilityLabel
+                                        selected = plantBeingMoved?.id == plant.id
                                     },
                                 ) {
                                     Text(stringResource(R.string.garden_move_plant))
@@ -3898,6 +3899,7 @@ internal fun GardenPlanner(
                             onClick = { plantBeingMoved = plant },
                             modifier = Modifier.semantics {
                                 contentDescription = movePlantAccessibilityLabel
+                                        selected = plantBeingMoved?.id == plant.id
                             },
                         ) {
                             Text(stringResource(R.string.garden_move_plant))
