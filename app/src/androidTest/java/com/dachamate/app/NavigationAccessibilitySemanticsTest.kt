@@ -1,6 +1,7 @@
 package com.dachamate.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -509,6 +510,56 @@ class GardenInfrastructureOverlayAccessibilityTest {
         composeRule.onNodeWithContentDescription(removeLabel).performClick()
         composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_confirm)).performClick()
         org.junit.Assert.assertEquals(listOf(overlay.id), removed)
+    }
+
+    @Test
+    fun removingOverlayRestoresFocusToRemoveActionAfterCancellation() {
+        val zone = GardenZone(id = "focus-remove-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "focus-remove-overlay", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(overlay),
+                    onPosition = {}, onRemoveOverlay = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val removeLabel = context.getString(R.string.garden_overlay_remove_accessibility, overlay.label)
+        val removeAction = composeRule.onNodeWithContentDescription(removeLabel)
+        removeAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        removeAction.performClick()
+        composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(removeLabel).assertIsFocused()
+    }
+
+    @Test
+    fun editingOverlayRestoresFocusToEditActionAfterSaving() {
+        val zone = GardenZone(id = "focus-edit-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "focus-edit-overlay", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(overlay),
+                    onPosition = {}, onAddOverlay = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val editLabel = context.getString(R.string.garden_overlay_edit_accessibility, overlay.label)
+        val editAction = composeRule.onNodeWithContentDescription(editLabel)
+        editAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        editAction.performClick()
+        composeRule.onNodeWithText(context.getString(R.string.save)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(editLabel).assertIsFocused()
     }
 
     @Test
