@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
@@ -30,6 +31,8 @@ import com.dachamate.app.ui.DachaPropertyDialog
 import androidx.compose.material3.MaterialTheme
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
@@ -54,6 +57,31 @@ class NavigationAccessibilitySemanticsTest {
             composeRule.onNodeWithText(context.getString(labelResource))
                 .assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun wateringCalendarAnnouncesDayAndKeepsMonthControlsAccessible() {
+        val context = composeRule.activity
+        val locale = context.resources.configuration.locales[0]
+        composeRule.onNodeWithTag("bottom_navigation_2").performClick()
+
+        composeRule.onNodeWithContentDescription(context.getString(R.string.calendar_previous_month))
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.calendar_next_month))
+            .assertIsDisplayed()
+
+        val todayLabel = LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.calendar_day_accessibility, todayLabel),
+        ).assertIsDisplayed().assertIsSelected()
+
+        composeRule.onNodeWithContentDescription(context.getString(R.string.calendar_previous_month))
+            .performClick()
+        val previousMonthDay = LocalDate.now().minusMonths(1).withDayOfMonth(1)
+            .format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.calendar_day_accessibility, previousMonthDay),
+        ).assertIsDisplayed().assertIsSelected()
     }
 
     @Test
