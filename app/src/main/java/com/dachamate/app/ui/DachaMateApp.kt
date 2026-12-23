@@ -3983,10 +3983,12 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
                     val dueCount = GardenCalendarRules.plantsDueOn(plants, date.toEpochDay()).size
                     val harvestCount = GardenCalendarRules.plantsExpectedHarvestOn(plants, date.toEpochDay()).size
                     val isSelectedDay = date == selectedDate
-                    val dayDescription = stringResource(
-                        R.string.calendar_day_accessibility,
-                        date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)),
-                    )
+                    val formattedDate = date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
+                    val dayDescription = if (dueCount > 0 || harvestCount > 0) {
+                        stringResource(R.string.calendar_day_accessibility_with_counts, formattedDate, dueCount, harvestCount)
+                    } else {
+                        stringResource(R.string.calendar_day_accessibility, formattedDate)
+                    }
                     TextButton(
                         onClick = { selectedDateValue = date.toString() },
                         modifier = Modifier
