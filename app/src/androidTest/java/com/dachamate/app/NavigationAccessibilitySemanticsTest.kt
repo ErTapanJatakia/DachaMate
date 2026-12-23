@@ -599,6 +599,30 @@ class GardenInfrastructureOverlayAccessibilityTest {
 
 @RunWith(AndroidJUnit4::class)
 class GardenPlannerDragAndOverlayEditTest {
+    @Test
+    fun gardenGridExposesRowMajorKeyboardTraversalOrder() {
+        val zone = GardenZone(id = "traversal-zone", gardenId = "garden-1", name = "North bed")
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = emptyList(),
+                    onPosition = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        fun traversalIndex(row: Int, column: Int): Float {
+            val label = context.getString(R.string.garden_grid_cell_position, row, column)
+            return composeRule.onNodeWithContentDescription(label)
+                .fetchSemanticsNode().config[SemanticsProperties.TraversalIndex]
+        }
+        org.junit.Assert.assertEquals(0f, traversalIndex(1, 1))
+        org.junit.Assert.assertEquals(1f, traversalIndex(1, 2))
+        org.junit.Assert.assertEquals(10f, traversalIndex(2, 1))
+        org.junit.Assert.assertEquals(99f, traversalIndex(10, 10))
+    }
+
     @get:Rule
     val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
 
