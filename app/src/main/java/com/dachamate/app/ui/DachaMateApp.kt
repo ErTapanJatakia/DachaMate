@@ -3617,6 +3617,7 @@ internal fun GardenPlanner(
 ) {
     var gridBounds by remember { mutableStateOf<Map<String, Rect>>(emptyMap()) }
     val latestGridBounds = rememberUpdatedState(gridBounds)
+    var plantBeingMoved by remember { mutableStateOf<GardenPlant?>(null) }
     if (zones.isEmpty()) {
         Text(stringResource(R.string.garden_planner_empty), color = Muted)
         return
@@ -3644,6 +3645,23 @@ internal fun GardenPlanner(
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(stringResource(R.string.garden_zone_type, zone.type.lowercase()), color = Muted, style = MaterialTheme.typography.labelSmall)
                 Text(stringResource(R.string.garden_drag_hint), color = Muted, style = MaterialTheme.typography.labelSmall)
+                if (plantBeingMoved != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            stringResource(R.string.garden_move_target_hint, plantBeingMoved!!.name),
+                            color = Forest,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { plantBeingMoved = null }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    }
+                }
                 var draggedPlant by remember(zone.id) { mutableStateOf<GardenPlant?>(null) }
                 var dragTargetRoot by remember(zone.id) { mutableStateOf(Offset.Zero) }
                 var sourceBounds by remember(zone.id) { mutableStateOf<Rect?>(null) }
@@ -3709,9 +3727,17 @@ internal fun GardenPlanner(
                                     }.joinToString("\n").ifBlank { "·" }
                                     Card(
                                         modifier = Modifier.weight(1f).fillMaxHeight().clickable(
-                                            enabled = occupants.isNotEmpty(),
+                                            enabled = occupants.isNotEmpty() || plantBeingMoved != null,
                                             role = Role.Button,
-                                            onClick = { onPosition(occupants.first()) },
+                                            onClick = {
+                                                val moving = plantBeingMoved
+                                                if (moving != null) {
+                                                    onMove(moving, zone.id, x, y)
+                                                    plantBeingMoved = null
+                                                } else {
+                                                    occupants.firstOrNull()?.let(onPosition)
+                                                }
+                                            },
                                         ),
                                         colors = CardDefaults.cardColors(
                                             containerColor = when {
@@ -3727,7 +3753,9 @@ internal fun GardenPlanner(
                                                     append(gridPositionLabel)
                                                     if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
                                                     if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
+                                                    if (plantBeingMoved != null) append(". " + stringResource(R.string.garden_move_target_action))
                                                 }
+                                                role = Role.Button
                                             },
                                             contentAlignment = Alignment.Center,
                                         ) {
@@ -3748,16 +3776,29 @@ internal fun GardenPlanner(
                 if (zonePlants.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         zonePlants.sortedWith(compareBy<GardenPlant> { it.positionY }.thenBy { it.positionX }).forEach { plant ->
-                            TextButton(
-                                onClick = { onPosition(plant) },
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    "${stringResource(R.string.garden_placement_title, plant.name)} · ${plant.positionX},${plant.positionY}",
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = Muted,
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
+                                TextButton(
+                                    onClick = { onPosition(plant) },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(
+                                        "${stringResource(R.string.garden_placement_title, plant.name)} · ${plant.positionX},${plant.positionY}",
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = Muted,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                TextButton(
+                                    onClick = { plantBeingMoved = plant },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = stringResource(R.string.garden_move_plant_accessibility, plant.name)
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.garden_move_plant))
+                                }
                             }
                         }
                     }
