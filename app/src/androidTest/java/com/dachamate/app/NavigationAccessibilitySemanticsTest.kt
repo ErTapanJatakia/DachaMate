@@ -47,7 +47,7 @@ class NavigationAccessibilitySemanticsTest {
 
     @Test
     fun bottomNavigationItemsExposeVisibleLocalisedLabels() {
-        val context = composeRule.activity
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val navigationLabels = listOf(
             R.string.nav_home,
             R.string.nav_garden,
