@@ -404,6 +404,7 @@ class PropertyRegisterPickerTest {
 }
 
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class GardenInfrastructureOverlayAccessibilityTest {
     @get:Rule
