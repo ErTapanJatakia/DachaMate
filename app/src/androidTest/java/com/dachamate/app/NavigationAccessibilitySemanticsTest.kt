@@ -1397,3 +1397,117 @@ class SettingsNotificationKeyboardAccessibilityTest {
         }
     }
 }
+
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class SettingsKeyboardAndLegalDialogAccessibilityTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    private fun openSettings() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun languageChoicesCanBeFocusedAndActivatedUsingEnter() {
+        openSettings()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val russian = composeRule.onNodeWithText(context.getString(R.string.language_ru))
+        russian.performSemanticsAction(SemanticsActions.RequestFocus)
+        russian.assertIsFocused()
+        russian.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        assertTrue(
+            "The Russian language choice must update the Activity locale",
+            composeRule.activity.resources.configuration.locales[0].language == "ru",
+        )
+
+        val english = composeRule.onNodeWithText(context.getString(R.string.language_en))
+        english.performSemanticsAction(SemanticsActions.RequestFocus)
+        english.assertIsFocused()
+        english.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        assertTrue(
+            "The English (India) language choice must update the Activity locale",
+            composeRule.activity.resources.configuration.locales[0].language == "en",
+        )
+    }
+
+    @Test
+    fun textSizeSliderSupportsKeyboardAdjustmentAndResetActivation() {
+        openSettings()
+        val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        slider.assertIsDisplayed()
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(100f) }
+        slider.performSemanticsAction(SemanticsActions.RequestFocus)
+        slider.assertIsFocused()
+        slider.performKeyInput { keyDown(Key.DirectionRight); keyUp(Key.DirectionRight) }
+        composeRule.waitForIdle()
+
+        val adjusted = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertTrue(
+            "The text-size slider must respond to a right-arrow key with one 5% step",
+            adjusted.current == 105f,
+        )
+        assertTrue(
+            "The slider must announce its adjusted percentage through state description",
+            slider.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+                .contains("105"),
+        )
+
+        val reset = composeRule.onNodeWithTag("accessibility_text_scale_reset")
+        reset.performSemanticsAction(SemanticsActions.RequestFocus)
+        reset.assertIsFocused()
+        reset.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        assertTrue(
+            "Keyboard activation of reset must restore 100%",
+            slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 100f,
+        )
+    }
+
+    @Test
+    fun privacyPolicyDialogCanBeOpenedClosedAndFocusReturnsToLauncherUsingKeyboard() {
+        openSettings()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val launcher = composeRule.onNodeWithText(context.getString(R.string.privacy_policy_title))
+        launcher.performSemanticsAction(SemanticsActions.RequestFocus)
+        launcher.assertIsFocused()
+        launcher.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(context.getString(R.string.privacy_policy_title))
+            .assertIsDisplayed()
+        val dismiss = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        dismiss.performSemanticsAction(SemanticsActions.RequestFocus)
+        dismiss.assertIsFocused()
+        dismiss.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        launcher.assertIsDisplayed()
+        launcher.assertIsFocused()
+    }
+
+    @Test
+    fun accessibilityStatementDialogCanBeOpenedClosedAndFocusReturnsToLauncherUsingKeyboard() {
+        openSettings()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val launcher = composeRule.onNodeWithText(context.getString(R.string.accessibility_statement_title))
+        launcher.performSemanticsAction(SemanticsActions.RequestFocus)
+        launcher.assertIsFocused()
+        launcher.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(context.getString(R.string.accessibility_statement_title))
+            .assertIsDisplayed()
+        val dismiss = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        dismiss.performSemanticsAction(SemanticsActions.RequestFocus)
+        dismiss.assertIsFocused()
+        dismiss.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        launcher.assertIsDisplayed()
+        launcher.assertIsFocused()
+    }
+}
