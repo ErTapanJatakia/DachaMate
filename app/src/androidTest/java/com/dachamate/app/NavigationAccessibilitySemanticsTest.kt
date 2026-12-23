@@ -662,7 +662,7 @@ class GardenPlannerDragAndOverlayEditTest {
         composeRule.onNodeWithContentDescription(moveLabel).performClick().assertIsSelected()
         val targetLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) +
             ". " + context.getString(R.string.garden_move_target_action)
-        composeRule.onAllNodesWithContentDescription(targetLabel).onLast().performClick()
+        composeRule.onAllNodesWithContentDescription(targetLabel).get(1).performClick()
         org.junit.Assert.assertEquals(listOf(plant.id, target.id, 3, 2), moved)
     }
 
