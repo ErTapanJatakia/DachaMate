@@ -513,6 +513,51 @@ class GardenInfrastructureOverlayAccessibilityTest {
     }
 
     @Test
+    fun addingOverlayRestoresFocusToAddActionAfterCancellation() {
+        val zone = GardenZone(id = "focus-add-cancel-zone", gardenId = "garden-1", name = "North garden")
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), onPosition = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val addLabel = context.getString(R.string.garden_overlay_add)
+        val addAction = composeRule.onNodeWithText(addLabel)
+        addAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        addAction.performClick()
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_add)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(addLabel).assertIsFocused()
+    }
+
+    @Test
+    fun addingOverlayRestoresFocusToAddActionAfterSaving() {
+        val zone = GardenZone(id = "focus-add-save-zone", gardenId = "garden-1", name = "North garden")
+        var saved: com.dachamate.app.data.GardenInfrastructureOverlay? = null
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), onPosition = {},
+                    onAddOverlay = { saved = it },
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val addLabel = context.getString(R.string.garden_overlay_add)
+        val addAction = composeRule.onNodeWithText(addLabel)
+        addAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        addAction.performClick()
+        composeRule.onNodeWithTag("garden_overlay_label_input").performTextInput("Rain barrel")
+        composeRule.onNodeWithText(context.getString(R.string.save)).performClick()
+        composeRule.waitForIdle()
+        org.junit.Assert.assertEquals("Rain barrel", saved?.label)
+        composeRule.onNodeWithText(addLabel).assertIsFocused()
+    }
+
+    @Test
     fun removingOverlayRestoresFocusToRemoveActionAfterCancellation() {
         val zone = GardenZone(id = "focus-remove-zone", gardenId = "garden-1", name = "North garden")
         val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
