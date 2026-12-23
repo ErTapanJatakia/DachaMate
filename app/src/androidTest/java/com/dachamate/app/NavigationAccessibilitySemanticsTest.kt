@@ -471,6 +471,46 @@ class GardenInfrastructureOverlayAccessibilityTest {
     }
 
     @Test
+    fun removingInfrastructureOverlayRequiresExplicitConfirmation() {
+        val zone = GardenZone(id = "remove-overlay-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "remove-overlay-1",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            type = "WATER",
+            label = "Water point",
+            positionX = 4,
+            positionY = 6,
+        )
+        val removed = mutableListOf<String>()
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = emptyList(),
+                    overlays = listOf(overlay),
+                    onPosition = {},
+                    onRemoveOverlay = { removed += it },
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val removeLabel = context.getString(R.string.garden_overlay_remove_accessibility, overlay.label)
+        composeRule.onNodeWithContentDescription(removeLabel).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_message, overlay.label)).assertIsDisplayed()
+        org.junit.Assert.assertTrue(removed.isEmpty())
+
+        composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_title)).assertDoesNotExist()
+        org.junit.Assert.assertTrue(removed.isEmpty())
+
+        composeRule.onNodeWithContentDescription(removeLabel).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_confirm)).performClick()
+        org.junit.Assert.assertEquals(listOf(overlay.id), removed)
+    }
+
+    @Test
     fun infrastructureMarkersRemainVisibleAndHaveReadableCellContext() {
         val zone = GardenZone(id = "overlay-zone", gardenId = "garden-1", name = "North garden")
         val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
