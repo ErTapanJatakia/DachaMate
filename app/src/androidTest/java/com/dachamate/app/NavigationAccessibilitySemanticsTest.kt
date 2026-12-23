@@ -70,6 +70,9 @@ class NavigationAccessibilitySemanticsTest {
         composeRule.onNodeWithContentDescription(context.getString(R.string.calendar_next_month))
             .assertIsDisplayed()
 
+        val mondayLabel = LocalDate.of(2024, 1, 1).format(DateTimeFormatter.ofPattern("EEEE", locale))
+        composeRule.onNodeWithContentDescription(mondayLabel).assertIsDisplayed()
+
         val todayLabel = LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.calendar_day_accessibility, todayLabel),
