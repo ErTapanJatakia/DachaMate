@@ -653,6 +653,9 @@
     <string name="garden_overlay_edit">Изменить объект инфраструктуры</string>
     <string name="garden_overlay_edit_accessibility">Изменить объект: %1$s</string>
     <string name="garden_overlay_remove_accessibility">Удалить объект: %1$s</string>
+    <string name="garden_overlay_remove_title">Удалить объект инфраструктуры?</string>
+    <string name="garden_overlay_remove_message">Удалить объект «%1$s» из этого сада? Это действие нельзя отменить.</string>
+    <string name="garden_overlay_remove_confirm">Удалить объект</string>
     <string name="analytics_sales_shared_overhead">Распределённые общие расходы сада за всё время: %1$s %2$s</string>
     <string name="launch_overlay_subtitle">Время для вашего сада. Планируйте, выращивайте и заботьтесь о даче.</string>
     <string name="launch_overlay_tap">Нажмите в любом месте, чтобы продолжить</string>
