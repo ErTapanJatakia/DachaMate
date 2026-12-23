@@ -844,6 +844,82 @@ class GardenPlannerDragAndOverlayEditTest {
     }
 
     @Test
+    fun selectedPlantCanBeMovedAcrossZonesUsingKeyboard() {
+        val source = GardenZone(id = "keyboard-cross-source", gardenId = "garden-1", name = "North bed")
+        val target = GardenZone(id = "keyboard-cross-target", gardenId = "garden-1", name = "South bed")
+        val plant = GardenPlant(
+            id = "keyboard-cross-plant", name = "Pepper", gardenId = "garden-1",
+            zoneId = source.id, positionX = 1, positionY = 1,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(source, target), plants = listOf(plant), onPosition = {},
+                        onMove = { moving, zoneId, x, y -> moved = listOf(moving.id, zoneId, x, y) },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        val moveAction = composeRule.onNodeWithContentDescription(moveLabel)
+        moveAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        moveAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        moveAction.assertIsSelected()
+
+        val destinationLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        val destination = composeRule.onAllNodesWithContentDescription(destinationLabel).get(1)
+        destination.performSemanticsAction(SemanticsActions.RequestFocus)
+        destination.assertIsFocused()
+        destination.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        org.junit.Assert.assertEquals(listOf(plant.id, target.id, 3, 2), moved)
+        moveAction.assertIsNotSelected()
+    }
+
+    @Test
+    fun unassignedPlantCanBePlacedUsingKeyboard() {
+        val zone = GardenZone(id = "keyboard-unassigned-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "keyboard-unassigned-plant", name = "Basil", gardenId = "garden-1",
+            zoneId = "", positionX = 0, positionY = 0,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone), plants = listOf(plant), onPosition = {},
+                        onMove = { moving, zoneId, x, y -> moved = listOf(moving.id, zoneId, x, y) },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        val moveAction = composeRule.onNodeWithContentDescription(moveLabel)
+        moveAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        moveAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        moveAction.assertIsSelected()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
+            .assertExists()
+
+        val destinationLabel = context.getString(R.string.garden_grid_cell_position, 4, 5) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        val destination = composeRule.onNodeWithContentDescription(destinationLabel)
+        destination.performSemanticsAction(SemanticsActions.RequestFocus)
+        destination.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 5, 4), moved)
+        moveAction.assertIsNotSelected()
+    }
+
+    @Test
     fun plantCanBeMovedUsingAccessibleControlsWithoutDragging() {
         val zone = GardenZone(id = "tap-move-zone", gardenId = "garden-1", name = "North bed")
         val plant = GardenPlant(
