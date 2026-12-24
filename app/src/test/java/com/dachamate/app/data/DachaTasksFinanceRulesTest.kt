@@ -388,5 +388,35 @@ class DachaTasksFinanceRulesTest {
         assertEquals(listOf(member) to listOf(task), DachaTaskRules.removeProfile(listOf(member), listOf(task), "north", "missing"))
     }
 
+    @Test
+    fun householdWorkloadIsGardenScopedAndSeparatesOpenOverdueTodayAndCompleted() {
+        val today = java.time.LocalDate.of(2026, 12, 15).toEpochDay()
+        val member = HouseholdMember(id = "member-1", gardenId = "north", name = "Alex")
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "Late", assigneeMemberId = "member-1", dueEpochDay = today - 1),
+            DachaTask(gardenId = "north", title = "Today", assigneeMemberId = "member-1", dueEpochDay = today),
+            DachaTask(gardenId = "north", title = "Done", assigneeMemberId = "member-1", completed = true, completedEpochDay = today),
+            DachaTask(gardenId = "south", title = "Other garden", assigneeMemberId = "member-1", dueEpochDay = today - 1),
+            DachaTask(gardenId = "north", title = "Legacy name only", assignedTo = "Alex", dueEpochDay = today),
+        )
+        val workload = HouseholdMemberRules.workload(member, tasks, today)
+        assertEquals(2, workload.open)
+        assertEquals(1, workload.overdue)
+        assertEquals(1, workload.dueToday)
+        assertEquals(1, workload.completed)
+    }
+
+    @Test
+    fun unassignedOpenTaskCountExcludesLegacyNamesCompletedAndOtherGardens() {
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "Unassigned"),
+            DachaTask(gardenId = "north", title = "Legacy name", assignedTo = "Alex"),
+            DachaTask(gardenId = "north", title = "Completed", completed = true),
+            DachaTask(gardenId = "south", title = "Other garden"),
+        )
+        assertEquals(1, HouseholdMemberRules.unassignedOpenTaskCount(tasks, " north "))
+        assertEquals(0, HouseholdMemberRules.unassignedOpenTaskCount(tasks, " "))
+    }
+
 }
 
