@@ -79,6 +79,11 @@
     <string name="library_title">Plant growing guide</string>
     <string name="library_subtitle">Offline growing notes and companion-planting guidance.</string>
     <string name="library_search">Search plant guide</string>
+    <string name="library_results_count">Crop entries: %1$d</string>
+    <string name="library_no_results">No crop guides match this search. Try an English or Russian crop name, or a growing topic such as soil, light or watering.</string>
+    <string name="plant_stage_current">Current stage: %1$s</string>
+    <string name="plant_history_show_all">Show all lifecycle events (%1$d)</string>
+    <string name="plant_history_show_less">Show fewer lifecycle events</string>
     <string name="library_region_note">Indicative windows for four broad Russian regions. Adjust for your microclimate, variety, forecast and local frost dates.</string>
     <string name="guide_season">Sowing and season</string>
     <string name="guide_light">Light</string>
@@ -667,4 +672,6 @@
     <string name="launch_overlay_countdown">Continuing in %1$d seconds</string>
     <string name="garden_grid_cell_position">Row %1$d, column %2$d</string>
     <string name="garden_export_saved">Garden export saved.</string>
+    <string name="dacha_member_workload">Tasks: %1$d open · %2$d overdue · %3$d due today · %4$d completed</string>
+    <string name="dacha_member_unassigned_open_tasks">Unassigned open tasks: %1$d</string>
 </resources>
