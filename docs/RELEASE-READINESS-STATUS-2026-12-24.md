@@ -93,3 +93,16 @@ PR #252 remains open and unmerged. Its current head requires fresh exact-head An
 - Source comparison confirms equipment lifecycle, seed-acquisition analytics, crop-profitability logic, household-profile deletion safeguards and seasonal close-out logic are already present in current `main`; older PRs for those areas require patch-level reconciliation/supersession review, not blind reimplementation.
 
 Owner-confirmed TalkBack and switch-access assessments are complete. Physical-device acceptance remains pending and will be requested only when the remaining implementation backlog is integrated and a final signed candidate APK is available.
+
+
+## Post-integration update — 24 December 2026 (PR #256)
+
+- PR #256 merged to `main` as `7dbbf2e3eb600ab92eb7d91d5442765397e7a232`.
+- Exact-head PR checks passed before merge: Android build #986 and emulator accessibility runtime #233.
+- The merged batch includes plant lifecycle/encyclopedia improvements, garden-scoped derived preserved inventory, household workload summaries, selected navigation semantics, launch-overlay instrumentation, contrast matrices and infrastructure-overlay rule tests.
+- Main-branch post-merge Android build #984 is running on the merge commit. The PR artifact from build #986 is available as an intermediate candidate (38,960,000 bytes; SHA-256 `5d2ffa2fde6999930bfb69c254055eb7126131bdc02fb2170160768039971a98`); it is not yet the final main-branch acceptance APK.
+- Exact patch reconciliation closed duplicate/source PRs #125, #135, #136, #146, #154, #172, #251, #252, #253 and #255 as superseded by #256. Their implementation is retained on main.
+- Legacy PR #130 contained additional focused runtime assertions for explicit non-drag plant movement and named overlay Edit/Remove controls. Current main already implements those controls and localized descriptions, but lacked stable overlay action test tags and the corresponding direct runtime regression. A clean follow-up PR #257 adds those test hooks and tests, preserving the existing confirmation-before-removal behavior.
+- PR #257 exact-head Android build and emulator accessibility checks are queued/running; no pass is claimed yet.
+- TalkBack and switch-access manual assessments are owner-confirmed complete. Physical-device acceptance remains deferred until PR #257 and the main post-merge build/regression complete and a final signed APK is verified.
+
