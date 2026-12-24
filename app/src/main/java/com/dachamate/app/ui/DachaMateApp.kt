@@ -4149,7 +4149,9 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
     val locale = LocalContext.current.resources.configuration.locales[0]
     val monthLabel = month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
     val weekdayLabels = (0..6).map { offset ->
-        LocalDate.of(2024, 1, 1).plusDays(offset.toLong()).format(DateTimeFormatter.ofPattern("EEEEE", locale))
+        val weekday = LocalDate.of(2024, 1, 1).plusDays(offset.toLong())
+        weekday.format(DateTimeFormatter.ofPattern("EEEEE", locale)) to
+            weekday.format(DateTimeFormatter.ofPattern("EEEE", locale))
     }
 
     val previousMonthDescription = stringResource(R.string.calendar_previous_month)
@@ -4178,9 +4180,14 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
         ) { Text("›") }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
-        weekdayLabels.forEach { label ->
+        weekdayLabels.forEach { (shortLabel, fullLabel) ->
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Text(label, color = Muted, style = MaterialTheme.typography.labelSmall)
+                Text(
+                    shortLabel,
+                    modifier = Modifier.semantics { contentDescription = fullLabel },
+                    color = Muted,
+                    style = MaterialTheme.typography.labelSmall,
+                )
             }
         }
     }
@@ -4195,10 +4202,12 @@ private fun WateringCalendar(plants: List<GardenPlant>, onWater: (GardenPlant) -
                     val dueCount = GardenCalendarRules.plantsDueOn(plants, date.toEpochDay()).size
                     val harvestCount = GardenCalendarRules.plantsExpectedHarvestOn(plants, date.toEpochDay()).size
                     val isSelectedDay = date == selectedDate
-                    val dayDescription = stringResource(
-                        R.string.calendar_day_accessibility,
-                        date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)),
-                    )
+                    val formattedDate = date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
+                    val dayDescription = if (dueCount > 0 || harvestCount > 0) {
+                        stringResource(R.string.calendar_day_accessibility_with_counts, formattedDate, dueCount, harvestCount)
+                    } else {
+                        stringResource(R.string.calendar_day_accessibility, formattedDate)
+                    }
                     TextButton(
                         onClick = { selectedDateValue = date.toString() },
                         modifier = Modifier
