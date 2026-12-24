@@ -672,4 +672,6 @@
     <string name="launch_overlay_countdown">Продолжение через %1$d сек.</string>
     <string name="garden_grid_cell_position">Ряд %1$d, колонка %2$d</string>
     <string name="garden_export_saved">Данные сада сохранены.</string>
+    <string name="dacha_member_workload">Задачи: открыто — %1$d · просрочено — %2$d · на сегодня — %3$d · выполнено — %4$d</string>
+    <string name="dacha_member_unassigned_open_tasks">Неназначенные открытые задачи: %1$d</string>
 </resources>
