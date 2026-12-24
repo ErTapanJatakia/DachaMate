@@ -36,6 +36,8 @@ import com.dachamate.app.ui.PlantPlacementDialog
 import com.dachamate.app.ui.DachaPropertyDialog
 import androidx.compose.material3.MaterialTheme
 import org.junit.Rule
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -173,6 +175,57 @@ class NavigationAccessibilitySemanticsTest {
             composeRule.waitForIdle()
             assertVisibleActionsAreNamed(index)
         }
+    }
+
+    @Test
+    fun accessibilityTextScalePersistsAcrossActivityRecreation() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+            assertTrue("The text-size slider must accept 150%", setProgress(150f))
+        }
+        assertTrue(
+            "The selected 150% text scale must be visible before recreation",
+            slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 150f,
+        )
+
+        composeRule.activityRule.scenario.recreate()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        val restoredSlider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        restoredSlider.assertIsDisplayed()
+        assertTrue(
+            "The 150% accessibility text scale must survive activity recreation",
+            restoredSlider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 150f,
+        )
+    }
+
+    @Test
+    fun wateringCalendarAnnouncesDayAndKeepsMonthControlsAccessible() {
+        val context = composeRule.activity
+        val locale = context.resources.configuration.locales[0]
+        composeRule.onNodeWithTag("bottom_navigation_2").performClick()
+
+        composeRule.onNodeWithContentDescription(context.getString(R.string.calendar_previous_month))
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.calendar_next_month))
+            .assertIsDisplayed()
+
+        val mondayLabel = LocalDate.of(2024, 1, 1).format(DateTimeFormatter.ofPattern("EEEE", locale))
+        composeRule.onNodeWithContentDescription(mondayLabel).assertIsDisplayed()
+
+        val todayLabel = LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.calendar_day_accessibility, todayLabel),
+        ).assertIsDisplayed().assertIsSelected()
+
+        composeRule.onNodeWithContentDescription(context.getString(R.string.calendar_previous_month))
+            .performClick()
+        val previousMonthDay = LocalDate.now().minusMonths(1).withDayOfMonth(1)
+            .format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.calendar_day_accessibility, previousMonthDay),
+        ).assertIsDisplayed().assertIsSelected()
     }
 
     @Test
