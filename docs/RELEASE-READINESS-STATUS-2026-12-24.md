@@ -65,3 +65,18 @@ Other open PRs must remain in the portfolio inventory until their changed files 
 **Not release-ready.** The four current integration candidates have passed their recorded build/runtime workflows, but older feature PRs remain unintegrated and some lack current-head CI. Physical-device acceptance is intentionally scheduled after those implementation and integration tasks. No release date or completion percentage is asserted because the remaining code reconciliation and full regression effort has not yet been measured.
 
 No merge, version bump, GitHub release, RuStore upload or publication is authorized by this status update.
+
+
+## Backlog integration update — 24 December 2026
+
+The follow-on integration PR #252 now includes additional source-level work ported selectively from older branches:
+
+- **Preserved produce (#154):** derived garden-scoped inventory grouped by crop, preservation method and unit, with linked/unlinked batch counts and date range; source batches remain unchanged and no duplicate stock ledger is created.
+- **Selected navigation state (#172):** Garden List/Planner and Dacha property sub-navigation controls expose selected semantics.
+- **Plant lifecycle and encyclopedia (#125):** lifecycle transitions are validated at the save boundary; the dialog offers only permitted next stages with bilingual rationale; history is expandable beyond five events; plant guide search reports result counts and localized empty-state guidance. Regression tests cover all localized crop names, invalid searches and lifecycle transition boundaries.
+- **Accessibility overlap (#130, #158):** the current candidate already contains a non-drag plant move action, item-specific overlay edit/remove descriptions, selected semantics and TalkBack text-scale state announcements. Do not copy older variants over the newer implementation; retain the current instrumentation coverage and verify on the integrated head.
+- **Household/seasonal overlap (#131, #137, #144):** garden-scoped profile removal with task attribution preservation and seasonal close-out readiness are already present in the current candidate source; verify exact integration and tests before treating the original PRs as superseded.
+- **Crop economics and seed acquisition (#128, #129):** the current candidate already contains dated seed acquisition fields and the expanded average-price, margin, break-even and shared-overhead model. These need current-head regression confirmation; do not wholesale merge their stale branches.
+- **Equipment (#127, #140):** current records already include manufacturer/model/serial, purchase cost/currency, useful life, warranty expiry and maintenance interval fields. Remaining work is to reconcile lifecycle forecasts/service-history UI and the unique tests from the broader #140 branch, not to replace the current record model.
+
+PR #252 remains open and unmerged. Its current head requires fresh exact-head Android unit/build and emulator runtime validation. Older branch CI results remain historical evidence only.
