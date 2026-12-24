@@ -1,6 +1,7 @@
 package com.dachamate.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotSelected
@@ -1650,5 +1651,101 @@ class SettingsLargeTextReflowAccessibilityTest {
         val after = composeRule.onNodeWithText(label).fetchSemanticsNode()
             .config[SemanticsProperties.ToggleableState]
         assertTrue("The Harvest notification option must remain operable at 200% system text scale", before != after)
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class GardenOverlayActionAccessibilityTest {
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun overlayActionsHaveDistinctNamesAndAccessibleTouchTargets() {
+        val zone = GardenZone(id = "overlay-a11y-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "overlay-a11y",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            type = "WATER",
+            label = "Water point",
+            positionX = 4,
+            positionY = 6,
+        )
+        var removedId: String? = null
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = emptyList(),
+                    overlays = listOf(overlay),
+                    onPosition = {},
+                    onRemoveOverlay = { removedId = it },
+                )
+            }
+        }
+
+        val editAction = composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}")
+        editAction.assertIsDisplayed()
+            .assertContentDescriptionEquals("Edit infrastructure overlay: Water point")
+            .assertHasClickAction()
+        val editBounds = editAction.fetchSemanticsNode().boundsInRoot
+        val editWidth = with(composeRule.density) { editBounds.width.toDp() }
+        val editHeight = with(composeRule.density) { editBounds.height.toDp() }
+        assertTrue("Overlay Edit target width must be at least 48dp; was $editWidth", editWidth >= 48.dp)
+        assertTrue("Overlay Edit target height must be at least 48dp; was $editHeight", editHeight >= 48.dp)
+
+        val removeAction = composeRule.onNodeWithTag("garden_overlay_remove_${overlay.id}")
+        removeAction.assertIsDisplayed()
+            .assertContentDescriptionEquals("Remove infrastructure overlay: Water point")
+            .assertHasClickAction()
+        val removeBounds = removeAction.fetchSemanticsNode().boundsInRoot
+        val removeWidth = with(composeRule.density) { removeBounds.width.toDp() }
+        val removeHeight = with(composeRule.density) { removeBounds.height.toDp() }
+        assertTrue("Overlay Remove target width must be at least 48dp; was $removeWidth", removeWidth >= 48.dp)
+        assertTrue("Overlay Remove target height must be at least 48dp; was $removeHeight", removeHeight >= 48.dp)
+
+        removeAction.performClick()
+        val confirmLabel = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_remove_confirm)
+        composeRule.onNodeWithText(confirmLabel).performClick()
+        org.junit.Assert.assertEquals("Removal must remain confirmation-gated", overlay.id, removedId)
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class GardenPlannerMoveActionAccessibilityTest {
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun positionedPlantHasExplicitAccessibleMoveAction() {
+        val zone = GardenZone(id = "zone-move", gardenId = "garden-1", name = "Vegetable bed")
+        val plant = GardenPlant(
+            id = "plant-move",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            positionX = 3,
+            positionY = 4,
+        )
+        var selectedPlant: GardenPlant? = null
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = listOf(plant),
+                    onPosition = { selectedPlant = it },
+                )
+            }
+        }
+        val moveAction = composeRule.onNodeWithTag("garden_move_plant_${plant.id}")
+        moveAction.assertIsDisplayed().assertHasClickAction()
+        moveAction.performClick()
+        org.junit.Assert.assertEquals(
+            "The explicit Move action must open the existing placement editor",
+            plant,
+            selectedPlant,
+        )
     }
 }
