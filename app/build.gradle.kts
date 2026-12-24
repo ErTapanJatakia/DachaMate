@@ -18,8 +18,11 @@ tracer {
             dontFailOnUploadFailure = true
             environment = "production"
         } else {
-            // PR and local builds must remain credential-free. Explicitly disable
-            // Tracer so its Gradle plugin does not validate missing credentials.
+            // The Tracer Gradle plugin requires non-null token fields even when
+            // isDisabled is true. Use non-secret all-zero sentinels for local/PR
+            // builds; upload is disabled and the runtime SDK will not initialize.
+            appToken = "00000000-0000-0000-0000-000000000000"
+            pluginToken = "00000000-0000-0000-0000-000000000000"
             isDisabled = true
             uploadMapping = false
             environment = "development"
