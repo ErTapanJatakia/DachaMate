@@ -240,17 +240,18 @@ class PreservationBatchRulesTest {
     }
 
     @Test
-    fun derivedInventoryExcludesInvalidDatesAndOverflowedAggregates() {
+    fun derivedInventoryExcludesUnrepresentableDatesAndBoundsExtremeQuantities() {
         val validDay = java.time.LocalDate.of(2026, 12, 24).toEpochDay()
         val rows = listOf(
-            PreservationBatch(id = "valid-a", gardenId = "north", cropName = "Apple",
-                method = "Drying", quantity = Double.MAX_VALUE, unit = "kg", preservedEpochDay = validDay),
-            PreservationBatch(id = "valid-b", gardenId = "north", cropName = "Apple",
+            PreservationBatch(id = "bounded", gardenId = "north", cropName = "Apple",
                 method = "Drying", quantity = Double.MAX_VALUE, unit = "kg", preservedEpochDay = validDay),
             PreservationBatch(id = "bad-date", gardenId = "north", cropName = "Pear",
                 method = "Canning", quantity = 2.0, unit = "jar", preservedEpochDay = Long.MAX_VALUE),
         )
-        assertTrue(PreservationBatchRules.inventoryByCropMethod(rows, "north").isEmpty())
+        val inventory = PreservationBatchRules.inventoryByCropMethod(rows, "north")
+        assertEquals(1, inventory.size)
+        assertEquals(1_000_000.0, inventory.single().availableQuantity, 0.0)
+        assertEquals("Apple", inventory.single().cropName)
     }
 
 }
