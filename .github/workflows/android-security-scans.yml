@@ -1,0 +1,235 @@
+name: Android Security Scanners
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle/**"
+      - ".github/workflows/android-security-scans.yml"
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle/**"
+      - ".github/workflows/android-security-scans.yml"
+  schedule:
+    - cron: "19 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-security-scans-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+jobs:
+  build-apk:
+    name: Build unsigned APK for security analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+      - name: Set up Gradle 9.6.0
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: "9.6.0"
+      - name: Assemble release APK without production credentials
+        run: gradle --no-daemon :app:assembleRelease
+      - name: Verify APK exists and is unsigned
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/release/app-release.apk"
+          test -s "$apk"
+          if command -v apksigner >/dev/null 2>&1; then
+            apksigner verify "$apk" >/dev/null 2>&1 && {
+              echo "Expected unsigned analysis APK but found a signed APK." >&2
+              exit 1
+            } || true
+          fi
+          sha256sum "$apk" | tee android-apk.sha256
+      - name: Upload APK for isolated scanners
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dachamate-unsigned-analysis-apk
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            android-apk.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  detekt:
+    name: Detekt Kotlin static analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Set up Gradle 9.6.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: "9.6.1"
+      - name: Run Detekt
+        run: gradle --no-daemon :app:detekt
+      - name: Upload Detekt reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dachamate-detekt-reports
+          path: app/build/reports/detekt/
+          if-no-files-found: warn
+          retention-days: 14
+
+  mobsf:
+    name: MobSF Android APK static analysis
+    needs: build-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - name: Download unsigned APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dachamate-unsigned-analysis-apk
+          path: dist
+      - name: Start isolated MobSF scanner
+        env:
+          MOBSF_API_KEY: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          api_key="$(openssl rand -hex 32)"
+          echo "::add-mask::$api_key"
+          echo "MOBSF_LOCAL_API_KEY=$api_key" >> "$GITHUB_ENV"
+          docker run --detach --name dachamate-mobsf \
+            --publish 127.0.0.1:8000:8000 \
+            --env "MOBSF_API_KEY=$api_key" \
+            --env MOBSF_API_ONLY=1 \
+            --env MOBSF_MCP_ENABLED=0 \
+            opensecurity/mobile-security-framework-mobsf:v4.7.1
+          ready=false
+          for attempt in $(seq 1 60); do
+            code="$(curl --silent --output /dev/null --write-out '%{http_code}' \
+              --header "Authorization: $api_key" http://127.0.0.1:8000/api/v1/scans || true)"
+            if [ "$code" = "200" ]; then ready=true; break; fi
+            sleep 5
+          done
+          if [ "$ready" != true ]; then
+            docker logs dachamate-mobsf
+            exit 1
+          fi
+      - name: Upload and scan APK locally with MobSF
+        run: |
+          set -euo pipefail
+          apk="dist/app/build/outputs/apk/release/app-release.apk"
+          test -s "$apk"
+          upload="$(curl --fail-with-body --silent --show-error \
+            --header "Authorization: $MOBSF_LOCAL_API_KEY" \
+            --form "file=@$apk" http://127.0.0.1:8000/api/v1/upload)"
+          printf '%s\n' "$upload" > mobsf-upload.json
+          hash="$(jq -r '.hash // empty' <<< "$upload")"
+          test -n "$hash"
+          scan="$(curl --fail-with-body --silent --show-error \
+            --header "Authorization: $MOBSF_LOCAL_API_KEY" \
+            --data-urlencode "hash=$hash" http://127.0.0.1:8000/api/v1/scan)"
+          printf '%s\n' "$scan" > mobsf-scan-response.json
+          report="$(curl --fail-with-body --silent --show-error \
+            --header "Authorization: $MOBSF_LOCAL_API_KEY" \
+            --data-urlencode "hash=$hash" http://127.0.0.1:8000/api/v1/report_json)"
+          printf '%s\n' "$report" > mobsf-report.json
+          jq -e 'type == "object" and (has("error") | not)' mobsf-report.json >/dev/null
+      - name: Upload MobSF report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dachamate-mobsf-report
+          path: |
+            mobsf-upload.json
+            mobsf-scan-response.json
+            mobsf-report.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Stop local MobSF container
+        if: always()
+        run: docker rm --force dachamate-mobsf || true
+
+  sbom-and-vulnerability-scan:
+    name: Syft SBOM, OSV and Grype
+    needs: build-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    continue-on-error: true
+    steps:
+      - name: Download unsigned APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dachamate-unsigned-analysis-apk
+          path: dist
+      - name: Install pinned Syft and Grype CLIs
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/anchore/syft/v1.58.0/install.sh | sh -s -- -b "$RUNNER_TEMP/bin" v1.58.0
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/anchore/grype/v0.124.0/install.sh | sh -s -- -b "$RUNNER_TEMP/bin" v0.124.0
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          syft version
+          grype version
+      - name: Generate CycloneDX SBOM from APK archive
+        run: |
+          set -euo pipefail
+          syft scan "file:dist/app/build/outputs/apk/release/app-release.apk" \
+            -o "cyclonedx-json=android-app.cdx.json"
+          test -s android-app.cdx.json
+          jq '{bomFormat, specVersion, componentCount:(.components | length)}' android-app.cdx.json
+      - name: Scan SBOM with OSV Scanner
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          docker run --rm --volume "$GITHUB_WORKSPACE:/src" \
+            ghcr.io/google/osv-scanner:v2.8.1 \
+            scan source -L /src/android-app.cdx.json --format json > osv-report.json
+      - name: Scan SBOM with Grype
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          grype "sbom:android-app.cdx.json" --output json > grype-report.json
+      - name: Upload SBOM and vulnerability reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dachamate-android-sbom-vulnerability-reports
+          path: |
+            android-app.cdx.json
+            osv-report.json
+            grype-report.json
+          if-no-files-found: warn
+          retention-days: 30
