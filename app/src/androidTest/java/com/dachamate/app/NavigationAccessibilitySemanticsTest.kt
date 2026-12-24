@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.performTextClearance
@@ -1509,5 +1510,66 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
         composeRule.waitForIdle()
         launcher.assertIsDisplayed()
         launcher.assertIsFocused()
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class SettingsLargeTextReflowAccessibilityTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun settingsSectionsAndPrimaryActionsRemainReachableAtTwoHundredPercentSystemTextScale() {
+        // The accessibility runtime workflow sets Android system font_scale to 2.0
+        // before launching instrumentation. Scroll-to + displayed assertions verify
+        // that the long Settings screen remains navigable instead of clipping content.
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val settingsContent = listOf(
+            R.string.accessibility_text_size_title,
+            R.string.language_title,
+            R.string.enable_watering_reminders,
+            R.string.notification_categories_title,
+            R.string.notification_category_watering,
+            R.string.notification_category_fertilizing,
+            R.string.notification_category_pruning,
+            R.string.notification_category_pests,
+            R.string.notification_category_harvest,
+            R.string.notification_category_custom,
+            R.string.about_title,
+            R.string.privacy_policy_title,
+            R.string.accessibility_statement_title,
+            R.string.export_garden,
+            R.string.backup_title,
+            R.string.backup_create,
+        )
+
+        settingsContent.forEach { resourceId ->
+            val label = context.getString(resourceId)
+            val node = composeRule.onNodeWithText(label)
+            node.performScrollTo()
+            node.assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun notificationCheckboxesRemainOperableAfterLargeTextScrollNavigation() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val label = context.getString(R.string.notification_category_harvest)
+        val preference = composeRule.onNodeWithText(label)
+        preference.performScrollTo()
+        preference.assertIsDisplayed()
+        val before = preference.fetchSemanticsNode().config[SemanticsProperties.ToggleableState]
+        preference.performClick()
+        composeRule.waitForIdle()
+        val after = composeRule.onNodeWithText(label).fetchSemanticsNode()
+            .config[SemanticsProperties.ToggleableState]
+        assertTrue("The Harvest notification option must remain operable at 200% system text scale", before != after)
     }
 }
