@@ -12,33 +12,41 @@
 - Workflow permissions are explicitly scoped; security workflows use read-only repository access unless a specific write permission is required for security findings.
 - Signing files and local credentials are excluded from Git by .gitignore. Production signing material must remain in GitHub Actions secrets and must never be exposed to pull-request jobs.
 
-## Required GitHub repository settings
+## Repository settings requiring administrator confirmation
 
-These are GitHub-side controls and must be enabled by an administrator. Confirm under Settings → Code security and analysis and Settings → Rules → Rulesets:
+**Audit finding (24 December 2026):** GitHub reports the main branch as unprotected and no repository rulesets were returned. Do not treat main as protected until the ruleset below is created and verified.
 
-1. Dependency graph: enabled.
+These are GitHub-side controls; workflow files cannot enable them. Confirm under Settings → Code security and analysis, Settings → Rules → Rulesets, and Settings → Actions.
+
+1. Dependency graph: enabled. The Gradle dependency-submission workflow publishes a resolved graph on trusted main pushes and weekly.
 2. Dependabot alerts: enabled.
 3. Dependabot security updates: enabled.
-4. Secret scanning: enabled.
-5. Push protection: enabled.
+4. Secret scanning: verify repository alerts are enabled. DachaMate is public, so GitHub's public-repository secret scanning features are available without a paid Advanced Security add-on.
+5. Push protection: verify public-repository push protection is active. This blocks supported secrets before they are pushed.
 6. Code scanning: enabled; review CodeQL and Scorecard findings under Security → Code scanning.
-7. Private vulnerability reporting: enabled.
-8. Protect main with a ruleset:
+7. Private vulnerability reporting: enabled, so vulnerability reports can be submitted privately rather than in public issues.
+8. Protect main with an active ruleset:
+   - Target branch: main.
    - Require a pull request before merging.
-   - Require at least one approval if another trusted reviewer is available; otherwise retain owner review and do not pretend this is independent review.
-   - Require the Analyze Kotlin and Java CodeQL check and Review dependency changes check after their first successful runs.
+   - Require one approval only if an independent trusted reviewer is available; for a solo-maintained repository, do not configure an approval count that makes merges impossible.
+   - Require these status checks after their first successful runs:
+     - Analyze Kotlin and Java
+     - Review dependency changes
+     - Scan changed commits and full history
+   - Do not require Build DachaMate unless its pull-request path filter is changed to run for every PR; otherwise documentation-only PRs can remain blocked by a missing check.
    - Block force pushes and branch deletion.
    - Do not allow bypass for routine changes; retain an emergency administrator bypass only if operationally necessary.
 9. Actions settings:
    - Set default GITHUB_TOKEN permissions to read-only.
-   - Require approval for workflows from outside collaborators.
-   - Restrict actions to GitHub-authored actions and verified creators where practical; allow the actions used by this repository.
-   - Enable approval for first-time contributors.
+   - Require approval for workflows from outside collaborators and first-time contributors.
+   - Restrict allowed actions to the required publishers where practical: actions/*, github/codeql-action, gradle/actions, ossf/scorecard-action, reactivecircus/android-emulator-runner.
+   - Enforce full-length commit SHA pinning for actions if the policy is available.
+   - Keep "Allow GitHub Actions to create and approve pull requests" disabled unless a future workflow explicitly needs it.
 10. Review repository collaborators and remove stale access. Use least privilege.
 
 ## Operational cautions
 
-- Native secret scanning and push protection availability depends on GitHub plan and repository eligibility. Verify the actual controls in repository settings; a workflow scan is an additional layer, not a replacement for GitHub's native secret scanning.
+- GitHub provides several security capabilities at no additional cost for public repositories, including CodeQL/code scanning, dependency review, secret scanning, and artifact attestations. Availability of enhanced or organization-only controls can differ; verify the actual controls in this repository's settings.
 - Never add signing keys, keystore passwords, Tracer tokens, or other credentials to repository files, build logs, issue comments, or artifacts.
 - Do not grant write-all permissions to CI workflows.
 - Review dependency update PRs and CodeQL/Gitleaks alerts before merging.
