@@ -186,3 +186,24 @@ The remaining unique runtime coverage from legacy PR #130 is being completed in 
 
 DM-155 still requires actual Android document-provider handoff and process-death/cache-loss verification. DM-156 still requires full Context-backed backup/restore round-trip, malformed-input and rollback runtime verification beyond unit/source compilation. DM-165 still requires controlled Tracer receipt/mapping verification; successful APK assembly is not evidence of external diagnostic event delivery. These are not silently closed by the integration merge or accessibility workflows.
 
+
+
+## P1 evidence reconciliation — 24 December 2026
+
+The following previously separate evidence updates are now consolidated against current main:
+
+- **Photo staging:** PR #206 merged as `7f23efbfb44ae57c60f824464b712319eea24cff`; duplicate staged photo names are rejected before temporary writes, with duplicate-name and oversized-payload regression coverage.
+- **Stock movement chronology:** PR #208 merged as `bed3bb69fdea380c6735c69dc7c894aece9f1414`; stock movement export sorts by ascending occurrence day and has reversed-input regression coverage.
+- **Backup schema compatibility:** PR #212 merged as `2196ace8789edf50e8f8e899190028f79dfcab05`; schema 1–7 required-store and migration-boundary tests are included.
+- **Backup photo-reference integrity:** PR #215 merged as `97c3ad9f67f104dde53f41db8b9b31c6f538368d`; shared referenced-versus-available photo validation is used for backup creation and restore, with missing/empty references and extra unreferenced files covered.
+- **Android restore rollback runtime coverage:** PR #219 merged as `7f0a465127bfac1e0fec2c7a2e99a8a70aec789a`; Context-backed instrumentation covers preference-commit failure rollback.
+- **Export record-family coverage:** PR #221 merged as `9a39b329e5f4eceaaff45434fb58edc64d5d9eb3`; formatter coverage includes household profiles, infrastructure overlays and property-inspection follow-up linkage.
+- **Legacy schema runtime coverage:** PR #222 merged as `b5f6c1192a4661901cd12caa52b458c172b277aa`; Context-backed instrumentation exercises schema 1–7 migration.
+- **Malformed backup rejection:** PR #223 merged as `a174b9462433f22a2d26b87a0d16b29b9a616e05`; tests cover unknown stores, duplicate/unsafe photo names, unsupported typed values, oversized streams, malformed JSON and missing required stores before preference mutation.
+
+The 24 December integration also adds atomic photo replacement rollback, duplicate normalized archive-name protection, invalid utility-date exclusion from derived summaries, calendar accessibility announcements and text-scale persistence. These are meaningful improvements, but do not close the complete P1 work packages by themselves.
+
+**Still open:** DM-155 requires Android document-provider handoff, activity/process recreation and cache-loss verification; DM-156 requires execution of the full Context-backed backup/restore and failure-injection suite on a current emulator/device candidate; DM-165 requires controlled Tracer event receipt/mapping verification in the configured release environment. The standard APK workflow and Compose accessibility workflow do not prove those behaviours.
+
+Manual TalkBack and switch-access assessments are owner-confirmed complete. Physical-device acceptance remains pending until all implementation PRs are integrated and a final signed APK is verified.
+
