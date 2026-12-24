@@ -11,7 +11,7 @@
 |---|---|---|
 | TalkBack assessment | Complete — owner-confirmed | User completed the manual assessment. Do not request repetition absent a regression. |
 | Switch-access assessment | Complete — owner-confirmed | User completed the manual assessment. Do not request repetition absent a regression. |
-| Physical-device acceptance | Pending — deliberately deferred | Owner will perform this only after the remaining open implementation work has been completed and integrated. |
+| Physical-device acceptance | Pending — deliberately deferred | Owner will perform this after the remaining implementation backlog is integrated and the final release-candidate APK is available. |
 | Final integrated regression | Pending | Must run against the final integrated candidate, not a collection of historical PR heads. |
 | Signed release APK verification | Pending | Earlier candidate artifacts are not the final integrated release artifact. |
 | RuStore submission/publication | Not started | Requires explicit owner approval after engineering and physical acceptance. |
@@ -40,8 +40,8 @@ The following open PRs contain feature work that still needs dependency-aware re
 | Seed acquisition analytics — #128 | Depends on #127 branch; historical build #634 passed | Rebase/port after equipment baseline decision; verify legacy unknown dates remain unknown and garden/year isolation. |
 | Crop profitability — #129 | Stale, non-mergeable branch; no exact-head PR workflow found | Inspect and selectively port; add/confirm garden, currency, unit and overhead-allocation regression coverage; run CI. |
 | Accessible layout moves and infrastructure overlays — #130 | Stale, non-mergeable branch; no exact-head PR workflow found | Reconcile with accessibility work already in #248/#251; verify non-drag operation, garden isolation and coordinate bounds; run emulator checks. |
-| Household profile lifecycle / seasonal close-out — #131, #137, #144, #145 | Overlapping and dependent branches; historical builds #662, #680 and #701 passed on their recorded heads | Retain the richer combined implementation, reconcile duplicate profile deletion and seasonal readiness logic, port once and run current-head CI. |
-| Preserved produce inventory — #154 | Garden-scoped derived summary; historical build #749 passed | Port without creating a second stock ledger; test unit/method/crop separation and garden isolation on current candidate. |
+| Household profile lifecycle / seasonal close-out — #131, #137, #144, #145 | Profile removal safeguards and seasonal close-out readiness logic are present in the current integration source; #253 adds garden-scoped workload summaries and localized display. | Complete exact-head CI for #253, then reconcile remaining unique changes and close only proven superseded PRs. |
+| Preserved produce inventory — #154 | Garden-scoped derived summary is in #252; #253 adds edge-case tests for invalid dates and non-finite aggregate totals. | Complete exact-head CI and retain the derived-only/no-duplicate-ledger boundary. |
 | Selected-state semantics — #172 | Small one-file accessibility improvement; historical build #790 passed | Verify whether its semantics are already included in #248; if absent, port and add a focused test. |
 | Launch overlay accessibility — #146 | Validation PR; do not assume its source is integrated solely from PR title | Compare exact patch against current candidate and run runtime test if any unique code remains. |
 | Export/backup/utility/calendar duplicates — #196, #213, #214, #226, #228, #229, #230, #232, #233 | Their core changes are represented in #249/#250 | Keep source PRs open until integration and patch-level reconciliation are complete; then close only proven superseded duplicates. |
@@ -49,6 +49,13 @@ The following open PRs contain feature work that still needs dependency-aware re
 | P1 evidence updates — #210, #216 | Documentation overlap | Consolidate unique evidence into the canonical closure record after checking both patches. |
 
 Other open PRs must remain in the portfolio inventory until their changed files and dependencies are reviewed. Do not close or merge a PR based only on its age, title, or a presumed duplicate.
+
+## Current integration update — 24 December 2026
+
+- #252 carries preserved-inventory projection, plant lifecycle/encyclopedia, launch-overlay tests and selected-state semantics.
+- #253 carries household workload summaries, selected-garden unassigned-task counts, localized English/Russian labels, and date-edge regression coverage.
+- #253 latest exact head: `21e90c2e42c56d591b9c774337bac9ab3e1a5c11`; Android build #976 and accessibility runtime #226 are running. Do not treat them as passed until completed.
+- Owner-confirmed TalkBack and switch-access assessments are complete. Physical-device acceptance remains the next owner gate after remaining implementation work and integrated regression are complete.
 
 ## Engineering sequence
 
