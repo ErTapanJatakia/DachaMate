@@ -13,6 +13,16 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
     labels: [dependencies, security]
+  - package-ecosystem: gomod
+    directory: "/.github/security-tools"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:15"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 3
+    labels: [dependencies, security]
+
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
