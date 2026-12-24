@@ -57,4 +57,55 @@ class AccessibilityContrastTest {
         val blue = linear((argb and 0xFF).toInt())
         return 0.2126 * red + 0.7152 * green + 0.0722 * blue
     }
+    @Test
+    fun semanticStatusTextPaletteMeetsAaAcrossPlannerSurfaces() {
+        val surfaces = listOf(
+            "white" to 0xFFFFFFFFL,
+            "cream" to CREAM_ARGB,
+            "soft green" to SOFT_GREEN_SURFACE_ARGB,
+            "soft yellow" to SOFT_YELLOW_SURFACE_ARGB,
+        )
+        val statusText = listOf(
+            "forest" to FOREST_ARGB,
+            "muted" to MUTED_ARGB,
+            "warning" to WARNING_ARGB,
+            "error" to ERROR_ARGB,
+            "alternate error" to ERROR_ALT_ARGB,
+        )
+        statusText.forEach { (foregroundName, foreground) ->
+            surfaces.forEach { (surfaceName, surface) ->
+                val ratio = contrastRatio(foreground, surface)
+                assertTrue(
+                    "$foregroundName text on $surfaceName must reach 4.5:1; was ${"%.2f".format(ratio)}:1",
+                    ratio >= 4.5,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun nonTextControlAndFocusTokensMeetThreeToOneAgainstPlannerSurfaces() {
+        val surfaces = listOf(
+            "white" to 0xFFFFFFFFL,
+            "cream" to CREAM_ARGB,
+            "soft green" to SOFT_GREEN_SURFACE_ARGB,
+            "soft yellow" to SOFT_YELLOW_SURFACE_ARGB,
+        )
+        val nonTextTokens = listOf(
+            "control outline" to CONTROL_OUTLINE_ARGB,
+            "focus indicator" to FOCUS_INDICATOR_ARGB,
+            "icon foreground" to ICON_FOREGROUND_ARGB,
+            "outline variant" to MUTED_ARGB,
+        )
+        nonTextTokens.forEach { (tokenName, foreground) ->
+            surfaces.forEach { (surfaceName, surface) ->
+                val ratio = contrastRatio(foreground, surface)
+                assertTrue(
+                    "$tokenName on $surfaceName must reach 3:1; was ${"%.2f".format(ratio)}:1",
+                    ratio >= 3.0,
+                )
+            }
+        }
+    }
+
 }
