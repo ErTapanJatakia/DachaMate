@@ -19,13 +19,14 @@
 
 These are GitHub-side controls; workflow files cannot enable them. Confirm under Settings → Code security and analysis, Settings → Rules → Rulesets, and Settings → Actions.
 
-1. Dependency graph: enabled. The Gradle dependency-submission workflow publishes a resolved graph on trusted main pushes and weekly.
-2. Dependabot alerts: enabled.
-3. Dependabot security updates: enabled.
-4. Secret scanning: verify repository alerts are enabled. DachaMate is public, so GitHub's public-repository secret scanning features are available without a paid Advanced Security add-on.
-5. Push protection: verify public-repository push protection is active. This blocks supported secrets before they are pushed.
-6. Code scanning: enabled; review CodeQL and Scorecard findings under Security → Code scanning.
-7. Private vulnerability reporting: enabled, so vulnerability reports can be submitted privately rather than in public issues.
+1. Dependency graph: explicitly enable it. Dependabot alerts and Dependency Review depend on this graph. The Gradle dependency-submission workflow publishes a resolved graph on trusted main pushes and weekly; GitHub also exposes an SPDX-compatible SBOM export from the dependency graph.
+2. Dependabot alerts: explicitly enable. GitHub documents that these are not enabled by default, even for public repositories.
+3. Dependabot security updates: enable so vulnerable dependency alerts can generate remediation PRs.
+4. Secret scanning alerts: available at no cost for public repositories; verify user alerts are enabled in Advanced Security. GitHub automatically scans public repositories, but the repository alert setting should still be confirmed.
+5. Push protection: verify repository push protection is active. GitHub's personal push protection for users is on by default, but the repository-level control should be checked as well.
+6. Code scanning: available at no cost for public repositories. The CodeQL workflow in this PR performs Kotlin/Java analysis; review CodeQL and Scorecard findings under Security → Code scanning.
+7. Dependency Review: available for public repositories when the dependency graph is enabled; the PR workflow is already configured.
+8. Private vulnerability reporting: enable it so vulnerability reports can be submitted privately rather than in public issues.
 8. Protect main with an active ruleset:
    - Target branch: main.
    - Require a pull request before merging.
