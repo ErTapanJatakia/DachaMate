@@ -194,4 +194,49 @@ class PreservationBatchRulesTest {
     }
 
 
+
+    @Test
+    fun derivesGardenScopedPreservedInventoryWithoutMixingCropsMethodsOrUnits() {
+        val day1 = java.time.LocalDate.of(2026, 12, 10).toEpochDay()
+        val day2 = java.time.LocalDate.of(2026, 12, 20).toEpochDay()
+        val batches = listOf(
+            PreservationBatch(id = "a", gardenId = "north", harvestRecordId = "h1",
+                cropName = "Tomato", method = "Drying", quantity = 2.0, unit = "kg", preservedEpochDay = day1),
+            PreservationBatch(id = "b", gardenId = "north", cropName = "tomato", method = "Drying",
+                quantity = 1.5, unit = "kg", preservedEpochDay = day2),
+            PreservationBatch(id = "c", gardenId = "north", cropName = "Tomato", method = "Freezing",
+                quantity = 500.0, unit = "g", preservedEpochDay = day2),
+            PreservationBatch(id = "d", gardenId = "south", cropName = "Tomato", method = "Drying",
+                quantity = 100.0, unit = "kg", preservedEpochDay = day2),
+        )
+
+        val inventory = PreservationBatchRules.inventoryByCropMethod(batches, " north ")
+        assertEquals(2, inventory.size)
+        val dried = inventory.single { it.method == "Drying" }
+        assertEquals(3.5, dried.availableQuantity, 0.0)
+        assertEquals(2, dried.batchCount)
+        assertEquals(1, dried.linkedBatchCount)
+        assertEquals(1, dried.unlinkedBatchCount)
+        assertEquals(day1, dried.earliestPreservedEpochDay)
+        assertEquals(day2, dried.latestPreservedEpochDay)
+        val frozen = inventory.single { it.method == "Freezing" }
+        assertEquals("g", frozen.unit)
+        assertEquals(500.0, frozen.availableQuantity, 0.0)
+        assertTrue(PreservationBatchRules.inventoryByCropMethod(batches, " ").isEmpty())
+    }
+
+    @Test
+    fun derivedPreservedInventoryDoesNotMutateOrDuplicateSourceBatches() {
+        val batches = listOf(
+            PreservationBatch(id = "batch-1", gardenId = "north", cropName = "Apple",
+                method = "Canning", quantity = 4.0, unit = "jar"),
+        )
+        val first = PreservationBatchRules.inventoryByCropMethod(batches, "north")
+        val second = PreservationBatchRules.inventoryByCropMethod(batches + batches, "north")
+        assertEquals(1, first.single().batchCount)
+        assertEquals(2, second.single().batchCount)
+        assertEquals(1, batches.size)
+        assertEquals(4.0, batches.single().quantity, 0.0)
+    }
+
 }
