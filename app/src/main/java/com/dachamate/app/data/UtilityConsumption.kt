@@ -16,9 +16,21 @@ data class UtilityConsumptionSummary(
 )
 
 object UtilityConsumptionRules {
+    private fun isValidRecordedDate(epochDay: Long): Boolean =
+        try {
+            java.time.LocalDate.ofEpochDay(epochDay)
+            true
+        } catch (_: java.time.DateTimeException) {
+            false
+        }
+
     fun summaries(readings: List<UtilityReading>): List<UtilityConsumptionSummary> {
         return readings
-            .filter { it.meterType.isNotBlank() && it.unit.isNotBlank() && it.reading.isFinite() && it.reading >= 0.0 }
+            .filter {
+                it.meterType.isNotBlank() && it.unit.isNotBlank() &&
+                    it.reading.isFinite() && it.reading >= 0.0 &&
+                    isValidRecordedDate(it.recordedEpochDay)
+            }
             .groupBy { Triple(it.gardenId, it.meterType.trim().uppercase(), it.unit.trim()) }
             .map { (key, group) ->
                 // There is only a calendar date, not a timestamp. Keep the highest

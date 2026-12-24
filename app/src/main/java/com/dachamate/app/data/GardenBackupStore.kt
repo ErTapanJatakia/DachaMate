@@ -64,6 +64,9 @@ object GardenBackupRules {
             value.isNotBlank() &&
             !value.endsWith(".restore-tmp") &&
             !value.endsWith(".restore-backup-tmp")
+
+    fun canAddPhotoName(existingNames: Set<String>, candidate: String): Boolean =
+        candidate !in existingNames
 }
 
 object GardenBackupStore {
@@ -101,6 +104,9 @@ object GardenBackupStore {
                 val safeName = PlantPhotoRules.normalizeFileName(file.name)
                 if (GardenBackupRules.isSafePhotoFileName(safeName)) {
                     require(file.length() <= 10L * 1024L * 1024L) { "A plant photo exceeds the 10 MB limit" }
+                    require(GardenBackupRules.canAddPhotoName(photoNames, safeName)) {
+                        "Multiple plant photos resolve to the same backup filename"
+                    }
                     photos.put(
                         JSONObject()
                             .put("name", safeName)
@@ -234,13 +240,17 @@ object GardenBackupStore {
             }
         }
         try {
-            replacePhotoFilesAtomically(photoDirectory, stagedPhotos) {
-                stagedPreferences.forEach { (name, values) ->
-                    val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
-                    val success = replacePreferences(prefs, values)
-                    if (!success) throw IllegalStateException("Unable to restore preference store: $name")
-                }
-            }
+            replacePhotoFilesAtomically(
+                photoDirectory,
+                stagedPhotos,
+                afterReplace = {
+                    stagedPreferences.forEach { (name, values) ->
+                        val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+                        val success = replacePreferences(prefs, values)
+                        if (!success) throw IllegalStateException("Unable to restore preference store: $name")
+                    }
+                },
+            )
         } catch (failure: Exception) {
             try {
                 rollbackPreferenceStores(original) { name, oldValues ->
@@ -263,6 +273,7 @@ object GardenBackupStore {
     internal fun replacePhotoFilesAtomically(
         photoDirectory: File,
         stagedPhotos: List<Pair<String, ByteArray>>,
+        renameFile: (File, File) -> Boolean = { source, destination -> source.renameTo(destination) },
         afterReplace: () -> Unit = {},
     ) {
         require(stagedPhotos.map { it.first }.toSet().size == stagedPhotos.size) {
@@ -283,6 +294,7 @@ object GardenBackupStore {
             require(target.parentFile == canonicalDirectory) { "Unsafe photo destination" }
             val temporary = File(canonicalDirectory, "$name.restore-tmp")
             val backup = File(canonicalDirectory, "$name.restore-backup-tmp")
+            require(!temporary.exists()) { "A previous photo restore has an incomplete staging file" }
             require(!backup.exists()) { "A previous photo restore requires recovery" }
             Triple(target, temporary, backup)
         }
@@ -296,9 +308,14 @@ object GardenBackupStore {
                     require(target.isFile) { "Photo destination is not a regular file" }
                     require(target.renameTo(backup)) { "Unable to stage the existing plant photo" }
                 }
-                if (!temporary.renameTo(target)) {
-                    if (backup.exists()) backup.renameTo(target)
-                    throw IllegalStateException("Unable to restore a plant photo")
+                if (!renameFile(temporary, target)) {
+                    val failure = IllegalStateException("Unable to restore a plant photo")
+                    if (backup.exists() && !renameFile(backup, target)) {
+                        failure.addSuppressed(
+                            IllegalStateException("Unable to recover the original plant photo: " + target.name),
+                        )
+                    }
+                    throw failure
                 }
                 committed += Triple(target, temporary, backup)
             }
