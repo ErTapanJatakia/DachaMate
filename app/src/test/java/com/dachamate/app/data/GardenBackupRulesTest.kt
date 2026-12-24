@@ -189,9 +189,10 @@ class GardenBackupRulesTest {
                 GardenBackupStore.replacePhotoFilesAtomically(
                     directory,
                     listOf("plant-1.img" to "replacement-photo".toByteArray()),
-                ) {
-                    throw IllegalStateException("simulated preference commit failure")
-                }
+                    afterReplace = {
+                        throw IllegalStateException("simulated preference commit failure")
+                    },
+                )
                 throw AssertionError("Expected the simulated preference failure")
             } catch (_: IllegalStateException) {
                 // The old photo must remain intact when the data-store commit fails.
@@ -209,9 +210,11 @@ class GardenBackupRulesTest {
         val directory = java.nio.file.Files.createTempDirectory("dachamate-empty-photo-restore").toFile()
         try {
             var committed = false
-            GardenBackupStore.replacePhotoFilesAtomically(directory, emptyList()) {
-                committed = true
-            }
+            GardenBackupStore.replacePhotoFilesAtomically(
+                directory,
+                emptyList(),
+                afterReplace = { committed = true },
+            )
             assertTrue(committed)
         } finally {
             directory.deleteRecursively()
@@ -338,6 +341,48 @@ class GardenBackupRulesTest {
                 )
             }
         }
+    }
+    @Test
+    fun stalePhotoRestoreStagingFileIsRejectedWithoutBeingOverwritten() {
+        val directory = java.nio.file.Files.createTempDirectory("dachamate-stale-photo-staging").toFile()
+        try {
+            val existing = java.io.File(directory, "plant-1.img")
+            val staleTemporary = java.io.File(directory, "plant-1.img.restore-tmp")
+            existing.writeText("original-photo")
+            staleTemporary.writeText("recoverable-stale-staging-data")
+
+            try {
+                GardenBackupStore.replacePhotoFilesAtomically(
+                    directory,
+                    listOf("plant-1.img" to "new-photo".toByteArray()),
+                )
+                throw AssertionError("Expected stale staging file to block restore")
+            } catch (failure: IllegalArgumentException) {
+                assertTrue(
+                    "Failure must explain that incomplete staging requires recovery",
+                    failure.message.orEmpty().contains("incomplete staging file"),
+                )
+            }
+
+            assertEquals("The existing photo must remain unchanged", "original-photo", existing.readText())
+            assertEquals(
+                "A stale staging file must be preserved for recovery, not truncated",
+                "recoverable-stale-staging-data",
+                staleTemporary.readText(),
+            )
+            assertFalse(java.io.File(directory, "plant-1.img.restore-backup-tmp").exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+
+
+    @Test
+    fun backupPhotoCollectionRejectsNamesThatNormalizeToAnExistingEntry() {
+        val existing = setOf("tomato-plant.jpg", "cucumber.jpg")
+        assertFalse(GardenBackupRules.canAddPhotoName(existing, "tomato-plant.jpg"))
+        assertTrue(GardenBackupRules.canAddPhotoName(existing, "pepper.jpg"))
     }
 
 }
