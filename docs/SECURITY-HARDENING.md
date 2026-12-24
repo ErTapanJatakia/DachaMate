@@ -8,6 +8,9 @@
 - Gitleaks scans all reachable Git history on pull requests, main pushes, and weekly/manual runs, including merge commits and commits reachable from all fetched refs. Its CLI version is pinned in tools/gitleaks/go.mod and updated by Dependabot.
 - Two exact historical Gitleaks fingerprints for Android emulator cache identifiers containing the SDK marker are allowlisted in .gitleaksignore; no broad rule suppression is used.
 - OpenSSF Scorecard scheduled supply-chain assessment, with SARIF results published to GitHub code scanning.
+- Detekt 2.0.0-alpha.6 Kotlin static analysis, initially non-blocking while the project's baseline is triaged.
+- MobSF v4.7.1 local-container static APK analysis. The unsigned analysis APK is processed on the GitHub-hosted runner; no MobSF cloud service or production signing credentials are used.
+- Syft v1.58.0 CycloneDX SBOM generation from the analysis APK, followed by OSV-Scanner v2.8.1 and Grype v0.124.0 SBOM vulnerability checks. Reports are retained as workflow artifacts; vulnerability findings remain report-only until reviewed and baselined.
 - Signed production release APKs receive GitHub artifact provenance attestations (SLSA build provenance) on trusted main-branch builds.
 - Every external GitHub Action is pinned to a resolved full commit SHA, with a version comment so Dependabot can maintain the pin.
 - Workflow permissions are explicitly scoped; security workflows use read-only repository access unless a specific write permission is required for security findings.
@@ -27,7 +30,7 @@ These are GitHub-side controls; workflow files cannot enable them. Confirm under
 6. Code scanning: available at no cost for public repositories. The CodeQL workflow in this PR performs Kotlin/Java analysis; review CodeQL and Scorecard findings under Security → Code scanning.
 7. Dependency Review: available for public repositories when the dependency graph is enabled; the PR workflow is already configured.
 8. Private vulnerability reporting: enable it so vulnerability reports can be submitted privately rather than in public issues.
-8. Protect main with an active ruleset:
+9. Protect main with an active ruleset:
    - Target branch: main.
    - Require a pull request before merging.
    - Require one approval only if an independent trusted reviewer is available; for a solo-maintained repository, do not configure an approval count that makes merges impossible.
@@ -38,13 +41,13 @@ These are GitHub-side controls; workflow files cannot enable them. Confirm under
    - Do not require Build DachaMate unless its pull-request path filter is changed to run for every PR; otherwise documentation-only PRs can remain blocked by a missing check.
    - Block force pushes and branch deletion.
    - Do not allow bypass for routine changes; retain an emergency administrator bypass only if operationally necessary.
-9. Actions settings:
+10. Actions settings:
    - Set default GITHUB_TOKEN permissions to read-only.
    - Require approval for workflows from outside collaborators and first-time contributors.
-   - Restrict allowed actions to this repository's exact publishers: actions/checkout, actions/setup-java, actions/setup-go, actions/cache, actions/upload-artifact, actions/download-artifact, actions/dependency-review-action, actions/attest, github/codeql-action, gradle/actions, ossf/scorecard-action, reactivecircus/android-emulator-runner.
+   - Restrict allowed actions to this repository's exact publishers: actions/checkout, actions/setup-java, actions/setup-go, actions/cache, actions/upload-artifact, actions/download-artifact, actions/dependency-review-action, actions/attest, github/codeql-action, gradle/actions, ossf/scorecard-action, reactivecircus/android-emulator-runner. The additional scanner jobs use version-pinned CLI/container releases rather than introducing additional GitHub Actions publishers.
    - Enforce full-length commit SHA pinning for actions if the policy is available.
    - Keep "Allow GitHub Actions to create and approve pull requests" disabled unless a future workflow explicitly needs it.
-10. Review repository collaborators and remove stale access. Use least privilege.
+11. Review repository collaborators and remove stale access. Use least privilege.
 
 ## Operational cautions
 
