@@ -81,3 +81,15 @@ The follow-on integration PR #252 now includes additional source-level work port
 - **Equipment (#127, #140):** current records already include manufacturer/model/serial, purchase cost/currency, useful life, warranty expiry and maintenance interval fields. Remaining work is to reconcile lifecycle forecasts/service-history UI and the unique tests from the broader #140 branch, not to replace the current record model.
 
 PR #252 remains open and unmerged. Its current head requires fresh exact-head Android unit/build and emulator runtime validation. Older branch CI results remain historical evidence only.
+
+
+## Latest integration update — 24 December 2026
+
+- PR #248 merged to `main` as `a767a8fc3b6063356c9d613fe1ec6731f6817ad6`.
+- PR #249 merged to `main` as `47cac87a738c7101ae1c84a4cc3e36641190782f`.
+- PR #254 merged to `main` as `1bdf33a4265e5f075bddb9d5fdb02881bf8f1747`; it adds atomic photo-restore safeguards, invalid utility-date filtering, calendar announcements/text-scale persistence and corrected Tracer permission disclosure.
+- Post-merge main build #980 passed unit tests, instrumentation compilation, debug/release APK assembly, release-certificate verification, APK-output verification and artifact upload. Artifact: `DachaMate-Android-980` (38,934,419 bytes; SHA-256 `26a8fda0ad1938d202fb4576c5dbf46a94b7612545447adf95cdc728038f1d01`). This is an intermediate signed build, not the final physical-testing candidate.
+- The current clean final-integration branch consolidates the remaining plant lifecycle/encyclopedia, derived preserved inventory, household workload, selected navigation semantics, launch-overlay instrumentation and contrast regression changes. Exact-head CI must pass before it can be considered ready.
+- Source comparison confirms equipment lifecycle, seed-acquisition analytics, crop-profitability logic, household-profile deletion safeguards and seasonal close-out logic are already present in current `main`; older PRs for those areas require patch-level reconciliation/supersession review, not blind reimplementation.
+
+Owner-confirmed TalkBack and switch-access assessments are complete. Physical-device acceptance remains pending and will be requested only when the remaining implementation backlog is integrated and a final signed candidate APK is available.
