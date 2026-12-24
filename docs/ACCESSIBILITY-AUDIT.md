@@ -206,3 +206,12 @@ The maintenance task record now supports backward-compatible optional parts cost
 ## Maintenance forecast and cost-entry UI — 15 December 2026
 
 The asset inventory now presents an offline maintenance forecast per selected-garden asset: last service date, next due date (or explicitly unscheduled), overdue days, completed-service count and open-task count. Maintenance task create/edit captures optional parts and labour costs and a three-letter currency; values are bounded and validated before saving. Task cards expose recorded amounts, while asset summaries total them only when all linked records use one currency. Mixed currencies are identified without producing a misleading combined amount. UI labels are bilingual and key cost controls have stable test tags. Changes are in the maintenance UI follow-up PR; standard APK build verification is pending. No device acceptance is claimed.
+
+
+## Additional palette and non-text contrast engineering — 24 December 2026
+
+The muted text token was darkened from `#626F66` to `#5B685F` after the expanded contrast matrix identified a shortfall on the soft-green planner surface. Soft-green and soft-yellow planner fills are now named shared tokens. The Material 3 theme explicitly assigns primary/on-primary, secondary/on-secondary, tertiary/on-tertiary, error/on-error, background/on-background, surface/on-surface, on-surface-variant, outline and outline-variant roles.
+
+Automated unit coverage now checks the reviewed forest, muted, warning, error and alternate-error text tokens against white, cream, soft-green and soft-yellow surfaces at 4.5:1, and checks control-outline, focus-indicator, icon-foreground and outline-variant tokens against those surfaces at 3:1.
+
+**Evidence limitation:** these are token-pair regressions. They do not prove every rendered control, icon, focus state, disabled/selected state or meaningful graphic meets contrast requirements across all screens. Manual visual review, TalkBack, keyboard and switch-access assessment remain open. No WCAG 2.2 AA conformance claim is made.
