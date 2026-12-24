@@ -94,6 +94,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import com.dachamate.app.R
 import com.dachamate.app.data.GardenPlant
+import com.dachamate.app.data.PlantLifecycleProgressionRules
 import com.dachamate.app.data.HarvestRecord
 import com.dachamate.app.data.HarvestRecordRules
 import com.dachamate.app.data.HarvestRecordStore
@@ -227,10 +228,15 @@ import java.util.Locale
 
 internal const val FOREST_ARGB: Long = 0xFF1E513B
 internal const val CREAM_ARGB: Long = 0xFFF7F5EC
-internal const val MUTED_ARGB: Long = 0xFF626F66
+internal const val MUTED_ARGB: Long = 0xFF5B685F
 internal const val WARNING_ARGB: Long = 0xFF9A5A00
 internal const val ERROR_ARGB: Long = 0xFFB3261E
 internal const val ERROR_ALT_ARGB: Long = 0xFFB42318
+internal const val SOFT_GREEN_SURFACE_ARGB: Long = 0xFFE5EFE7
+internal const val SOFT_YELLOW_SURFACE_ARGB: Long = 0xFFFFF2CC
+internal const val CONTROL_OUTLINE_ARGB: Long = FOREST_ARGB
+internal const val FOCUS_INDICATOR_ARGB: Long = FOREST_ARGB
+internal const val ICON_FOREGROUND_ARGB: Long = FOREST_ARGB
 
 private val Forest = Color(FOREST_ARGB)
 private val Cream = Color(CREAM_ARGB)
@@ -495,7 +501,25 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         stringResource(R.string.nav_settings),
     )
 
-    MaterialTheme(colorScheme = lightColorScheme(primary = Forest, background = Cream, surface = Color.White)) {
+    MaterialTheme(
+        colorScheme = lightColorScheme(
+            primary = Forest,
+            onPrimary = Color.White,
+            secondary = Forest,
+            onSecondary = Color.White,
+            tertiary = Forest,
+            onTertiary = Color.White,
+            error = Color(ERROR_ARGB),
+            onError = Color.White,
+            background = Cream,
+            onBackground = Forest,
+            surface = Color.White,
+            onSurface = Forest,
+            onSurfaceVariant = Muted,
+            outline = Color(CONTROL_OUTLINE_ARGB),
+            outlineVariant = Color(MUTED_ARGB),
+        ),
+    ) {
         CompositionLocalProvider(
             LocalDensity provides Density(
                 density = baseDensity.density,
@@ -628,10 +652,16 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         Text(stringResource(R.string.garden_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Forest)
                         Text(stringResource(R.string.garden_subtitle), color = Muted)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { gardenViewMode = "LIST" }) {
+                            TextButton(
+                                modifier = Modifier.semantics { selected = gardenViewMode == "LIST" },
+                                onClick = { gardenViewMode = "LIST" },
+                            ) {
                                 Text(stringResource(R.string.garden_list_view), color = if (gardenViewMode == "LIST") Forest else Muted)
                             }
-                            TextButton(onClick = { gardenViewMode = "PLANNER" }) {
+                            TextButton(
+                                modifier = Modifier.semantics { selected = gardenViewMode == "PLANNER" },
+                                onClick = { gardenViewMode = "PLANNER" },
+                            ) {
                                 Text(stringResource(R.string.garden_planner_view), color = if (gardenViewMode == "PLANNER") Forest else Muted)
                             }
                             TextButton(onClick = { showAddZoneDialog = true }) {
@@ -685,7 +715,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         plantPendingPhoto = plant
                                         photoPickerLauncher.launch("image/*")
                                     },
-                                    careHistory = careEvents.filter { it.plantId == plant.id && it.type in setOf("LIFECYCLE_STAGE", "HARVESTED") }.sortedByDescending { it.epochDay }.take(5),
+                                    careHistory = careEvents.filter { it.plantId == plant.id && it.type in setOf("LIFECYCLE_STAGE", "HARVESTED") }.sortedWith(compareByDescending<GardenCareEvent> { it.epochDay }.thenByDescending { it.id }),
                                     onStageChange = { plantPendingLifecycle = plant },
                                 )
                             }
@@ -888,8 +918,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                                 Text(stringResource(R.string.library_region_note), color = Muted, style = MaterialTheme.typography.bodySmall)
-                                PlantKnowledgeBase.search(libraryQuery, languageTag).forEach { guide ->
-                                    PlantGuideCard(guide, languageTag, selectedPlantingRegion)
+                                val matchingPlantGuides = PlantKnowledgeBase.search(libraryQuery, languageTag)
+                                Text(stringResource(R.string.library_results_count, matchingPlantGuides.size), color = Muted, style = MaterialTheme.typography.labelSmall)
+                                if (matchingPlantGuides.isEmpty()) {
+                                    Text(stringResource(R.string.library_no_results), color = Muted, style = MaterialTheme.typography.bodyMedium)
+                                } else {
+                                    matchingPlantGuides.forEach { guide ->
+                                        PlantGuideCard(guide, languageTag, selectedPlantingRegion)
+                                    }
                                 }
                                 Text(if (languageTag == "en-IN") "Specialist offline notes" else "Специализированные офлайн-заметки", fontWeight = FontWeight.SemiBold, color = Forest)
                                 Row(
@@ -1308,7 +1344,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     listOf("PROPERTY", "ASSETS", "UTILITIES", "WATER", "VISITS", "TASKS", "MEMBERS", "FINANCE").forEach { mode ->
-                                        TextButton(onClick = { dachaMode = mode }) {
+                                        TextButton(
+                                            modifier = Modifier.semantics { selected = dachaMode == mode },
+                                            onClick = { dachaMode = mode },
+                                        ) {
                                             Text(
                                                 stringResource(
                                                     when (mode) {
@@ -1555,6 +1594,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                     Text(member.name, fontWeight = FontWeight.Bold, color = Forest)
                                                     if (member.relationship.isNotBlank()) Text(member.relationship, color = Muted)
                                                     Text(if (member.active) stringResource(R.string.dacha_member_active) else stringResource(R.string.dacha_member_inactive), color = Muted, style = MaterialTheme.typography.labelSmall)
+                                                    val workload = HouseholdMemberRules.workload(member, dachaTasks, LocalDate.now().toEpochDay())
+                                                    Text(
+                                                        stringResource(R.string.dacha_member_workload, workload.open, workload.overdue, workload.dueToday, workload.completed),
+                                                        color = if (workload.overdue > 0) MaterialTheme.colorScheme.error else Muted,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                    )
                                                     if (member.notes.isNotBlank()) Text(member.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
                                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                         TextButton(onClick = {
@@ -1572,6 +1617,14 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                     }
                                                 }
                                             }
+                                        }
+                                        val unassignedCount = HouseholdMemberRules.unassignedOpenTaskCount(dachaTasks, selectedGardenId)
+                                        if (unassignedCount > 0) {
+                                            Text(
+                                                stringResource(R.string.dacha_member_unassigned_open_tasks, unassignedCount),
+                                                color = Muted,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
                                         }
                                         Text(stringResource(R.string.dacha_member_assignment_hint), color = Muted, style = MaterialTheme.typography.bodySmall)
                                     }
@@ -2297,11 +2350,15 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 currentStage = pendingPlant.lifecycleStage,
                 onDismiss = { plantPendingLifecycle = null },
                 onSave = { stage ->
-                    updatePlants(plants.map { if (it.id == pendingPlant.id) it.copy(lifecycleStage = stage) else it })
-                    careEvents = GardenCareStore.append(context, GardenCareEvent(
-                        gardenId = selectedGardenId, plantId = pendingPlant.id, plantName = pendingPlant.name,
-                        type = "LIFECYCLE_STAGE", note = GardenPlantLifecycle.transitionNote(pendingPlant.lifecycleStage, stage) ?: stage,
-                    ))
+                    val assessment = PlantLifecycleProgressionRules.assess(pendingPlant.lifecycleStage, stage)
+                    val acceptedStage = assessment.toStage?.takeIf { assessment.allowed }
+                    if (acceptedStage != null) {
+                        updatePlants(plants.map { if (it.id == pendingPlant.id) it.copy(lifecycleStage = acceptedStage) else it })
+                        careEvents = GardenCareStore.append(context, GardenCareEvent(
+                            gardenId = selectedGardenId, plantId = pendingPlant.id, plantName = pendingPlant.name,
+                            type = "LIFECYCLE_STAGE", note = GardenPlantLifecycle.transitionNote(pendingPlant.lifecycleStage, acceptedStage) ?: acceptedStage,
+                        ))
+                    }
                     plantPendingLifecycle = null
                 },
             )
@@ -3215,12 +3272,19 @@ private fun PlantRow(
             if (expectedHarvestDate != null) Text(stringResource(R.string.plant_harvest_expected, expectedHarvestDate), color = Forest, style = MaterialTheme.typography.bodySmall)
             Text("$status  •  $date  •  ${stringResource(R.string.interval_label, plant.wateringIntervalDays)}", color = Muted)
             if (careHistory.isNotEmpty()) {
+                var showAllLifecycleHistory by rememberSaveable(plant.id) { mutableStateOf(false) }
+                val visibleHistory = if (showAllLifecycleHistory) careHistory else careHistory.take(5)
                 Text(stringResource(R.string.plant_lifecycle_history), color = Forest, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
-                careHistory.forEach { event ->
+                visibleHistory.forEach { event ->
                     val eventDate = runCatching { LocalDate.ofEpochDay(event.epochDay).format(DateTimeFormatter.ofPattern("d MMM yyyy", appLocale)) }.getOrDefault("")
                     val transition = GardenPlantLifecycle.transitionFromNote(event.note)
                     val eventLabel = if (event.type == "HARVESTED") stringResource(R.string.plant_harvest_recorded) else transition?.let { "${lifecycleStageLabel(it.first)} → ${lifecycleStageLabel(it.second)}" } ?: lifecycleStageLabel(event.note)
                     Text(stringResource(R.string.plant_lifecycle_event, eventDate, eventLabel), color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
+                if (careHistory.size > 5) {
+                    TextButton(onClick = { showAllLifecycleHistory = !showAllLifecycleHistory }) {
+                        Text(if (showAllLifecycleHistory) stringResource(R.string.plant_history_show_less) else stringResource(R.string.plant_history_show_all, careHistory.size))
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -3254,21 +3318,32 @@ private fun EmptyState() {
 
 @Composable
 private fun UpdatePlantLifecycleDialog(currentStage: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var selected by rememberSaveable(currentStage) { mutableStateOf(currentStage) }
-    val stages = listOf("SEEDLING", "GROWING", "FLOWERING", "FRUITING", "HARVEST_READY", "DORMANT")
+    val canonicalCurrentStage = GardenPlantLifecycle.normalize(currentStage)
+    val availableStages = PlantLifecycleProgressionRules.nextStages(canonicalCurrentStage)
+    var selected by rememberSaveable(canonicalCurrentStage) { mutableStateOf(availableStages.firstOrNull().orEmpty()) }
+    val assessment = selected.takeIf { it.isNotBlank() }?.let {
+        PlantLifecycleProgressionRules.assess(canonicalCurrentStage, it)
+    }
+    val english = LocalContext.current.resources.configuration.locales[0].language == "en"
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.plant_stage_dialog_title), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                stages.forEach { stage ->
+                Text(stringResource(R.string.plant_stage_current, lifecycleStageLabel(canonicalCurrentStage)), color = Muted, style = MaterialTheme.typography.bodySmall)
+                availableStages.forEach { stage ->
                     TextButton(onClick = { selected = stage }, modifier = Modifier.fillMaxWidth()) {
                         Text((if (selected == stage) "✓ " else "") + lifecycleStageLabel(stage), color = if (selected == stage) Forest else Muted)
                     }
                 }
+                assessment?.let { Text(if (english) it.reasonEn else it.reasonRu, color = Muted, style = MaterialTheme.typography.bodySmall) }
             }
         },
-        confirmButton = { Button(onClick = { if (selected != currentStage) onSave(selected) else onDismiss() }) { Text(stringResource(R.string.save)) } },
+        confirmButton = {
+            Button(onClick = { assessment?.takeIf { it.allowed }?.let { onSave(it.toStage!!) } }, enabled = assessment?.allowed == true) {
+                Text(stringResource(R.string.save))
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
@@ -3295,6 +3370,7 @@ private fun AddPlantDialog(
     var bed by rememberSaveable { mutableStateOf("") }
     var interval by rememberSaveable { mutableStateOf("7") }
     var stage by rememberSaveable { mutableStateOf("SEEDLING") }
+    var stageMenuExpanded by remember { mutableStateOf(false) }
     var selectedZoneId by rememberSaveable { mutableStateOf(zones.firstOrNull()?.id.orEmpty()) }
     var positionX by rememberSaveable { mutableStateOf("1") }
     var positionY by rememberSaveable { mutableStateOf("1") }
@@ -3311,7 +3387,19 @@ private fun AddPlantDialog(
                 OutlinedTextField(variety, { variety = it }, label = { Text(stringResource(R.string.field_variety)) }, singleLine = true)
                 OutlinedTextField(bed, { bed = it }, label = { Text(stringResource(R.string.field_bed)) }, singleLine = true)
                 OutlinedTextField(interval, { interval = it.filter(Char::isDigit).take(2) }, label = { Text(stringResource(R.string.field_interval)) }, singleLine = true)
-                OutlinedTextField(stage, { stage = it.uppercase().filter { char -> char.isLetter() || char == '_' }.take(20) }, label = { Text(stringResource(R.string.lifecycle_stage_input)) }, singleLine = true)
+                Box {
+                    OutlinedButton(onClick = { stageMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("${stringResource(R.string.lifecycle_stage_input)}: ${lifecycleStageLabel(stage)}")
+                    }
+                    DropdownMenu(expanded = stageMenuExpanded, onDismissRequest = { stageMenuExpanded = false }) {
+                        GardenPlantLifecycle.stages.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(lifecycleStageLabel(option)) },
+                                onClick = { stage = option; stageMenuExpanded = false },
+                            )
+                        }
+                    }
+                }
                 OutlinedTextField(plantedDate, { plantedDate = it.take(10) }, label = { Text(stringResource(R.string.plant_planted_date)) }, singleLine = true)
                 OutlinedTextField(expectedHarvestDate, { expectedHarvestDate = it.take(10) }, label = { Text(stringResource(R.string.plant_expected_harvest_date)) }, singleLine = true)
                 if (zones.isNotEmpty()) {
@@ -3828,8 +3916,8 @@ internal fun GardenPlanner(
                                         ),
                                         colors = CardDefaults.cardColors(
                                             containerColor = when {
-                                                occupants.isNotEmpty() -> Color(0xFFE5EFE7)
-                                                cellOverlays.isNotEmpty() -> Color(0xFFFFF2CC)
+                                                occupants.isNotEmpty() -> Color(SOFT_GREEN_SURFACE_ARGB)
+                                                cellOverlays.isNotEmpty() -> Color(SOFT_YELLOW_SURFACE_ARGB)
                                                 else -> Cream
                                             },
                                         ),
