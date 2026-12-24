@@ -48,7 +48,7 @@ jobs:
       # restore the snapshot instead of recreating and cold-booting the AVD.
       - name: Cache Android emulator AVD
         id: avd-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.android/avd/*
@@ -85,7 +85,7 @@ jobs:
 
       - name: Upload instrumentation test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: DachaMate-Accessibility-Runtime-${{ github.run_number }}
           path: |
