@@ -418,5 +418,22 @@ class DachaTasksFinanceRulesTest {
         assertEquals(0, HouseholdMemberRules.unassignedOpenTaskCount(tasks, " "))
     }
 
+    @Test
+    fun householdWorkloadIgnoresMissingDueDatesAndRejectsInvalidReferenceDate() {
+        val today = LocalDate.of(2026, 12, 24).toEpochDay()
+        val member = HouseholdMember(id = "member-1", gardenId = "north", name = "Alex")
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "No due date", assigneeMemberId = "member-1"),
+            DachaTask(gardenId = "north", title = "Invalid due date", assigneeMemberId = "member-1", dueEpochDay = Long.MAX_VALUE),
+            DachaTask(gardenId = "north", title = "Completed overdue", assigneeMemberId = "member-1", completed = true, dueEpochDay = today - 1),
+        )
+        val workload = HouseholdMemberRules.workload(member, tasks, today)
+        assertEquals(2, workload.open)
+        assertEquals(0, workload.overdue)
+        assertEquals(0, workload.dueToday)
+        assertEquals(1, workload.completed)
+        assertEquals(HouseholdMemberWorkload(), HouseholdMemberRules.workload(member, tasks, Long.MAX_VALUE))
+    }
+
 }
 
