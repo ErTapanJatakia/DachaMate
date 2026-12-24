@@ -6,6 +6,7 @@
 - CodeQL static analysis for Kotlin/Java on pull requests, pushes to main, and a weekly schedule.
 - Dependency Review on pull requests, failing when a newly introduced dependency has a High or Critical advisory.
 - Gitleaks scans all reachable Git history on pull requests, main pushes, and weekly/manual runs, including merge commits and commits reachable from all fetched refs.
+- Two exact historical Gitleaks fingerprints for Android emulator cache identifiers containing the SDK marker are allowlisted in .gitleaksignore; no broad rule suppression is used.
 - OpenSSF Scorecard scheduled supply-chain assessment, with SARIF results published to GitHub code scanning.
 - Signed production release APKs receive GitHub artifact provenance attestations (SLSA build provenance) on trusted main-branch builds.
 - Every external GitHub Action is pinned to a resolved full commit SHA, with a version comment so Dependabot can maintain the pin.
