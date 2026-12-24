@@ -153,3 +153,10 @@ This is source and unit-test implementation on a stacked integration branch. It 
 Utility consumption aggregation now excludes records whose epoch-day value cannot be represented by the supported `java.time.LocalDate` calendar. Valid readings retain the existing meter grouping, normalization, same-day de-duplication, reset handling and chronological aggregation. Regression tests cover `Long.MIN_VALUE`/`Long.MAX_VALUE`, invalid-only input and reversed input order. The earlier utility edge-case tests for negative/non-finite values, zero baselines, normalized meter/unit labels and same-day readings are retained in this integration branch.
 
 The change is committed in the stacked integration branch; CI and full integration validation remain pending. Invalid historical records are ignored only for derived summaries; this change does not mutate or delete stored readings.
+
+
+## Evidence updates — 24 December 2026 (calendar and accessibility persistence integration)
+
+The watering calendar now exposes full localized weekday names to assistive technology while retaining compact visual labels. Day announcements include watering-task and expected-harvest counts when present. The navigation accessibility instrumentation suite now checks calendar month controls, weekday/day announcements and selected-day state, plus persistence of the 150% accessibility text scale across activity recreation. These are automated semantics/runtime checks, not a substitute for manual TalkBack and switch-access assessment.
+
+The changes are committed in the same stacked integration candidate as the export, backup/photo-restore and utility-reading safeguards. Fresh exact-head CI and emulator execution are required before claiming validation.
