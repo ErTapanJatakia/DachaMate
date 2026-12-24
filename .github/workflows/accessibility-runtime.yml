@@ -18,9 +18,12 @@ concurrency:
 jobs:
   compose-accessibility-runtime:
     name: Optional Emulator Accessibility Tests (non-blocking)
-    # Use the hosted Ubuntu runner with KVM-backed Android Emulator support.
-    # This avoids depending on the limited macOS Intel runner pool.
+    # GitHub-hosted Ubuntu VMs may not expose /dev/kvm. Explicitly allow the
+    # Android Emulator's slower TCG software CPU backend instead of letting
+    # android-emulator-runner disable acceleration and fail during launch.
     runs-on: ubuntu-24.04
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     timeout-minutes: 40
     continue-on-error: true
     steps:
@@ -48,7 +51,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: dachamate-avd-macos-15-intel-api35-x86_64-pixel6-v1
+          key: dachamate-avd-ubuntu-tcg-api35-x86_64-pixel6-v2
 
       - name: Create clean emulator snapshot for cache
         if: steps.avd-cache.outputs.cache-hit != 'true'
