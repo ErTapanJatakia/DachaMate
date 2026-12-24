@@ -5,7 +5,7 @@
 - Dependabot weekly updates for Gradle dependencies and GitHub Actions.
 - CodeQL static analysis for Kotlin/Java on pull requests, pushes to main, and a weekly schedule.
 - Dependency Review on pull requests, failing when a newly introduced dependency has a High or Critical advisory.
-- Gitleaks scans on pull requests, main pushes, and weekly scheduled runs.
+- Gitleaks scans the complete pull-request commit range and main-branch push range; weekly/manual runs scan all reachable Git history.
 - OpenSSF Scorecard scheduled supply-chain assessment, with SARIF results published to GitHub code scanning.
 - Every external GitHub Action is pinned to a resolved full commit SHA, with a version comment so Dependabot can maintain the pin.
 - Workflow permissions are explicitly scoped; security workflows use read-only repository access unless a specific write permission is required for security findings.
