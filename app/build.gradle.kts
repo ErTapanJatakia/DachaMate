@@ -9,20 +9,26 @@ val tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN").orN
 val tracerConfigured = tracerAppToken.isNotBlank() && tracerPluginToken.isNotBlank()
 
 tracer {
-    if (tracerConfigured) {
-        create("defaultConfig") {
+    create("defaultConfig") {
+        if (tracerConfigured) {
             appToken = tracerAppToken
             pluginToken = tracerPluginToken
             uploadMapping = true
             uploadRetryCount = 2
             dontFailOnUploadFailure = true
             environment = "production"
-        }
-        create("debug") {
+        } else {
+            // PR and local builds must remain credential-free. Explicitly disable
+            // Tracer so its Gradle plugin does not validate missing credentials.
             isDisabled = true
             uploadMapping = false
             environment = "development"
         }
+    }
+    create("debug") {
+        isDisabled = true
+        uploadMapping = false
+        environment = "development"
     }
 }
 
