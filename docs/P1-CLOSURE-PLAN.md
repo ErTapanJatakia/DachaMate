@@ -160,3 +160,8 @@ The change is committed in the stacked integration branch; CI and full integrati
 The watering calendar now exposes full localized weekday names to assistive technology while retaining compact visual labels. Day announcements include watering-task and expected-harvest counts when present. The navigation accessibility instrumentation suite now checks calendar month controls, weekday/day announcements and selected-day state, plus persistence of the 150% accessibility text scale across activity recreation. These are automated semantics/runtime checks, not a substitute for manual TalkBack and switch-access assessment.
 
 The changes are committed in the same stacked integration candidate as the export, backup/photo-restore and utility-reading safeguards. Fresh exact-head CI and emulator execution are required before claiming validation.
+
+
+## Evidence updates — 24 December 2026 (network permission disclosure)
+
+Corrected the README privacy statement to disclose the Android `INTERNET` permission for optional Tracer crash/ANR diagnostic delivery in configured release builds. The statement now distinguishes diagnostic transport from core garden/household data, which remain local and usable offline, and is consistent with the existing Tracer integration documentation.
