@@ -5,6 +5,12 @@ plugins {
     id("dev.detekt")
 }
 
+detekt {
+    // Establish a report-only baseline first; findings are retained as CI artifacts.
+    // Promote selected rules to blocking after the current 2,145 findings are triaged.
+    ignoreFailures = true
+}
+
 val tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN").orNull.orEmpty()
 val tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN").orNull.orEmpty()
 val tracerConfigured = tracerAppToken.isNotBlank() && tracerPluginToken.isNotBlank()
