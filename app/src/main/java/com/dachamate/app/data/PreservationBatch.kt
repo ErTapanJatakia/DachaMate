@@ -18,6 +18,19 @@ data class PreservationBatch(
     val notes: String = "",
 )
 
+/** Derived inventory view of preserved batches; it does not create a second stock ledger. */
+data class PreservedInventorySummary(
+    val cropName: String,
+    val method: String,
+    val unit: String,
+    val availableQuantity: Double,
+    val batchCount: Int,
+    val linkedBatchCount: Int,
+    val unlinkedBatchCount: Int,
+    val earliestPreservedEpochDay: Long,
+    val latestPreservedEpochDay: Long,
+)
+
 object PreservationBatchRules {
     fun upsert(entries: List<PreservationBatch>, value: PreservationBatch): List<PreservationBatch> {
         val normalized = normalize(value)
@@ -102,6 +115,49 @@ object PreservationBatchRules {
             remainingQuantity = remaining,
             batchCount = linked.size,
             overAllocated = preserved > harvestedQuantity,
+        )
+    }
+
+    /**
+     * Derives a garden-scoped preserved-produce inventory from existing batches.
+     * No stock movements or duplicate persisted inventory records are created.
+     * Different crops, methods and units remain separate; invalid dates and
+     * unrepresentable aggregates are omitted rather than guessed.
+     */
+    fun inventoryByCropMethod(
+        batches: List<PreservationBatch>,
+        gardenId: String,
+    ): List<PreservedInventorySummary> {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return emptyList()
+        val eligible = batches.asSequence()
+            .filter { it.gardenId.trim() == scope }
+            .map(::normalize)
+            .filter {
+                it.cropName.isNotBlank() && it.method.isNotBlank() && it.quantity > 0.0 &&
+                    runCatching { LocalDate.ofEpochDay(it.preservedEpochDay) }.isSuccess
+            }
+            .toList()
+        return eligible.groupBy {
+            Triple(it.cropName.trim().lowercase(), it.method.trim().lowercase(), it.unit.trim().lowercase())
+        }.mapNotNull { (_, rows) ->
+            val quantity = rows.sumOf { it.quantity }
+            if (!quantity.isFinite() || quantity <= 0.0) return@mapNotNull null
+            val first = rows.first()
+            PreservedInventorySummary(
+                cropName = first.cropName,
+                method = first.method,
+                unit = first.unit,
+                availableQuantity = quantity,
+                batchCount = rows.size,
+                linkedBatchCount = rows.count { it.harvestRecordId.isNotBlank() },
+                unlinkedBatchCount = rows.count { it.harvestRecordId.isBlank() },
+                earliestPreservedEpochDay = rows.minOf { it.preservedEpochDay },
+                latestPreservedEpochDay = rows.maxOf { it.preservedEpochDay },
+            )
+        }.sortedWith(
+            compareBy<PreservedInventorySummary> { it.cropName.lowercase() }
+                .thenBy { it.method.lowercase() }.thenBy { it.unit.lowercase() },
         )
     }
 
