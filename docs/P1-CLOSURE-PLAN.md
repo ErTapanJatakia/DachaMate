@@ -165,3 +165,8 @@ The changes are committed in the same stacked integration candidate as the expor
 ## Evidence updates — 24 December 2026 (network permission disclosure)
 
 Corrected the README privacy statement to disclose the Android `INTERNET` permission for optional Tracer crash/ANR diagnostic delivery in configured release builds. The statement now distinguishes diagnostic transport from core garden/household data, which remain local and usable offline, and is consistent with the existing Tracer integration documentation.
+
+
+## Evidence updates — 24 December 2026 (palette and non-text contrast)
+
+Darkened the muted text token, promoted planner soft-green/soft-yellow fills to shared tokens, and explicitly set semantic Material 3 colour roles for text, surfaces, outlines and focus treatments. Added unit contrast matrices for normal text (4.5:1) and non-text control/focus/icon tokens (3:1) across four reviewed app surfaces. These checks are source-token evidence only; rendered state coverage and manual accessibility assessment remain required.
