@@ -170,3 +170,19 @@ Corrected the README privacy statement to disclose the Android `INTERNET` permis
 ## Evidence updates — 24 December 2026 (palette and non-text contrast)
 
 Darkened the muted text token, promoted planner soft-green/soft-yellow fills to shared tokens, and explicitly set semantic Material 3 colour roles for text, surfaces, outlines and focus treatments. Added unit contrast matrices for normal text (4.5:1) and non-text control/focus/icon tokens (3:1) across four reviewed app surfaces. These checks are source-token evidence only; rendered state coverage and manual accessibility assessment remain required.
+
+
+## Evidence update — 24 December 2026 (current integration baseline)
+
+PR #248, #249, #254 and #256 are now merged into `main`. The current main commit at this update is `3f2d752e316d19569b25a64675fd0045c2932b78`; the immediately preceding integration merge commit `7dbbf2e3eb600ab92eb7d91d5442765397e7a232` passed exact-head Android build #986 and emulator accessibility runtime #233 before merge. The main-branch post-merge build #984 was cancelled when the branch advanced; a fresh main build is still required after the remaining accessibility follow-up is integrated.
+
+The merged implementation now includes selected-garden UTF-8 document export, atomic backup/photo restore safeguards, invalid utility-date filtering, calendar announcements and text-scale persistence, plant lifecycle/encyclopedia improvements, derived preserved-produce inventory, household workload summaries, selected navigation semantics, launch-overlay runtime coverage, contrast token matrices and infrastructure-overlay data-rule tests.
+
+The exact-head checks for PR #256 passed: Android build #986 and emulator accessibility #233. Build #986 artifact `DachaMate-Android-986` is an intermediate PR artifact (38,960,000 bytes; SHA-256 `5d2ffa2fde6999930bfb69c254055eb7126131bdc02fb2170160768039971a98`); it is not yet designated as the final main-branch acceptance APK.
+
+The remaining unique runtime coverage from legacy PR #130 is being completed in PR #257: item-specific infrastructure overlay Edit/Remove actions, 48dp touch-target checks, confirmation-gated removal, and the explicit non-drag plant Move action. Its exact-head build and emulator checks are pending. The existing main implementation retains confirmation before destructive overlay removal; the old branch's immediate removal behavior is intentionally not reintroduced.
+
+**Acceptance status correction:** owner-confirmed manual TalkBack and switch-access assessments are complete. Do not report those two assessments as pending or ask the owner to repeat them absent a new regression. Physical-device acceptance remains pending by owner direction until all implementation PRs are integrated and a final signed APK is verified.
+
+DM-155 still requires actual Android document-provider handoff and process-death/cache-loss verification. DM-156 still requires full Context-backed backup/restore round-trip, malformed-input and rollback runtime verification beyond unit/source compilation. DM-165 still requires controlled Tracer receipt/mapping verification; successful APK assembly is not evidence of external diagnostic event delivery. These are not silently closed by the integration merge or accessibility workflows.
+
