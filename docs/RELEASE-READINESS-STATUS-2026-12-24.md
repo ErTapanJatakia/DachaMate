@@ -106,3 +106,20 @@ Owner-confirmed TalkBack and switch-access assessments are complete. Physical-de
 - PR #257 exact-head Android build and emulator accessibility checks are queued/running; no pass is claimed yet.
 - TalkBack and switch-access manual assessments are owner-confirmed complete. Physical-device acceptance remains deferred until PR #257 and the main post-merge build/regression complete and a final signed APK is verified.
 
+
+
+## Implementation backlog closure — 24 December 2026
+
+- PR #256 merged as `7dbbf2e3eb600ab92eb7d91d5442765397e7a232` after exact-head Android build #986 and emulator accessibility runtime #233 passed.
+- PR #257 merged as `481feafd9186b3f5b3631dc52b0db5295b3eefca`. Its exact-head Android build #988 passed unit tests, instrumentation compilation, debug/release APK assembly and release-certificate verification. The advisory emulator runtime workflow #233 was still running at merge time; it executes the full connected Android instrumentation suite.
+- The remaining unique work from legacy PR #130 is now integrated: stable tags for named overlay Edit/Remove actions, accessibility assertions for 48dp touch targets and action labels, confirmation-gated removal coverage, and the explicit non-drag plant Move action regression.
+- All previously open implementation and evidence PRs have been reconciled. GitHub reports **zero open PRs**. Superseded source branches and their commits remain available for provenance.
+- The exact-head PR artifact `DachaMate-Android-988` (38,961,177 bytes; SHA-256 `3501fd6d39ab830e64b015676ba8d6ea522caaebbb9d74da964783213aff185a`) passed signing verification against the configured keystore certificate. It is a PR build artifact, not yet the designated final main-branch acceptance artifact.
+- A fresh post-merge main Android build is pending/running on the final integration commit. Earlier post-merge main run #984 was cancelled by subsequent branch updates; it is not counted as a pass.
+
+**Implementation status:** all currently open implementation PRs are closed/merged. This clears the implementation backlog for the physical-testing hand-off, subject to final main-branch signed APK verification and review of the full emulator instrumentation result.
+
+**Still separate from implementation closure:** Android document-provider handoff/process-recreation checks for export; complete Context-backed backup/restore round-trip and failure-injection runtime verification; controlled Tracer diagnostic receipt/mapping; and the owner's physical-device acceptance. TalkBack and switch-access assessments are already owner-confirmed complete and will not be repeated.
+
+No version change, GitHub release, RuStore upload or publication has been performed. Version remains `1.0.0`.
+
