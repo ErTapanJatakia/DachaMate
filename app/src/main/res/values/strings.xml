@@ -79,6 +79,11 @@
     <string name="library_title">Справочник растений</string>
     <string name="library_subtitle">Офлайн-советы по выращиванию и совместимости растений.</string>
     <string name="library_search">Поиск в справочнике</string>
+    <string name="library_results_count">Найдено культур: %1$d</string>
+    <string name="library_no_results">По запросу ничего не найдено. Попробуйте название культуры на русском или английском языке либо тему: почва, освещение или полив.</string>
+    <string name="plant_stage_current">Текущая стадия: %1$s</string>
+    <string name="plant_history_show_all">Показать все события (%1$d)</string>
+    <string name="plant_history_show_less">Показать меньше событий</string>
     <string name="library_region_note">Сроки ориентировочные для умеренного климата. Учитывайте регион, сорт, прогноз погоды и местные даты заморозков.</string>
     <string name="guide_season">Посев и сезон</string>
     <string name="guide_light">Освещение</string>
@@ -667,4 +672,6 @@
     <string name="launch_overlay_countdown">Продолжение через %1$d сек.</string>
     <string name="garden_grid_cell_position">Ряд %1$d, колонка %2$d</string>
     <string name="garden_export_saved">Данные сада сохранены.</string>
+    <string name="dacha_member_workload">Задачи: открыто — %1$d · просрочено — %2$d · на сегодня — %3$d · выполнено — %4$d</string>
+    <string name="dacha_member_unassigned_open_tasks">Неназначенные открытые задачи: %1$d</string>
 </resources>
