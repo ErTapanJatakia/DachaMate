@@ -672,4 +672,6 @@
     <string name="launch_overlay_countdown">Continuing in %1$d seconds</string>
     <string name="garden_grid_cell_position">Row %1$d, column %2$d</string>
     <string name="garden_export_saved">Garden export saved.</string>
+    <string name="dacha_member_workload">Tasks: %1$d open · %2$d overdue · %3$d due today · %4$d completed</string>
+    <string name="dacha_member_unassigned_open_tasks">Unassigned open tasks: %1$d</string>
 </resources>
