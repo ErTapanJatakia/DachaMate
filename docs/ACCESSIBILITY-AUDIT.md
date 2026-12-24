@@ -148,9 +148,11 @@ This matrix enumerates the 55 Level A and Level AA success criteria in WCAG 2.2.
 
 - **1.1.1 / 1.3.1 / 4.1.2:** selected content descriptions, labelled navigation, grouped toggles and button semantics have source or focused-test evidence; screen-wide and TalkBack review remains.
 - **1.4.3:** selected palette combinations have contrast regression tests; full screen/component/state coverage remains.
-- **1.4.4:** an in-app 50%–200% text-size control exists on the assessment branch; full reflow, clipping and task completion review remains.
+- **1.4.4:** the in-app 50%–200% text-size control has keyboard adjustment/reset coverage (PR #246) and focused emulator coverage at 200% system text scale for Settings section/action reachability, notification-toggle operation, and slider/reset usability (PR #247; Android build and emulator workflow passed on `3cbf2c58d5738a10b5cdfaf0cec099a8df3a0d5f`). This is limited Settings evidence only; full-app reflow, clipping, layout and task-completion review remain.
 - **2.4.6 / 2.5.3:** selected visible labels and interactive-control names have Compose test coverage; full navigation and control inventory remains.
 - **2.5.8:** selected navigation and planner targets have dimension tests; all controls and applicable exceptions remain to be assessed.
+
+- **2.1.1 / 2.1.2:** selected Settings language controls, text-size adjustment/reset, legal-dialog launch/dismissal and focus restoration have keyboard instrumentation coverage (PR #246; Android build and emulator workflow passed on `2f4a373b32f43d689a691b75c12c6c39955eb135`). This does not establish complete keyboard-only operation across the application; remaining destinations, dialogs, overlays and escape paths require review.
 
 The next assessment pass must replace each pending disposition with **Pass**, **Fail**, or **Not applicable** plus a concise rationale and evidence reference. Criteria without a valid applicability rationale must remain open.
 
