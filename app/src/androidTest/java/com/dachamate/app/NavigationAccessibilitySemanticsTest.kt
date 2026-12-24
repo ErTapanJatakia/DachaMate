@@ -1557,6 +1557,32 @@ class SettingsLargeTextReflowAccessibilityTest {
     }
 
     @Test
+    fun textScaleSliderAndResetRemainUsableAtTwoHundredPercentSystemTextScale() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
+
+        val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        slider.performScrollTo()
+        slider.assertIsDisplayed()
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(125f) }
+        composeRule.waitForIdle()
+        assertTrue(
+            "The large-text Settings slider must expose its current percentage",
+            slider.fetchSemanticsNode().config[SemanticsProperties.StateDescription].contains("125"),
+        )
+
+        val reset = composeRule.onNodeWithTag("accessibility_text_scale_reset")
+        reset.performScrollTo()
+        reset.assertIsDisplayed()
+        reset.performClick()
+        composeRule.waitForIdle()
+        assertTrue(
+            "The large-text Settings reset action must restore the default percentage",
+            slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 100f,
+        )
+    }
+
+    @Test
     fun notificationCheckboxesRemainOperableAfterLargeTextScrollNavigation() {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
