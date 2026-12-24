@@ -2,7 +2,7 @@
 
 ## Current status
 
-**Assessment in progress.** DachaMate V1.0.0 is being evaluated against the applicable WCAG 2.2 Level A and Level AA success criteria, interpreted for equivalent native Android user-interface outcomes.
+**Assessment record in progress.** DachaMate V1.0.0 is being evaluated against the applicable WCAG 2.2 Level A and Level AA success criteria, interpreted for equivalent native Android user-interface outcomes. The owner confirms that manual TalkBack and switch-access assessment has been completed. This owner-reported completion is not, by itself, a criterion-by-criterion WCAG conformance declaration.
 
 This record distinguishes implemented accessibility measures, automated regression evidence, manual verification still required, and criteria that may be not applicable to this native application. A conformance declaration will be published only after the applicable criteria have been assessed and evidence reviewed.
 
@@ -188,9 +188,9 @@ Engineering will be ready for physical-device acceptance when:
 - Automated checks and focused emulator tests pass, with limitations clearly recorded.
 - Source-level issues found during assessment are fixed and retested.
 - The bilingual statement and assessment record accurately describe the verified scope.
-- A concise physical acceptance checklist is prepared for TalkBack, font/display scaling, keyboard/switch access, touch targets, focus, contrast and critical user journeys.
+- A concise physical acceptance checklist is prepared for font/display scaling, touch targets, focus, contrast and critical user journeys. TalkBack and switch-access assessment have already been completed by the owner and are not to be repeated absent a regression.
 
-Physical-device acceptance is a separate final validation stage. Its completion will be requested only after engineering sign-off.
+Physical-device acceptance is a separate final validation stage. The owner will perform it only after all remaining implementation work is complete and integrated.
 
 
 ## Asset maintenance lifecycle forecast — 15 December 2026
@@ -206,3 +206,12 @@ The maintenance task record now supports backward-compatible optional parts cost
 ## Maintenance forecast and cost-entry UI — 15 December 2026
 
 The asset inventory now presents an offline maintenance forecast per selected-garden asset: last service date, next due date (or explicitly unscheduled), overdue days, completed-service count and open-task count. Maintenance task create/edit captures optional parts and labour costs and a three-letter currency; values are bounded and validated before saving. Task cards expose recorded amounts, while asset summaries total them only when all linked records use one currency. Mixed currencies are identified without producing a misleading combined amount. UI labels are bilingual and key cost controls have stable test tags. Changes are in the maintenance UI follow-up PR; standard APK build verification is pending. No device acceptance is claimed.
+
+
+## Additional palette and non-text contrast engineering — 24 December 2026
+
+The muted text token was darkened from `#626F66` to `#5B685F` after the expanded contrast matrix identified a shortfall on the soft-green planner surface. Soft-green and soft-yellow planner fills are now named shared tokens. The Material 3 theme explicitly assigns primary/on-primary, secondary/on-secondary, tertiary/on-tertiary, error/on-error, background/on-background, surface/on-surface, on-surface-variant, outline and outline-variant roles.
+
+Automated unit coverage now checks the reviewed forest, muted, warning, error and alternate-error text tokens against white, cream, soft-green and soft-yellow surfaces at 4.5:1, and checks control-outline, focus-indicator, icon-foreground and outline-variant tokens against those surfaces at 3:1.
+
+**Evidence limitation:** these are token-pair regressions. They do not prove every rendered control, icon, focus state, disabled/selected state or meaningful graphic meets contrast requirements across all screens. The owner confirms TalkBack and switch-access assessment is complete; rendered visual/contrast/focus review and criterion-by-criterion disposition remain engineering evidence tasks. No WCAG 2.2 AA conformance claim is made.
