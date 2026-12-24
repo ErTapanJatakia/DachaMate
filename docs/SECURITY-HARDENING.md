@@ -41,7 +41,7 @@ These are GitHub-side controls; workflow files cannot enable them. Confirm under
 9. Actions settings:
    - Set default GITHUB_TOKEN permissions to read-only.
    - Require approval for workflows from outside collaborators and first-time contributors.
-   - Restrict allowed actions to the required publishers where practical: actions/*, github/codeql-action, gradle/actions, ossf/scorecard-action, reactivecircus/android-emulator-runner.
+   - Restrict allowed actions to this repository's exact publishers: actions/checkout, actions/setup-java, actions/setup-go, actions/cache, actions/upload-artifact, actions/download-artifact, actions/dependency-review-action, actions/attest, github/codeql-action, gradle/actions, ossf/scorecard-action, reactivecircus/android-emulator-runner.
    - Enforce full-length commit SHA pinning for actions if the policy is available.
    - Keep "Allow GitHub Actions to create and approve pull requests" disabled unless a future workflow explicitly needs it.
 10. Review repository collaborators and remove stale access. Use least privilege.
