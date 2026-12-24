@@ -50,6 +50,18 @@ The following open PRs contain feature work that still needs dependency-aware re
 
 Other open PRs must remain in the portfolio inventory until their changed files and dependencies are reviewed. Do not close or merge a PR based only on its age, title, or a presumed duplicate.
 
+## Integration reconciliation update — 24 December 2026
+
+- PR #248 merged to `main` as `a767a8fc3b6063356c9d613fe1ec6731f6817ad6`.
+- PR #249 merged to `main` as `47cac87a738c7101ae1c84a4cc3e36641190782f`.
+- Post-merge main Android build #980 passed unit tests, instrumentation compilation, debug/release APK assembly, release-certificate verification, APK-output verification and artifact upload. Artifact: `DachaMate-Android-980` (38,934,419 bytes; SHA-256 `26a8fda0ad1938d202fb4576c5dbf46a94b7612545447adf95cdc728038f1d01`).
+- PR #254 is a clean current-main port of the backup/restore, utility, calendar and README disclosure work from #250. Its own exact-head build #981 and emulator workflow #229 were running at this revision.
+- PR #255 is stacked on #254 and ports plant lifecycle/encyclopedia, derived preserved inventory, household workload summaries, selected navigation semantics, launch-overlay accessibility instrumentation and contrast regression coverage. Its exact-head CI must pass before integration.
+- The earlier #250/#251/#252/#253 branches remain useful source/evidence branches but have diverged through squash integration. Their source work is being consolidated into clean current-main integration branches rather than force-merging stale ancestry.
+- Source comparison confirms equipment lifecycle, seed-acquisition analytics, crop-profitability logic, household-profile deletion safeguards and seasonal close-out logic are already present in current `main`; their older PRs require patch-level reconciliation and supersession review, not blind reimplementation.
+
+Owner-confirmed TalkBack and switch-access assessments are complete. Physical-device acceptance remains pending and will be requested only when the remaining implementation backlog has been integrated and a final signed candidate APK is available.
+
 ## Engineering sequence
 
 1. Review and integrate #248, #249, #250 and #251 in dependency order, with fresh CI after each base transition.
