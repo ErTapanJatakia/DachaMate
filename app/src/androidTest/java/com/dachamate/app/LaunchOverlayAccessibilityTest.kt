@@ -2,14 +2,15 @@ package com.dachamate.app
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,7 +30,7 @@ class LaunchOverlayAccessibilityTest {
 
         // The five-second timer is a convenience, never a gate: one activation continues immediately.
         overlay.performClick()
-        overlay.assertDoesNotExist()
+        assertTrue(composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("bottom_navigation_0").assertIsDisplayed()
     }
     @Test
@@ -41,7 +42,7 @@ class LaunchOverlayAccessibilityTest {
         composeRule.mainClock.advanceTimeBy(5_000)
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("launch_overlay").assertDoesNotExist()
+        assertTrue(composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("bottom_navigation_0").assertIsDisplayed()
     }
 
