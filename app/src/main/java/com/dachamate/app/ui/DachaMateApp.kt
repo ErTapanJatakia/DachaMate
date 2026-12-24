@@ -1596,10 +1596,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                     Text(if (member.active) stringResource(R.string.dacha_member_active) else stringResource(R.string.dacha_member_inactive), color = Muted, style = MaterialTheme.typography.labelSmall)
                                                     val workload = HouseholdMemberRules.workload(member, dachaTasks, LocalDate.now().toEpochDay())
                                                     Text(
-                                                        if (LanguageStore.getLanguageTag(context) == "en-IN")
-                                                            "Tasks: ${workload.open} open · ${workload.overdue} overdue · ${workload.dueToday} due today · ${workload.completed} completed"
-                                                        else
-                                                            "Задачи: ${workload.open} открыто · ${workload.overdue} просрочено · ${workload.dueToday} на сегодня · ${workload.completed} выполнено",
+                                                        stringResource(R.string.dacha_member_workload, workload.open, workload.overdue, workload.dueToday, workload.completed),
                                                         color = if (workload.overdue > 0) MaterialTheme.colorScheme.error else Muted,
                                                         style = MaterialTheme.typography.bodySmall,
                                                     )
@@ -1624,10 +1621,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         val unassignedCount = HouseholdMemberRules.unassignedOpenTaskCount(dachaTasks, selectedGardenId)
                                         if (unassignedCount > 0) {
                                             Text(
-                                                if (LanguageStore.getLanguageTag(context) == "en-IN")
-                                                    "Unassigned open tasks: $unassignedCount"
-                                                else
-                                                    "Неназначенные открытые задачи: $unassignedCount",
+                                                stringResource(R.string.dacha_member_unassigned_open_tasks, unassignedCount),
                                                 color = Muted,
                                                 style = MaterialTheme.typography.bodySmall,
                                             )
