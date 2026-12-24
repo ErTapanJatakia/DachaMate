@@ -103,4 +103,27 @@ class PlantKnowledgeBaseTest {
         }
     }
 
+    @Test
+    fun everyCropIsDiscoverableByItsEnglishAndRussianName() {
+        val englishIds = PlantKnowledgeBase.all("en-IN").map { it.id }.toSet()
+        val russianIds = PlantKnowledgeBase.all("ru-RU").map { it.id }.toSet()
+        assertEquals(englishIds, russianIds)
+        PlantKnowledgeBase.all("en-IN").forEach { guide ->
+            assertEquals("English name lookup failed for ${guide.id}", guide.id, PlantKnowledgeBase.search(guide.nameEn, "en-IN").firstOrNull()?.id)
+            assertEquals("Russian name lookup failed for ${guide.id}", guide.id, PlantKnowledgeBase.search(guide.nameRu, "ru-RU").firstOrNull()?.id)
+        }
+    }
+
+    @Test
+    fun impossibleSearchTermsReturnNoCropEntries() {
+        assertTrue(PlantKnowledgeBase.search("zzqv impossible crop phrase", "en-IN").isEmpty())
+        assertTrue(PlantKnowledgeBase.search("несуществующая культура", "ru-RU").isEmpty())
+    }
+
+    @Test
+    fun cropSearchAcceptsSurroundingWhitespaceAndCaseDifferences() {
+        assertEquals("tomato", PlantKnowledgeBase.search("  TOMATO  ", "en-IN").firstOrNull()?.id)
+        assertEquals("tomato", PlantKnowledgeBase.search("  ТОМАТ  ", "ru-RU").firstOrNull()?.id)
+    }
+
 }
