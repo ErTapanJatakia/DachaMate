@@ -14,7 +14,7 @@ updates:
         update-types: [minor, patch]
     labels: [dependencies, security]
   - package-ecosystem: gomod
-    directory: "/.github/security-tools"
+    directory: "/tools/gitleaks"
     schedule:
       interval: weekly
       day: monday
