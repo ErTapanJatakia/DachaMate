@@ -1594,6 +1594,15 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                     Text(member.name, fontWeight = FontWeight.Bold, color = Forest)
                                                     if (member.relationship.isNotBlank()) Text(member.relationship, color = Muted)
                                                     Text(if (member.active) stringResource(R.string.dacha_member_active) else stringResource(R.string.dacha_member_inactive), color = Muted, style = MaterialTheme.typography.labelSmall)
+                                                    val workload = HouseholdMemberRules.workload(member, dachaTasks, LocalDate.now().toEpochDay())
+                                                    Text(
+                                                        if (LanguageStore.getLanguageTag(context) == "en-IN")
+                                                            "Tasks: ${workload.open} open · ${workload.overdue} overdue · ${workload.dueToday} due today · ${workload.completed} completed"
+                                                        else
+                                                            "Задачи: ${workload.open} открыто · ${workload.overdue} просрочено · ${workload.dueToday} на сегодня · ${workload.completed} выполнено",
+                                                        color = if (workload.overdue > 0) MaterialTheme.colorScheme.error else Muted,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                    )
                                                     if (member.notes.isNotBlank()) Text(member.notes, color = Muted, style = MaterialTheme.typography.bodySmall)
                                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                         TextButton(onClick = {
@@ -1611,6 +1620,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                     }
                                                 }
                                             }
+                                        }
+                                        val unassignedCount = HouseholdMemberRules.unassignedOpenTaskCount(dachaTasks, selectedGardenId)
+                                        if (unassignedCount > 0) {
+                                            Text(
+                                                if (LanguageStore.getLanguageTag(context) == "en-IN")
+                                                    "Unassigned open tasks: $unassignedCount"
+                                                else
+                                                    "Неназначенные открытые задачи: $unassignedCount",
+                                                color = Muted,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
                                         }
                                         Text(stringResource(R.string.dacha_member_assignment_hint), color = Muted, style = MaterialTheme.typography.bodySmall)
                                     }
