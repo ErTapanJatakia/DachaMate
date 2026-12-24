@@ -167,9 +167,10 @@ class GardenBackupStoreInstrumentationTest {
                 GardenBackupStore.replacePhotoFilesAtomically(
                     directory,
                     listOf("existing-photo.img" to "replacement-photo".toByteArray(Charsets.UTF_8)),
-                ) {
-                    throw IllegalStateException("simulated preference commit failure")
-                }
+                    afterReplace = {
+                        throw IllegalStateException("simulated preference commit failure")
+                    },
+                )
                 throw AssertionError("Expected the simulated preference failure")
             } catch (expected: IllegalStateException) {
                 assertEquals("simulated preference commit failure", expected.message)
@@ -413,6 +414,117 @@ class GardenBackupStoreInstrumentationTest {
             )
         } finally {
             assertTrue("Probe value must be removed", preferences.edit().remove(key).commit())
+        }
+    }
+
+
+    @Test
+    fun failedPhotoInstallRestoresOriginalWhenBackupRenameSucceeds() {
+        val directory = java.io.File(context.cacheDir, "backup-photo-install-failure-${System.currentTimeMillis()}")
+        assertTrue("Test directory must be creatable", directory.mkdirs())
+        val photo = java.io.File(directory, "existing-photo.img")
+        val originalBytes = "original-private-photo".toByteArray(Charsets.UTF_8)
+        try {
+            photo.writeBytes(originalBytes)
+            try {
+                GardenBackupStore.replacePhotoFilesAtomically(
+                    directory,
+                    listOf("existing-photo.img" to "replacement-photo".toByteArray(Charsets.UTF_8)),
+                    renameFile = { source, destination ->
+                        if (source.name.endsWith(".restore-tmp") && destination == photo) {
+                            false
+                        } else {
+                            source.renameTo(destination)
+                        }
+                    },
+                )
+                throw AssertionError("Expected photo installation failure")
+            } catch (expected: IllegalStateException) {
+                assertEquals("Unable to restore a plant photo", expected.message)
+                assertTrue("Successful rollback must not add suppressed failures", expected.suppressed.isEmpty())
+            }
+            assertEquals("Original photo bytes must survive failed installation", originalBytes.toList(), photo.readBytes().toList())
+            assertTrue("Rollback copy must be removed after recovery", !java.io.File(directory, "existing-photo.img.restore-backup-tmp").exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun laterPhotoInstallFailureRollsBackEarlierCommittedPhoto() {
+        val directory = java.io.File(context.cacheDir, "backup-photo-multi-rollback-${System.currentTimeMillis()}")
+        assertTrue("Test directory must be creatable", directory.mkdirs())
+        val first = java.io.File(directory, "first-photo.img")
+        val second = java.io.File(directory, "second-photo.img")
+        val firstBytes = "first-original".toByteArray(Charsets.UTF_8)
+        val secondBytes = "second-original".toByteArray(Charsets.UTF_8)
+        try {
+            first.writeBytes(firstBytes)
+            second.writeBytes(secondBytes)
+            try {
+                GardenBackupStore.replacePhotoFilesAtomically(
+                    directory,
+                    listOf(
+                        "first-photo.img" to "first-replacement".toByteArray(Charsets.UTF_8),
+                        "second-photo.img" to "second-replacement".toByteArray(Charsets.UTF_8),
+                    ),
+                    renameFile = { source, destination ->
+                        if (source.name == "second-photo.img.restore-tmp" && destination == second) {
+                            false
+                        } else {
+                            source.renameTo(destination)
+                        }
+                    },
+                )
+                throw AssertionError("Expected the second photo installation to fail")
+            } catch (expected: IllegalStateException) {
+                assertEquals("Unable to restore a plant photo", expected.message)
+                assertTrue("Successful rollback must not add suppressed failures", expected.suppressed.isEmpty())
+            }
+            assertEquals("The first photo must be restored after a later failure", firstBytes.toList(), first.readBytes().toList())
+            assertEquals("The failing second photo must retain its original bytes", secondBytes.toList(), second.readBytes().toList())
+            assertTrue("First rollback staging file must be removed", !java.io.File(directory, "first-photo.img.restore-backup-tmp").exists())
+            assertTrue("Second rollback staging file must be removed", !java.io.File(directory, "second-photo.img.restore-backup-tmp").exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun failedOriginalPhotoRecoveryIsReportedAndRollbackCopyIsPreserved() {
+        val directory = java.io.File(context.cacheDir, "backup-photo-recovery-failure-${System.currentTimeMillis()}")
+        assertTrue("Test directory must be creatable", directory.mkdirs())
+        val photo = java.io.File(directory, "existing-photo.img")
+        val backup = java.io.File(directory, "existing-photo.img.restore-backup-tmp")
+        val originalBytes = "original-private-photo".toByteArray(Charsets.UTF_8)
+        try {
+            photo.writeBytes(originalBytes)
+            try {
+                GardenBackupStore.replacePhotoFilesAtomically(
+                    directory,
+                    listOf("existing-photo.img" to "replacement-photo".toByteArray(Charsets.UTF_8)),
+                    renameFile = { source, destination ->
+                        if (
+                            (source.name.endsWith(".restore-tmp") && destination == photo) ||
+                            source == backup
+                        ) {
+                            false
+                        } else {
+                            source.renameTo(destination)
+                        }
+                    },
+                )
+                throw AssertionError("Expected photo installation and recovery failure")
+            } catch (expected: IllegalStateException) {
+                assertEquals("Unable to restore a plant photo", expected.message)
+                assertEquals("Recovery failure must be attached to the primary failure", 1, expected.suppressed.size)
+                assertTrue(expected.suppressed.single().message.orEmpty().contains("Unable to recover the original plant photo"))
+            }
+            assertTrue("Failed recovery must preserve the original rollback copy for manual recovery", backup.isFile)
+            assertEquals("Rollback copy must retain the original bytes", originalBytes.toList(), backup.readBytes().toList())
+        } finally {
+            if (!photo.exists() && backup.exists()) backup.renameTo(photo)
+            directory.deleteRecursively()
         }
     }
 
