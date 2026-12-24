@@ -61,7 +61,7 @@ jobs:
       - name: Verify APK exists and is unsigned
         run: |
           set -euo pipefail
-          apk="app/build/outputs/apk/release/app-release.apk"
+          apk="app/build/outputs/apk/release/app-release-unsigned.apk"
           test -s "$apk"
           apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           if [ -x "$apksigner" ] && "$apksigner" verify "$apk" >/dev/null 2>&1; then
@@ -74,7 +74,7 @@ jobs:
         with:
           name: dachamate-unsigned-analysis-apk
           path: |
-            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release-unsigned.apk
             android-apk.sha256
           if-no-files-found: error
           retention-days: 7
@@ -147,7 +147,7 @@ jobs:
       - name: Upload and scan APK locally with MobSF
         run: |
           set -euo pipefail
-          apk="dist/app/build/outputs/apk/release/app-release.apk"
+          apk="dist/app/build/outputs/apk/release/app-release-unsigned.apk"
           test -s "$apk"
           upload="$(curl --fail-with-body --silent --show-error \
             --header "Authorization: $MOBSF_LOCAL_API_KEY" \
@@ -203,7 +203,7 @@ jobs:
       - name: Generate CycloneDX SBOM from APK archive
         run: |
           set -euo pipefail
-          syft scan "file:dist/app/build/outputs/apk/release/app-release.apk" \
+          syft scan "file:dist/app/build/outputs/apk/release/app-release-unsigned.apk" \
             -o "cyclonedx-json=android-app.cdx.json"
           test -s android-app.cdx.json
           jq '{bomFormat, specVersion, componentCount:(.components | length)}' android-app.cdx.json
