@@ -4012,18 +4012,20 @@ internal fun GardenPlanner(
                                 overlayBeingEdited = overlay
                                 showOverlayDialog = true
                             },
-                            modifier = Modifier.focusRequester(editOverlayFocusRequester).semantics {
-                                contentDescription = editAccessibilityLabel
-                            },
+                            modifier = Modifier
+                                .testTag("garden_overlay_edit_${overlay.id}")
+                                .focusRequester(editOverlayFocusRequester)
+                                .semantics { contentDescription = editAccessibilityLabel },
                         ) { Text(stringResource(R.string.garden_overlay_edit)) }
                         TextButton(
                             onClick = {
                                 overlayFocusReturn = removeOverlayFocusRequester
                                 overlayPendingRemoval = overlay
                             },
-                            modifier = Modifier.focusRequester(removeOverlayFocusRequester).semantics {
-                                contentDescription = removeAccessibilityLabel
-                            },
+                            modifier = Modifier
+                                .testTag("garden_overlay_remove_${overlay.id}")
+                                .focusRequester(removeOverlayFocusRequester)
+                                .semantics { contentDescription = removeAccessibilityLabel },
                         ) { Text(stringResource(R.string.garden_overlay_remove)) }
                     }
                 }
