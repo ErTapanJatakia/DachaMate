@@ -1,14 +1,20 @@
 package com.dachamate.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -16,6 +22,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onRoot
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
@@ -32,6 +39,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class NavigationAccessibilitySemanticsTest {
 
@@ -40,7 +48,7 @@ class NavigationAccessibilitySemanticsTest {
 
     @Test
     fun bottomNavigationItemsExposeVisibleLocalisedLabels() {
-        val context = composeRule.activity
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val navigationLabels = listOf(
             R.string.nav_home,
             R.string.nav_garden,
@@ -71,6 +79,31 @@ class NavigationAccessibilitySemanticsTest {
         tab(2).performClick()
         tab(2).assertIsSelected()
         tab(1).assertIsNotSelected()
+    }
+
+    @Test
+    fun bottomNavigationItemsCanBeFocusedAndActivatedUsingKeyboard() {
+        fun tab(index: Int) = composeRule.onNodeWithTag("bottom_navigation_$index")
+
+        val first = tab(0)
+        first.performSemanticsAction(SemanticsActions.RequestFocus)
+        first.assertIsFocused()
+        first.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        first.assertIsSelected()
+
+        val garden = tab(1)
+        garden.performSemanticsAction(SemanticsActions.RequestFocus)
+        garden.assertIsFocused()
+        garden.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        garden.assertIsSelected()
+        first.assertIsNotSelected()
+
+        val settings = tab(5)
+        settings.performSemanticsAction(SemanticsActions.RequestFocus)
+        settings.assertIsFocused()
+        settings.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        settings.assertIsSelected()
+        garden.assertIsNotSelected()
     }
 
     @Test
@@ -397,10 +430,348 @@ class PropertyRegisterPickerTest {
 }
 
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class GardenInfrastructureOverlayAccessibilityTest {
     @get:Rule
     val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun addOverlayDialogCanBeOpenedAndCancelledUsingKeyboard() {
+        val zone = GardenZone(id = "keyboard-add-overlay-zone", gardenId = "garden-1", name = "North garden")
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), onPosition = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val addLabel = context.getString(R.string.garden_overlay_add)
+        val addAction = composeRule.onNodeWithText(addLabel)
+        addAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        addAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.onNodeWithTag("garden_overlay_label_input").assertIsDisplayed()
+
+        val cancel = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        cancel.performSemanticsAction(SemanticsActions.RequestFocus)
+        cancel.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        addAction.assertIsFocused()
+    }
+
+    @Test
+    fun overlayRemovalAndConfirmationCanBeActivatedUsingKeyboard() {
+        val zone = GardenZone(id = "keyboard-remove-overlay-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "keyboard-remove-overlay", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        val removed = mutableListOf<String>()
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(overlay),
+                    onPosition = {}, onRemoveOverlay = { removed += it },
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val removeLabel = context.getString(R.string.garden_overlay_remove_accessibility, overlay.label)
+        val removeAction = composeRule.onNodeWithContentDescription(removeLabel)
+        removeAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        removeAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_title)).assertIsDisplayed()
+        org.junit.Assert.assertTrue(removed.isEmpty())
+
+        val confirm = composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_confirm))
+        confirm.performSemanticsAction(SemanticsActions.RequestFocus)
+        confirm.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        org.junit.Assert.assertEquals(listOf(overlay.id), removed)
+        removeAction.assertIsFocused()
+    }
+
+    @Test
+    fun overlayEditDialogCanBeOpenedAndCancelledUsingKeyboard() {
+        val zone = GardenZone(id = "keyboard-edit-overlay-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "keyboard-edit-overlay", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(overlay),
+                    onPosition = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val editLabel = context.getString(R.string.garden_overlay_edit_accessibility, overlay.label)
+        val editAction = composeRule.onNodeWithContentDescription(editLabel)
+        editAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        editAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.onNodeWithTag("garden_overlay_label_input").assertIsDisplayed()
+
+        val cancel = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        cancel.performSemanticsAction(SemanticsActions.RequestFocus)
+        cancel.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        editAction.assertIsFocused()
+    }
+
+    @Test
+    fun plantPlacementDialogExposesSelectedZoneAndLabelledCoordinates() {
+        val first = GardenZone(id = "placement-zone-1", gardenId = "garden-1", name = "North bed")
+        val second = GardenZone(id = "placement-zone-2", gardenId = "garden-1", name = "South bed")
+        val plant = GardenPlant(
+            id = "placement-plant",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = first.id,
+            positionX = 3,
+            positionY = 5,
+        )
+        var saved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                PlantPlacementDialog(
+                    plant = plant,
+                    zones = listOf(first, second),
+                    onDismiss = {},
+                    onSave = { zoneId, x, y -> saved = listOf(zoneId, x, y) },
+                )
+            }
+        }
+        composeRule.onNodeWithText(first.name).assertIsSelected()
+        composeRule.onNodeWithText(second.name).assertIsNotSelected()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText(context.getString(R.string.garden_position_x)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.garden_position_y)).assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_placement_x").assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_placement_y").assertIsDisplayed()
+        composeRule.onNodeWithText(second.name).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.save)).performClick()
+        org.junit.Assert.assertEquals(listOf(second.id, 3, 5), saved)
+    }
+
+    @Test
+    fun overlayEditorExposesSelectedTypeAndLabelledCoordinateInputs() {
+        val zone = GardenZone(id = "overlay-dialog-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "overlay-dialog-1",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            type = "WATER",
+            label = "Water point",
+            positionX = 4,
+            positionY = 6,
+        )
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = emptyList(),
+                    overlays = listOf(overlay),
+                    onPosition = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("Edit infrastructure overlay").performClick()
+        composeRule.onNodeWithText("Water").assertIsSelected()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_label)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.garden_position_x)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.garden_position_y)).assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_overlay_x").assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_overlay_y").assertIsDisplayed()
+    }
+
+    @Test
+    fun removingInfrastructureOverlayRequiresExplicitConfirmation() {
+        val zone = GardenZone(id = "remove-overlay-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "remove-overlay-1",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            type = "WATER",
+            label = "Water point",
+            positionX = 4,
+            positionY = 6,
+        )
+        val removed = mutableListOf<String>()
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = emptyList(),
+                    overlays = listOf(overlay),
+                    onPosition = {},
+                    onRemoveOverlay = { removed += it },
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val removeLabel = context.getString(R.string.garden_overlay_remove_accessibility, overlay.label)
+        composeRule.onNodeWithContentDescription(removeLabel).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_message, overlay.label)).assertIsDisplayed()
+        org.junit.Assert.assertTrue(removed.isEmpty())
+
+        composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_title)).assertDoesNotExist()
+        org.junit.Assert.assertTrue(removed.isEmpty())
+
+        composeRule.onNodeWithContentDescription(removeLabel).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_confirm)).performClick()
+        org.junit.Assert.assertEquals(listOf(overlay.id), removed)
+    }
+
+    @Test
+    fun addingOverlayRestoresFocusToAddActionAfterCancellation() {
+        val zone = GardenZone(id = "focus-add-cancel-zone", gardenId = "garden-1", name = "North garden")
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), onPosition = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val addLabel = context.getString(R.string.garden_overlay_add)
+        val addAction = composeRule.onNodeWithText(addLabel)
+        addAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        addAction.performClick()
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_add)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(addLabel).assertIsFocused()
+    }
+
+    @Test
+    fun addingOverlayRestoresFocusToAddActionAfterSaving() {
+        val zone = GardenZone(id = "focus-add-save-zone", gardenId = "garden-1", name = "North garden")
+        var saved: com.dachamate.app.data.GardenInfrastructureOverlay? = null
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), onPosition = {},
+                    onAddOverlay = { saved = it },
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val addLabel = context.getString(R.string.garden_overlay_add)
+        val addAction = composeRule.onNodeWithText(addLabel)
+        addAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        addAction.performClick()
+        composeRule.onNodeWithTag("garden_overlay_label_input").performTextInput("Rain barrel")
+        composeRule.onNodeWithText(context.getString(R.string.save)).performClick()
+        composeRule.waitForIdle()
+        org.junit.Assert.assertEquals("Rain barrel", saved?.label)
+        composeRule.onNodeWithText(addLabel).assertIsFocused()
+    }
+
+    @Test
+    fun removingOverlayRestoresFocusToRemoveActionAfterConfirmation() {
+        val zone = GardenZone(id = "focus-remove-confirm-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "focus-remove-confirm-overlay", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(overlay),
+                    onPosition = {}, onRemoveOverlay = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val removeLabel = context.getString(R.string.garden_overlay_remove_accessibility, overlay.label)
+        val removeAction = composeRule.onNodeWithContentDescription(removeLabel)
+        removeAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        removeAction.performClick()
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_confirm)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(removeLabel).assertIsFocused()
+    }
+
+    @Test
+    fun editingOverlayRestoresFocusToEditActionAfterCancellation() {
+        val zone = GardenZone(id = "focus-edit-cancel-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "focus-edit-cancel-overlay", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(overlay),
+                    onPosition = {}, onAddOverlay = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val editLabel = context.getString(R.string.garden_overlay_edit_accessibility, overlay.label)
+        val editAction = composeRule.onNodeWithContentDescription(editLabel)
+        editAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        editAction.performClick()
+        composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(editLabel).assertIsFocused()
+    }
+
+    @Test
+    fun removingOverlayRestoresFocusToRemoveActionAfterCancellation() {
+        val zone = GardenZone(id = "focus-remove-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "focus-remove-overlay", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(overlay),
+                    onPosition = {}, onRemoveOverlay = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val removeLabel = context.getString(R.string.garden_overlay_remove_accessibility, overlay.label)
+        val removeAction = composeRule.onNodeWithContentDescription(removeLabel)
+        removeAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        removeAction.performClick()
+        composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(removeLabel).assertIsFocused()
+    }
+
+    @Test
+    fun editingOverlayRestoresFocusToEditActionAfterSaving() {
+        val zone = GardenZone(id = "focus-edit-zone", gardenId = "garden-1", name = "North garden")
+        val overlay = com.dachamate.app.data.GardenInfrastructureOverlay(
+            id = "focus-edit-overlay", gardenId = "garden-1", zoneId = zone.id,
+            type = "WATER", label = "Water point", positionX = 4, positionY = 6,
+        )
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone), plants = emptyList(), overlays = listOf(overlay),
+                    onPosition = {}, onAddOverlay = {},
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val editLabel = context.getString(R.string.garden_overlay_edit_accessibility, overlay.label)
+        val editAction = composeRule.onNodeWithContentDescription(editLabel)
+        editAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        editAction.performClick()
+        composeRule.onNodeWithText(context.getString(R.string.save)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(editLabel).assertIsFocused()
+    }
 
     @Test
     fun infrastructureMarkersRemainVisibleAndHaveReadableCellContext() {
@@ -426,10 +797,18 @@ class GardenInfrastructureOverlayAccessibilityTest {
         }
         composeRule.onNodeWithText("Water point · water").assertIsDisplayed()
         composeRule.onNodeWithTag("garden_planner_grid_overlay-zone").assertIsDisplayed()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.garden_overlay_edit_accessibility, "Water point"),
+        ).assertIsDisplayed().assertHasClickAction()
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.garden_overlay_remove_accessibility, "Water point"),
+        ).assertIsDisplayed().assertHasClickAction()
     }
 }
 
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class GardenPlannerDragAndOverlayEditTest {
     @get:Rule
@@ -474,6 +853,420 @@ class GardenPlannerDragAndOverlayEditTest {
     }
 
     @Test
+    fun occupiedGardenGridCellCanReceiveKeyboardFocusAndActivatePlantPlacement() {
+        val zone = GardenZone(id = "keyboard-grid-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "keyboard-grid-plant", name = "Tomato", gardenId = "garden-1",
+            zoneId = zone.id, positionX = 3, positionY = 2,
+        )
+        var positioned: String? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone), plants = listOf(plant), onPosition = { positioned = it.id },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val cellLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) + ": " + plant.name
+        val cell = composeRule.onNodeWithContentDescription(cellLabel)
+        cell.assertHasClickAction()
+        cell.performSemanticsAction(SemanticsActions.RequestFocus)
+        cell.assertIsFocused()
+        cell.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        org.junit.Assert.assertEquals(plant.id, positioned)
+    }
+
+    @Test
+    fun selectedPlantDestinationCellCanReceiveKeyboardFocusAndMovePlant() {
+        val zone = GardenZone(id = "keyboard-move-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "keyboard-move-plant", name = "Pepper", gardenId = "garden-1",
+            zoneId = zone.id, positionX = 1, positionY = 1,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone), plants = listOf(plant), onPosition = {},
+                        onMove = { moving, zoneId, x, y -> moved = listOf(moving.id, zoneId, x, y) },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.garden_move_plant_accessibility, plant.name),
+        ).performClick()
+        val destinationLabel = context.getString(R.string.garden_grid_cell_position, 4, 5) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        val destination = composeRule.onNodeWithContentDescription(destinationLabel)
+        destination.assertHasClickAction()
+        destination.performSemanticsAction(SemanticsActions.RequestFocus)
+        destination.assertIsFocused()
+        destination.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 5, 4), moved)
+    }
+
+    @Test
+    fun moveActionAndCancellationCanBeActivatedUsingKeyboard() {
+        val zone = GardenZone(id = "keyboard-cancel-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "keyboard-cancel-plant", name = "Cucumber", gardenId = "garden-1",
+            zoneId = zone.id, positionX = 1, positionY = 1,
+        )
+        var moved = false
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone), plants = listOf(plant), onPosition = {},
+                        onMove = { _, _, _, _ -> moved = true },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        val moveAction = composeRule.onNodeWithContentDescription(moveLabel)
+        moveAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        moveAction.assertIsFocused()
+        moveAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        moveAction.assertIsSelected()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
+            .assertExists()
+
+        val cancel = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        cancel.performSemanticsAction(SemanticsActions.RequestFocus)
+        cancel.assertIsFocused()
+        cancel.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        org.junit.Assert.assertFalse(moved)
+        moveAction.assertIsNotSelected()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun selectedPlantCanBeMovedAcrossZonesUsingKeyboard() {
+        val source = GardenZone(id = "keyboard-cross-source", gardenId = "garden-1", name = "North bed")
+        val target = GardenZone(id = "keyboard-cross-target", gardenId = "garden-1", name = "South bed")
+        val plant = GardenPlant(
+            id = "keyboard-cross-plant", name = "Pepper", gardenId = "garden-1",
+            zoneId = source.id, positionX = 1, positionY = 1,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(source, target), plants = listOf(plant), onPosition = {},
+                        onMove = { moving, zoneId, x, y -> moved = listOf(moving.id, zoneId, x, y) },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        val moveAction = composeRule.onNodeWithContentDescription(moveLabel)
+        moveAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        moveAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        moveAction.assertIsSelected()
+
+        val destinationLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        val destination = composeRule.onAllNodesWithContentDescription(destinationLabel).get(1)
+        destination.performSemanticsAction(SemanticsActions.RequestFocus)
+        destination.assertIsFocused()
+        destination.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        org.junit.Assert.assertEquals(listOf(plant.id, target.id, 3, 2), moved)
+        moveAction.assertIsNotSelected()
+    }
+
+    @Test
+    fun unassignedPlantCanBePlacedUsingKeyboard() {
+        val zone = GardenZone(id = "keyboard-unassigned-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "keyboard-unassigned-plant", name = "Basil", gardenId = "garden-1",
+            zoneId = "", positionX = 0, positionY = 0,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone), plants = listOf(plant), onPosition = {},
+                        onMove = { moving, zoneId, x, y -> moved = listOf(moving.id, zoneId, x, y) },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        val moveAction = composeRule.onNodeWithContentDescription(moveLabel)
+        moveAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        moveAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        moveAction.assertIsSelected()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
+            .assertExists()
+
+        val destinationLabel = context.getString(R.string.garden_grid_cell_position, 4, 5) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        val destination = composeRule.onNodeWithContentDescription(destinationLabel)
+        destination.performSemanticsAction(SemanticsActions.RequestFocus)
+        destination.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 5, 4), moved)
+        moveAction.assertIsNotSelected()
+    }
+
+    @Test
+    fun plantCanBeMovedUsingAccessibleControlsWithoutDragging() {
+        val zone = GardenZone(id = "tap-move-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "tap-move-plant",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            positionX = 1,
+            positionY = 1,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone),
+                        plants = listOf(plant),
+                        onPosition = {},
+                        onMove = { moving, zoneId, x, y ->
+                            moved = listOf(moving.id, zoneId, x, y)
+                        },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.garden_move_plant_accessibility, plant.name),
+        ).performClick()
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.garden_grid_cell_position, 2, 3) +
+                ". " + context.getString(R.string.garden_move_target_action),
+        ).performClick()
+        org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 3, 2), moved)
+    }
+
+    @Test
+    fun selectedPlantCanBeMovedAcrossZonesUsingAccessibleCellActions() {
+        val source = GardenZone(id = "accessible-source-zone", gardenId = "garden-1", name = "North bed")
+        val target = GardenZone(id = "accessible-target-zone", gardenId = "garden-1", name = "South bed")
+        val plant = GardenPlant(
+            id = "accessible-cross-zone-plant",
+            name = "Pepper",
+            gardenId = "garden-1",
+            zoneId = source.id,
+            positionX = 1,
+            positionY = 1,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(source, target),
+                        plants = listOf(plant),
+                        onPosition = {},
+                        onMove = { moving, zoneId, x, y ->
+                            moved = listOf(moving.id, zoneId, x, y)
+                        },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        composeRule.onNodeWithContentDescription(moveLabel).performClick().assertIsSelected()
+        val targetLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        composeRule.onAllNodesWithContentDescription(targetLabel).get(1).performClick()
+        org.junit.Assert.assertEquals(listOf(plant.id, target.id, 3, 2), moved)
+    }
+
+    @Test
+    fun selectedPlantMoveIsClearedWhenPlantIsRemovedFromGardenState() {
+        val zone = GardenZone(id = "stale-selection-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "stale-selection-plant",
+            name = "Cucumber",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            positionX = 1,
+            positionY = 1,
+        )
+        val currentPlants = androidx.compose.runtime.mutableStateOf(listOf(plant))
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone),
+                        plants = currentPlants.value,
+                        onPosition = {},
+                        onMove = { _, _, _, _ -> },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        composeRule.onNodeWithContentDescription(moveLabel).performClick().assertIsSelected()
+        currentPlants.value = emptyList()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun selectedPlantMoveUsesLatestPlantRecordAfterGardenRefresh() {
+        val zone = GardenZone(id = "refreshed-selection-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "refreshed-selection-plant",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            positionX = 1,
+            positionY = 1,
+        )
+        val currentPlants = androidx.compose.runtime.mutableStateOf(listOf(plant))
+        var movedPlantName: String? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone),
+                        plants = currentPlants.value,
+                        onPosition = {},
+                        onMove = { moving, _, _, _ -> movedPlantName = moving.name },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        composeRule.onNodeWithContentDescription(moveLabel).performClick()
+        currentPlants.value = listOf(plant.copy(name = "Cherry tomato"))
+        composeRule.waitForIdle()
+        val targetLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        composeRule.onNodeWithContentDescription(targetLabel).performClick()
+        org.junit.Assert.assertEquals("Cherry tomato", movedPlantName)
+    }
+
+    @Test
+    fun unassignedPlantCanBePlacedIntoZoneUsingAccessibleMoveControlsAndCancelled() {
+        val zone = GardenZone(id = "unassigned-target-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "unassigned-move-plant",
+            name = "Basil",
+            gardenId = "garden-1",
+            zoneId = "",
+            positionX = 0,
+            positionY = 0,
+        )
+        var moved: List<Any>? = null
+        composeRule.setContent {
+            MaterialTheme {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    com.dachamate.app.ui.GardenPlanner(
+                        zones = listOf(zone),
+                        plants = listOf(plant),
+                        onPosition = {},
+                        onMove = { moving, zoneId, x, y ->
+                            moved = listOf(moving.id, zoneId, x, y)
+                        },
+                    )
+                }
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        composeRule.onNodeWithContentDescription(moveLabel).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
+        org.junit.Assert.assertNull(moved)
+        composeRule.onNodeWithContentDescription(moveLabel).assertIsNotSelected()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
+            .assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription(moveLabel).performClick().assertIsSelected()
+        val targetLabel = context.getString(R.string.garden_grid_cell_position, 4, 5) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        composeRule.onNodeWithContentDescription(targetLabel).performClick()
+        org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 5, 4), moved)
+    }
+
+    @Test
+    fun escapeCancelsSelectedPlantKeyboardMoveWithoutChangingItsPosition() {
+        val zone = GardenZone(id = "escape-cancel-zone", gardenId = "garden-1", name = "North bed")
+        val plant = GardenPlant(
+            id = "escape-cancel-plant",
+            name = "Basil",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            positionX = 1,
+            positionY = 1,
+        )
+        var moved = false
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = listOf(plant),
+                    onPosition = {},
+                    onMove = { _, _, _, _ -> moved = true },
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
+        val moveAction = composeRule.onNodeWithContentDescription(moveLabel)
+        moveAction.performClick().assertIsSelected()
+
+        val targetLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        val targetCell = composeRule.onNodeWithContentDescription(targetLabel)
+        targetCell.performSemanticsAction(SemanticsActions.RequestFocus)
+        targetCell.performKeyInput { keyDown(Key.Escape); keyUp(Key.Escape) }
+        composeRule.waitForIdle()
+
+        moveAction.assertIsNotSelected()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
+            .assertDoesNotExist()
+        org.junit.Assert.assertFalse("Escape must cancel selection without moving the plant", moved)
+    }
+
+    @Test
     fun editingOverlayPreservesItsStableIdAndUpdatesItsPosition() {
         val zone = GardenZone(id = "overlay-edit-zone", gardenId = "garden-1", name = "North garden")
         val existing = com.dachamate.app.data.GardenInfrastructureOverlay(
@@ -498,5 +1291,311 @@ class GardenPlannerDragAndOverlayEditTest {
         org.junit.Assert.assertEquals("WATER", saved?.type)
         org.junit.Assert.assertEquals(4, saved?.positionX)
         org.junit.Assert.assertEquals(6, saved?.positionY)
+    }
+
+    @Test
+    fun notificationCategoryPreferencesExposeAccessibleCheckboxesAndToggleReliably() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val categories = listOf(
+            R.string.notification_category_watering,
+            R.string.notification_category_fertilizing,
+            R.string.notification_category_pruning,
+            R.string.notification_category_pests,
+            R.string.notification_category_harvest,
+            R.string.notification_category_custom,
+        )
+
+        categories.forEach { labelResource ->
+            val label = context.getString(labelResource)
+            val preference = composeRule.onNodeWithText(label)
+            preference.assertIsDisplayed()
+            preference.assertHasClickAction()
+            val initialState = preference.fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must expose checkbox semantics",
+                preference.fetchSemanticsNode().config[SemanticsProperties.Role] == Role.Checkbox,
+            )
+
+            preference.performClick()
+            composeRule.waitForIdle()
+            val updatedState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must change state when activated",
+                updatedState != initialState,
+            )
+
+            composeRule.onNodeWithText(label).performClick()
+            composeRule.waitForIdle()
+            val restoredState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must be reversible",
+                restoredState == initialState,
+            )
+        }
+    }
+
+}
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class SettingsNotificationKeyboardAccessibilityTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun allNotificationCategoriesCanBeFocusedAndToggledUsingEnter() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val categories = listOf(
+            R.string.notification_category_watering,
+            R.string.notification_category_fertilizing,
+            R.string.notification_category_pruning,
+            R.string.notification_category_pests,
+            R.string.notification_category_harvest,
+            R.string.notification_category_custom,
+        )
+
+        categories.forEach { labelResource ->
+            val label = context.getString(labelResource)
+            val preference = composeRule.onNodeWithText(label)
+            preference.assertIsDisplayed()
+            preference.performSemanticsAction(SemanticsActions.RequestFocus)
+            preference.assertIsFocused()
+            val initialState = preference.fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+
+            preference.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+            composeRule.waitForIdle()
+            val activatedState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must toggle through Enter",
+                activatedState != initialState,
+            )
+
+            val focusedPreference = composeRule.onNodeWithText(label)
+            focusedPreference.performSemanticsAction(SemanticsActions.RequestFocus)
+            focusedPreference.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+            composeRule.waitForIdle()
+            val restoredState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must restore its original state through Enter",
+                restoredState == initialState,
+            )
+        }
+    }
+}
+
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class SettingsKeyboardAndLegalDialogAccessibilityTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    private fun openSettings() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun languageChoicesCanBeFocusedAndActivatedUsingEnter() {
+        openSettings()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val russian = composeRule.onNodeWithText(context.getString(R.string.language_ru))
+        russian.performSemanticsAction(SemanticsActions.RequestFocus)
+        russian.assertIsFocused()
+        russian.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        assertTrue(
+            "The Russian language choice must update the Activity locale",
+            composeRule.activity.resources.configuration.locales[0].language == "ru",
+        )
+
+        val english = composeRule.onNodeWithText(context.getString(R.string.language_en))
+        english.performSemanticsAction(SemanticsActions.RequestFocus)
+        english.assertIsFocused()
+        english.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        assertTrue(
+            "The English (India) language choice must update the Activity locale",
+            composeRule.activity.resources.configuration.locales[0].language == "en",
+        )
+    }
+
+    @Test
+    fun textSizeSliderSupportsKeyboardAdjustmentAndResetActivation() {
+        openSettings()
+        val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        slider.assertIsDisplayed()
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(100f) }
+        slider.performSemanticsAction(SemanticsActions.RequestFocus)
+        slider.assertIsFocused()
+        slider.performKeyInput { keyDown(Key.DirectionRight); keyUp(Key.DirectionRight) }
+        composeRule.waitForIdle()
+
+        val adjusted = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertTrue(
+            "The text-size slider must respond to a right-arrow key with one 5% step",
+            adjusted.current == 105f,
+        )
+        assertTrue(
+            "The slider must announce its adjusted percentage through state description",
+            slider.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+                .contains("105"),
+        )
+
+        val reset = composeRule.onNodeWithTag("accessibility_text_scale_reset")
+        reset.performSemanticsAction(SemanticsActions.RequestFocus)
+        reset.assertIsFocused()
+        reset.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        assertTrue(
+            "Keyboard activation of reset must restore 100%",
+            slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 100f,
+        )
+    }
+
+    @Test
+    fun privacyPolicyDialogCanBeOpenedClosedAndFocusReturnsToLauncherUsingKeyboard() {
+        openSettings()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val launcher = composeRule.onNodeWithText(context.getString(R.string.privacy_policy_title))
+        launcher.performSemanticsAction(SemanticsActions.RequestFocus)
+        launcher.assertIsFocused()
+        launcher.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(context.getString(R.string.privacy_policy_title))
+            .assertIsDisplayed()
+        val dismiss = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        dismiss.performSemanticsAction(SemanticsActions.RequestFocus)
+        dismiss.assertIsFocused()
+        dismiss.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        launcher.assertIsDisplayed()
+        launcher.assertIsFocused()
+    }
+
+    @Test
+    fun accessibilityStatementDialogCanBeOpenedClosedAndFocusReturnsToLauncherUsingKeyboard() {
+        openSettings()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val launcher = composeRule.onNodeWithText(context.getString(R.string.accessibility_statement_title))
+        launcher.performSemanticsAction(SemanticsActions.RequestFocus)
+        launcher.assertIsFocused()
+        launcher.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(context.getString(R.string.accessibility_statement_title))
+            .assertIsDisplayed()
+        val dismiss = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        dismiss.performSemanticsAction(SemanticsActions.RequestFocus)
+        dismiss.assertIsFocused()
+        dismiss.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        composeRule.waitForIdle()
+        launcher.assertIsDisplayed()
+        launcher.assertIsFocused()
+    }
+}
+
+
+@RunWith(AndroidJUnit4::class)
+class SettingsLargeTextReflowAccessibilityTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun settingsSectionsAndPrimaryActionsRemainReachableAtTwoHundredPercentSystemTextScale() {
+        // The accessibility runtime workflow sets Android system font_scale to 2.0
+        // before launching instrumentation. Scroll-to + displayed assertions verify
+        // that the long Settings screen remains navigable instead of clipping content.
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val settingsContent = listOf(
+            R.string.accessibility_text_size_title,
+            R.string.language_title,
+            R.string.enable_watering_reminders,
+            R.string.notification_categories_title,
+            R.string.notification_category_watering,
+            R.string.notification_category_fertilizing,
+            R.string.notification_category_pruning,
+            R.string.notification_category_pests,
+            R.string.notification_category_harvest,
+            R.string.notification_category_custom,
+            R.string.about_title,
+            R.string.privacy_policy_title,
+            R.string.accessibility_statement_title,
+            R.string.export_garden,
+            R.string.backup_title,
+            R.string.backup_create,
+        )
+
+        settingsContent.forEach { resourceId ->
+            val label = context.getString(resourceId)
+            val node = composeRule.onNodeWithText(label)
+            node.performScrollTo()
+            node.assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun textScaleSliderAndResetRemainUsableAtTwoHundredPercentSystemTextScale() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
+
+        val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        slider.performScrollTo()
+        slider.assertIsDisplayed()
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(125f) }
+        composeRule.waitForIdle()
+        assertTrue(
+            "The large-text Settings slider must expose its current percentage",
+            slider.fetchSemanticsNode().config[SemanticsProperties.StateDescription].contains("125"),
+        )
+
+        val reset = composeRule.onNodeWithTag("accessibility_text_scale_reset")
+        reset.performScrollTo()
+        reset.assertIsDisplayed()
+        reset.performClick()
+        composeRule.waitForIdle()
+        assertTrue(
+            "The large-text Settings reset action must restore the default percentage",
+            slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 100f,
+        )
+    }
+
+    @Test
+    fun notificationCheckboxesRemainOperableAfterLargeTextScrollNavigation() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val label = context.getString(R.string.notification_category_harvest)
+        val preference = composeRule.onNodeWithText(label)
+        preference.performScrollTo()
+        preference.assertIsDisplayed()
+        val before = preference.fetchSemanticsNode().config[SemanticsProperties.ToggleableState]
+        preference.performClick()
+        composeRule.waitForIdle()
+        val after = composeRule.onNodeWithText(label).fetchSemanticsNode()
+            .config[SemanticsProperties.ToggleableState]
+        assertTrue("The Harvest notification option must remain operable at 200% system text scale", before != after)
     }
 }

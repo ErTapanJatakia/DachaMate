@@ -2,6 +2,11 @@ name: Accessibility Runtime Tests
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'app/src/main/**'
+      - 'app/src/androidTest/**'
+      - '.github/workflows/accessibility-runtime.yml'
 
 permissions:
   contents: read
@@ -13,9 +18,12 @@ concurrency:
 jobs:
   compose-accessibility-runtime:
     name: Optional Emulator Accessibility Tests (non-blocking)
-    # macOS 14 was retired by GitHub in November 2026. Use the supported
-    # Intel macOS 15 runner, which provides native virtualisation for Android Emulator.
-    runs-on: macos-15-intel
+    # GitHub-hosted Ubuntu VMs may not expose /dev/kvm. Explicitly allow the
+    # Android Emulator's slower TCG software CPU backend instead of letting
+    # android-emulator-runner disable acceleration and fail during launch.
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     timeout-minutes: 40
     continue-on-error: true
     steps:
@@ -43,7 +51,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: dachamate-avd-macos-15-intel-api35-x86_64-pixel6-v1
+          key: dachamate-avd-ubuntu-tcg-api35-x86_64-pixel6-v2
 
       - name: Create clean emulator snapshot for cache
         if: steps.avd-cache.outputs.cache-hit != 'true'
@@ -93,7 +101,7 @@ jobs:
             echo "## Accessibility runtime test"
             echo
             echo "- Emulator instrumentation outcome: **${RUNTIME_OUTCOME}**"
-            echo "- This workflow runs on relevant pull-request updates or manual dispatch, and is advisory-only."
+            echo "- Trigger: relevant pull-request file changes or manual dispatch; advisory-only."
             echo "- It does not gate builds, pull requests, merges, or releases."
             echo "- Runtime checks cover navigation labels, selected state, activation, target dimensions, Garden Planner cell semantics, and a labelled notification toggle at 200% system text scale; they are not a complete WCAG 2.2 AA audit."
           } >> "$GITHUB_STEP_SUMMARY"

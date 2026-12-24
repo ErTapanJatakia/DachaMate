@@ -651,6 +651,15 @@
     <string name="analytics_preservation_valuation_line">%1$s · %2$s: %3$s %4$s; estimated cost basis %5$s %6$s</string>
     <string name="analytics_preservation_valuation_unavailable">%1$s · %2$s: cost basis unavailable</string>
     <string name="garden_overlay_edit">Edit infrastructure overlay</string>
+    <string name="garden_overlay_edit_accessibility">Edit %1$s</string>
+    <string name="garden_overlay_remove_accessibility">Remove %1$s</string>
+    <string name="garden_overlay_remove_title">Remove infrastructure object?</string>
+    <string name="garden_overlay_remove_message">Remove “%1$s” from this garden? This action cannot be undone.</string>
+    <string name="garden_overlay_remove_confirm">Remove object</string>
+    <string name="garden_move_plant">Move</string>
+    <string name="garden_move_plant_accessibility">Move %1$s to another grid cell</string>
+    <string name="garden_move_target_hint">Choose a destination cell for %1$s, or cancel.</string>
+    <string name="garden_move_target_action">Move selected plant to this cell</string>
     <string name="analytics_sales_shared_overhead">All-recorded shared garden overhead allocated: %1$s %2$s</string>
     <string name="launch_overlay_subtitle">A little time for your garden. Plan, grow and care for your dacha.</string>
     <string name="launch_overlay_tap">Tap anywhere to continue</string>

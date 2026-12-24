@@ -10,6 +10,13 @@ import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
@@ -46,6 +53,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -3615,6 +3624,11 @@ internal fun GardenPlanner(
 ) {
     var gridBounds by remember { mutableStateOf<Map<String, Rect>>(emptyMap()) }
     val latestGridBounds = rememberUpdatedState(gridBounds)
+    var plantBeingMoved by remember { mutableStateOf<GardenPlant?>(null) }
+    LaunchedEffect(plantBeingMoved?.id, plants) {
+        val selectedPlantId = plantBeingMoved?.id ?: return@LaunchedEffect
+        plantBeingMoved = plants.firstOrNull { it.id == selectedPlantId }
+    }
     if (zones.isEmpty()) {
         Text(stringResource(R.string.garden_planner_empty), color = Muted)
         return
@@ -3636,11 +3650,38 @@ internal fun GardenPlanner(
         val positionedCells = zonePlants.map { it.positionX to it.positionY }.distinct().size
         var showOverlayDialog by remember(zone.id) { mutableStateOf(false) }
         var overlayBeingEdited by remember(zone.id) { mutableStateOf<GardenInfrastructureOverlay?>(null) }
+        var overlayPendingRemoval by remember(zone.id) { mutableStateOf<GardenInfrastructureOverlay?>(null) }
+        var overlayFocusReturn by remember { mutableStateOf<FocusRequester?>(null) }
+        var restoreOverlayFocus by remember { mutableStateOf(false) }
+        LaunchedEffect(restoreOverlayFocus) {
+            if (restoreOverlayFocus) {
+                overlayFocusReturn?.requestFocus()
+                restoreOverlayFocus = false
+            }
+        }
+        val addOverlayFocusRequester = remember(zone.id) { FocusRequester() }
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(stringResource(R.string.garden_zone_type, zone.type.lowercase()), color = Muted, style = MaterialTheme.typography.labelSmall)
                 Text(stringResource(R.string.garden_drag_hint), color = Muted, style = MaterialTheme.typography.labelSmall)
+                if (plantBeingMoved != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            stringResource(R.string.garden_move_target_hint, plantBeingMoved!!.name),
+                            color = Forest,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { plantBeingMoved = null }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    }
+                }
                 var draggedPlant by remember(zone.id) { mutableStateOf<GardenPlant?>(null) }
                 var dragTargetRoot by remember(zone.id) { mutableStateOf(Offset.Zero) }
                 var sourceBounds by remember(zone.id) { mutableStateOf<Rect?>(null) }
@@ -3691,6 +3732,18 @@ internal fun GardenPlanner(
                                 },
                                 onDragCancel = { draggedPlant = null },
                             )
+                        }
+                        .onPreviewKeyEvent { event ->
+                            if (
+                                event.type == KeyEventType.KeyUp &&
+                                event.key == Key.Escape &&
+                                plantBeingMoved != null
+                            ) {
+                                plantBeingMoved = null
+                                true
+                            } else {
+                                false
+                            }
                         },
                 ) {
                     Column(Modifier.fillMaxSize()) {
@@ -3700,15 +3753,28 @@ internal fun GardenPlanner(
                                     val occupants = zonePlants.filter { it.positionX == x && it.positionY == y }
                                     val cellOverlays = zoneOverlays.filter { it.positionX == x && it.positionY == y }
                                     val gridPositionLabel = stringResource(R.string.garden_grid_cell_position, y, x)
+                                    val moveTargetActionLabel = if (plantBeingMoved != null) {
+                                        stringResource(R.string.garden_move_target_action)
+                                    } else {
+                                        ""
+                                    }
                                     val cellLabel = buildList {
                                         occupants.forEach { add(it.name) }
                                         cellOverlays.forEach { add("${it.label} · ${overlayTypeLabels[it.id].orEmpty()}") }
                                     }.joinToString("\n").ifBlank { "·" }
                                     Card(
                                         modifier = Modifier.weight(1f).fillMaxHeight().clickable(
-                                            enabled = occupants.isNotEmpty(),
+                                            enabled = occupants.isNotEmpty() || plantBeingMoved != null,
                                             role = Role.Button,
-                                            onClick = { onPosition(occupants.first()) },
+                                            onClick = {
+                                                val moving = plantBeingMoved
+                                                if (moving != null) {
+                                                    onMove(moving, zone.id, x, y)
+                                                    plantBeingMoved = null
+                                                } else {
+                                                    occupants.firstOrNull()?.let(onPosition)
+                                                }
+                                            },
                                         ),
                                         colors = CardDefaults.cardColors(
                                             containerColor = when {
@@ -3724,7 +3790,9 @@ internal fun GardenPlanner(
                                                     append(gridPositionLabel)
                                                     if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
                                                     if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
+                                                    if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
                                                 }
+                                                role = Role.Button
                                             },
                                             contentAlignment = Alignment.Center,
                                         ) {
@@ -3745,41 +3813,114 @@ internal fun GardenPlanner(
                 if (zonePlants.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         zonePlants.sortedWith(compareBy<GardenPlant> { it.positionY }.thenBy { it.positionX }).forEach { plant ->
-                            TextButton(
-                                onClick = { onPosition(plant) },
+                            val movePlantAccessibilityLabel = stringResource(
+                                R.string.garden_move_plant_accessibility,
+                                plant.name,
+                            )
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    "${stringResource(R.string.garden_placement_title, plant.name)} · ${plant.positionX},${plant.positionY}",
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = Muted,
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
+                                TextButton(
+                                    onClick = { onPosition(plant) },
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(
+                                        "${stringResource(R.string.garden_placement_title, plant.name)} · ${plant.positionX},${plant.positionY}",
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = Muted,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                TextButton(
+                                    onClick = { plantBeingMoved = plant },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = movePlantAccessibilityLabel
+                                        selected = plantBeingMoved?.id == plant.id
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.garden_move_plant))
+                                }
                             }
                         }
                     }
                 }
-                Button(onClick = { overlayBeingEdited = null; showOverlayDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = {
+                        overlayFocusReturn = addOverlayFocusRequester
+                        overlayBeingEdited = null
+                        showOverlayDialog = true
+                    },
+                    modifier = Modifier.fillMaxWidth().focusRequester(addOverlayFocusRequester),
+                ) {
                     Text(stringResource(R.string.garden_overlay_add))
                 }
                 zoneOverlays.forEach { overlay ->
+                    val editAccessibilityLabel = stringResource(
+                        R.string.garden_overlay_edit_accessibility,
+                        overlay.label,
+                    )
+                    val removeAccessibilityLabel = stringResource(
+                        R.string.garden_overlay_remove_accessibility,
+                        overlay.label,
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("${overlay.label} · ${overlayTypeLabels[overlay.id].orEmpty()} (${overlay.positionX},${overlay.positionY})", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { overlayBeingEdited = overlay; showOverlayDialog = true }) { Text(stringResource(R.string.garden_overlay_edit)) }
-                        TextButton(onClick = { onRemoveOverlay(overlay.id) }) { Text(stringResource(R.string.garden_overlay_remove)) }
+                        val editOverlayFocusRequester = remember(overlay.id) { FocusRequester() }
+                        val removeOverlayFocusRequester = remember(overlay.id) { FocusRequester() }
+                        TextButton(
+                            onClick = {
+                                overlayFocusReturn = editOverlayFocusRequester
+                                overlayBeingEdited = overlay
+                                showOverlayDialog = true
+                            },
+                            modifier = Modifier.focusRequester(editOverlayFocusRequester).semantics {
+                                contentDescription = editAccessibilityLabel
+                            },
+                        ) { Text(stringResource(R.string.garden_overlay_edit)) }
+                        TextButton(
+                            onClick = {
+                                overlayFocusReturn = removeOverlayFocusRequester
+                                overlayPendingRemoval = overlay
+                            },
+                            modifier = Modifier.focusRequester(removeOverlayFocusRequester).semantics {
+                                contentDescription = removeAccessibilityLabel
+                            },
+                        ) { Text(stringResource(R.string.garden_overlay_remove)) }
                     }
                 }
             }
+        }
+        if (overlayPendingRemoval != null) {
+            val pendingRemoval = overlayPendingRemoval!!
+            AlertDialog(
+                onDismissRequest = { overlayPendingRemoval = null; restoreOverlayFocus = true },
+                title = { Text(stringResource(R.string.garden_overlay_remove_title), modifier = Modifier.semantics { heading() }) },
+                text = { Text(stringResource(R.string.garden_overlay_remove_message, pendingRemoval.label)) },
+                confirmButton = {
+                    Button(onClick = {
+                        onRemoveOverlay(pendingRemoval.id)
+                        overlayPendingRemoval = null
+                        restoreOverlayFocus = true
+                    }) { Text(stringResource(R.string.garden_overlay_remove_confirm)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { overlayPendingRemoval = null; restoreOverlayFocus = true }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
+            )
         }
         if (showOverlayDialog) {
             GardenInfrastructureOverlayDialog(
                 zone = zone,
                 initial = overlayBeingEdited,
-                onDismiss = { showOverlayDialog = false; overlayBeingEdited = null },
+                onDismiss = { showOverlayDialog = false; overlayBeingEdited = null; restoreOverlayFocus = true },
                 onSave = { overlay ->
                     onAddOverlay(overlay)
                     showOverlayDialog = false
                     overlayBeingEdited = null
+                    restoreOverlayFocus = true
                 },
             )
         }
@@ -3790,8 +3931,29 @@ internal fun GardenPlanner(
             Column(Modifier.padding(12.dp)) {
                 Text(stringResource(R.string.garden_unassigned), fontWeight = FontWeight.Bold, color = Forest, modifier = Modifier.semantics { heading() })
                 unassigned.forEach { plant ->
-                    TextButton(onClick = { onPosition(plant) }) {
-                        Text("${plant.name} · ${plant.positionX},${plant.positionY}", color = Muted)
+                    val movePlantAccessibilityLabel = stringResource(
+                        R.string.garden_move_plant_accessibility,
+                        plant.name,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(
+                            onClick = { onPosition(plant) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("${plant.name} · ${plant.positionX},${plant.positionY}", color = Muted)
+                        }
+                        TextButton(
+                            onClick = { plantBeingMoved = plant },
+                            modifier = Modifier.semantics {
+                                contentDescription = movePlantAccessibilityLabel
+                                        selected = plantBeingMoved?.id == plant.id
+                            },
+                        ) {
+                            Text(stringResource(R.string.garden_move_plant))
+                        }
                     }
                 }
             }
@@ -3831,8 +3993,8 @@ private fun GardenInfrastructureOverlayDialog(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(x, { x = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_overlay_x"), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
-                    OutlinedTextField(y, { y = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_overlay_y"), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
+                    OutlinedTextField(x, { x = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_overlay_x"), label = { Text(stringResource(R.string.garden_position_x)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                    OutlinedTextField(y, { y = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_overlay_y"), label = { Text(stringResource(R.string.garden_position_y)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
                 }
             }
         },
@@ -3913,8 +4075,8 @@ internal fun PlantPlacementDialog(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(positionX, { positionX = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_placement_x"), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
-                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_placement_y"), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
+                    OutlinedTextField(positionX, { positionX = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_placement_x"), label = { Text(stringResource(R.string.garden_position_x)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("garden_placement_y"), label = { Text(stringResource(R.string.garden_position_y)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
                 }
             }
         },
