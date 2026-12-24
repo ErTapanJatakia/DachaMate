@@ -63,11 +63,10 @@ jobs:
           set -euo pipefail
           apk="app/build/outputs/apk/release/app-release.apk"
           test -s "$apk"
-          if command -v apksigner >/dev/null 2>&1; then
-            apksigner verify "$apk" >/dev/null 2>&1 && {
-              echo "Expected unsigned analysis APK but found a signed APK." >&2
-              exit 1
-            } || true
+          apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          if [ -x "$apksigner" ] && "$apksigner" verify "$apk" >/dev/null 2>&1; then
+            echo "Expected unsigned analysis APK but found a signed APK." >&2
+            exit 1
           fi
           sha256sum "$apk" | tee android-apk.sha256
       - name: Upload APK for isolated scanners
@@ -123,8 +122,6 @@ jobs:
           name: dachamate-unsigned-analysis-apk
           path: dist
       - name: Start isolated MobSF scanner
-        env:
-          MOBSF_API_KEY: ${{ runner.temp }}
         run: |
           set -euo pipefail
           api_key="$(openssl rand -hex 32)"
