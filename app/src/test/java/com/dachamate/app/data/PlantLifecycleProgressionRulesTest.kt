@@ -51,4 +51,26 @@ class PlantLifecycleProgressionRulesTest {
         assertEquals(listOf("SEEDLING", "GROWING"), PlantLifecycleProgressionRules.nextStages("DORMANT"))
         assertTrue(PlantLifecycleProgressionRules.nextStages("unknown").isEmpty())
     }
+    @Test
+    fun everySuggestedTransitionIsAcceptedAndEveryUnlistedTransitionIsRejected() {
+        GardenPlantLifecycle.stages.forEach { from ->
+            val suggested = PlantLifecycleProgressionRules.nextStages(from)
+            assertTrue("No next stage suggestions for $from", suggested.isNotEmpty())
+            suggested.forEach { to ->
+                assertTrue("$from -> $to should be permitted", PlantLifecycleProgressionRules.assess(from, to).allowed)
+            }
+            GardenPlantLifecycle.stages.filterNot { it in suggested || it == from }.forEach { to ->
+                assertFalse("$from -> $to should require review", PlantLifecycleProgressionRules.assess(from, to).allowed)
+            }
+        }
+    }
+
+    @Test
+    fun everyActiveStageCanEnterDormancyAndDormancyCannotBeRepeated() {
+        GardenPlantLifecycle.stages.filterNot { it == "DORMANT" }.forEach { stage ->
+            assertTrue(PlantLifecycleProgressionRules.assess(stage, "DORMANT").allowed)
+        }
+        assertFalse(PlantLifecycleProgressionRules.assess("DORMANT", "DORMANT").allowed)
+    }
+
 }
