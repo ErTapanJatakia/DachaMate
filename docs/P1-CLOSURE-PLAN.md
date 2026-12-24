@@ -146,3 +146,10 @@ A follow-on Context-backed instrumentation batch adds two pre-mutation guarantee
 The selected-garden export path applies one reusable exact-ID filter to every garden-owned record family before formatting. The report is staged in app-private cache storage and handed to Android's Create Document picker as UTF-8 text, preserving the pending path across activity recreation while the picker is open. The output helper does not close caller-owned streams; staged files are deleted after the picker callback or launch failure. Unit coverage exercises cross-garden isolation, stable order, empty matches, case-sensitive IDs, UTF-8 round-tripping, caller stream ownership, invalid staging directories, write failures, safe filenames and filename length bounds.
 
 This is source and unit-test implementation on a stacked integration branch. It is not yet validated by CI, Android document-provider handoff, process-death recovery, or physical-device acceptance. Android may remove cache snapshots under storage pressure or process termination; a missing staged file is reported as an export failure rather than silently exporting partial data.
+
+
+## Evidence updates — 24 December 2026 (utility-reading integrity integration)
+
+Utility consumption aggregation now excludes records whose epoch-day value cannot be represented by the supported `java.time.LocalDate` calendar. Valid readings retain the existing meter grouping, normalization, same-day de-duplication, reset handling and chronological aggregation. Regression tests cover `Long.MIN_VALUE`/`Long.MAX_VALUE`, invalid-only input and reversed input order. The earlier utility edge-case tests for negative/non-finite values, zero baselines, normalized meter/unit labels and same-day readings are retained in this integration branch.
+
+The change is committed in the stacked integration branch; CI and full integration validation remain pending. Invalid historical records are ignored only for derived summaries; this change does not mutate or delete stored readings.
