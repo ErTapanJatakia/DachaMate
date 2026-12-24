@@ -7,6 +7,7 @@
 - Dependency Review on pull requests, failing when a newly introduced dependency has a High or Critical advisory.
 - Gitleaks scans all reachable Git history on pull requests, main pushes, and weekly/manual runs, including merge commits and commits reachable from all fetched refs.
 - OpenSSF Scorecard scheduled supply-chain assessment, with SARIF results published to GitHub code scanning.
+- Signed production release APKs receive GitHub artifact provenance attestations (SLSA build provenance) on trusted main-branch builds.
 - Every external GitHub Action is pinned to a resolved full commit SHA, with a version comment so Dependabot can maintain the pin.
 - Workflow permissions are explicitly scoped; security workflows use read-only repository access unless a specific write permission is required for security findings.
 - Signing files and local credentials are excluded from Git by .gitignore. Production signing material must remain in GitHub Actions secrets and must never be exposed to pull-request jobs.
