@@ -5,7 +5,7 @@
 - Dependabot weekly updates for Gradle dependencies and GitHub Actions.
 - CodeQL static analysis for Kotlin/Java on pull requests, pushes to main, and a weekly schedule.
 - Dependency Review on pull requests, failing when a newly introduced dependency has a High or Critical advisory.
-- Gitleaks scans all reachable Git history on pull requests, main pushes, and weekly/manual runs, including merge commits and commits reachable from all fetched refs. Its CLI version is pinned in .github/security-tools/go.mod and updated by Dependabot.
+- Gitleaks scans all reachable Git history on pull requests, main pushes, and weekly/manual runs, including merge commits and commits reachable from all fetched refs. Its CLI version is pinned in tools/gitleaks/go.mod and updated by Dependabot.
 - Two exact historical Gitleaks fingerprints for Android emulator cache identifiers containing the SDK marker are allowlisted in .gitleaksignore; no broad rule suppression is used.
 - OpenSSF Scorecard scheduled supply-chain assessment, with SARIF results published to GitHub code scanning.
 - Signed production release APKs receive GitHub artifact provenance attestations (SLSA build provenance) on trusted main-branch builds.
