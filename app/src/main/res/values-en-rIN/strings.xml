@@ -665,4 +665,5 @@
     <string name="launch_overlay_tap">Tap anywhere to continue</string>
     <string name="launch_overlay_countdown">Continuing in %1$d seconds</string>
     <string name="garden_grid_cell_position">Row %1$d, column %2$d</string>
+    <string name="garden_export_saved">Garden export saved.</string>
 </resources>
