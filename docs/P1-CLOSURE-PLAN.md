@@ -139,3 +139,10 @@ A further Android instrumentation case is being prepared to prove that backup cr
 ## Evidence updates — 23 December 2026 (malformed JSON and incomplete-store rejection)
 
 A follow-on Context-backed instrumentation batch adds two pre-mutation guarantees: malformed JSON is rejected before any existing preference value changes, and a structurally valid backup missing a schema-required preference store is rejected before mutation. Both cases preserve and then clean up a unique probe value in the real Android SharedPreferences store. These tests strengthen DM-156 validation coverage but remain instrumentation-source compilation evidence until an emulator/device workflow executes them.
+
+
+## Evidence updates — 24 December 2026 (selected-garden document export integration)
+
+The selected-garden export path applies one reusable exact-ID filter to every garden-owned record family before formatting. The report is staged in app-private cache storage and handed to Android's Create Document picker as UTF-8 text, preserving the pending path across activity recreation while the picker is open. The output helper does not close caller-owned streams; staged files are deleted after the picker callback or launch failure. Unit coverage exercises cross-garden isolation, stable order, empty matches, case-sensitive IDs, UTF-8 round-tripping, caller stream ownership, invalid staging directories, write failures, safe filenames and filename length bounds.
+
+This is source and unit-test implementation on a stacked integration branch. It is not yet validated by CI, Android document-provider handoff, process-death recovery, or physical-device acceptance. Android may remove cache snapshots under storage pressure or process termination; a missing staged file is reported as an export failure rather than silently exporting partial data.
