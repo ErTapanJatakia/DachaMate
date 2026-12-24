@@ -1711,3 +1711,41 @@ class GardenOverlayActionAccessibilityTest {
         org.junit.Assert.assertEquals("Removal must remain confirmation-gated", overlay.id, removedId)
     }
 }
+
+
+@RunWith(AndroidJUnit4::class)
+class GardenPlannerMoveActionAccessibilityTest {
+    @get:Rule
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test
+    fun positionedPlantHasExplicitAccessibleMoveAction() {
+        val zone = GardenZone(id = "zone-move", gardenId = "garden-1", name = "Vegetable bed")
+        val plant = GardenPlant(
+            id = "plant-move",
+            name = "Tomato",
+            gardenId = "garden-1",
+            zoneId = zone.id,
+            positionX = 3,
+            positionY = 4,
+        )
+        var selectedPlant: GardenPlant? = null
+        composeRule.setContent {
+            MaterialTheme {
+                com.dachamate.app.ui.GardenPlanner(
+                    zones = listOf(zone),
+                    plants = listOf(plant),
+                    onPosition = { selectedPlant = it },
+                )
+            }
+        }
+        val moveAction = composeRule.onNodeWithTag("garden_move_plant_${plant.id}")
+        moveAction.assertIsDisplayed().assertHasClickAction()
+        moveAction.performClick()
+        org.junit.Assert.assertEquals(
+            "The explicit Move action must open the existing placement editor",
+            plant,
+            selectedPlant,
+        )
+    }
+}
