@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("ru.ok.tracer") version "1.6.0"
+    id("dev.detekt")
 }
 
 val tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN").orNull.orEmpty()
