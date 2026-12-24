@@ -56,3 +56,18 @@ These are GitHub-side controls; workflow files cannot enable them. Confirm under
 - Do not grant write-all permissions to CI workflows.
 - Review dependency update PRs and CodeQL/Gitleaks alerts before merging.
 - Re-run Android build and signing verification after security-workflow or build-workflow changes.
+
+## Initial Android APK scanner triage
+
+**MobSF v4.7.1 baseline (unsigned PR analysis APK, 24 December 2026):**
+
+- The scan completed locally in the GitHub-hosted runner and detected no privacy trackers.
+- The unsigned pull-request APK predictably has no signing certificate. This is not a release-signing failure; the trusted Android build workflow independently verifies the configured release certificate when signing secrets are available.
+- MobSF flagged the AppWidget receiver as exported without an explicit permission. The receiver now declares `android.permission.BIND_APPWIDGET`; the next scanner run must confirm the finding is cleared.
+- MobSF flagged the Android 8.0 minimum SDK. The app currently retains API 26 compatibility; do not raise minSdk solely to silence a scanner heuristic without a product compatibility decision.
+- The AndroidX ProfileInstaller receiver is library-managed and protected by the platform `android.permission.DUMP`; review again if the AndroidX dependency changes.
+- The merged APK includes Internet/network-state permissions associated with the Tracer diagnostics integration. Keep diagnostics collection constrained to the configured release behavior; do not add application-data synchronization or user-content upload.
+- MobSF's generic hardcoded-secret heuristic detected the all-zero disabled-Tracer placeholder and opaque SDK strings. The all-zero value is an inert non-credential used only when Tracer is disabled for local/PR builds; never replace it with a real credential in a PR build.
+- MobSF reported temporary-file usage in the garden export staging helper. The helper writes a private staged snapshot under an app-provided directory and deletes the staged file on write failure; retain explicit cleanup after successful document-provider handoff and keep this path covered by export lifecycle tests.
+
+Treat this scan as a baseline for triage, not a certification. Re-scan the current commit and review the full report after each security-relevant manifest or dependency change.
