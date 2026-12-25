@@ -1618,6 +1618,10 @@ class SettingsLargeTextReflowAccessibilityTest {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
 
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText(context.getString(R.string.accessibility_text_size_title))
+            .performScrollTo()
+            .assertIsDisplayed()
         val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
         slider.performScrollTo()
         slider.assertIsDisplayed()
