@@ -239,11 +239,11 @@ internal fun DachaSettingsSection(
                     steps = 29,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("accessibility_text_scale_slider")
                         .semantics {
                             contentDescription = context.getString(R.string.accessibility_text_size_title)
                             stateDescription = context.getString(R.string.accessibility_text_size_value, textScalePercent)
-                        },
+                        }
+                        .testTag("accessibility_text_scale_slider"),
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
