@@ -60,7 +60,7 @@ jobs:
           gradle-version: "9.6.0"
 
       - name: Build application for CodeQL extraction
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon --no-build-cache --rerun-tasks :app:assembleDebug
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
