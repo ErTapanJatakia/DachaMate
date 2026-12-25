@@ -1350,6 +1350,7 @@ class GardenPlannerDragAndOverlayEditTest {
     @Test
     fun notificationCategoryPreferencesExposeAccessibleCheckboxesAndToggleReliably() {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val categories = listOf(
             R.string.notification_category_watering,
@@ -1363,6 +1364,7 @@ class GardenPlannerDragAndOverlayEditTest {
         categories.forEach { labelResource ->
             val label = context.getString(labelResource)
             val preference = composeRule.onNodeWithText(label)
+            preference.performScrollTo()
             preference.assertIsDisplayed()
             preference.assertHasClickAction()
             val initialState = preference.fetchSemanticsNode().config[
@@ -1421,6 +1423,7 @@ class SettingsNotificationKeyboardAccessibilityTest {
         categories.forEach { labelResource ->
             val label = context.getString(labelResource)
             val preference = composeRule.onNodeWithText(label)
+            preference.performScrollTo()
             preference.assertIsDisplayed()
             preference.performSemanticsAction(SemanticsActions.RequestFocus)
             preference.assertIsFocused()
