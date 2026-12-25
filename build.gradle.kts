@@ -1,6 +1,6 @@
 plugins {
-    id("com.android.application") version "9.5.0" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.10" apply false
+    id("com.android.application") version "9.5.3" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0" apply false
     id("dev.detekt") version "2.0.0-alpha.8" apply false
     id("org.cyclonedx.bom") version "3.6.1"
 }
