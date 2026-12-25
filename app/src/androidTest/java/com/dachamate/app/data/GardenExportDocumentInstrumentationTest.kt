@@ -1,7 +1,7 @@
 package com.dachamate.app.data
 
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import org.junit.Assert.assertFalse
@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 class GardenExportDocumentInstrumentationTest {
     @Test
     fun stagedExportSurvivesCacheEviction() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val directory = File(context.noBackupFilesDir, "pending-garden-exports-test")
         directory.deleteRecursively()
         val cacheProbe = File(context.cacheDir, "garden-export-cache-eviction-probe")
