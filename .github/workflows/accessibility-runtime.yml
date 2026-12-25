@@ -1,6 +1,9 @@
 name: Accessibility Runtime Tests
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
   pull_request:
     paths:
@@ -103,7 +106,7 @@ jobs:
             echo "## Accessibility runtime test"
             echo
             echo "- Emulator instrumentation outcome: **${RUNTIME_OUTCOME}**"
-            echo "- Trigger: relevant pull-request file changes or manual dispatch; advisory-only."
+            echo "- Trigger: main pushes, relevant pull-request file changes, or manual dispatch; advisory-only."
             echo "- It does not gate builds, pull requests, merges, or releases."
             echo "- Runtime checks cover navigation labels, selected state, activation, target dimensions, Garden Planner cell semantics, and a labelled notification toggle at 200% system text scale; they are not a complete WCAG 2.2 AA audit."
           } >> "$GITHUB_STEP_SUMMARY"
