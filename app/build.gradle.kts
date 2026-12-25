@@ -16,6 +16,7 @@ detekt {
 // configurations and fail rather than silently omitting unresolved artifacts.
 tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
     projectType = org.cyclonedx.model.Component.Type.APPLICATION
+    includeConfigs = listOf("releaseRuntimeClasspath")
     failOnUnresolvedDependencies = true
 }
 
