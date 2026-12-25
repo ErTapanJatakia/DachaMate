@@ -212,6 +212,6 @@ object SoilProfileTrendRules {
                     SoilProfileRules.isValidEpochDay(it.testedEpochDay)
             }
             .maxWithOrNull(compareBy<SoilProfile> { it.testedEpochDay }.thenBy { it.id }) ?: return null
-        return SoilPhTrend(previous.testedEpochDay, latest.testedEpochDay, previous.ph!!, latest.ph!!)
+        return SoilPhTrend(previous.testedEpochDay, latest.testedEpochDay, previous.ph!!, latest.ph)
     }
 }

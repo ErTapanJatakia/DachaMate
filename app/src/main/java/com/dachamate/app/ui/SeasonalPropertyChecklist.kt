@@ -1,16 +1,21 @@
 package com.dachamate.app.ui
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,13 +23,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.dachamate.app.ui.theme.LocalDachaMateColors
 import org.json.JSONArray
 
 internal data class SeasonalPropertyCheck(
@@ -126,24 +132,45 @@ internal fun SeasonalPropertyChecklistCard(
     season: String,
     languageTag: String,
 ) {
+    val semantic = LocalDachaMateColors.current
     val english = languageTag == "en-IN"
     var completed by remember(gardenId, year, season) {
         mutableStateOf(SeasonalPropertyChecklistStore.load(context, gardenId, year, season))
     }
     val tasks = SeasonalPropertyChecklist.forSeason(season)
     val done = SeasonalPropertyChecklist.completedCount(season, completed)
+    val percent = SeasonalPropertyChecklist.completionPercent(season, completed)
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (semantic.isDark) 0.35f else 0.18f),
+        ),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (english) "Seasonal property readiness" else "Сезонная подготовка участка", modifier = Modifier.semantics { heading() }, color = Color(0xFF1E513B), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                if (english) "$done of ${tasks.size} checks complete · ${SeasonalPropertyChecklist.completionPercent(season, completed)}%"
-                else "Выполнено проверок: $done из ${tasks.size} · ${SeasonalPropertyChecklist.completionPercent(season, completed)}%",
-                color = Color(0xFF1E513B),
+                if (english) "Seasonal property readiness" else "Сезонная подготовка участка",
+                modifier = Modifier.semantics { heading() },
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                if (english) "$done of ${tasks.size} checks complete · $percent%"
+                else "Выполнено проверок: $done из ${tasks.size} · $percent%",
+                color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
+            )
+            LinearProgressIndicator(
+                progress = { if (tasks.isEmpty()) 0f else done.toFloat() / tasks.size.toFloat() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(50)),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.primaryContainer,
             )
             val remainingChecks = SeasonalPropertyChecklist.remainingChecks(season, completed)
             Text(
@@ -154,19 +181,26 @@ internal fun SeasonalPropertyChecklistCard(
                     if (english) "$remainingChecks checks remain before checklist close-out."
                     else "До завершения контрольного списка осталось пунктов: $remainingChecks."
                 },
-                color = if (SeasonalPropertyChecklist.isReadyForCloseOut(season, completed)) Color(0xFF1E513B) else Color(0xFF626F66),
+                color = if (SeasonalPropertyChecklist.isReadyForCloseOut(season, completed)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
             )
             val remainingSafety = SeasonalPropertyChecklist.remainingSafetyChecks(season, completed)
             if (remainingSafety > 0) {
-                Text(
-                    if (english) "$remainingSafety safety checks still need review before seasonal close-out."
-                    else "Перед завершением сезона осталось проверить пунктов безопасности: $remainingSafety.",
-                    color = Color(0xFF8A4B08),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = semantic.softHighlightSurface,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        if (english) "⚠ $remainingSafety safety checks still need review before seasonal close-out."
+                        else "⚠ Перед завершением сезона осталось проверить пунктов безопасности: $remainingSafety.",
+                        color = semantic.warning,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(10.dp),
+                    )
+                }
             }
             val categoryProgress = SeasonalPropertyChecklist.categoryProgress(season, completed)
             val categories = listOf("SAFETY", "STRUCTURES", "UTILITIES", "EQUIPMENT")
@@ -182,32 +216,49 @@ internal fun SeasonalPropertyChecklistCard(
                             else -> if (english) "Machinery and equipment" else "Техника и оборудование"
                         }) + " · ${progress.first}/${progress.second}",
                         modifier = Modifier.semantics { heading() },
-                        color = Color(0xFF1E513B),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
                     categoryTasks.forEach { check ->
                         val isCompleted = check.id in completed
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 2.dp)
-                                .toggleable(
-                                    value = isCompleted,
-                                    role = Role.Checkbox,
-                                    onValueChange = { checked ->
-                                        completed = SeasonalPropertyChecklistStore.setCompleted(context, gardenId, year, season, check.id, checked)
-                                    },
-                                ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isCompleted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Checkbox(
-                                checked = isCompleted,
-                                onCheckedChange = null,
-                            )
-                            Column(Modifier.weight(1f)) {
-                                Text(if (english) check.titleEn else check.titleRu, color = Color(0xFF1E513B), fontWeight = FontWeight.Medium)
-                                Text(if (english) check.detailEn else check.detailRu, color = Color(0xFF626F66), style = MaterialTheme.typography.bodySmall)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .toggleable(
+                                        value = isCompleted,
+                                        role = Role.Checkbox,
+                                        onValueChange = { checked ->
+                                            completed = SeasonalPropertyChecklistStore.setCompleted(context, gardenId, year, season, check.id, checked)
+                                        },
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Checkbox(
+                                    checked = isCompleted,
+                                    onCheckedChange = null,
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        if (english) check.titleEn else check.titleRu,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                    Text(
+                                        if (english) check.detailEn else check.detailRu,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
                             }
                         }
                     }

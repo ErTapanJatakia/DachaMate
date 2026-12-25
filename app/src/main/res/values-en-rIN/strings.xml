@@ -674,4 +674,19 @@
     <string name="garden_export_saved">Garden export saved.</string>
     <string name="dacha_member_workload">Tasks: %1$d open · %2$d overdue · %3$d due today · %4$d completed</string>
     <string name="dacha_member_unassigned_open_tasks">Unassigned open tasks: %1$d</string>
+    <string name="theme_section_title">Appearance &amp; Themes</string>
+    <string name="theme_section_subtitle">20 Russian-inspired themes plus Classic Dacha — each with light and dark variants.</string>
+    <string name="theme_open_gallery">Open theme gallery (%1$d)</string>
+    <string name="theme_gallery_title">Theme Gallery</string>
+    <string name="theme_gallery_subtitle">Tap any theme to preview it live before applying.</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_apply">Apply theme</string>
+    <string name="theme_active_badge">Active</string>
+    <string name="theme_preview_badge">Preview</string>
+    <string name="theme_preview_card_sample">Sample garden card</string>
+    <string name="theme_preview_button_sample">Water</string>
+    <string name="theme_light_dark_label">Light &amp; Dark</string>
+    <string name="theme_current_label">Current theme: %1$s</string>
 </resources>

@@ -674,4 +674,19 @@
     <string name="garden_export_saved">Данные сада сохранены.</string>
     <string name="dacha_member_workload">Задачи: открыто — %1$d · просрочено — %2$d · на сегодня — %3$d · выполнено — %4$d</string>
     <string name="dacha_member_unassigned_open_tasks">Неназначенные открытые задачи: %1$d</string>
+    <string name="theme_section_title">Оформление и темы</string>
+    <string name="theme_section_subtitle">20 тем с мотивами России и классическая дача — светлая и тёмная версии.</string>
+    <string name="theme_open_gallery">Открыть галерею тем (%1$d)</string>
+    <string name="theme_gallery_title">Галерея тем</string>
+    <string name="theme_gallery_subtitle">Нажмите на тему для предпросмотра, затем примените её.</string>
+    <string name="theme_mode_system">Системная</string>
+    <string name="theme_mode_light">Светлая</string>
+    <string name="theme_mode_dark">Тёмная</string>
+    <string name="theme_apply">Применить тему</string>
+    <string name="theme_active_badge">Активна</string>
+    <string name="theme_preview_badge">Предпросмотр</string>
+    <string name="theme_preview_card_sample">Пример карточки</string>
+    <string name="theme_preview_button_sample">Полить</string>
+    <string name="theme_light_dark_label">Светлая и тёмная</string>
+    <string name="theme_current_label">Текущая тема: %1$s</string>
 </resources>
