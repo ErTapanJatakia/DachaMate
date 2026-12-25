@@ -11,6 +11,40 @@ import org.junit.Test
 
 class GardenExportDocumentTest {
     @Test
+    fun stagedFileMustBelongToTheDedicatedPrivateDirectory() {
+        val directory = java.nio.file.Files.createTempDirectory("dachamate-export-owned").toFile()
+        val outside = java.nio.file.Files.createTempDirectory("dachamate-export-outside").toFile()
+        try {
+            val staged = GardenExportDocument.stage(directory, "report")
+            val unrelated = java.io.File(outside, staged.name).apply { writeText("unrelated") }
+            assertTrue(GardenExportDocument.isStagedFile(directory, staged))
+            assertFalse(GardenExportDocument.isStagedFile(directory, unrelated))
+            assertFalse(GardenExportDocument.isStagedFile(directory, directory))
+        } finally {
+            directory.deleteRecursively()
+            outside.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun stalePruningRemovesOnlyExpiredOwnedExports() {
+        val directory = java.nio.file.Files.createTempDirectory("dachamate-export-prune").toFile()
+        try {
+            val stale = GardenExportDocument.stage(directory, "stale")
+            val recent = GardenExportDocument.stage(directory, "recent")
+            val unrelated = java.io.File(directory, "other.txt").apply { writeText("keep") }
+            val now = System.currentTimeMillis()
+            stale.setLastModified(now - 8L * 24L * 60L * 60L * 1000L)
+            GardenExportDocument.pruneStale(directory, now)
+            assertFalse(stale.exists())
+            assertTrue(recent.exists())
+            assertTrue(unrelated.exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun writesUtf8WithoutClosingCallerStream() {
         var closed = false
         val output = object : ByteArrayOutputStream() {

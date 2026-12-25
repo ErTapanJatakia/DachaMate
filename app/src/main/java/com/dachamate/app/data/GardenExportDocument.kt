@@ -39,6 +39,33 @@ object GardenExportDocument {
         }
     }
 
+    /** Accept only a staged export that remains inside the dedicated private directory. */
+    fun isStagedFile(directory: File, candidate: File): Boolean =
+        runCatching {
+            val canonicalDirectory = directory.canonicalFile
+            val canonicalCandidate = candidate.canonicalFile
+            canonicalCandidate.parentFile == canonicalDirectory &&
+                canonicalCandidate.name.startsWith("dachamate-export-") &&
+                canonicalCandidate.name.endsWith(".txt") &&
+                canonicalCandidate.isFile
+        }.getOrDefault(false)
+
+    /** Remove abandoned private exports only after a conservative retention period. */
+    fun pruneStale(directory: File, nowEpochMillis: Long = System.currentTimeMillis(), retentionMillis: Long = 7L * 24L * 60L * 60L * 1000L) {
+        if (!directory.isDirectory) return
+        val cutoff = nowEpochMillis - retentionMillis
+        directory.listFiles()?.forEach { file ->
+            if (
+                file.isFile &&
+                file.name.startsWith("dachamate-export-") &&
+                file.name.endsWith(".txt") &&
+                file.lastModified() < cutoff
+            ) {
+                file.delete()
+            }
+        }
+    }
+
     fun write(report: String, output: OutputStream) {
         output.write(report.toByteArray(Charsets.UTF_8))
     }

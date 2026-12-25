@@ -390,7 +390,11 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     }
 
     // Stage the selected-garden report privately while the Android document picker is open.
+    val gardenExportStagingDirectory = java.io.File(context.noBackupFilesDir, "pending-garden-exports")
     var pendingGardenExportPath by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        com.dachamate.app.data.GardenExportDocument.pruneStale(gardenExportStagingDirectory)
+    }
     val gardenExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain"),
     ) { uri ->
@@ -400,6 +404,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         try {
             if (uri != null && stagedReport != null) {
                 backupStatus = runCatching {
+                    require(com.dachamate.app.data.GardenExportDocument.isStagedFile(gardenExportStagingDirectory, stagedReport)) {
+                        "The staged export is no longer available"
+                    }
                     context.contentResolver.openOutputStream(uri)?.use {
                         com.dachamate.app.data.GardenExportDocument.write(stagedReport, it)
                     } ?: throw IllegalStateException("Unable to write export")
@@ -409,7 +416,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 }
             }
         } finally {
-            stagedReport?.delete()
+            stagedReport?.takeIf {
+                com.dachamate.app.data.GardenExportDocument.isStagedFile(gardenExportStagingDirectory, it)
+            }?.delete()
         }
     }
 
@@ -2235,7 +2244,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     propertyInspections = GardenExportScope.forGarden(propertyInspections, selectedGardenId) { it.gardenId },
                                 )
                                 val stagedReport = runCatching {
-                                    com.dachamate.app.data.GardenExportDocument.stage(context.cacheDir, exportText)
+                                    com.dachamate.app.data.GardenExportDocument.stage(gardenExportStagingDirectory, exportText)
                                 }.getOrElse { error ->
                                     backupStatus = context.getString(
                                         R.string.backup_failed,
