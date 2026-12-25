@@ -8,9 +8,9 @@
 - Gitleaks scans all reachable Git history on pull requests, main pushes, and weekly/manual runs, including merge commits and commits reachable from all fetched refs. Its CLI version is pinned in tools/gitleaks/go.mod and updated by Dependabot.
 - Two exact historical Gitleaks fingerprints for Android emulator cache identifiers containing the SDK marker are allowlisted in .gitleaksignore; no broad rule suppression is used.
 - OpenSSF Scorecard scheduled supply-chain assessment, with SARIF results published to GitHub code scanning.
-- Detekt 2.0.0-alpha.6 Kotlin static analysis, initially non-blocking while the project's baseline is triaged.
+- Detekt 2.0.0-alpha.8 Kotlin static analysis, initially non-blocking while the project's baseline is triaged.
 - MobSF v4.7.1 local-container static APK analysis. The unsigned analysis APK is processed on the GitHub-hosted runner; no MobSF cloud service or production signing credentials are used.
-- Syft v1.58.0 CycloneDX SBOM generation from the analysis APK, followed by OSV-Scanner v2.8.1 and Grype v0.124.0 SBOM vulnerability checks. Reports are retained as workflow artifacts; vulnerability findings remain report-only until reviewed and baselined.
+- CycloneDX Gradle plugin 3.6.1 generates the app SBOM from Gradle's resolved dependency graph. The workflow requires non-empty library components and fails on unresolved dependencies before OSV Scanner v2.8.1 and Grype v0.124.0 scan the resulting CycloneDX JSON. Scanner reports are retained as workflow artifacts; vulnerability matches are report-only until reviewed and baselined, while scanner execution or SBOM-generation failures fail the job.
 - Signed production release APKs receive GitHub artifact provenance attestations (SLSA build provenance) on trusted main-branch builds.
 - Every external GitHub Action is pinned to a resolved full commit SHA, with a version comment so Dependabot can maintain the pin.
 - Workflow permissions are explicitly scoped; security workflows use read-only repository access unless a specific write permission is required for security findings.
