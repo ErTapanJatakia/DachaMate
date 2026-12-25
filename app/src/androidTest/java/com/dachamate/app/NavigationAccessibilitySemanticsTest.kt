@@ -37,6 +37,9 @@ import com.dachamate.app.ui.PlantPlacementDialog
 import com.dachamate.app.ui.DachaPropertyDialog
 import androidx.compose.material3.MaterialTheme
 import org.junit.Rule
+import org.junit.Before
+import org.junit.After
+import android.os.ParcelFileDescriptor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import org.junit.Test
@@ -361,7 +364,7 @@ class GardenPlannerPlacementDialogTest {
 class CareReminderTypeAccessibilityTest {
 
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
 
     @Test
     fun everyReminderTypeExposesRadioRoleAndExactlyOneSelectedOption() {
@@ -450,7 +453,7 @@ class MaintenanceRecurrencePickerAccessibilityTest {
 class PropertyRegisterPickerTest {
 
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val composeRule = androidx.compose.ui.test.junit4.createComposeRule()
 
     @Test
     fun propertyTypeAndConditionPickersSaveStructuredValues() {
@@ -1350,6 +1353,7 @@ class GardenPlannerDragAndOverlayEditTest {
     @Test
     fun notificationCategoryPreferencesExposeAccessibleCheckboxesAndToggleReliably() {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val categories = listOf(
             R.string.notification_category_watering,
@@ -1363,6 +1367,7 @@ class GardenPlannerDragAndOverlayEditTest {
         categories.forEach { labelResource ->
             val label = context.getString(labelResource)
             val preference = composeRule.onNodeWithText(label)
+            preference.performScrollTo()
             preference.assertIsDisplayed()
             preference.assertHasClickAction()
             val initialState = preference.fetchSemanticsNode().config[
@@ -1421,6 +1426,7 @@ class SettingsNotificationKeyboardAccessibilityTest {
         categories.forEach { labelResource ->
             val label = context.getString(labelResource)
             val preference = composeRule.onNodeWithText(label)
+            preference.performScrollTo()
             preference.assertIsDisplayed()
             preference.performSemanticsAction(SemanticsActions.RequestFocus)
             preference.assertIsFocused()
@@ -1574,11 +1580,28 @@ class SettingsLargeTextReflowAccessibilityTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    @Before
+    fun enableLargeSystemTextForReflowTests() {
+        setSystemFontScale(2.0f)
+        composeRule.activityRule.scenario.recreate()
+        composeRule.waitForIdle()
+    }
+
+    @After
+    fun restoreDefaultSystemTextScale() {
+        setSystemFontScale(1.0f)
+    }
+
+    private fun setSystemFontScale(scale: Float) {
+        val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("settings put system font_scale $scale")
+        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
+    }
+
     @Test
     fun settingsSectionsAndPrimaryActionsRemainReachableAtTwoHundredPercentSystemTextScale() {
-        // The accessibility runtime workflow sets Android system font_scale to 2.0
-        // before launching instrumentation. Scroll-to + displayed assertions verify
-        // that the long Settings screen remains navigable instead of clipping content.
+        // This class applies 200% system text scale only to these focused reflow checks.
+        // The rest of the instrumentation suite runs at the device's normal scale.
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
 
@@ -1615,6 +1638,10 @@ class SettingsLargeTextReflowAccessibilityTest {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
 
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText(context.getString(R.string.accessibility_text_size_title))
+            .performScrollTo()
+            .assertIsDisplayed()
         val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
         slider.performScrollTo()
         slider.assertIsDisplayed()

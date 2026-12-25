@@ -431,7 +431,7 @@ class GardenBackupStoreInstrumentationTest {
                     directory,
                     listOf("existing-photo.img" to "replacement-photo".toByteArray(Charsets.UTF_8)),
                     renameFile = { source, destination ->
-                        if (source.name.endsWith(".restore-tmp") && destination == photo) {
+                        if (source.name.endsWith(".restore-tmp") && destination.canonicalFile == photo.canonicalFile) {
                             false
                         } else {
                             source.renameTo(destination)
@@ -469,7 +469,7 @@ class GardenBackupStoreInstrumentationTest {
                         "second-photo.img" to "second-replacement".toByteArray(Charsets.UTF_8),
                     ),
                     renameFile = { source, destination ->
-                        if (source.name == "second-photo.img.restore-tmp" && destination == second) {
+                        if (source.name == "second-photo.img.restore-tmp" && destination.canonicalFile == second.canonicalFile) {
                             false
                         } else {
                             source.renameTo(destination)
@@ -505,8 +505,8 @@ class GardenBackupStoreInstrumentationTest {
                     listOf("existing-photo.img" to "replacement-photo".toByteArray(Charsets.UTF_8)),
                     renameFile = { source, destination ->
                         if (
-                            (source.name.endsWith(".restore-tmp") && destination == photo) ||
-                            source == backup
+                            (source.name.endsWith(".restore-tmp") && destination.canonicalFile == photo.canonicalFile) ||
+                            source.canonicalFile == backup.canonicalFile
                         ) {
                             false
                         } else {
