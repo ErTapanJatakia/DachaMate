@@ -56,6 +56,10 @@ The in-app Settings section includes **How does DachaMate process your Data?** a
 
 DachaMate requests Android `INTERNET` permission solely to support optional Tracer crash and ANR diagnostic delivery in configured release builds; it does not provide an account, remote database or cloud synchronisation. Core garden and household data workflows remain local and usable offline. Accessibility engineering and evidence-based assessment against WCAG 2.2 Level AA are in progress for the native Android V1.0.0 experience. Current work includes navigation semantics and target-size checks, expanded palette contrast regression tests, Garden Planner action semantics, labelled checkbox/toggle semantics and a bilingual home-screen widget description, plus an interactive-control accessible-name scan across the six main tabs. Advisory #69 and APK Build #442 have passed; the expanded emulator run at 200% system text scale is queued. Broader TalkBack, keyboard/switch, focus and screen-wide validation remains in the assessment plan. See [docs/ACCESSIBILITY-AUDIT.md](docs/ACCESSIBILITY-AUDIT.md) for evidence and completion criteria.
 
+## Security
+
+Security reporting instructions are in [SECURITY.md](SECURITY.md). Repository automation, dependency monitoring, secret scanning, CodeQL, and the required GitHub-side security settings are documented in [docs/SECURITY-HARDENING.md](docs/SECURITY-HARDENING.md).
+
 ## Local data
 
 Garden and household records and preferences are stored in Android app-private SharedPreferences; plant photos are stored in app-private files. The app does not synchronise data between devices. User-created JSON backups are not encrypted by DachaMate and may include plant photos.

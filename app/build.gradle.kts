@@ -2,6 +2,13 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("ru.ok.tracer") version "1.6.0"
+    id("dev.detekt")
+}
+
+detekt {
+    // Establish a report-only baseline first; findings are retained as CI artifacts.
+    // Promote selected rules to blocking after the current 2,145 findings are triaged.
+    ignoreFailures = true
 }
 
 val tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN").orNull.orEmpty()
@@ -9,20 +16,29 @@ val tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN").orN
 val tracerConfigured = tracerAppToken.isNotBlank() && tracerPluginToken.isNotBlank()
 
 tracer {
-    if (tracerConfigured) {
-        create("defaultConfig") {
+    create("defaultConfig") {
+        if (tracerConfigured) {
             appToken = tracerAppToken
             pluginToken = tracerPluginToken
             uploadMapping = true
             uploadRetryCount = 2
             dontFailOnUploadFailure = true
             environment = "production"
-        }
-        create("debug") {
+        } else {
+            // The Tracer Gradle plugin requires non-null token fields even when
+            // isDisabled is true. Use non-secret all-zero sentinels for local/PR
+            // builds; upload is disabled and the runtime SDK will not initialize.
+            appToken = "00000000-0000-0000-0000-000000000000"
+            pluginToken = "00000000-0000-0000-0000-000000000000"
             isDisabled = true
             uploadMapping = false
             environment = "development"
         }
+    }
+    create("debug") {
+        isDisabled = true
+        uploadMapping = false
+        environment = "development"
     }
 }
 
