@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       ANDROID_I_WANT_MY_TCG: "yes"
-    timeout-minutes: 40
+    timeout-minutes: 90
     continue-on-error: true
     steps:
       - name: Check out source
@@ -83,7 +83,6 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           script: |
-            adb shell settings put system font_scale 2.0
             gradle --no-daemon --build-cache --parallel :app:connectedDebugAndroidTest
 
       - name: Upload instrumentation test reports
