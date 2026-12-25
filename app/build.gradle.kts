@@ -11,6 +11,14 @@ detekt {
     ignoreFailures = true
 }
 
+// The CycloneDX plugin is applied at the root so the build can create an aggregate
+// SBOM. Configure the app's direct SBOM to cover its resolvable Android dependency
+// configurations and fail rather than silently omitting unresolved artifacts.
+tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
+    projectType = org.cyclonedx.model.Component.Type.APPLICATION
+    failOnUnresolvedDependencies = true
+}
+
 val tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN").orNull.orEmpty()
 val tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN").orNull.orEmpty()
 val tracerConfigured = tracerAppToken.isNotBlank() && tracerPluginToken.isNotBlank()
