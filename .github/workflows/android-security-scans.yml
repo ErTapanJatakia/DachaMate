@@ -55,7 +55,7 @@ jobs:
       - name: Set up Gradle 9.6.0
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          gradle-version: "9.6.0"
+          gradle-version: "9.9.4"
       - name: Assemble release APK without production credentials
         run: gradle --no-daemon :app:assembleRelease
       - name: Generate and validate app SBOM from Gradle-resolved dependencies
@@ -116,7 +116,7 @@ jobs:
       - name: Set up Gradle 9.6.0
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          gradle-version: "9.6.0"
+          gradle-version: "9.9.4"
       - name: Run Detekt
         run: gradle --no-daemon :app:detekt
       - name: Upload Detekt reports
@@ -213,7 +213,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/bin"
-          curl --fail --silent --show-error --location https://raw.githubusercontent.com/anchore/grype/v0.124.0/install.sh | sh -s -- -b "$RUNNER_TEMP/bin" v0.124.0
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/anchore/grype/v0.124.0/install.sh | sh -s -- -b "$RUNNER_TEMP/bin" v0.124.0
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           export PATH="$RUNNER_TEMP/bin:$PATH"
           grype version
