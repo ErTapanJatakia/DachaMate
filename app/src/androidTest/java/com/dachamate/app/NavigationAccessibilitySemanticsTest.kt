@@ -151,6 +151,7 @@ class NavigationAccessibilitySemanticsTest {
         slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
             assertTrue("The text-size slider must accept its 50% lower boundary", setProgress(50f))
         }
+        composeRule.waitForIdle()
         assertTrue(
             "The text-size slider must expose 50%",
             slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 50f,
@@ -158,6 +159,7 @@ class NavigationAccessibilitySemanticsTest {
         slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
             assertTrue("The text-size slider must accept its 200% upper boundary", setProgress(200f))
         }
+        composeRule.waitForIdle()
         assertTrue(
             "The text-size slider must expose 200%",
             slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 200f,
@@ -206,6 +208,7 @@ class NavigationAccessibilitySemanticsTest {
         slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
             assertTrue("The text-size slider must accept 150%", setProgress(150f))
         }
+        composeRule.waitForIdle()
         assertTrue(
             "The selected 150% text scale must be visible before recreation",
             slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 150f,
