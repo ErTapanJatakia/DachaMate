@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -151,16 +152,16 @@ fun CareReminderDialog(
                     typeOptions.forEach { (key, label) ->
                         val isSelected = type == key
                         Surface(
-                            onClick = { type = key },
                             shape = RoundedCornerShape(50),
                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                             contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                 .defaultMinSize(minHeight = 48.dp)
-                                .semantics {
-                                    role = Role.RadioButton
-                                    selected = isSelected
-                                },
+                                .selectable(
+                                    selected = isSelected,
+                                    role = Role.RadioButton,
+                                    onClick = { type = key },
+                                ),
                         ) {
                             Text(
                                 text = label,
