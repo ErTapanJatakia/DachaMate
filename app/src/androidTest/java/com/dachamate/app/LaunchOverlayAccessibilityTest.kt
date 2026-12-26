@@ -37,13 +37,12 @@ class LaunchOverlayAccessibilityTest {
     fun launchOverlayAutomaticallyContinuesAfterFiveSeconds() {
         composeRule.onNodeWithTag("launch_overlay").assertIsDisplayed()
 
-        // The countdown uses kotlinx.coroutines.delay, which follows wall-clock time
-        // rather than Compose's animation clock.
-        // kotlinx.coroutines.delay is driven by the main looper; keep the instrumentation
-        // thread out of the way for the full interval, then synchronise with Compose.
-        Thread.sleep(5_500)
+        // Wait on real elapsed time so the main looper remains free to run the
+        // kotlinx.coroutines.delay countdown and invoke the dismissal callback.
+        composeRule.waitUntil(7_000) {
+            composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isEmpty()
+        }
         composeRule.waitForIdle()
-
         assertTrue(composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("bottom_navigation_0").assertIsDisplayed()
     }
