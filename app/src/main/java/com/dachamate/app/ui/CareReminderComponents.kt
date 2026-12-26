@@ -2,6 +2,7 @@ package com.dachamate.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -162,7 +163,7 @@ fun CareReminderDialog(
                                 },
                         ) {
                             Text(
-                                text = if (isSelected) "✓ $label" else label,
+                                text = label,
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                             )
@@ -239,6 +240,7 @@ fun NotificationPreferenceRow(
                     role = Role.Checkbox,
                     onValueChange = onCheckedChange,
                 )
+                .focusable()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,

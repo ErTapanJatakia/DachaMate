@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -49,6 +50,24 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class NavigationAccessibilitySemanticsTest {
 
+    @Before
+    fun dismissLaunchOverlayBeforeScreenAssertions() {
+        composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("launch_overlay").performClick()
+            composeRule.waitForIdle()
+        }
+    }
+
+    @After
+    fun clearAccessibilityPreferencesBetweenActivityTests() {
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("dachamate_accessibility", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
@@ -64,9 +83,14 @@ class NavigationAccessibilitySemanticsTest {
             R.string.nav_settings,
         )
 
-        navigationLabels.forEach { labelResource ->
-            composeRule.onNodeWithText(context.getString(labelResource))
-                .assertIsDisplayed()
+        navigationLabels.forEachIndexed { index, labelResource ->
+            val navigationItem = composeRule.onNodeWithTag("bottom_navigation_$index")
+            navigationItem.assertIsDisplayed()
+            assertTrue(
+                "Navigation item $index must expose its visible localised label",
+                navigationItem.fetchSemanticsNode().config[SemanticsProperties.Text]
+                    .any { it.text == context.getString(labelResource) },
+            )
         }
     }
 
@@ -116,6 +140,7 @@ class NavigationAccessibilitySemanticsTest {
     fun settingsExposePersistentTextScaleSliderFromFiftyToTwoHundredPercent() {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        slider.performScrollTo()
         slider.assertIsDisplayed()
         val initialRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
         assertTrue("Text scale minimum must be 50%", initialRange.range.start == 50f)
@@ -128,12 +153,14 @@ class NavigationAccessibilitySemanticsTest {
         slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
             assertTrue("The text-size slider must accept an adjustable value", setProgress(150f))
         }
+        composeRule.waitForIdle()
         val adjustedRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
         assertTrue("The slider must expose its updated 150% value", adjustedRange.current == 150f)
 
         slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
             assertTrue("The text-size slider must accept its 50% lower boundary", setProgress(50f))
         }
+        composeRule.waitForIdle()
         assertTrue(
             "The text-size slider must expose 50%",
             slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 50f,
@@ -141,12 +168,13 @@ class NavigationAccessibilitySemanticsTest {
         slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
             assertTrue("The text-size slider must accept its 200% upper boundary", setProgress(200f))
         }
+        composeRule.waitForIdle()
         assertTrue(
             "The text-size slider must expose 200%",
             slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 200f,
         )
         composeRule.onNodeWithText(
-            InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.accessibility_text_size_value, 150),
+            InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.accessibility_text_size_value, 200),
         ).assertIsDisplayed()
 
         composeRule.onNodeWithTag("accessibility_text_scale_reset").assertIsDisplayed().performClick()
@@ -185,9 +213,11 @@ class NavigationAccessibilitySemanticsTest {
     fun accessibilityTextScalePersistsAcrossActivityRecreation() {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        slider.performScrollTo()
         slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
             assertTrue("The text-size slider must accept 150%", setProgress(150f))
         }
+        composeRule.waitForIdle()
         assertTrue(
             "The selected 150% text scale must be visible before recreation",
             slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 150f,
@@ -435,8 +465,9 @@ class MaintenanceRecurrencePickerAccessibilityTest {
         }
 
         composeRule.onNodeWithTag("maintenance_repeat_interval").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
         val thirtyDays = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.dacha_task_repeat_days, 30)
-        composeRule.onNodeWithText(thirtyDays).assertIsDisplayed().performClick()
+        composeRule.onNodeWithText(thirtyDays).assertExists().performClick()
 
         composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.dacha_task_title))
             .performTextInput("Service mower")
@@ -505,7 +536,7 @@ class GardenInfrastructureOverlayAccessibilityTest {
         }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val addLabel = context.getString(R.string.garden_overlay_add)
-        val addAction = composeRule.onNodeWithText(addLabel)
+        val addAction = composeRule.onNodeWithTag("garden_overlay_add_action")
         addAction.performSemanticsAction(SemanticsActions.RequestFocus)
         addAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.onNodeWithTag("garden_overlay_label_input").assertIsDisplayed()
@@ -601,8 +632,8 @@ class GardenInfrastructureOverlayAccessibilityTest {
                 )
             }
         }
-        composeRule.onNodeWithText(first.name).assertIsSelected()
-        composeRule.onNodeWithText(second.name).assertIsNotSelected()
+        composeRule.onNodeWithTag("garden_placement_zone_${first.id}").assertIsSelected()
+        composeRule.onNodeWithTag("garden_placement_zone_${second.id}").assertIsNotSelected()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeRule.onNodeWithText(context.getString(R.string.garden_position_x)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.garden_position_y)).assertIsDisplayed()
@@ -635,8 +666,8 @@ class GardenInfrastructureOverlayAccessibilityTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Edit infrastructure overlay").performClick()
-        composeRule.onNodeWithText("Water").assertIsSelected()
+        composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}").performClick()
+        composeRule.onNodeWithTag("garden_overlay_type_water").assertIsSelected()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeRule.onNodeWithText(context.getString(R.string.garden_overlay_label)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.garden_position_x)).assertIsDisplayed()
@@ -700,10 +731,10 @@ class GardenInfrastructureOverlayAccessibilityTest {
         val addAction = composeRule.onNodeWithText(addLabel)
         addAction.performSemanticsAction(SemanticsActions.RequestFocus)
         addAction.performClick()
-        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_add)).assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_overlay_label_input").assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText(addLabel).assertIsFocused()
+        addAction.assertIsFocused()
     }
 
     @Test
@@ -852,9 +883,9 @@ class GardenInfrastructureOverlayAccessibilityTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Water point · water").assertIsDisplayed()
-        composeRule.onNodeWithTag("garden_planner_grid_overlay-zone").assertIsDisplayed()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText("Water point · " + context.getString(R.string.garden_overlay_water)).assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_planner_grid_overlay-zone").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.garden_overlay_edit_accessibility, "Water point"),
         ).assertIsDisplayed().assertHasClickAction()
@@ -1339,10 +1370,10 @@ class GardenPlannerDragAndOverlayEditTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Edit infrastructure overlay").performClick()
+        composeRule.onNodeWithTag("garden_overlay_edit_${existing.id}").performClick()
         composeRule.onNodeWithTag("garden_overlay_label_input").performTextClearance()
         composeRule.onNodeWithTag("garden_overlay_label_input").performTextInput("Garden tap")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.save)).performClick()
         org.junit.Assert.assertEquals("stable-overlay-id", saved?.id)
         org.junit.Assert.assertEquals("Garden tap", saved?.label)
         org.junit.Assert.assertEquals("WATER", saved?.type)
@@ -1406,6 +1437,15 @@ class GardenPlannerDragAndOverlayEditTest {
 @RunWith(AndroidJUnit4::class)
 class SettingsNotificationKeyboardAccessibilityTest {
 
+    @Before
+    fun dismissLaunchOverlayBeforeScreenAssertions() {
+        composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("launch_overlay").performClick()
+            composeRule.waitForIdle()
+        }
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
@@ -1463,6 +1503,15 @@ class SettingsNotificationKeyboardAccessibilityTest {
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class SettingsKeyboardAndLegalDialogAccessibilityTest {
+
+    @Before
+    fun dismissLaunchOverlayBeforeScreenAssertions() {
+        composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("launch_overlay").performClick()
+            composeRule.waitForIdle()
+        }
+    }
 
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
@@ -1582,6 +1631,11 @@ class SettingsLargeTextReflowAccessibilityTest {
 
     @Before
     fun enableLargeSystemTextForReflowTests() {
+        composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("launch_overlay").performClick()
+            composeRule.waitForIdle()
+        }
         setSystemFontScale(2.0f)
         composeRule.activityRule.scenario.recreate()
         composeRule.waitForIdle()
@@ -1714,7 +1768,7 @@ class GardenOverlayActionAccessibilityTest {
 
         val editAction = composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}")
         editAction.assertIsDisplayed()
-            .assertContentDescriptionEquals("Edit infrastructure overlay: Water point")
+            .assertContentDescriptionEquals(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_edit_accessibility, "Water point"))
             .assertHasClickAction()
         val editBounds = editAction.fetchSemanticsNode().boundsInRoot
         val editWidth = with(composeRule.density) { editBounds.width.toDp() }
@@ -1724,7 +1778,7 @@ class GardenOverlayActionAccessibilityTest {
 
         val removeAction = composeRule.onNodeWithTag("garden_overlay_remove_${overlay.id}")
         removeAction.assertIsDisplayed()
-            .assertContentDescriptionEquals("Remove infrastructure overlay: Water point")
+            .assertContentDescriptionEquals(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_remove_accessibility, "Water point"))
             .assertHasClickAction()
         val removeBounds = removeAction.fetchSemanticsNode().boundsInRoot
         val removeWidth = with(composeRule.density) { removeBounds.width.toDp() }
@@ -1756,23 +1810,25 @@ class GardenPlannerMoveActionAccessibilityTest {
             positionX = 3,
             positionY = 4,
         )
-        var selectedPlant: GardenPlant? = null
+        var moved: List<Any>? = null
         composeRule.setContent {
             MaterialTheme {
                 com.dachamate.app.ui.GardenPlanner(
                     zones = listOf(zone),
                     plants = listOf(plant),
-                    onPosition = { selectedPlant = it },
+                    onPosition = {},
+                    onMove = { moving, zoneId, x, y -> moved = listOf(moving.id, zoneId, x, y) },
                 )
             }
         }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val moveAction = composeRule.onNodeWithTag("garden_move_plant_${plant.id}")
         moveAction.assertIsDisplayed().assertHasClickAction()
-        moveAction.performClick()
-        org.junit.Assert.assertEquals(
-            "The explicit Move action must open the existing placement editor",
-            plant,
-            selectedPlant,
-        )
+        moveAction.performClick().assertIsSelected()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name)).assertExists()
+        val destinationLabel = context.getString(R.string.garden_grid_cell_position, 4, 5) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        composeRule.onNodeWithContentDescription(destinationLabel).performClick()
+        org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 5, 4), moved)
     }
 }

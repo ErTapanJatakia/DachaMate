@@ -16,7 +16,10 @@ run_batch() {
 
 run_batch "backup-restore-rollback" "com.dachamate.app.data.GardenBackupStoreInstrumentationTest"
 run_batch "export-provider-recovery" "com.dachamate.app.data.GardenExportDocumentInstrumentationTest"
-run_batch "navigation-and-planner-accessibility" "com.dachamate.app.NavigationAccessibilitySemanticsTest,com.dachamate.app.GardenInfrastructureOverlayAccessibilityTest,com.dachamate.app.GardenPlannerDragAndOverlayEditTest,com.dachamate.app.GardenPlannerMoveActionAccessibilityTest,com.dachamate.app.LaunchOverlayAccessibilityTest"
+run_batch "navigation-accessibility" "com.dachamate.app.NavigationAccessibilitySemanticsTest"
+run_batch "infrastructure-overlay-accessibility" "com.dachamate.app.GardenInfrastructureOverlayAccessibilityTest,com.dachamate.app.GardenOverlayActionAccessibilityTest"
+run_batch "garden-planner-accessibility" "com.dachamate.app.GardenPlannerAccessibilitySemanticsTest,com.dachamate.app.GardenPlannerDragAndOverlayEditTest,com.dachamate.app.GardenPlannerMoveActionAccessibilityTest"
+run_batch "settings-and-dialog-accessibility" "com.dachamate.app.NotificationPreferenceRowAccessibilityTest,com.dachamate.app.GardenPlannerPlacementDialogTest,com.dachamate.app.CareReminderTypeAccessibilityTest,com.dachamate.app.MaintenanceRecurrencePickerAccessibilityTest,com.dachamate.app.PropertyRegisterPickerTest,com.dachamate.app.SettingsNotificationKeyboardAccessibilityTest,com.dachamate.app.SettingsKeyboardAndLegalDialogAccessibilityTest,com.dachamate.app.SettingsLargeTextReflowAccessibilityTest,com.dachamate.app.LaunchOverlayAccessibilityTest"
 
 echo "Instrumentation batches with non-zero exit: ${failures}"
 if [ "$failures" -ne 0 ]; then exit 1; fi
