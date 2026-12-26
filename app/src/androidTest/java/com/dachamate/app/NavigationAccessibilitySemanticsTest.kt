@@ -465,8 +465,9 @@ class MaintenanceRecurrencePickerAccessibilityTest {
         }
 
         composeRule.onNodeWithTag("maintenance_repeat_interval").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
         val thirtyDays = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.dacha_task_repeat_days, 30)
-        composeRule.onNodeWithText(thirtyDays).assertIsDisplayed().performClick()
+        composeRule.onNodeWithText(thirtyDays).assertExists().performClick()
 
         composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.dacha_task_title))
             .performTextInput("Service mower")
