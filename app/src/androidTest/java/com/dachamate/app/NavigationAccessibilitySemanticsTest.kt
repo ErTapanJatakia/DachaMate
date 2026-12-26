@@ -131,6 +131,7 @@ class NavigationAccessibilitySemanticsTest {
     fun settingsExposePersistentTextScaleSliderFromFiftyToTwoHundredPercent() {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        slider.performScrollTo()
         slider.assertIsDisplayed()
         val initialRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
         assertTrue("Text scale minimum must be 50%", initialRange.range.start == 50f)
@@ -143,6 +144,7 @@ class NavigationAccessibilitySemanticsTest {
         slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
             assertTrue("The text-size slider must accept an adjustable value", setProgress(150f))
         }
+        composeRule.waitForIdle()
         val adjustedRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
         assertTrue("The slider must expose its updated 150% value", adjustedRange.current == 150f)
 
@@ -161,7 +163,7 @@ class NavigationAccessibilitySemanticsTest {
             slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 200f,
         )
         composeRule.onNodeWithText(
-            InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.accessibility_text_size_value, 150),
+            InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.accessibility_text_size_value, 200),
         ).assertIsDisplayed()
 
         composeRule.onNodeWithTag("accessibility_text_scale_reset").assertIsDisplayed().performClick()
@@ -200,6 +202,7 @@ class NavigationAccessibilitySemanticsTest {
     fun accessibilityTextScalePersistsAcrossActivityRecreation() {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
+        slider.performScrollTo()
         slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
             assertTrue("The text-size slider must accept 150%", setProgress(150f))
         }
