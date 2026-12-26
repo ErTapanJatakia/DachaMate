@@ -3938,12 +3938,24 @@ internal fun GardenPlanner(
             }
         }
         val addOverlayFocusRequester = remember(zone.id) { FocusRequester() }
+        val removeOverlayConfirmationFocusRequester = remember(zone.id) { FocusRequester() }
+        LaunchedEffect(overlayPendingRemoval?.id) {
+            if (overlayPendingRemoval != null) {
+                removeOverlayConfirmationFocusRequester.requestFocus()
+            }
+        }
+        val moveCancelFocusRequester = remember(zone.id) { FocusRequester() }
+        LaunchedEffect(plantBeingMoved?.id) {
+            if (plantBeingMoved?.zoneId == zone.id) {
+                moveCancelFocusRequester.requestFocus()
+            }
+        }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(stringResource(R.string.garden_zone_type, zone.type.lowercase()), color = Muted, style = MaterialTheme.typography.labelSmall)
                 Text(stringResource(R.string.garden_drag_hint), color = Muted, style = MaterialTheme.typography.labelSmall)
-                if (plantBeingMoved != null) {
+                if (plantBeingMoved?.zoneId == zone.id) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -3955,7 +3967,10 @@ internal fun GardenPlanner(
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { plantBeingMoved = null }) {
+                        TextButton(
+                            onClick = { plantBeingMoved = null },
+                            modifier = Modifier.focusRequester(moveCancelFocusRequester).focusable(),
+                        ) {
                             Text(stringResource(R.string.cancel))
                         }
                     }
@@ -4224,11 +4239,26 @@ internal fun GardenPlanner(
                 title = { Text(stringResource(R.string.garden_overlay_remove_title), modifier = Modifier.semantics { heading() }) },
                 text = { Text(stringResource(R.string.garden_overlay_remove_message, pendingRemoval.label)) },
                 confirmButton = {
-                    Button(onClick = {
-                        onRemoveOverlay(pendingRemoval.id)
-                        overlayPendingRemoval = null
-                        restoreOverlayFocus = true
-                    }) { Text(stringResource(R.string.garden_overlay_remove_confirm)) }
+                    Button(
+                        onClick = {
+                            onRemoveOverlay(pendingRemoval.id)
+                            overlayPendingRemoval = null
+                            restoreOverlayFocus = true
+                        },
+                        modifier = Modifier
+                            .focusRequester(removeOverlayConfirmationFocusRequester)
+                            .focusable()
+                            .onPreviewKeyEvent { event ->
+                                if (event.type == KeyEventType.KeyUp &&
+                                    (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                ) {
+                                    onRemoveOverlay(pendingRemoval.id)
+                                    overlayPendingRemoval = null
+                                    restoreOverlayFocus = true
+                                    true
+                                } else false
+                            },
+                    ) { Text(stringResource(R.string.garden_overlay_remove_confirm)) }
                 },
                 dismissButton = {
                     TextButton(onClick = { overlayPendingRemoval = null; restoreOverlayFocus = true }) {
