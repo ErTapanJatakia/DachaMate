@@ -464,7 +464,9 @@ class MaintenanceRecurrencePickerAccessibilityTest {
             }
         }
 
-        composeRule.onNodeWithTag("maintenance_repeat_interval").assertIsDisplayed().performClick()
+        val repeatInterval = composeRule.onNodeWithTag("maintenance_repeat_interval")
+        repeatInterval.performScrollTo()
+        repeatInterval.assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         val thirtyDays = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.dacha_task_repeat_days, 30)
         composeRule.onNodeWithText(thirtyDays).assertExists().performClick()
@@ -1526,24 +1528,22 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
         openSettings()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val russian = composeRule.onNodeWithText(context.getString(R.string.language_ru))
+        russian.performScrollTo()
         russian.performSemanticsAction(SemanticsActions.RequestFocus)
         russian.assertIsFocused()
         russian.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
-        composeRule.waitForIdle()
-        assertTrue(
-            "The Russian language choice must update the Activity locale",
-            composeRule.activity.resources.configuration.locales[0].language == "ru",
-        )
+        composeRule.waitUntil(5_000) {
+            composeRule.activity.resources.configuration.locales[0].language == "ru"
+        }
 
         val english = composeRule.onNodeWithText(context.getString(R.string.language_en))
+        english.performScrollTo()
         english.performSemanticsAction(SemanticsActions.RequestFocus)
         english.assertIsFocused()
         english.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
-        composeRule.waitForIdle()
-        assertTrue(
-            "The English (India) language choice must update the Activity locale",
-            composeRule.activity.resources.configuration.locales[0].language == "en",
-        )
+        composeRule.waitUntil(5_000) {
+            composeRule.activity.resources.configuration.locales[0].language == "en"
+        }
     }
 
     @Test
@@ -1569,6 +1569,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
         )
 
         val reset = composeRule.onNodeWithTag("accessibility_text_scale_reset")
+        reset.performScrollTo()
         reset.performSemanticsAction(SemanticsActions.RequestFocus)
         reset.assertIsFocused()
         reset.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
@@ -1584,6 +1585,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
         openSettings()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val launcher = composeRule.onNodeWithText(context.getString(R.string.privacy_policy_title))
+        launcher.performScrollTo()
         launcher.performSemanticsAction(SemanticsActions.RequestFocus)
         launcher.assertIsFocused()
         launcher.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
@@ -1605,6 +1607,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
         openSettings()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val launcher = composeRule.onNodeWithText(context.getString(R.string.accessibility_statement_title))
+        launcher.performScrollTo()
         launcher.performSemanticsAction(SemanticsActions.RequestFocus)
         launcher.assertIsFocused()
         launcher.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
