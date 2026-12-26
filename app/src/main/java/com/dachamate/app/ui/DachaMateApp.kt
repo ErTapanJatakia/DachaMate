@@ -336,6 +336,18 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     }
     var showPrivacyStatement by rememberSaveable { mutableStateOf(false) }
     var showAccessibilityStatement by rememberSaveable { mutableStateOf(false) }
+    val privacyLauncherFocusRequester = remember { FocusRequester() }
+    val accessibilityLauncherFocusRequester = remember { FocusRequester() }
+    var settingsDialogFocusTarget by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(showPrivacyStatement, showAccessibilityStatement, settingsDialogFocusTarget, selectedTab) {
+        if (!showPrivacyStatement && !showAccessibilityStatement && settingsDialogFocusTarget != null && selectedTab == 5) {
+            androidx.compose.runtime.withFrameNanos { }
+            if (settingsDialogFocusTarget == "privacy") privacyLauncherFocusRequester.requestFocus()
+            else accessibilityLauncherFocusRequester.requestFocus()
+            settingsDialogFocusTarget = null
+        }
+    }
     var plants by remember { mutableStateOf(GardenStore.load(context)) }
     var careEvents by remember { mutableStateOf(GardenCareStore.load(context)) }
     var showCareEventDialog by remember { mutableStateOf(false) }
@@ -2293,8 +2305,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 recoveryFailed = false
                                 showRecoveryDialog = true
                             },
-                            onShowPrivacyStatement = { showPrivacyStatement = true },
-                            onShowAccessibilityStatement = { showAccessibilityStatement = true },
+                            onShowPrivacyStatement = { settingsDialogFocusTarget = "privacy"; showPrivacyStatement = true },
+                            onShowAccessibilityStatement = { settingsDialogFocusTarget = "accessibility"; showAccessibilityStatement = true },
+                            privacyLauncherFocusRequester = privacyLauncherFocusRequester,
+                            accessibilityLauncherFocusRequester = accessibilityLauncherFocusRequester,
                         )
                     }
                     }
