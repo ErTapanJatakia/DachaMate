@@ -4258,7 +4258,7 @@ private fun GardenInfrastructureOverlayDialog(
                 OutlinedTextField(label, { label = it.take(32) }, modifier = Modifier.fillMaxWidth().testTag("garden_overlay_label_input"), label = { Text(stringResource(R.string.garden_overlay_label)) }, singleLine = true)
                 Text(stringResource(R.string.garden_overlay_type), fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 GardenInfrastructureOverlayRules.types.forEach { option ->
-                    TextButton(onClick = { type = option }, modifier = Modifier.fillMaxWidth().semantics { selected = type == option; role = Role.RadioButton }) {
+                    TextButton(onClick = { type = option }, modifier = Modifier.fillMaxWidth().focusable().semantics { selected = type == option; role = Role.RadioButton }) {
                         Text((if (type == option) "✓ " else "") + when (option) {
                             "PATH" -> stringResource(R.string.garden_overlay_path)
                             "BED" -> stringResource(R.string.garden_overlay_bed)
@@ -4344,7 +4344,7 @@ internal fun PlantPlacementDialog(
                 zones.forEach { zone ->
                     TextButton(
                         onClick = { selectedZoneId = zone.id },
-                        modifier = Modifier.fillMaxWidth().semantics {
+                        modifier = Modifier.fillMaxWidth().focusable().semantics {
                             selected = selectedZoneId == zone.id
                             role = Role.RadioButton
                         },
