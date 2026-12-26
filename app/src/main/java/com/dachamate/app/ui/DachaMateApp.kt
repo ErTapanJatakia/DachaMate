@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -687,7 +688,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         labels.forEachIndexed { index, label ->
                             val isSelected = selectedTab == index
                             NavigationBarItem(
-                                modifier = Modifier.testTag("bottom_navigation_$index"),
+                                modifier = Modifier.testTag("bottom_navigation_$index").focusable(),
                                 selected = isSelected,
                                 onClick = { selectedTab = index },
                                 icon = {
@@ -4042,7 +4043,7 @@ internal fun GardenPlanner(
                                                     occupants.firstOrNull()?.let(onPosition)
                                                 }
                                             },
-                                        ),
+                                        ).focusable(),
                                         colors = CardDefaults.cardColors(
                                             containerColor = when {
                                                 occupants.isNotEmpty() -> LocalDachaMateColors.current.softAccentSurface
@@ -4101,10 +4102,13 @@ internal fun GardenPlanner(
                                 }
                                 TextButton(
                                     onClick = { plantBeingMoved = plant },
-                                    modifier = Modifier.semantics {
-                                        contentDescription = movePlantAccessibilityLabel
-                                        selected = plantBeingMoved?.id == plant.id
-                                    },
+                                    modifier = Modifier
+                                        .testTag("garden_move_plant_${plant.id}")
+                                        .focusable()
+                                        .semantics {
+                                            contentDescription = movePlantAccessibilityLabel
+                                            selected = plantBeingMoved?.id == plant.id
+                                        },
                                 ) {
                                     Text(stringResource(R.string.garden_move_plant))
                                 }
@@ -4118,7 +4122,7 @@ internal fun GardenPlanner(
                         overlayBeingEdited = null
                         showOverlayDialog = true
                     },
-                    modifier = Modifier.fillMaxWidth().focusRequester(addOverlayFocusRequester),
+                    modifier = Modifier.fillMaxWidth().focusRequester(addOverlayFocusRequester).focusable(),
                 ) {
                     Text(stringResource(R.string.garden_overlay_add))
                 }
@@ -4144,6 +4148,7 @@ internal fun GardenPlanner(
                             modifier = Modifier
                                 .testTag("garden_overlay_edit_${overlay.id}")
                                 .focusRequester(editOverlayFocusRequester)
+                                .focusable()
                                 .semantics { contentDescription = editAccessibilityLabel },
                         ) { Text(stringResource(R.string.garden_overlay_edit)) }
                         TextButton(
@@ -4154,6 +4159,7 @@ internal fun GardenPlanner(
                             modifier = Modifier
                                 .testTag("garden_overlay_remove_${overlay.id}")
                                 .focusRequester(removeOverlayFocusRequester)
+                                .focusable()
                                 .semantics { contentDescription = removeAccessibilityLabel },
                         ) { Text(stringResource(R.string.garden_overlay_remove)) }
                     }
@@ -4216,10 +4222,13 @@ internal fun GardenPlanner(
                         }
                         TextButton(
                             onClick = { plantBeingMoved = plant },
-                            modifier = Modifier.semantics {
-                                contentDescription = movePlantAccessibilityLabel
-                                        selected = plantBeingMoved?.id == plant.id
-                            },
+                            modifier = Modifier
+                                .testTag("garden_move_plant_${plant.id}")
+                                .focusable()
+                                .semantics {
+                                    contentDescription = movePlantAccessibilityLabel
+                                    selected = plantBeingMoved?.id == plant.id
+                                },
                         ) {
                             Text(stringResource(R.string.garden_move_plant))
                         }
