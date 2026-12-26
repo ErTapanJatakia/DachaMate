@@ -34,6 +34,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -349,6 +354,15 @@ fun DachaPillTab(
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown &&
+                    (event.key == Key.Enter || event.key == Key.Spacebar)
+                ) {
+                    onClick()
+                    true
+                } else false
+            }
             .semantics { selected = selectedState },
     ) {
         Row(
