@@ -651,7 +651,7 @@ class GardenInfrastructureOverlayAccessibilityTest {
             }
         }
         composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}").performClick()
-        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_water)).assertIsSelected()
+        composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_water)).assertIsSelected()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeRule.onNodeWithText(context.getString(R.string.garden_overlay_label)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.garden_position_x)).assertIsDisplayed()
@@ -1354,7 +1354,7 @@ class GardenPlannerDragAndOverlayEditTest {
                 )
             }
         }
-        composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}").performClick()
+        composeRule.onNodeWithTag("garden_overlay_edit_${existing.id}").performClick()
         composeRule.onNodeWithTag("garden_overlay_label_input").performTextClearance()
         composeRule.onNodeWithTag("garden_overlay_label_input").performTextInput("Garden tap")
         composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.save)).performClick()
@@ -1752,7 +1752,7 @@ class GardenOverlayActionAccessibilityTest {
 
         val editAction = composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}")
         editAction.assertIsDisplayed()
-            .assertContentDescriptionEquals("Edit infrastructure overlay: Water point")
+            .assertContentDescriptionEquals(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_edit_accessibility, "Water point"))
             .assertHasClickAction()
         val editBounds = editAction.fetchSemanticsNode().boundsInRoot
         val editWidth = with(composeRule.density) { editBounds.width.toDp() }
@@ -1762,7 +1762,7 @@ class GardenOverlayActionAccessibilityTest {
 
         val removeAction = composeRule.onNodeWithTag("garden_overlay_remove_${overlay.id}")
         removeAction.assertIsDisplayed()
-            .assertContentDescriptionEquals("Remove infrastructure overlay: Water point")
+            .assertContentDescriptionEquals(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_remove_accessibility, "Water point"))
             .assertHasClickAction()
         val removeBounds = removeAction.fetchSemanticsNode().boundsInRoot
         val removeWidth = with(composeRule.density) { removeBounds.width.toDp() }
