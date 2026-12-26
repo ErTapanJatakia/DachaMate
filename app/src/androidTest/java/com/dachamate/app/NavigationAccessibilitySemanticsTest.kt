@@ -59,6 +59,15 @@ class NavigationAccessibilitySemanticsTest {
         }
     }
 
+    @After
+    fun clearAccessibilityPreferencesBetweenActivityTests() {
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("dachamate_accessibility", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
@@ -526,7 +535,7 @@ class GardenInfrastructureOverlayAccessibilityTest {
         }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val addLabel = context.getString(R.string.garden_overlay_add)
-        val addAction = composeRule.onNodeWithText(addLabel)
+        val addAction = composeRule.onNodeWithTag("garden_overlay_add_action")
         addAction.performSemanticsAction(SemanticsActions.RequestFocus)
         addAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.onNodeWithTag("garden_overlay_label_input").assertIsDisplayed()
@@ -622,8 +631,8 @@ class GardenInfrastructureOverlayAccessibilityTest {
                 )
             }
         }
-        composeRule.onNodeWithText(first.name).assertIsSelected()
-        composeRule.onNodeWithText(second.name).assertIsNotSelected()
+        composeRule.onNodeWithTag("garden_placement_zone_${first.id}").assertIsSelected()
+        composeRule.onNodeWithTag("garden_placement_zone_${second.id}").assertIsNotSelected()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeRule.onNodeWithText(context.getString(R.string.garden_position_x)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.garden_position_y)).assertIsDisplayed()
@@ -657,7 +666,7 @@ class GardenInfrastructureOverlayAccessibilityTest {
             }
         }
         composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}").performClick()
-        composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_water)).assertIsSelected()
+        composeRule.onNodeWithTag("garden_overlay_type_water").assertIsSelected()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeRule.onNodeWithText(context.getString(R.string.garden_overlay_label)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.garden_position_x)).assertIsDisplayed()
@@ -721,10 +730,10 @@ class GardenInfrastructureOverlayAccessibilityTest {
         val addAction = composeRule.onNodeWithText(addLabel)
         addAction.performSemanticsAction(SemanticsActions.RequestFocus)
         addAction.performClick()
-        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_add)).assertIsDisplayed()
+        composeRule.onNodeWithTag("garden_overlay_label_input").assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText(addLabel).assertIsFocused()
+        addAction.assertIsFocused()
     }
 
     @Test
