@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -49,6 +50,15 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class NavigationAccessibilitySemanticsTest {
 
+    @Before
+    fun dismissLaunchOverlayBeforeScreenAssertions() {
+        composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("launch_overlay").performClick()
+            composeRule.waitForIdle()
+        }
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
@@ -64,9 +74,14 @@ class NavigationAccessibilitySemanticsTest {
             R.string.nav_settings,
         )
 
-        navigationLabels.forEach { labelResource ->
-            composeRule.onNodeWithText(context.getString(labelResource))
-                .assertIsDisplayed()
+        navigationLabels.forEachIndexed { index, labelResource ->
+            val navigationItem = composeRule.onNodeWithTag("bottom_navigation_$index")
+            navigationItem.assertIsDisplayed()
+            assertTrue(
+                "Navigation item $index must expose its visible localised label",
+                navigationItem.fetchSemanticsNode().config[SemanticsProperties.Text]
+                    .any { it.text == context.getString(labelResource) },
+            )
         }
     }
 
@@ -1406,6 +1421,15 @@ class GardenPlannerDragAndOverlayEditTest {
 @RunWith(AndroidJUnit4::class)
 class SettingsNotificationKeyboardAccessibilityTest {
 
+    @Before
+    fun dismissLaunchOverlayBeforeScreenAssertions() {
+        composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("launch_overlay").performClick()
+            composeRule.waitForIdle()
+        }
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
@@ -1463,6 +1487,15 @@ class SettingsNotificationKeyboardAccessibilityTest {
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class SettingsKeyboardAndLegalDialogAccessibilityTest {
+
+    @Before
+    fun dismissLaunchOverlayBeforeScreenAssertions() {
+        composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("launch_overlay").performClick()
+            composeRule.waitForIdle()
+        }
+    }
 
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
@@ -1582,6 +1615,11 @@ class SettingsLargeTextReflowAccessibilityTest {
 
     @Before
     fun enableLargeSystemTextForReflowTests() {
+        composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("launch_overlay").performClick()
+            composeRule.waitForIdle()
+        }
         setSystemFontScale(2.0f)
         composeRule.activityRule.scenario.recreate()
         composeRule.waitForIdle()
