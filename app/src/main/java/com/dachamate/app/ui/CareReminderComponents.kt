@@ -162,7 +162,7 @@ fun CareReminderDialog(
                                 },
                         ) {
                             Text(
-                                text = if (isSelected) "✓ $label" else label,
+                                text = label,
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                             )
