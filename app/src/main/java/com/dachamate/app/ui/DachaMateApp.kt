@@ -4053,7 +4053,7 @@ internal fun GardenPlanner(
                                         ),
                                     ) {
                                         Box(
-                                            Modifier.fillMaxSize().semantics {
+                                            Modifier.fillMaxSize().focusable().semantics {
                                                 contentDescription = buildString {
                                                     append(gridPositionLabel)
                                                     if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
