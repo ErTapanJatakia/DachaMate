@@ -68,6 +68,7 @@ import com.dachamate.app.ui.theme.DachaMateThemes
 import com.dachamate.app.ui.theme.DachaThemeMode
 import com.dachamate.app.ui.theme.LocalDachaMateColors
 import com.dachamate.app.ui.theme.drawDachaThemePattern
+import kotlin.math.roundToInt
 
 /**
  * Grouped, tablet-adaptive Settings screen extracted from `DachaMateApp`
@@ -231,7 +232,7 @@ internal fun DachaSettingsSection(
                 Slider(
                     value = textScalePercent.toFloat(),
                     onValueChange = { value ->
-                        val updated = ((value / 5f).toInt() * 5).coerceIn(50, 200)
+                        val updated = ((value / 5f).roundToInt() * 5).coerceIn(50, 200)
                         onTextScaleChange(updated)
                         accessibilityPreferences.edit().putInt("text_scale_percent", updated).apply()
                     },
