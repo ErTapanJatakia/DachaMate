@@ -339,15 +339,6 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     val privacyLauncherFocusRequester = remember { FocusRequester() }
     val accessibilityLauncherFocusRequester = remember { FocusRequester() }
     var settingsDialogFocusTarget by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(showPrivacyStatement, showAccessibilityStatement, settingsDialogFocusTarget, selectedTab) {
-        if (!showPrivacyStatement && !showAccessibilityStatement && settingsDialogFocusTarget != null && selectedTab == 5) {
-            androidx.compose.runtime.withFrameNanos { }
-            if (settingsDialogFocusTarget == "privacy") privacyLauncherFocusRequester.requestFocus()
-            else accessibilityLauncherFocusRequester.requestFocus()
-            settingsDialogFocusTarget = null
-        }
-    }
     var plants by remember { mutableStateOf(GardenStore.load(context)) }
     var careEvents by remember { mutableStateOf(GardenCareStore.load(context)) }
     var showCareEventDialog by remember { mutableStateOf(false) }
@@ -448,6 +439,15 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showSeedBatchDialog by remember { mutableStateOf(false) }
     var batchPendingGermination by remember { mutableStateOf<SeedBatch?>(null) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(showPrivacyStatement, showAccessibilityStatement, settingsDialogFocusTarget, selectedTab) {
+        if (!showPrivacyStatement && !showAccessibilityStatement && settingsDialogFocusTarget != null && selectedTab == 5) {
+            androidx.compose.runtime.withFrameNanos { }
+            if (settingsDialogFocusTarget == "privacy") privacyLauncherFocusRequester.requestFocus()
+            else accessibilityLauncherFocusRequester.requestFocus()
+            settingsDialogFocusTarget = null
+        }
+    }
     var showLaunchOverlay by rememberSaveable { mutableStateOf(true) }
     var showAddDialog by remember { mutableStateOf(false) }
     var showRecoveryDialog by remember { mutableStateOf(false) }
