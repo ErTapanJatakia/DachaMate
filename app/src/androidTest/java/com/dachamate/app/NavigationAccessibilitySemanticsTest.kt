@@ -650,8 +650,8 @@ class GardenInfrastructureOverlayAccessibilityTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Edit infrastructure overlay").performClick()
-        composeRule.onNodeWithText("Water").assertIsSelected()
+        composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}").performClick()
+        composeRule.onNodeWithText(context.getString(R.string.garden_overlay_water)).assertIsSelected()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeRule.onNodeWithText(context.getString(R.string.garden_overlay_label)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.garden_position_x)).assertIsDisplayed()
@@ -867,7 +867,7 @@ class GardenInfrastructureOverlayAccessibilityTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Water point · water").assertIsDisplayed()
+        composeRule.onNodeWithText("Water point · " + context.getString(R.string.garden_overlay_water)).assertIsDisplayed()
         composeRule.onNodeWithTag("garden_planner_grid_overlay-zone").assertIsDisplayed()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeRule.onNodeWithContentDescription(
@@ -1354,10 +1354,10 @@ class GardenPlannerDragAndOverlayEditTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Edit infrastructure overlay").performClick()
+        composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}").performClick()
         composeRule.onNodeWithTag("garden_overlay_label_input").performTextClearance()
         composeRule.onNodeWithTag("garden_overlay_label_input").performTextInput("Garden tap")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.save)).performClick()
         org.junit.Assert.assertEquals("stable-overlay-id", saved?.id)
         org.junit.Assert.assertEquals("Garden tap", saved?.label)
         org.junit.Assert.assertEquals("WATER", saved?.type)
@@ -1794,23 +1794,25 @@ class GardenPlannerMoveActionAccessibilityTest {
             positionX = 3,
             positionY = 4,
         )
-        var selectedPlant: GardenPlant? = null
+        var moved: List<Any>? = null
         composeRule.setContent {
             MaterialTheme {
                 com.dachamate.app.ui.GardenPlanner(
                     zones = listOf(zone),
                     plants = listOf(plant),
-                    onPosition = { selectedPlant = it },
+                    onPosition = {},
+                    onMove = { moving, zoneId, x, y -> moved = listOf(moving.id, zoneId, x, y) },
                 )
             }
         }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val moveAction = composeRule.onNodeWithTag("garden_move_plant_${plant.id}")
         moveAction.assertIsDisplayed().assertHasClickAction()
-        moveAction.performClick()
-        org.junit.Assert.assertEquals(
-            "The explicit Move action must open the existing placement editor",
-            plant,
-            selectedPlant,
-        )
+        moveAction.performClick().assertIsSelected()
+        composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name)).assertExists()
+        val destinationLabel = context.getString(R.string.garden_grid_cell_position, 4, 5) +
+            ". " + context.getString(R.string.garden_move_target_action)
+        composeRule.onNodeWithContentDescription(destinationLabel).performClick()
+        org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 5, 4), moved)
     }
 }
