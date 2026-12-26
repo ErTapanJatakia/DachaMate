@@ -18,6 +18,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -688,7 +690,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         labels.forEachIndexed { index, label ->
                             val isSelected = selectedTab == index
                             NavigationBarItem(
-                                modifier = Modifier.testTag("bottom_navigation_$index").focusable(),
+                                modifier = Modifier
+                                    .testTag("bottom_navigation_$index")
+                                    .onPreviewKeyEvent { event ->
+                                        if (event.type == KeyEventType.KeyUp &&
+                                            (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                        ) {
+                                            selectedTab = index
+                                            true
+                                        } else false
+                                    }
+                                    .focusable(),
                                 selected = isSelected,
                                 onClick = { selectedTab = index },
                                 icon = {
@@ -4104,6 +4116,14 @@ internal fun GardenPlanner(
                                     onClick = { plantBeingMoved = plant },
                                     modifier = Modifier
                                         .testTag("garden_move_plant_${plant.id}")
+                                        .onPreviewKeyEvent { event ->
+                                            if (event.type == KeyEventType.KeyUp &&
+                                                (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                            ) {
+                                                plantBeingMoved = plant
+                                                true
+                                            } else false
+                                        }
                                         .focusable()
                                         .semantics {
                                             contentDescription = movePlantAccessibilityLabel
@@ -4122,7 +4142,21 @@ internal fun GardenPlanner(
                         overlayBeingEdited = null
                         showOverlayDialog = true
                     },
-                    modifier = Modifier.fillMaxWidth().focusRequester(addOverlayFocusRequester).focusable(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("garden_overlay_add_action")
+                        .focusRequester(addOverlayFocusRequester)
+                        .onPreviewKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyUp &&
+                                (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                            ) {
+                                overlayFocusReturn = addOverlayFocusRequester
+                                overlayBeingEdited = null
+                                showOverlayDialog = true
+                                true
+                            } else false
+                        }
+                        .focusable(),
                 ) {
                     Text(stringResource(R.string.garden_overlay_add))
                 }
@@ -4148,6 +4182,16 @@ internal fun GardenPlanner(
                             modifier = Modifier
                                 .testTag("garden_overlay_edit_${overlay.id}")
                                 .focusRequester(editOverlayFocusRequester)
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyUp &&
+                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                    ) {
+                                        overlayFocusReturn = editOverlayFocusRequester
+                                        overlayBeingEdited = overlay
+                                        showOverlayDialog = true
+                                        true
+                                    } else false
+                                }
                                 .focusable()
                                 .semantics { contentDescription = editAccessibilityLabel },
                         ) { Text(stringResource(R.string.garden_overlay_edit)) }
@@ -4159,6 +4203,15 @@ internal fun GardenPlanner(
                             modifier = Modifier
                                 .testTag("garden_overlay_remove_${overlay.id}")
                                 .focusRequester(removeOverlayFocusRequester)
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyUp &&
+                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                    ) {
+                                        overlayFocusReturn = removeOverlayFocusRequester
+                                        overlayPendingRemoval = overlay
+                                        true
+                                    } else false
+                                }
                                 .focusable()
                                 .semantics { contentDescription = removeAccessibilityLabel },
                         ) { Text(stringResource(R.string.garden_overlay_remove)) }
@@ -4258,7 +4311,14 @@ private fun GardenInfrastructureOverlayDialog(
                 OutlinedTextField(label, { label = it.take(32) }, modifier = Modifier.fillMaxWidth().testTag("garden_overlay_label_input"), label = { Text(stringResource(R.string.garden_overlay_label)) }, singleLine = true)
                 Text(stringResource(R.string.garden_overlay_type), fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 GardenInfrastructureOverlayRules.types.forEach { option ->
-                    TextButton(onClick = { type = option }, modifier = Modifier.fillMaxWidth().focusable().semantics { selected = type == option; role = Role.RadioButton }) {
+                    TextButton(
+                        onClick = { type = option },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("garden_overlay_type_${option.lowercase()}")
+                            .focusable()
+                            .semantics { selected = type == option; role = Role.RadioButton },
+                    ) {
                         Text((if (type == option) "✓ " else "") + when (option) {
                             "PATH" -> stringResource(R.string.garden_overlay_path)
                             "BED" -> stringResource(R.string.garden_overlay_bed)
@@ -4344,10 +4404,14 @@ internal fun PlantPlacementDialog(
                 zones.forEach { zone ->
                     TextButton(
                         onClick = { selectedZoneId = zone.id },
-                        modifier = Modifier.fillMaxWidth().focusable().semantics {
-                            selected = selectedZoneId == zone.id
-                            role = Role.RadioButton
-                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("garden_placement_zone_${zone.id}")
+                            .focusable()
+                            .semantics {
+                                selected = selectedZoneId == zone.id
+                                role = Role.RadioButton
+                            },
                     ) {
                         Text((if (selectedZoneId == zone.id) "✓ " else "") + zone.name, color = if (selectedZoneId == zone.id) Forest else Muted)
                     }
