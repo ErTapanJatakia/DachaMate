@@ -349,7 +349,6 @@ fun DachaPillTab(
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .focusable()
             .semantics { selected = selectedState },
     ) {
         Row(
