@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -97,6 +105,8 @@ internal fun DachaSettingsSection(
     onRequestRecovery: () -> Unit,
     onShowPrivacyStatement: () -> Unit,
     onShowAccessibilityStatement: () -> Unit,
+    privacyLauncherFocusRequester: FocusRequester,
+    accessibilityLauncherFocusRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -240,6 +250,17 @@ internal fun DachaSettingsSection(
                     steps = 29,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .onPreviewKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyDown &&
+                                (event.key == Key.DirectionRight || event.key == Key.DirectionLeft)
+                            ) {
+                                val delta = if (event.key == Key.DirectionRight) 5 else -5
+                                val updated = (textScalePercent + delta).coerceIn(50, 200)
+                                onTextScaleChange(updated)
+                                accessibilityPreferences.edit().putInt("text_scale_percent", updated).apply()
+                                true
+                            } else false
+                        }
                         .semantics {
                             contentDescription = context.getString(R.string.accessibility_text_size_title)
                             stateDescription = context.getString(R.string.accessibility_text_size_value, textScalePercent)
@@ -420,7 +441,8 @@ internal fun DachaSettingsSection(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp),
+                        .defaultMinSize(minHeight = 48.dp)
+                        .focusRequester(privacyLauncherFocusRequester),
                 ) {
                     Text(stringResource(R.string.privacy_policy_title))
                 }
@@ -429,7 +451,8 @@ internal fun DachaSettingsSection(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp),
+                        .defaultMinSize(minHeight = 48.dp)
+                        .focusRequester(accessibilityLauncherFocusRequester),
                 ) {
                     Text(stringResource(R.string.accessibility_statement_title))
                 }
