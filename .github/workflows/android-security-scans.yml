@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
       - name: Set up Gradle 9.6.0
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
@@ -82,7 +82,7 @@ jobs:
           set -euo pipefail
           apk="app/build/outputs/apk/release/app-release-unsigned.apk"
           test -s "$apk"
-          apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           if [ -x "$apksigner" ] && "$apksigner" verify "$apk" >/dev/null 2>&1; then
             echo "Expected unsigned analysis APK but found a signed APK." >&2
             exit 1
