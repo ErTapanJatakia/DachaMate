@@ -867,9 +867,9 @@ class GardenInfrastructureOverlayAccessibilityTest {
                 )
             }
         }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeRule.onNodeWithText("Water point · " + context.getString(R.string.garden_overlay_water)).assertIsDisplayed()
         composeRule.onNodeWithTag("garden_planner_grid_overlay-zone").assertIsDisplayed()
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.garden_overlay_edit_accessibility, "Water point"),
         ).assertIsDisplayed().assertHasClickAction()
