@@ -27,7 +27,9 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       ANDROID_I_WANT_MY_TCG: "yes"
-    timeout-minutes: 90
+    # Six sequential batches may each use a 22-minute hard timeout, plus emulator setup/teardown.
+    # Budget enough wall time for all batches instead of truncating the suite at 90 minutes.
+    timeout-minutes: 165
     continue-on-error: true
     steps:
       - name: Check out source
