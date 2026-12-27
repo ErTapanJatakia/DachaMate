@@ -1,7 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("ru.ok.tracer") version "1.6.0"
+    id("ru.ok.tracer") version "1.7.0"
     id("dev.detekt")
 }
 
@@ -108,7 +108,7 @@ android {
 }
 
 dependencies {
-    implementation(platform("ru.ok.tracer:tracer-platform:1.6.0"))
+    implementation(platform("ru.ok.tracer:tracer-platform:1.7.0"))
     implementation("ru.ok.tracer:tracer-crash-report")
     implementation(platform("androidx.compose:compose-bom:2025.01.00"))
     implementation("androidx.activity:activity-compose:1.10.1")
