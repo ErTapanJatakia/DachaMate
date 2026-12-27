@@ -169,6 +169,10 @@ fun CareReminderDialog(
                                         role = Role.RadioButton,
                                         onClick = { type = key },
                                     )
+                                    .semantics {
+                                        selected = isSelected
+                                        role = Role.RadioButton
+                                    }
                                     .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -247,7 +251,6 @@ fun NotificationPreferenceRow(
                     role = Role.Checkbox,
                     onValueChange = onCheckedChange,
                 )
-                .focusable()
                 .onPreviewKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown &&
                         (event.key == Key.Enter || event.key == Key.Spacebar)
