@@ -7,6 +7,8 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasRole
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -414,30 +416,30 @@ class CareReminderTypeAccessibilityTest {
             R.string.care_type_harvest,
             R.string.care_type_custom,
         )
-        val options = optionResources.map { resource ->
-            composeRule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(resource))
-        }
+        val options = composeRule.onAllNodes(hasRole(Role.RadioButton))
+        options.assertCountEquals(optionResources.size)
 
         fun assertSingleSelection(expectedIndex: Int) {
-            val configs = options.map { it.fetchSemanticsNode().config }
-            configs.forEachIndexed { index, config ->
+            val nodes = options.fetchSemanticsNodes()
+            org.junit.Assert.assertEquals("All five reminder options must be exposed", optionResources.size, nodes.size)
+            nodes.forEachIndexed { index, node ->
                 org.junit.Assert.assertEquals(
                     "Reminder option $index must expose the RadioButton role",
                     Role.RadioButton,
-                    config[SemanticsProperties.Role],
+                    node.config[SemanticsProperties.Role],
                 )
                 org.junit.Assert.assertEquals(
                     "Exactly the active reminder option must be selected",
                     index == expectedIndex,
-                    config[SemanticsProperties.Selected],
+                    node.config[SemanticsProperties.Selected],
                 )
             }
         }
 
         assertSingleSelection(expectedIndex = 0)
-        options.drop(1).forEachIndexed { offset, option ->
-            val selectedIndex = offset + 1
-            option.performClick()
+        optionResources.indices.drop(1).forEach { selectedIndex ->
+            options[selectedIndex].performClick()
+            composeRule.waitForIdle()
             assertSingleSelection(expectedIndex = selectedIndex)
         }
     }
@@ -543,7 +545,7 @@ class GardenInfrastructureOverlayAccessibilityTest {
         addAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.onNodeWithTag("garden_overlay_label_input").assertIsDisplayed()
 
-        val cancel = composeRule.onNodeWithContentDescription(context.getString(R.string.cancel))
+        val cancel = composeRule.onNode(hasText(context.getString(R.string.cancel)) and hasClickAction())
         cancel.performSemanticsAction(SemanticsActions.RequestFocus)
         cancel.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.waitForIdle()
@@ -1467,10 +1469,11 @@ class SettingsNotificationKeyboardAccessibilityTest {
 
         categories.forEach { labelResource ->
             val label = context.getString(labelResource)
-            val preference = composeRule.onNodeWithText(label)
+            val preference = composeRule.onNode(hasRole(Role.Checkbox) and hasText(label))
             preference.performScrollTo()
             preference.assertIsDisplayed()
             preference.performSemanticsAction(SemanticsActions.RequestFocus)
+            composeRule.waitForIdle()
             preference.assertIsFocused()
             val initialState = preference.fetchSemanticsNode().config[
                 SemanticsProperties.ToggleableState
@@ -1478,7 +1481,7 @@ class SettingsNotificationKeyboardAccessibilityTest {
 
             preference.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
             composeRule.waitForIdle()
-            val activatedState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
+            val activatedState = composeRule.onNode(hasRole(Role.Checkbox) and hasText(label)).fetchSemanticsNode().config[
                 SemanticsProperties.ToggleableState
             ]
             assertTrue(
@@ -1486,11 +1489,12 @@ class SettingsNotificationKeyboardAccessibilityTest {
                 activatedState != initialState,
             )
 
-            val focusedPreference = composeRule.onNodeWithText(label)
+            val focusedPreference = composeRule.onNode(hasRole(Role.Checkbox) and hasText(label))
             focusedPreference.performSemanticsAction(SemanticsActions.RequestFocus)
+            composeRule.waitForIdle()
             focusedPreference.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
             composeRule.waitForIdle()
-            val restoredState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
+            val restoredState = composeRule.onNode(hasRole(Role.Checkbox) and hasText(label)).fetchSemanticsNode().config[
                 SemanticsProperties.ToggleableState
             ]
             assertTrue(
