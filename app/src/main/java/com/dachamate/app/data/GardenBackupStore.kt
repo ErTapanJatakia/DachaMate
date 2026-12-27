@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Base64
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -148,7 +149,11 @@ object GardenBackupStore {
 
     fun restoreBackup(context: Context, bytes: ByteArray): Int {
         require(bytes.isNotEmpty() && bytes.size.toLong() <= MAX_BACKUP_BYTES) { "Invalid backup size" }
-        val root = JSONObject(String(bytes, StandardCharsets.UTF_8))
+        val root = try {
+            JSONObject(String(bytes, StandardCharsets.UTF_8))
+        } catch (failure: JSONException) {
+            throw IllegalArgumentException("Backup is not valid JSON", failure)
+        }
         require(GardenBackupRules.isSupportedBackup(
             root.optString("format"),
             root.optInt("schemaVersion", -1),
