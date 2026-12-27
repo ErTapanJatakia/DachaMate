@@ -1824,7 +1824,7 @@ class GardenPlannerMoveActionAccessibilityTest {
                 )
             }
         }
-        val context = composeRule.activity
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val moveAction = composeRule.onNodeWithTag("garden_move_plant_${plant.id}")
         moveAction.assertIsDisplayed().assertHasClickAction()
         moveAction.performClick().assertIsSelected()
