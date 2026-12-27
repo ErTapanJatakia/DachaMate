@@ -169,10 +169,6 @@ fun CareReminderDialog(
                                         role = Role.RadioButton,
                                         onClick = { type = key },
                                     )
-                                    .semantics {
-                                        selected = isSelected
-                                        role = Role.RadioButton
-                                    }
                                     .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
