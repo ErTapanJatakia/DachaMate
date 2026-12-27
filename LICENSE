@@ -1,13 +1,23 @@
+# DachaMate — Proprietary Licence
+
 Copyright (c) 2026 Er. Tapan Jatakia
 
-ALL RIGHTS RESERVED.
+**ALL RIGHTS RESERVED.**
 
-This software and all associated source code, object code, designs, graphics,
-content, documentation, and other materials are proprietary and protected by
-applicable copyright and intellectual-property laws.
+This repository contains proprietary software and related materials, including but not limited to source code, object code, application designs, user-interface assets, logos, graphics, text, gardening content, documentation, build configuration and project-specific test materials (collectively, the "Materials").
 
-No permission is granted to use, reproduce, modify, adapt, publish, distribute,
-sublicense, sell, or create derivative works from any portion of this software
-without prior express written permission from the copyright holder.
+No licence or other permission is granted, whether expressly, by implication, estoppel or otherwise, to any person to:
 
-All rights not expressly granted are reserved by the copyright holder.
+- use, execute, install, copy or reproduce the Materials, except where access is strictly necessary to review the publicly available repository;
+- modify, adapt, translate or create derivative works;
+- publish, distribute, sublicense, sell, rent or commercially exploit the Materials;
+- remove or alter copyright, attribution, proprietary notices or branding; or
+- use the DachaMate name, logo or other project marks.
+
+Any permission to use, reproduce, modify, distribute or otherwise exploit any part of the Materials must be obtained in advance through a separate written licence signed by the copyright holder. A pull request, issue comment, contribution submission, public repository listing or successful build does not itself grant such permission.
+
+Third-party components remain subject to their respective licences and notices. This proprietary notice does not replace or override those third-party terms.
+
+THE MATERIALS ARE PROVIDED "AS IS", TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, WITHOUT WARRANTIES OF ANY KIND. THE COPYRIGHT HOLDER SHALL NOT BE LIABLE FOR CLAIMS ARISING FROM UNAUTHORISED USE OR FROM RELIANCE ON GENERAL GARDENING INFORMATION PROVIDED BY THE PROJECT.
+
+All rights not expressly granted in a separate written agreement are reserved.
