@@ -249,7 +249,6 @@ fun NotificationPreferenceRow(
                     role = Role.Checkbox,
                     onValueChange = onCheckedChange,
                 )
-                .focusable()
                 .onPreviewKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown &&
                         (event.key == Key.Enter || event.key == Key.Spacebar)
