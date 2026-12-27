@@ -1771,7 +1771,7 @@ class GardenOverlayActionAccessibilityTest {
 
         val editAction = composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}")
         editAction.assertIsDisplayed()
-            .assertContentDescriptionEquals(composeRule.activity.getString(R.string.garden_overlay_edit_accessibility, "Water point"))
+            .assertContentDescriptionEquals(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_edit_accessibility, "Water point"))
             .assertHasClickAction()
         val editBounds = editAction.fetchSemanticsNode().boundsInRoot
         val editWidth = with(composeRule.density) { editBounds.width.toDp() }
@@ -1781,7 +1781,7 @@ class GardenOverlayActionAccessibilityTest {
 
         val removeAction = composeRule.onNodeWithTag("garden_overlay_remove_${overlay.id}")
         removeAction.assertIsDisplayed()
-            .assertContentDescriptionEquals(composeRule.activity.getString(R.string.garden_overlay_remove_accessibility, "Water point"))
+            .assertContentDescriptionEquals(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_remove_accessibility, "Water point"))
             .assertHasClickAction()
         val removeBounds = removeAction.fetchSemanticsNode().boundsInRoot
         val removeWidth = with(composeRule.density) { removeBounds.width.toDp() }
@@ -1790,7 +1790,7 @@ class GardenOverlayActionAccessibilityTest {
         assertTrue("Overlay Remove target height must be at least 48dp; was $removeHeight", removeHeight >= 48.dp)
 
         removeAction.performClick()
-        val confirmLabel = composeRule.activity.getString(R.string.garden_overlay_remove_confirm)
+        val confirmLabel = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_remove_confirm)
         composeRule.onNodeWithText(confirmLabel).performClick()
         org.junit.Assert.assertEquals("Removal must remain confirmation-gated", overlay.id, removedId)
     }
