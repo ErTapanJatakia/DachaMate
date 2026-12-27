@@ -2,7 +2,7 @@
 
 Thank you for your interest in improving DachaMate. Contributions should make the Android application more reliable, understandable, secure, useful to gardeners and accessible to people using different interaction methods.
 
-DachaMate is proprietary software. **Submitting a contribution does not grant permission to use, redistribute or relicense the project.** By opening a pull request, you confirm that you have the right to submit the proposed material and that you agree the project owner may review and, if accepted, incorporate it into DachaMate. Any broader contributor licence or assignment must be agreed separately in writing.
+DachaMate is proprietary software. **Submitting a contribution does not grant permission to use, redistribute or relicense the project.** Submit only material that you created or are authorised to contribute, and identify any third-party material and its licence. Opening a pull request authorises review of the submitted material within the GitHub project workflow; it does not, by itself, transfer ownership or grant a broad licence to incorporate, publish or distribute that material. Any permission required to accept and incorporate a contribution must be agreed with the project owner in writing before it is merged.
 
 Please read the [Code of Conduct](CODE_OF_CONDUCT.md), [Security Policy](SECURITY.md) and [LICENSE](LICENSE) before contributing.
 
