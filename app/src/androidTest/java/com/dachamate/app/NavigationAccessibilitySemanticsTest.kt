@@ -1469,7 +1469,7 @@ class SettingsNotificationKeyboardAccessibilityTest {
 
         categories.forEach { labelResource ->
             val label = context.getString(labelResource)
-            val preference = composeRule.onNode(hasRole(Role.Checkbox) and hasText(label))
+            val preference = composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Checkbox) and hasText(label))
             preference.performScrollTo()
             preference.assertIsDisplayed()
             preference.performSemanticsAction(SemanticsActions.RequestFocus)
@@ -1481,7 +1481,7 @@ class SettingsNotificationKeyboardAccessibilityTest {
 
             preference.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
             composeRule.waitForIdle()
-            val activatedState = composeRule.onNode(hasRole(Role.Checkbox) and hasText(label)).fetchSemanticsNode().config[
+            val activatedState = composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Checkbox) and hasText(label)).fetchSemanticsNode().config[
                 SemanticsProperties.ToggleableState
             ]
             assertTrue(
@@ -1489,12 +1489,12 @@ class SettingsNotificationKeyboardAccessibilityTest {
                 activatedState != initialState,
             )
 
-            val focusedPreference = composeRule.onNode(hasRole(Role.Checkbox) and hasText(label))
+            val focusedPreference = composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Checkbox) and hasText(label))
             focusedPreference.performSemanticsAction(SemanticsActions.RequestFocus)
             composeRule.waitForIdle()
             focusedPreference.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
             composeRule.waitForIdle()
-            val restoredState = composeRule.onNode(hasRole(Role.Checkbox) and hasText(label)).fetchSemanticsNode().config[
+            val restoredState = composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Checkbox) and hasText(label)).fetchSemanticsNode().config[
                 SemanticsProperties.ToggleableState
             ]
             assertTrue(
