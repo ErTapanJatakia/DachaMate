@@ -1455,7 +1455,7 @@ class SettingsNotificationKeyboardAccessibilityTest {
     fun allNotificationCategoriesCanBeFocusedAndToggledUsingEnter() {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = composeRule.activity
         val categories = listOf(
             R.string.notification_category_watering,
             R.string.notification_category_fertilizing,
@@ -1526,7 +1526,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
     @Test
     fun languageChoicesCanBeFocusedAndActivatedUsingEnter() {
         openSettings()
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = composeRule.activity
         val russian = composeRule.onNodeWithText(context.getString(R.string.language_ru))
         russian.performScrollTo()
         russian.performSemanticsAction(SemanticsActions.RequestFocus)
@@ -1583,7 +1583,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
     @Test
     fun privacyPolicyDialogCanBeOpenedClosedAndFocusReturnsToLauncherUsingKeyboard() {
         openSettings()
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = composeRule.activity
         val launcher = composeRule.onNodeWithText(context.getString(R.string.privacy_policy_title))
         launcher.performScrollTo()
         launcher.performSemanticsAction(SemanticsActions.RequestFocus)
@@ -1605,7 +1605,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
     @Test
     fun accessibilityStatementDialogCanBeOpenedClosedAndFocusReturnsToLauncherUsingKeyboard() {
         openSettings()
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = composeRule.activity
         val launcher = composeRule.onNodeWithText(context.getString(R.string.accessibility_statement_title))
         launcher.performScrollTo()
         launcher.performSemanticsAction(SemanticsActions.RequestFocus)
@@ -1662,7 +1662,7 @@ class SettingsLargeTextReflowAccessibilityTest {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
 
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = composeRule.activity
         val settingsContent = listOf(
             R.string.accessibility_text_size_title,
             R.string.language_title,
@@ -1695,7 +1695,7 @@ class SettingsLargeTextReflowAccessibilityTest {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
 
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = composeRule.activity
         composeRule.onNodeWithText(context.getString(R.string.accessibility_text_size_title))
             .performScrollTo()
             .assertIsDisplayed()
@@ -1724,7 +1724,7 @@ class SettingsLargeTextReflowAccessibilityTest {
     fun notificationCheckboxesRemainOperableAfterLargeTextScrollNavigation() {
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = composeRule.activity
         val label = context.getString(R.string.notification_category_harvest)
         val preference = composeRule.onNodeWithText(label)
         preference.performScrollTo()
@@ -1771,7 +1771,7 @@ class GardenOverlayActionAccessibilityTest {
 
         val editAction = composeRule.onNodeWithTag("garden_overlay_edit_${overlay.id}")
         editAction.assertIsDisplayed()
-            .assertContentDescriptionEquals(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_edit_accessibility, "Water point"))
+            .assertContentDescriptionEquals(composeRule.activity.getString(R.string.garden_overlay_edit_accessibility, "Water point"))
             .assertHasClickAction()
         val editBounds = editAction.fetchSemanticsNode().boundsInRoot
         val editWidth = with(composeRule.density) { editBounds.width.toDp() }
@@ -1781,7 +1781,7 @@ class GardenOverlayActionAccessibilityTest {
 
         val removeAction = composeRule.onNodeWithTag("garden_overlay_remove_${overlay.id}")
         removeAction.assertIsDisplayed()
-            .assertContentDescriptionEquals(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_remove_accessibility, "Water point"))
+            .assertContentDescriptionEquals(composeRule.activity.getString(R.string.garden_overlay_remove_accessibility, "Water point"))
             .assertHasClickAction()
         val removeBounds = removeAction.fetchSemanticsNode().boundsInRoot
         val removeWidth = with(composeRule.density) { removeBounds.width.toDp() }
@@ -1790,7 +1790,7 @@ class GardenOverlayActionAccessibilityTest {
         assertTrue("Overlay Remove target height must be at least 48dp; was $removeHeight", removeHeight >= 48.dp)
 
         removeAction.performClick()
-        val confirmLabel = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.garden_overlay_remove_confirm)
+        val confirmLabel = composeRule.activity.getString(R.string.garden_overlay_remove_confirm)
         composeRule.onNodeWithText(confirmLabel).performClick()
         org.junit.Assert.assertEquals("Removal must remain confirmation-gated", overlay.id, removedId)
     }
@@ -1824,7 +1824,7 @@ class GardenPlannerMoveActionAccessibilityTest {
                 )
             }
         }
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = composeRule.activity
         val moveAction = composeRule.onNodeWithTag("garden_move_plant_${plant.id}")
         moveAction.assertIsDisplayed().assertHasClickAction()
         moveAction.performClick().assertIsSelected()
