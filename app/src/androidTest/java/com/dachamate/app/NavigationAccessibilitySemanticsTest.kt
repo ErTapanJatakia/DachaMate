@@ -543,7 +543,7 @@ class GardenInfrastructureOverlayAccessibilityTest {
         addAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.onNodeWithTag("garden_overlay_label_input").assertIsDisplayed()
 
-        val cancel = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        val cancel = composeRule.onNodeWithContentDescription(context.getString(R.string.cancel))
         cancel.performSemanticsAction(SemanticsActions.RequestFocus)
         cancel.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.waitForIdle()
