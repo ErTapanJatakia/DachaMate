@@ -284,6 +284,15 @@ internal fun DachaSettingsSection(
                     modifier = Modifier
                         .defaultMinSize(minHeight = 48.dp)
                         .focusable()
+                        .onPreviewKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyDown &&
+                                (event.key == Key.Enter || event.key == Key.Spacebar)
+                            ) {
+                                onTextScaleChange(100)
+                                accessibilityPreferences.edit().putInt("text_scale_percent", 100).apply()
+                                true
+                            } else false
+                        }
                         .testTag("accessibility_text_scale_reset"),
                 ) {
                     Text(stringResource(R.string.accessibility_text_size_reset))
