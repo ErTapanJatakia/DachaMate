@@ -7,7 +7,6 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasRole
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -29,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.Role
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -416,8 +416,8 @@ class CareReminderTypeAccessibilityTest {
             R.string.care_type_harvest,
             R.string.care_type_custom,
         )
-        val options = composeRule.onAllNodes(hasRole(Role.RadioButton))
-        options.assertCountEquals(optionResources.size)
+        val options = composeRule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        org.junit.Assert.assertEquals("All five reminder options must be exposed", optionResources.size, options.fetchSemanticsNodes().size)
 
         fun assertSingleSelection(expectedIndex: Int) {
             val nodes = options.fetchSemanticsNodes()
