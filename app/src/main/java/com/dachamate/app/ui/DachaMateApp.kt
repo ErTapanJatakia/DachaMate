@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -3906,6 +3907,7 @@ private fun UpdateGerminationDialog(batch: SeedBatch, onDismiss: () -> Unit, onS
 }
 
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun GardenPlanner(
     zones: List<GardenZone>,
