@@ -1556,8 +1556,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
         launcher.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(context.getString(R.string.privacy_policy_title))
-            .assertIsDisplayed()
+        composeRule.onNodeWithTag("privacy_statement_dialog").assertIsDisplayed()
         val dismiss = composeRule.onNodeWithTag("legal_statement_dismiss")
         dismiss.performSemanticsAction(SemanticsActions.RequestFocus)
         dismiss.assertIsFocused()
@@ -1578,8 +1577,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
         launcher.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(context.getString(R.string.accessibility_statement_title))
-            .assertIsDisplayed()
+        composeRule.onNodeWithTag("accessibility_statement_dialog").assertIsDisplayed()
         val dismiss = composeRule.onNodeWithTag("legal_statement_dismiss")
         dismiss.performSemanticsAction(SemanticsActions.RequestFocus)
         dismiss.assertIsFocused()
