@@ -1391,55 +1391,6 @@ class GardenPlannerDragAndOverlayEditTest {
         org.junit.Assert.assertEquals(6, saved?.positionY)
     }
 
-    @Test
-    fun notificationCategoryPreferencesExposeAccessibleCheckboxesAndToggleReliably() {
-        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
-        composeRule.waitForIdle()
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val categories = listOf(
-            R.string.notification_category_watering,
-            R.string.notification_category_fertilizing,
-            R.string.notification_category_pruning,
-            R.string.notification_category_pests,
-            R.string.notification_category_harvest,
-            R.string.notification_category_custom,
-        )
-
-        categories.forEach { labelResource ->
-            val label = context.getString(labelResource)
-            val preference = composeRule.onNodeWithText(label)
-            preference.performScrollTo()
-            preference.assertIsDisplayed()
-            preference.assertHasClickAction()
-            val initialState = preference.fetchSemanticsNode().config[
-                SemanticsProperties.ToggleableState
-            ]
-            assertTrue(
-                "Notification category '$label' must expose checkbox semantics",
-                preference.fetchSemanticsNode().config[SemanticsProperties.Role] == Role.Checkbox,
-            )
-
-            preference.performClick()
-            composeRule.waitForIdle()
-            val updatedState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
-                SemanticsProperties.ToggleableState
-            ]
-            assertTrue(
-                "Notification category '$label' must change state when activated",
-                updatedState != initialState,
-            )
-
-            composeRule.onNodeWithText(label).performClick()
-            composeRule.waitForIdle()
-            val restoredState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
-                SemanticsProperties.ToggleableState
-            ]
-            assertTrue(
-                "Notification category '$label' must be reversible",
-                restoredState == initialState,
-            )
-        }
-    }
 
 }
 
@@ -1845,3 +1796,69 @@ class GardenPlannerMoveActionAccessibilityTest {
         org.junit.Assert.assertEquals(listOf(plant.id, zone.id, 5, 4), moved)
     }
 }
+
+@RunWith(AndroidJUnit4::class)
+class SettingsNotificationPreferenceAccessibilityTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun dismissLaunchOverlayBeforeScreenAssertions() {
+        composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("launch_overlay").performClick()
+            composeRule.waitForIdle()
+        }
+    }
+
+    @Test
+    fun notificationCategoryPreferencesExposeAccessibleCheckboxesAndToggleReliably() {
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
+        composeRule.waitForIdle()
+        val context = composeRule.activity
+        val categories = listOf(
+            R.string.notification_category_watering,
+            R.string.notification_category_fertilizing,
+            R.string.notification_category_pruning,
+            R.string.notification_category_pests,
+            R.string.notification_category_harvest,
+            R.string.notification_category_custom,
+        )
+
+        categories.forEach { labelResource ->
+            val label = context.getString(labelResource)
+            val preference = composeRule.onNodeWithText(label)
+            preference.performScrollTo()
+            preference.assertIsDisplayed()
+            preference.assertHasClickAction()
+            val initialState = preference.fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must expose checkbox semantics",
+                preference.fetchSemanticsNode().config[SemanticsProperties.Role] == Role.Checkbox,
+            )
+
+            preference.performClick()
+            composeRule.waitForIdle()
+            val updatedState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must change state when activated",
+                updatedState != initialState,
+            )
+
+            composeRule.onNodeWithText(label).performClick()
+            composeRule.waitForIdle()
+            val restoredState = composeRule.onNodeWithText(label).fetchSemanticsNode().config[
+                SemanticsProperties.ToggleableState
+            ]
+            assertTrue(
+                "Notification category '$label' must be reversible",
+                restoredState == initialState,
+            )
+        }
+    }
+}
+
