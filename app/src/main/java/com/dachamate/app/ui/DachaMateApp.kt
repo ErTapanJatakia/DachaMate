@@ -4065,19 +4065,7 @@ internal fun GardenPlanner(
                                         cellOverlays.forEach { add("${it.label} · ${overlayTypeLabels[it.id].orEmpty()}") }
                                     }.joinToString("\n").ifBlank { "·" }
                                     Card(
-                                        modifier = Modifier.weight(1f).fillMaxHeight().clickable(
-                                            enabled = occupants.isNotEmpty() || plantBeingMoved != null,
-                                            role = Role.Button,
-                                            onClick = {
-                                                val moving = plantBeingMoved
-                                                if (moving != null) {
-                                                    onMove(moving, zone.id, x, y)
-                                                    plantBeingMoved = null
-                                                } else {
-                                                    occupants.firstOrNull()?.let(onPosition)
-                                                }
-                                            },
-                                        ).focusable(),
+                                        modifier = Modifier.weight(1f).fillMaxHeight(),
                                         colors = CardDefaults.cardColors(
                                             containerColor = when {
                                                 occupants.isNotEmpty() -> LocalDachaMateColors.current.softAccentSurface
@@ -4087,15 +4075,30 @@ internal fun GardenPlanner(
                                         ),
                                     ) {
                                         Box(
-                                            Modifier.fillMaxSize().focusable().semantics {
-                                                contentDescription = buildString {
-                                                    append(gridPositionLabel)
-                                                    if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
-                                                    if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
-                                                    if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
-                                                }
-                                                role = Role.Button
-                                            },
+                                            Modifier.fillMaxSize()
+                                                .clickable(
+                                                    enabled = occupants.isNotEmpty() || plantBeingMoved != null,
+                                                    role = Role.Button,
+                                                    onClick = {
+                                                        val moving = plantBeingMoved
+                                                        if (moving != null) {
+                                                            onMove(moving, zone.id, x, y)
+                                                            plantBeingMoved = null
+                                                        } else {
+                                                            occupants.firstOrNull()?.let(onPosition)
+                                                        }
+                                                    },
+                                                )
+                                                .focusable()
+                                                .semantics(mergeDescendants = true) {
+                                                    contentDescription = buildString {
+                                                        append(gridPositionLabel)
+                                                        if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
+                                                        if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
+                                                        if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
+                                                    }
+                                                    role = Role.Button
+                                                },
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
