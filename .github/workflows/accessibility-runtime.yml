@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           test -c /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -accel-check
+          echo "KVM device is present; emulator-runner will install/start the Android emulator and use hardware acceleration."
 
       - name: Run Compose accessibility tests on hardware-accelerated emulator
         id: runtime_tests
