@@ -4111,7 +4111,22 @@ internal fun GardenPlanner(
                                                         }
                                                     },
                                                 )
-                                                .focusable()
+                                                .focusable(enabled = occupants.isNotEmpty() || plantBeingMoved != null)
+                                                .onPreviewKeyEvent { event ->
+                                                    if (event.type == KeyEventType.KeyUp &&
+                                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar) &&
+                                                        (occupants.isNotEmpty() || plantBeingMoved != null)
+                                                    ) {
+                                                        val moving = plantBeingMoved
+                                                        if (moving != null) {
+                                                            onMove(moving, zone.id, x, y)
+                                                            plantBeingMoved = null
+                                                        } else {
+                                                            occupants.firstOrNull()?.let(onPosition)
+                                                        }
+                                                        true
+                                                    } else false
+                                                }
                                                 .semantics(mergeDescendants = true) {
                                                     contentDescription = buildString {
                                                         append(gridPositionLabel)
