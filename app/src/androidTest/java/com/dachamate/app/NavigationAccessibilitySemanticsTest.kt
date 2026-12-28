@@ -438,7 +438,7 @@ class CareReminderTypeAccessibilityTest {
 
         assertSingleSelection(expectedIndex = 0)
         optionTags.indices.drop(1).forEach { selectedIndex ->
-            composeRule.onNodeWithTag(optionTags[selectedIndex]).performClick()
+            composeRule.onNodeWithTag(optionTags[selectedIndex]).performScrollTo().performClick()
             composeRule.waitForIdle()
             assertSingleSelection(expectedIndex = selectedIndex)
         }
