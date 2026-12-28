@@ -3983,7 +3983,9 @@ internal fun GardenPlanner(
                         )
                         TextButton(
                             onClick = { plantBeingMoved = null },
-                            modifier = Modifier.focusRequester(moveCancelFocusRequester).focusable(),
+                            // TextButton already supplies its own keyboard focus target.
+                            // Avoid nesting a second focus target on the same action.
+                            modifier = Modifier.focusRequester(moveCancelFocusRequester),
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
