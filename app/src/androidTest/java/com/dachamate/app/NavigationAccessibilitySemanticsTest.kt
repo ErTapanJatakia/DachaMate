@@ -571,7 +571,6 @@ class GardenInfrastructureOverlayAccessibilityTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val removeLabel = context.getString(R.string.garden_overlay_remove_accessibility, overlay.label)
         val removeAction = composeRule.onNodeWithContentDescription(removeLabel)
-        removeAction.performScrollTo()
         removeAction.performSemanticsAction(SemanticsActions.RequestFocus)
         removeAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_title)).assertIsDisplayed()
@@ -784,7 +783,6 @@ class GardenInfrastructureOverlayAccessibilityTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val removeLabel = context.getString(R.string.garden_overlay_remove_accessibility, overlay.label)
         val removeAction = composeRule.onNodeWithContentDescription(removeLabel)
-        removeAction.performScrollTo()
         removeAction.performSemanticsAction(SemanticsActions.RequestFocus)
         removeAction.performClick()
         composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_confirm)).performClick()
@@ -835,7 +833,6 @@ class GardenInfrastructureOverlayAccessibilityTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val removeLabel = context.getString(R.string.garden_overlay_remove_accessibility, overlay.label)
         val removeAction = composeRule.onNodeWithContentDescription(removeLabel)
-        removeAction.performScrollTo()
         removeAction.performSemanticsAction(SemanticsActions.RequestFocus)
         removeAction.performClick()
         composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
