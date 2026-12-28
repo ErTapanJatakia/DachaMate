@@ -57,7 +57,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -265,6 +268,13 @@ internal fun DachaSettingsSection(
                         .semantics {
                             contentDescription = context.getString(R.string.accessibility_text_size_title)
                             stateDescription = context.getString(R.string.accessibility_text_size_value, textScalePercent)
+                            progressBarRangeInfo = ProgressBarRangeInfo(textScalePercent.toFloat(), 50f..200f, 29)
+                            setProgress { requested ->
+                                val updated = ((requested / 5f).roundToInt() * 5).coerceIn(50, 200)
+                                onTextScaleChange(updated)
+                                accessibilityPreferences.edit().putInt("text_scale_percent", updated).apply()
+                                true
+                            }
                         }
                         .testTag("accessibility_text_scale_slider"),
                 )
