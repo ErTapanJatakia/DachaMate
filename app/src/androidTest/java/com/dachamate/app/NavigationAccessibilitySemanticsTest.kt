@@ -607,6 +607,7 @@ class GardenInfrastructureOverlayAccessibilityTest {
         composeRule.onNodeWithTag("garden_overlay_label_input").assertIsDisplayed()
 
         val cancel = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        cancel.performScrollTo()
         cancel.performSemanticsAction(SemanticsActions.RequestFocus)
         cancel.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.waitForIdle()
@@ -969,6 +970,7 @@ class GardenPlannerDragAndOverlayEditTest {
         val cellLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) + ": " + plant.name
         val cell = composeRule.onNodeWithContentDescription(cellLabel)
         cell.assertHasClickAction()
+        cell.performScrollTo()
         cell.performSemanticsAction(SemanticsActions.RequestFocus)
         cell.assertIsFocused()
         cell.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
@@ -1556,7 +1558,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
 
         composeRule.onNodeWithText(context.getString(R.string.privacy_policy_title))
             .assertIsDisplayed()
-        val dismiss = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        val dismiss = composeRule.onNodeWithTag("legal_statement_dismiss")
         dismiss.performSemanticsAction(SemanticsActions.RequestFocus)
         dismiss.assertIsFocused()
         dismiss.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
@@ -1578,7 +1580,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
 
         composeRule.onNodeWithText(context.getString(R.string.accessibility_statement_title))
             .assertIsDisplayed()
-        val dismiss = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        val dismiss = composeRule.onNodeWithTag("legal_statement_dismiss")
         dismiss.performSemanticsAction(SemanticsActions.RequestFocus)
         dismiss.assertIsFocused()
         dismiss.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
