@@ -4096,7 +4096,6 @@ internal fun GardenPlanner(
                                                         }
                                                     },
                                                 )
-                                                .focusable()
                                                 .semantics(mergeDescendants = true) {
                                                     contentDescription = buildString {
                                                         append(gridPositionLabel)
@@ -4156,7 +4155,6 @@ internal fun GardenPlanner(
                                                 true
                                             } else false
                                         }
-                                        .focusable()
                                         .semantics {
                                             contentDescription = movePlantAccessibilityLabel
                                             selected = plantBeingMoved?.id == plant.id
