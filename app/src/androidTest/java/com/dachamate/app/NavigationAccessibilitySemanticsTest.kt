@@ -409,19 +409,19 @@ class CareReminderTypeAccessibilityTest {
             }
         }
 
-        val optionResources = listOf(
-            R.string.care_type_fertilize,
-            R.string.care_type_prune,
-            R.string.care_type_pest,
-            R.string.care_type_harvest,
-            R.string.care_type_custom,
+        val optionKeys = listOf("FERTILIZE", "PRUNE", "PEST_CHECK", "HARVEST_CHECK", "CUSTOM")
+        val optionTags = optionKeys.map { "care_reminder_type_$it" }
+        org.junit.Assert.assertEquals(
+            "All five reminder options must be exposed",
+            optionTags.size,
+            composeRule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+                .fetchSemanticsNodes().size,
         )
-        val options = composeRule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
-        org.junit.Assert.assertEquals("All five reminder options must be exposed", optionResources.size, options.fetchSemanticsNodes().size)
 
         fun assertSingleSelection(expectedIndex: Int) {
-            val nodes = options.fetchSemanticsNodes()
-            org.junit.Assert.assertEquals("All five reminder options must be exposed", optionResources.size, nodes.size)
+            val nodes = optionTags.map { tag ->
+                composeRule.onNodeWithTag(tag).fetchSemanticsNode()
+            }
             nodes.forEachIndexed { index, node ->
                 org.junit.Assert.assertEquals(
                     "Reminder option $index must expose the RadioButton role",
@@ -437,8 +437,8 @@ class CareReminderTypeAccessibilityTest {
         }
 
         assertSingleSelection(expectedIndex = 0)
-        optionResources.indices.drop(1).forEach { selectedIndex ->
-            options[selectedIndex].performClick()
+        optionTags.indices.drop(1).forEach { selectedIndex ->
+            composeRule.onNodeWithTag(optionTags[selectedIndex]).performClick()
             composeRule.waitForIdle()
             assertSingleSelection(expectedIndex = selectedIndex)
         }
@@ -1603,7 +1603,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
 
         composeRule.onNodeWithText(context.getString(R.string.privacy_policy_title))
             .assertIsDisplayed()
-        val dismiss = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        val dismiss = composeRule.onNodeWithTag("legal_statement_dismiss")
         dismiss.performSemanticsAction(SemanticsActions.RequestFocus)
         dismiss.assertIsFocused()
         dismiss.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
@@ -1625,7 +1625,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
 
         composeRule.onNodeWithText(context.getString(R.string.accessibility_statement_title))
             .assertIsDisplayed()
-        val dismiss = composeRule.onNodeWithText(context.getString(R.string.cancel))
+        val dismiss = composeRule.onNodeWithTag("legal_statement_dismiss")
         dismiss.performSemanticsAction(SemanticsActions.RequestFocus)
         dismiss.assertIsFocused()
         dismiss.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
