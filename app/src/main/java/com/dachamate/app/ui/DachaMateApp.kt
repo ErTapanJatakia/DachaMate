@@ -3954,8 +3954,13 @@ internal fun GardenPlanner(
         val addOverlayFocusRequester = remember(zone.id) { FocusRequester() }
         val removeOverlayConfirmationFocusRequester = remember(zone.id) { FocusRequester() }
         val moveCancelFocusRequester = remember(zone.id) { FocusRequester() }
-        LaunchedEffect(plantBeingMoved?.id) {
-            if (plantBeingMoved?.zoneId == zone.id) {
+        val moveSelectionBelongsToZone = plantBeingMoved?.let { moving ->
+            moving.zoneId == zone.id ||
+                (zones.none { candidate -> candidate.id == moving.zoneId } && zones.firstOrNull()?.id == zone.id)
+        } == true
+        LaunchedEffect(plantBeingMoved?.id, moveSelectionBelongsToZone) {
+            if (moveSelectionBelongsToZone) {
+                androidx.compose.runtime.withFrameNanos { }
                 moveCancelFocusRequester.requestFocus()
             }
         }
@@ -3964,7 +3969,7 @@ internal fun GardenPlanner(
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(stringResource(R.string.garden_zone_type, zone.type.lowercase()), color = Muted, style = MaterialTheme.typography.labelSmall)
                 Text(stringResource(R.string.garden_drag_hint), color = Muted, style = MaterialTheme.typography.labelSmall)
-                if (plantBeingMoved?.zoneId == zone.id) {
+                if (moveSelectionBelongsToZone) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
