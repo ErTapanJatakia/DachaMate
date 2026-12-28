@@ -4118,8 +4118,7 @@ internal fun GardenPlanner(
                                                         if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
                                                     }
                                                     role = Role.Button
-                                                }
-                                                .focusable(),
+                                                },
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
@@ -4163,13 +4162,11 @@ internal fun GardenPlanner(
                                     modifier = Modifier
                                         .testTag("garden_move_plant_${plant.id}")
                                         .onPreviewKeyEvent { event ->
-                                            if (event.type == KeyEventType.KeyUp && event.key == Key.Escape && plantBeingMoved?.id == plant.id) {
-                                                plantBeingMoved = null
-                                                true
-                                            } else if (event.type == KeyEventType.KeyUp &&
-                                                (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                            if (event.type == KeyEventType.KeyUp &&
+                                                event.key == Key.Escape &&
+                                                plantBeingMoved?.id == plant.id
                                             ) {
-                                                plantBeingMoved = plant
+                                                plantBeingMoved = null
                                                 true
                                             } else false
                                         }
