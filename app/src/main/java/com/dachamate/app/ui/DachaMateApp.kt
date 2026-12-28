@@ -12,7 +12,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -3954,12 +3956,14 @@ internal fun GardenPlanner(
         val addOverlayFocusRequester = remember(zone.id) { FocusRequester() }
         val removeOverlayConfirmationFocusRequester = remember(zone.id) { FocusRequester() }
         val moveCancelFocusRequester = remember(zone.id) { FocusRequester() }
+        val moveCancelBringIntoViewRequester = remember(zone.id) { BringIntoViewRequester() }
         val moveSelectionBelongsToZone = plantBeingMoved?.let { moving ->
             moving.zoneId == zone.id ||
                 (zones.none { candidate -> candidate.id == moving.zoneId } && zones.firstOrNull()?.id == zone.id)
         } == true
         LaunchedEffect(plantBeingMoved?.id, moveSelectionBelongsToZone) {
             if (moveSelectionBelongsToZone) {
+                moveCancelBringIntoViewRequester.bringIntoView()
                 androidx.compose.runtime.withFrameNanos { }
                 moveCancelFocusRequester.requestFocus()
             }
@@ -3985,7 +3989,15 @@ internal fun GardenPlanner(
                             onClick = { plantBeingMoved = null },
                             // TextButton already supplies its own keyboard focus target.
                             // Avoid nesting a second focus target on the same action.
-                            modifier = Modifier.focusRequester(moveCancelFocusRequester),
+                            modifier = Modifier
+                                .bringIntoViewRequester(moveCancelBringIntoViewRequester)
+                                .focusRequester(moveCancelFocusRequester)
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyUp && event.key == Key.Escape) {
+                                        plantBeingMoved = null
+                                        true
+                                    } else false
+                                },
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
@@ -4004,7 +4016,7 @@ internal fun GardenPlanner(
                             if (gridBounds[zone.id] != bounds) gridBounds = gridBounds + (zone.id to bounds)
                         }
                         .pointerInput(zone.id, zonePlants) {
-                            detectDragGestures(
+                            detectDragGesturesAfterLongPress(
                                 onDragStart = { start ->
                                     val source = latestSourceBounds.value
                                     if (source != null) {
@@ -4104,7 +4116,8 @@ internal fun GardenPlanner(
                                                         if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
                                                     }
                                                     role = Role.Button
-                                                },
+                                                }
+                                                .focusable(),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
@@ -4148,7 +4161,10 @@ internal fun GardenPlanner(
                                     modifier = Modifier
                                         .testTag("garden_move_plant_${plant.id}")
                                         .onPreviewKeyEvent { event ->
-                                            if (event.type == KeyEventType.KeyUp &&
+                                            if (event.type == KeyEventType.KeyUp && event.key == Key.Escape && plantBeingMoved?.id == plant.id) {
+                                                plantBeingMoved = null
+                                                true
+                                            } else if (event.type == KeyEventType.KeyUp &&
                                                 (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
                                             ) {
                                                 plantBeingMoved = plant
@@ -4331,6 +4347,17 @@ internal fun GardenPlanner(
                             modifier = Modifier
                                 .testTag("garden_move_plant_${plant.id}")
                                 .focusable()
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyUp && event.key == Key.Escape && plantBeingMoved?.id == plant.id) {
+                                        plantBeingMoved = null
+                                        true
+                                    } else if (event.type == KeyEventType.KeyUp &&
+                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                    ) {
+                                        plantBeingMoved = plant
+                                        true
+                                    } else false
+                                }
                                 .semantics {
                                     contentDescription = movePlantAccessibilityLabel
                                     selected = plantBeingMoved?.id == plant.id
