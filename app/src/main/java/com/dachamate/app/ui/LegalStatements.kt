@@ -336,7 +336,7 @@ private fun LegalStatementDialog(
                         Button(
                             onClick = onDismiss,
                             shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("legal_statement_dismiss"),
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
