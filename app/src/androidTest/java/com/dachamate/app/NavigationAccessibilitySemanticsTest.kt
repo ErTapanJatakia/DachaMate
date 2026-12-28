@@ -937,6 +937,8 @@ class GardenPlannerDragAndOverlayEditTest {
         val density = composeRule.density.density
         composeRule.onRoot().performTouchInput {
             down(androidx.compose.ui.geometry.Offset(sourceBounds.left + 18f * density, sourceBounds.top + 24f * density))
+            // Long-press disambiguates an intentional plant move from the parent vertical scroll.
+            advanceEventTime(600)
             moveTo(androidx.compose.ui.geometry.Offset(targetBounds.left + 54f * density, targetBounds.top + 72f * density), delayMillis = 150)
             up()
         }
