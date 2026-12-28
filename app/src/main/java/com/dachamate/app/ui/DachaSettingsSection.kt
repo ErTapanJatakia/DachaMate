@@ -464,7 +464,15 @@ internal fun DachaSettingsSection(
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
                         .focusRequester(privacyLauncherFocusRequester)
-                        .focusable(),
+                        .focusable()
+                        .onPreviewKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyUp &&
+                                (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                            ) {
+                                onShowPrivacyStatement()
+                                true
+                            } else false
+                        },
                 ) {
                     Text(stringResource(R.string.privacy_policy_title))
                 }
@@ -475,7 +483,15 @@ internal fun DachaSettingsSection(
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
                         .focusRequester(accessibilityLauncherFocusRequester)
-                        .focusable(),
+                        .focusable()
+                        .onPreviewKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyUp &&
+                                (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                            ) {
+                                onShowAccessibilityStatement()
+                                true
+                            } else false
+                        },
                 ) {
                     Text(stringResource(R.string.accessibility_statement_title))
                 }
