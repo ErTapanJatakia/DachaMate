@@ -1354,7 +1354,6 @@ class GardenPlannerDragAndOverlayEditTest {
         val targetLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) +
             ". " + context.getString(R.string.garden_move_target_action)
         val targetCell = composeRule.onNodeWithContentDescription(targetLabel)
-        targetCell.performScrollTo()
         targetCell.performSemanticsAction(SemanticsActions.RequestFocus)
         targetCell.performKeyInput { keyDown(Key.Escape); keyUp(Key.Escape) }
         composeRule.waitForIdle()
