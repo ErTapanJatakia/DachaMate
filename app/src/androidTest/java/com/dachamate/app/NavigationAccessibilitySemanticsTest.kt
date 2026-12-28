@@ -177,14 +177,14 @@ class NavigationAccessibilitySemanticsTest {
         )
         composeRule.onNodeWithText(
             InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.accessibility_text_size_value, 200),
-        ).assertIsDisplayed()
+        ).performScrollTo().assertIsDisplayed()
 
-        composeRule.onNodeWithTag("accessibility_text_scale_reset").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("accessibility_text_scale_reset").performScrollTo().assertIsDisplayed().performClick()
         val resetRange = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
         assertTrue("Reset must return the slider to 100%", resetRange.current == 100f)
         composeRule.onNodeWithText(
             InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.accessibility_text_size_value, 100),
-        ).assertIsDisplayed()
+        ).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -229,7 +229,7 @@ class NavigationAccessibilitySemanticsTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         val restoredSlider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
-        restoredSlider.assertIsDisplayed()
+        restoredSlider.performScrollTo().assertIsDisplayed()
         assertTrue(
             "The 150% accessibility text scale must survive activity recreation",
             restoredSlider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current == 150f,
