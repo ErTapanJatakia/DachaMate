@@ -1035,7 +1035,7 @@ class GardenPlannerDragAndOverlayEditTest {
         val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
         val moveAction = composeRule.onNodeWithContentDescription(moveLabel)
         moveAction.performScrollTo()
-        removeAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        moveAction.performSemanticsAction(SemanticsActions.RequestFocus)
         moveAction.assertIsFocused()
         moveAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         moveAction.assertIsSelected()
@@ -1078,7 +1078,7 @@ class GardenPlannerDragAndOverlayEditTest {
         val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
         val moveAction = composeRule.onNodeWithContentDescription(moveLabel)
         moveAction.performScrollTo()
-        removeAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        moveAction.performSemanticsAction(SemanticsActions.RequestFocus)
         moveAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         moveAction.assertIsSelected()
 
@@ -1117,7 +1117,7 @@ class GardenPlannerDragAndOverlayEditTest {
         val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
         val moveAction = composeRule.onNodeWithContentDescription(moveLabel)
         moveAction.performScrollTo()
-        removeAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        moveAction.performSemanticsAction(SemanticsActions.RequestFocus)
         moveAction.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         moveAction.assertIsSelected()
         composeRule.onNodeWithText(context.getString(R.string.garden_move_target_hint, plant.name))
