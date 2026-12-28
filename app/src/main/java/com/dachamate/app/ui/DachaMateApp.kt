@@ -26,6 +26,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.layout.Arrangement
@@ -4007,34 +4008,34 @@ internal fun GardenPlanner(
                 }
                 var draggedPlant by remember(zone.id) { mutableStateOf<GardenPlant?>(null) }
                 var dragTargetRoot by remember(zone.id) { mutableStateOf(Offset.Zero) }
-                var sourceBounds by remember(zone.id) { mutableStateOf<Rect?>(null) }
-                val latestSourceBounds = rememberUpdatedState(sourceBounds)
+                var gridCoordinates by remember(zone.id) { mutableStateOf<LayoutCoordinates?>(null) }
+                val latestGridCoordinates = rememberUpdatedState(gridCoordinates)
                 Box(
                     Modifier.fillMaxWidth().height(480.dp)
                         .testTag("garden_planner_grid_${zone.id}")
                         .onGloballyPositioned { coordinates ->
                             val bounds = coordinates.boundsInRoot()
-                            sourceBounds = bounds
+                            gridCoordinates = coordinates
                             if (gridBounds[zone.id] != bounds) gridBounds = gridBounds + (zone.id to bounds)
                         }
                         .pointerInput(zone.id, zonePlants) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { start ->
-                                    val source = latestSourceBounds.value
-                                    if (source != null) {
+                                    val coordinates = latestGridCoordinates.value
+                                    if (coordinates != null && coordinates.isAttached) {
                                         val x = ((start.x / size.width) * 10).toInt().coerceIn(0, 9) + 1
                                         val y = ((start.y / size.height) * 10).toInt().coerceIn(0, 9) + 1
                                         draggedPlant = zonePlants.firstOrNull { it.positionX == x && it.positionY == y }
-                                        dragTargetRoot = Offset(source.left + start.x, source.top + start.y)
+                                        dragTargetRoot = coordinates.localToRoot(start)
                                     } else {
                                         draggedPlant = null
                                     }
                                 },
                                 onDrag = { change, _ ->
                                     change.consume()
-                                    latestSourceBounds.value?.let { source ->
-                                        dragTargetRoot = Offset(source.left + change.position.x, source.top + change.position.y)
-                                    }
+                                    latestGridCoordinates.value
+                                        ?.takeIf { it.isAttached }
+                                        ?.let { coordinates -> dragTargetRoot = coordinates.localToRoot(change.position) }
                                 },
                                 onDragEnd = {
                                     val moving = draggedPlant
@@ -4110,6 +4111,7 @@ internal fun GardenPlanner(
                                                         }
                                                     },
                                                 )
+                                                .focusable()
                                                 .semantics(mergeDescendants = true) {
                                                     contentDescription = buildString {
                                                         append(gridPositionLabel)
@@ -4162,14 +4164,19 @@ internal fun GardenPlanner(
                                     modifier = Modifier
                                         .testTag("garden_move_plant_${plant.id}")
                                         .onPreviewKeyEvent { event ->
-                                            if (event.type == KeyEventType.KeyUp &&
-                                                event.key == Key.Escape &&
+                                            if (event.type == KeyEventType.KeyUp && event.key == Key.Escape &&
                                                 plantBeingMoved?.id == plant.id
                                             ) {
                                                 plantBeingMoved = null
                                                 true
+                                            } else if (event.type == KeyEventType.KeyUp &&
+                                                (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                            ) {
+                                                plantBeingMoved = plant
+                                                true
                                             } else false
                                         }
+                                        .focusable()
                                         .semantics {
                                             contentDescription = movePlantAccessibilityLabel
                                             selected = plantBeingMoved?.id == plant.id
