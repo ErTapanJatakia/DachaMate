@@ -4111,8 +4111,7 @@ internal fun GardenPlanner(
                                                         }
                                                     },
                                                 )
-                                                .focusable(enabled = occupants.isNotEmpty() || plantBeingMoved != null)
-                                                .onPreviewKeyEvent { event ->
+                                                                                                .onPreviewKeyEvent { event ->
                                                     if (event.type == KeyEventType.KeyUp &&
                                                         (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar) &&
                                                         (occupants.isNotEmpty() || plantBeingMoved != null)
@@ -4191,7 +4190,6 @@ internal fun GardenPlanner(
                                                 true
                                             } else false
                                         }
-                                        .focusable()
                                         .semantics {
                                             contentDescription = movePlantAccessibilityLabel
                                             selected = plantBeingMoved?.id == plant.id
