@@ -785,7 +785,7 @@ class GardenInfrastructureOverlayAccessibilityTest {
         val removeLabel = context.getString(R.string.garden_overlay_remove_accessibility, overlay.label)
         val removeAction = composeRule.onNodeWithContentDescription(removeLabel)
         removeAction.performScrollTo()
-        moveAction.performSemanticsAction(SemanticsActions.RequestFocus)
+        removeAction.performSemanticsAction(SemanticsActions.RequestFocus)
         removeAction.performClick()
         composeRule.onNodeWithText(context.getString(R.string.garden_overlay_remove_confirm)).performClick()
         composeRule.waitForIdle()
