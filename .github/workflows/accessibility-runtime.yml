@@ -20,17 +20,9 @@ concurrency:
 
 jobs:
   compose-accessibility-runtime:
-    name: Optional Emulator Accessibility Tests (non-blocking)
-    # GitHub-hosted Ubuntu VMs may not expose /dev/kvm. Explicitly allow the
-    # Android Emulator's slower TCG software CPU backend instead of letting
-    # android-emulator-runner disable acceleration and fail during launch.
+    name: Android Emulator Accessibility Tests
     runs-on: ubuntu-24.04
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
-    # Six sequential batches may each use a 22-minute hard timeout, plus emulator setup/teardown.
-    # Budget enough wall time for all batches instead of truncating the suite at 90 minutes.
     timeout-minutes: 165
-    continue-on-error: true
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,47 +35,34 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Gradle 9.6.0
+      - name: Set up Gradle 9.9.4
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           gradle-version: "9.9.4"
 
-      # Cache a clean API 35 Pixel 6 AVD with its boot snapshot. The first
-      # run on a cache miss pays the one-time cold-boot cost; later runs can
-      # restore the snapshot instead of recreating and cold-booting the AVD.
-      - name: Cache Android emulator AVD
-        id: avd-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: dachamate-avd-ubuntu-tcg-api35-x86_64-pixel6-v2
+      # GitHub-hosted Linux runners expose KVM. Require hardware acceleration:
+      # software TCG emulation made the API 35 device unresponsive under the
+      # full Compose instrumentation workload and caused false "Unknown API Level".
+      - name: Verify Android Emulator hardware acceleration
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
 
-      - name: Create clean emulator snapshot for cache
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 35
-          arch: x86_64
-          profile: pixel_6
-          force-avd-creation: false
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
-          script: echo "Prepared clean API 35 Pixel 6 emulator snapshot for reuse."
-
-      - name: Run Compose accessibility tests on cached Android emulator
+      - name: Run Compose accessibility tests on hardware-accelerated emulator
         id: runtime_tests
-        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           arch: x86_64
           profile: pixel_6
-          force-avd-creation: false
+          cores: 4
+          force-avd-creation: true
           emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           script: bash .github/scripts/run-android-instrumentation-batches.sh
 
       - name: Upload instrumentation test reports
@@ -106,7 +85,7 @@ jobs:
             echo "## Accessibility runtime test"
             echo
             echo "- Emulator instrumentation outcome: **${RUNTIME_OUTCOME}**"
-            echo "- Trigger: main pushes, relevant pull-request file changes, or manual dispatch; advisory-only."
-            echo "- It does not gate builds, pull requests, merges, or releases."
-            echo "- Runtime checks cover navigation labels, selected state, activation, target dimensions, Garden Planner cell semantics, and a labelled notification toggle at 200% system text scale; they are not a complete WCAG 2.2 AA audit."
+            echo "- Hardware-accelerated x86_64 API 35 emulator; software TCG is deliberately disabled."
+            echo "- Instrumentation must complete with zero failures before the runtime check passes."
+            echo "- Runtime checks are not a complete WCAG 2.2 AA audit."
           } >> "$GITHUB_STEP_SUMMARY"
