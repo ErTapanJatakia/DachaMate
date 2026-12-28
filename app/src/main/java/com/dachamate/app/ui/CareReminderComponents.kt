@@ -248,15 +248,8 @@ fun NotificationPreferenceRow(
                     role = Role.Checkbox,
                     onValueChange = onCheckedChange,
                 )
-                .focusable()
-                .onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyDown &&
-                        (event.key == Key.Enter || event.key == Key.Spacebar)
-                    ) {
-                        onCheckedChange(!checked)
-                        true
-                    } else false
-                }
+                // toggleable already provides the focus target and keyboard activation.
+                // A second focusable/key handler created duplicate focus and double-toggle paths.
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
