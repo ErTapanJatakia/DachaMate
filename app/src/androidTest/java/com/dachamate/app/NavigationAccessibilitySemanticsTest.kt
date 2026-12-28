@@ -607,7 +607,7 @@ class GardenInfrastructureOverlayAccessibilityTest {
         composeRule.onNodeWithTag("garden_overlay_label_input").assertIsDisplayed()
 
         val cancel = composeRule.onNodeWithText(context.getString(R.string.cancel))
-        cancel.performScrollTo()
+        // AlertDialog actions live in a popup, not inside the vertically scrollable dialog body.
         cancel.performSemanticsAction(SemanticsActions.RequestFocus)
         cancel.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.waitForIdle()
