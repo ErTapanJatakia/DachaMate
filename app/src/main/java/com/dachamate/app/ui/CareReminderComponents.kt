@@ -248,8 +248,7 @@ fun NotificationPreferenceRow(
                     role = Role.Checkbox,
                     onValueChange = onCheckedChange,
                 )
-                // toggleable already provides the focus target and keyboard activation.
-                // A second focusable/key handler created duplicate focus and double-toggle paths.
+                .focusable()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
