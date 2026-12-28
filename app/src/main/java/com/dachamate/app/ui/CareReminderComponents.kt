@@ -254,7 +254,6 @@ fun NotificationPreferenceRow(
                         true
                     } else false
                 }
-                .focusable()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
