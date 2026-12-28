@@ -3953,14 +3953,6 @@ internal fun GardenPlanner(
         }
         val addOverlayFocusRequester = remember(zone.id) { FocusRequester() }
         val removeOverlayConfirmationFocusRequester = remember(zone.id) { FocusRequester() }
-        LaunchedEffect(overlayPendingRemoval?.id) {
-            if (overlayPendingRemoval != null) {
-                // AlertDialog content is hosted in a separate popup composition.
-                // Wait for its focus target to attach before requesting focus.
-                androidx.compose.runtime.withFrameNanos { }
-                removeOverlayConfirmationFocusRequester.requestFocus()
-            }
-        }
         val moveCancelFocusRequester = remember(zone.id) { FocusRequester() }
         LaunchedEffect(plantBeingMoved?.id) {
             if (plantBeingMoved?.zoneId == zone.id) {
@@ -4258,6 +4250,12 @@ internal fun GardenPlanner(
                 title = { Text(stringResource(R.string.garden_overlay_remove_title), modifier = Modifier.semantics { heading() }) },
                 text = { Text(stringResource(R.string.garden_overlay_remove_message, pendingRemoval.label)) },
                 confirmButton = {
+                    // This slot is composed inside AlertDialog's popup. Request focus
+                    // from that composition so the FocusRequester is attached before use.
+                    LaunchedEffect(pendingRemoval.id) {
+                        androidx.compose.runtime.withFrameNanos { }
+                        removeOverlayConfirmationFocusRequester.requestFocus()
+                    }
                     Button(
                         onClick = {
                             onRemoveOverlay(pendingRemoval.id)
