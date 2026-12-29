@@ -4119,7 +4119,8 @@ internal fun GardenPlanner(
                                                         }
                                                     },
                                                 )
-                                                    .onPreviewKeyEvent { event ->
+                                                    .focusable(enabled = occupants.isNotEmpty() || plantBeingMoved != null)
+                                                .onPreviewKeyEvent { event ->
                                                     if (event.type == KeyEventType.KeyUp &&
                                                         (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar) &&
                                                         (occupants.isNotEmpty() || plantBeingMoved != null)
