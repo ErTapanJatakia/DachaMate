@@ -3990,6 +3990,7 @@ internal fun GardenPlanner(
                                 // Attach the requester to the TextButton's own focus target;
                                 // adding another focusable node here creates competing targets.
                                 .focusRequester(cancelMoveFocusRequester)
+                                .focusable()
                                 .onPreviewKeyEvent { event ->
                                     if (event.type == KeyEventType.KeyUp && event.key == Key.Escape) {
                                         plantBeingMoved = null
