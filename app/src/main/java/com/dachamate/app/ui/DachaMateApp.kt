@@ -3984,12 +3984,16 @@ internal fun GardenPlanner(
                             onClick = { plantBeingMoved = null },
                             // TextButton owns its focus target; do not wrap it in a
                             // second requester/focus node that competes with the button.
-                            modifier = Modifier.onPreviewKeyEvent { event ->
-                                if (event.type == KeyEventType.KeyUp && event.key == Key.Escape) {
-                                    plantBeingMoved = null
-                                    true
-                                } else false
-                            },
+                            modifier = Modifier
+                                // Expose a stable keyboard focus target for cancellation
+                                // while retaining the TextButton's standard click semantics.
+                                .focusable()
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyUp && event.key == Key.Escape) {
+                                        plantBeingMoved = null
+                                        true
+                                    } else false
+                                },
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
