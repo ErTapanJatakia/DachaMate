@@ -4027,6 +4027,7 @@ internal fun GardenPlanner(
                                         val y = ((start.y / size.height) * 10).toInt().coerceIn(0, 9) + 1
                                         draggedPlant = zonePlants.firstOrNull { it.positionX == x && it.positionY == y }
                                         dragTargetRoot = coordinates.localToRoot(start)
+                                        android.util.Log.d("DachaMateDrag", "start zone=${zone.id} local=$start root=${dragTargetRoot} bounds=${coordinates.boundsInRoot()}")
                                     } else {
                                         draggedPlant = null
                                     }
@@ -4045,10 +4046,12 @@ internal fun GardenPlanner(
                                                 ?.takeIf { it.contains(dragTargetRoot) }
                                                 ?.let { candidate to it }
                                         }
+                                        android.util.Log.d("DachaMateDrag", "end source=${zone.id} root=${dragTargetRoot} bounds=${latestGridBounds.value}")
                                         if (destination != null) {
                                             val (targetZone, bounds) = destination
                                             val x = (((dragTargetRoot.x - bounds.left) / bounds.width) * 10).toInt().coerceIn(0, 9) + 1
                                             val y = (((dragTargetRoot.y - bounds.top) / bounds.height) * 10).toInt().coerceIn(0, 9) + 1
+                                            android.util.Log.d("DachaMateDrag", "resolved target=${targetZone.id} bounds=${bounds} cell=($x,$y)")
                                             onMove(moving, targetZone.id, x, y)
                                         }
                                     }
