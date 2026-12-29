@@ -464,6 +464,7 @@ internal fun DachaSettingsSection(
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
                         .focusRequester(privacyLauncherFocusRequester)
+                        .focusable()
                         .onPreviewKeyEvent { event ->
                             if (event.type == KeyEventType.KeyUp &&
                                 (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
@@ -482,6 +483,7 @@ internal fun DachaSettingsSection(
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
                         .focusRequester(accessibilityLauncherFocusRequester)
+                        .focusable()
                         .onPreviewKeyEvent { event ->
                             if (event.type == KeyEventType.KeyUp &&
                                 (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
