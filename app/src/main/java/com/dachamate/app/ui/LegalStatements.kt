@@ -136,7 +136,7 @@ private fun LegalStatementDialog(
 
     // AlertDialog content is hosted in a separate dialog window. Request focus
     // from the dismissal control's layout callback, after its focus target attaches.
-    var initialFocusRequested by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val initialFocusRequested = remember { androidx.compose.runtime.mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -294,8 +294,8 @@ private fun LegalStatementDialog(
                     .defaultMinSize(minHeight = 48.dp)
                     .focusRequester(dismissFocusRequester)
                     .onGloballyPositioned {
-                        if (!initialFocusRequested) {
-                            initialFocusRequested = true
+                        if (!initialFocusRequested.value) {
+                            initialFocusRequested.value = true
                             dismissFocusRequester.requestFocus()
                         }
                     }
