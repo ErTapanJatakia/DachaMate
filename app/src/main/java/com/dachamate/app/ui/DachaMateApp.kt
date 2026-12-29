@@ -3963,6 +3963,7 @@ internal fun GardenPlanner(
             moving.zoneId == zone.id ||
                 (zones.none { candidate -> candidate.id == moving.zoneId } && zones.firstOrNull()?.id == zone.id)
         } == true
+        val cancelMoveFocusRequester = remember(zone.id) { FocusRequester() }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -3985,9 +3986,9 @@ internal fun GardenPlanner(
                             // TextButton owns its focus target; do not wrap it in a
                             // second requester/focus node that competes with the button.
                             modifier = Modifier
-                                // Expose a stable keyboard focus target for cancellation
-                                // while retaining the TextButton's standard click semantics.
-                                .focusable()
+                                // Attach the requester to the TextButton's own focus target;
+                                // adding another focusable node here creates competing targets.
+                                .focusRequester(cancelMoveFocusRequester)
                                 .onPreviewKeyEvent { event ->
                                     if (event.type == KeyEventType.KeyUp && event.key == Key.Escape) {
                                         plantBeingMoved = null
@@ -4099,6 +4100,7 @@ internal fun GardenPlanner(
                                         ),
                                     ) {
                                         val cellCanActivate = occupants.isNotEmpty() || plantBeingMoved != null
+                                        val cellFocusRequester = remember(zone.id, x, y) { FocusRequester() }
                                         val activateCell: () -> Boolean = {
                                             val moving = plantBeingMoved
                                             if (moving != null) {
@@ -4117,6 +4119,7 @@ internal fun GardenPlanner(
                                         }
                                         Box(
                                             Modifier.fillMaxSize()
+                                                .focusRequester(cellFocusRequester)
                                                 // Compose clickable supplies a single unified pointer,
                                                 // keyboard, focus, and accessibility activation target.
                                                 .clickable(
