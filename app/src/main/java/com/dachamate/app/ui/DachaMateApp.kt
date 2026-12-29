@@ -4135,34 +4135,26 @@ internal fun GardenPlanner(
                                         Box(
                                             Modifier.fillMaxSize()
                                                 .focusRequester(cellFocusRequester)
-                                                .focusable(enabled = cellCanActivate)
-                                                .pointerInput(zone.id, x, y, plantBeingMoved?.id) {
-                                                    detectTapGestures(onTap = { activateCell() })
-                                                }
+                                                // Use one native clickable owner for touch, keyboard focus,
+                                                // Enter/Space activation, and accessibility semantics.
+                                                // The previous parallel pointerInput + focusable + custom
+                                                // semantics path could expose a click node without reliably
+                                                // dispatching the selected-plant move callback.
+                                                .clickable(
+                                                    enabled = cellCanActivate,
+                                                    role = Role.Button,
+                                                    onClick = { activateCell() },
+                                                )
                                                 .onPreviewKeyEvent { event ->
                                                     if (event.type == KeyEventType.KeyUp &&
                                                         event.key == Key.Escape && plantBeingMoved != null
                                                     ) {
                                                         plantBeingMoved = null
                                                         true
-                                                    } else if (
-                                                        cellCanActivate &&
-                                                        event.type == KeyEventType.KeyUp &&
-                                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
-                                                    ) {
-                                                        activateCell()
-                                                        true
                                                     } else false
                                                 }
                                                 .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
                                                 .semantics(mergeDescendants = true) {
-                                                    if (cellCanActivate) {
-                                                        role = Role.Button
-                                                        onClick {
-                                                            activateCell()
-                                                            true
-                                                        }
-                                                    }
                                                     contentDescription = buildString {
                                                         append(gridPositionLabel)
                                                         if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
