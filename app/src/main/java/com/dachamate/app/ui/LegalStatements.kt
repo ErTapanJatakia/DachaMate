@@ -55,6 +55,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -295,6 +300,15 @@ private fun LegalStatementDialog(
                     .defaultMinSize(minHeight = 48.dp)
                     .focusRequester(dismissFocusRequester)
                     .focusable()
+                    .onPreviewKeyEvent { event ->
+                        if (
+                            event.type == KeyEventType.KeyUp &&
+                            (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                        ) {
+                            onDismiss()
+                            true
+                        } else false
+                    }
                     .onGloballyPositioned {
                         if (!initialFocusRequested.value) {
                             initialFocusRequested.value = true
