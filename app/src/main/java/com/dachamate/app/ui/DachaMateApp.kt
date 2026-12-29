@@ -450,15 +450,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         if (!showPrivacyStatement && !showAccessibilityStatement && settingsDialogFocusTarget != null && selectedTab == 5) {
             // Dialog content is hosted in a separate window. Retry focus restoration
             // across layout frames so the launcher is reattached after that window closes.
-            var focusRestored = false
             repeat(4) {
-                if (!focusRestored) {
-                    androidx.compose.runtime.withFrameNanos { }
-                    focusRestored = if (settingsDialogFocusTarget == "privacy") {
-                        privacyLauncherFocusRequester.requestFocus()
-                    } else {
-                        accessibilityLauncherFocusRequester.requestFocus()
-                    }
+                androidx.compose.runtime.withFrameNanos { }
+                if (settingsDialogFocusTarget == "privacy") {
+                    privacyLauncherFocusRequester.requestFocus()
+                } else {
+                    accessibilityLauncherFocusRequester.requestFocus()
                 }
             }
             settingsDialogFocusTarget = null
