@@ -3999,7 +3999,6 @@ internal fun GardenPlanner(
                                 // Attach the requester to the TextButton's own focus target;
                                 // adding another focusable node here creates competing targets.
                                 .focusRequester(cancelMoveFocusRequester)
-                                .focusable()
                                 .onPreviewKeyEvent { event ->
                                     if (
                                         event.type == KeyEventType.KeyUp &&
@@ -4135,11 +4134,9 @@ internal fun GardenPlanner(
                                         Box(
                                             Modifier.fillMaxSize()
                                                 .focusRequester(cellFocusRequester)
-                                                // Use one native clickable owner for touch, keyboard focus,
-                                                // Enter/Space activation, and accessibility semantics.
-                                                // The previous parallel pointerInput + focusable + custom
-                                                // semantics path could expose a click node without reliably
-                                                // dispatching the selected-plant move callback.
+                                                // Keep an explicit focus target for hardware-keyboard traversal.
+                                                // The click action remains the single accessibility/touch action.
+                                                .focusable(enabled = cellCanActivate)
                                                 .clickable(
                                                     enabled = cellCanActivate,
                                                     role = Role.Button,
@@ -4150,6 +4147,13 @@ internal fun GardenPlanner(
                                                         event.key == Key.Escape && plantBeingMoved != null
                                                     ) {
                                                         plantBeingMoved = null
+                                                        true
+                                                    } else if (
+                                                        cellCanActivate &&
+                                                        event.type == KeyEventType.KeyUp &&
+                                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                                    ) {
+                                                        activateCell()
                                                         true
                                                     } else false
                                                 }
@@ -4204,7 +4208,6 @@ internal fun GardenPlanner(
                                     onClick = { plantBeingMoved = plant },
                                     modifier = Modifier
                                         .testTag("garden_move_plant_${plant.id}")
-                                        .focusable()
                                         .onPreviewKeyEvent { event ->
                                             if (event.type == KeyEventType.KeyUp && event.key == Key.Escape &&
                                                 plantBeingMoved?.id == plant.id
