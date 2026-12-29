@@ -134,6 +134,8 @@ private fun LegalStatementDialog(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                // Constrain the dialog's available height before measuring the weighted body.
+                .fillMaxHeight(0.9f)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             contentAlignment = Alignment.Center,
@@ -141,9 +143,7 @@ private fun LegalStatementDialog(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    // Dialog content must receive bounded height so Column weight reserves
-                    // space for the dismissal footer instead of measuring it at zero height.
-                    .fillMaxHeight(0.9f)
+                    .fillMaxHeight()
                     .widthIn(max = 720.dp)
                     .heightIn(max = 760.dp)
                     .testTag(testTag),
@@ -156,7 +156,7 @@ private fun LegalStatementDialog(
                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (semantic.isDark) 0.36f else 0.2f),
                 ),
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxSize()) {
                     // Header
                     Row(
                         modifier = Modifier
