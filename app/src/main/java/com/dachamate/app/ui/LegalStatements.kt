@@ -146,7 +146,10 @@ private fun LegalStatementDialog(
                     .fillMaxWidth()
                     .fillMaxHeight()
                     .widthIn(max = 720.dp)
-                    .heightIn(max = 760.dp)
+                    // Dialog windows can provide an unbounded vertical maximum when
+                    // usePlatformDefaultWidth is disabled. A real minimum height keeps
+                    // the weighted body from consuming the dismissal footer.
+                    .heightIn(min = 320.dp, max = 760.dp)
                     .testTag(testTag),
                 shape = RoundedCornerShape(26.dp),
                 color = MaterialTheme.colorScheme.surface,
