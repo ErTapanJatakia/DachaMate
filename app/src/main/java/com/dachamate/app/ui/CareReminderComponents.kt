@@ -247,6 +247,7 @@ fun NotificationPreferenceRow(
                     role = Role.Checkbox,
                     onValueChange = onCheckedChange,
                 )
+                .focusable()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
