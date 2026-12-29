@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -140,6 +141,9 @@ private fun LegalStatementDialog(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // Dialog content must receive bounded height so Column weight reserves
+                    // space for the dismissal footer instead of measuring it at zero height.
+                    .fillMaxHeight(0.9f)
                     .widthIn(max = 720.dp)
                     .heightIn(max = 760.dp)
                     .testTag(testTag),
