@@ -4113,24 +4113,19 @@ internal fun GardenPlanner(
                                         }
                                         Box(
                                             Modifier.fillMaxSize()
-                                                // Use one explicit focus target for both keyboard
-                                                // and accessibility activation; clickable's implicit
-                                                // nested focus node was not reliably focusable here.
-                                                .focusable(enabled = cellCanActivate)
-                                                .pointerInput(cellCanActivate, plantBeingMoved, occupants) {
-                                                    detectTapGestures(onTap = { activateCell() })
-                                                }
+                                                // Compose clickable supplies a single unified pointer,
+                                                // keyboard, focus, and accessibility activation target.
+                                                .clickable(
+                                                    enabled = cellCanActivate,
+                                                    role = Role.Button,
+                                                    onClick = { activateCell() },
+                                                )
                                                 .onPreviewKeyEvent { event ->
-                                                    if (event.type == KeyEventType.KeyUp && event.key == Key.Escape &&
-                                                        plantBeingMoved != null
+                                                    if (event.type == KeyEventType.KeyUp &&
+                                                        event.key == Key.Escape && plantBeingMoved != null
                                                     ) {
                                                         plantBeingMoved = null
                                                         true
-                                                    } else if (event.type == KeyEventType.KeyUp &&
-                                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar) &&
-                                                        cellCanActivate
-                                                    ) {
-                                                        activateCell()
                                                     } else false
                                                 }
                                                 .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
@@ -4141,8 +4136,6 @@ internal fun GardenPlanner(
                                                         if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
                                                         if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
                                                     }
-                                                    role = Role.Button
-                                                    onClick(label = null) { activateCell() }
                                                 },
                                             contentAlignment = Alignment.Center,
                                         ) {
