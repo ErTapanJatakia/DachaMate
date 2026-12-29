@@ -155,6 +155,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.Color
@@ -4120,23 +4121,34 @@ internal fun GardenPlanner(
                                         Box(
                                             Modifier.fillMaxSize()
                                                 .focusRequester(cellFocusRequester)
-                                                // Compose clickable supplies a single unified pointer,
-                                                // keyboard, focus, and accessibility activation target.
-                                                .clickable(
-                                                    enabled = cellCanActivate,
-                                                    role = Role.Button,
-                                                    onClick = { activateCell() },
-                                                )
+                                                .focusable(enabled = cellCanActivate)
+                                                .pointerInput(zone.id, x, y, plantBeingMoved?.id) {
+                                                    detectTapGestures(onTap = { activateCell() })
+                                                }
                                                 .onPreviewKeyEvent { event ->
                                                     if (event.type == KeyEventType.KeyUp &&
                                                         event.key == Key.Escape && plantBeingMoved != null
                                                     ) {
                                                         plantBeingMoved = null
                                                         true
+                                                    } else if (
+                                                        cellCanActivate &&
+                                                        event.type == KeyEventType.KeyUp &&
+                                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                                    ) {
+                                                        activateCell()
+                                                        true
                                                     } else false
                                                 }
                                                 .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
                                                 .semantics(mergeDescendants = true) {
+                                                    if (cellCanActivate) {
+                                                        role = Role.Button
+                                                        onClick {
+                                                            activateCell()
+                                                            true
+                                                        }
+                                                    }
                                                     contentDescription = buildString {
                                                         append(gridPositionLabel)
                                                         if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
