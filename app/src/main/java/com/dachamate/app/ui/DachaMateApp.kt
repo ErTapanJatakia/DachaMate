@@ -4104,8 +4104,10 @@ internal fun GardenPlanner(
                                             },
                                         ),
                                     ) {
+                                        val cellFocusRequester = remember(zone.id, x, y) { FocusRequester() }
                                         Box(
                                             Modifier.fillMaxSize()
+                                                .focusRequester(cellFocusRequester)
                                                 .clickable(
                                                     enabled = occupants.isNotEmpty() || plantBeingMoved != null,
                                                     role = Role.Button,
@@ -4119,7 +4121,6 @@ internal fun GardenPlanner(
                                                         }
                                                     },
                                                 )
-                                                    .focusable(enabled = occupants.isNotEmpty() || plantBeingMoved != null)
                                                 .onPreviewKeyEvent { event ->
                                                     if (event.type == KeyEventType.KeyUp &&
                                                         (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar) &&
