@@ -199,7 +199,7 @@ private fun LegalStatementDialog(
                     // Scrollable body
                     SelectionContainer(
                         modifier = Modifier
-                            .weight(1f, fill = false)
+                            .weight(1f)
                             .fillMaxWidth(),
                     ) {
                         Column(
