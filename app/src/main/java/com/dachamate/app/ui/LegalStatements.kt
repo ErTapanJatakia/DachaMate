@@ -293,6 +293,7 @@ private fun LegalStatementDialog(
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
                     .focusRequester(dismissFocusRequester)
+                    .focusable()
                     .onGloballyPositioned {
                         if (!initialFocusRequested.value) {
                             initialFocusRequested.value = true
