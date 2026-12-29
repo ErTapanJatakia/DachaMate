@@ -3931,6 +3931,8 @@ internal fun GardenPlanner(
     var gridBounds by remember { mutableStateOf<Map<String, Rect>>(emptyMap()) }
     val latestGridBounds = rememberUpdatedState(gridBounds)
     var plantBeingMoved by remember { mutableStateOf<GardenPlant?>(null) }
+    val latestPlantBeingMoved = rememberUpdatedState(plantBeingMoved)
+    val latestOnMove = rememberUpdatedState(onMove)
     LaunchedEffect(plantBeingMoved?.id, plants) {
         val selectedPlantId = plantBeingMoved?.id ?: return@LaunchedEffect
         plantBeingMoved = plants.firstOrNull { it.id == selectedPlantId }
@@ -4115,9 +4117,9 @@ internal fun GardenPlanner(
                                         val cellCanActivate = occupants.isNotEmpty() || plantBeingMoved != null
                                         val cellFocusRequester = remember(zone.id, x, y) { FocusRequester() }
                                         val activateCell: () -> Boolean = {
-                                            val moving = plantBeingMoved
+                                            val moving = latestPlantBeingMoved.value
                                             if (moving != null) {
-                                                onMove(moving, zone.id, x, y)
+                                                latestOnMove.value(moving, zone.id, x, y)
                                                 plantBeingMoved = null
                                                 true
                                             } else {
@@ -4210,6 +4212,7 @@ internal fun GardenPlanner(
                                     onClick = { plantBeingMoved = plant },
                                     modifier = Modifier
                                         .testTag("garden_move_plant_${plant.id}")
+                                        .focusable()
                                         .onPreviewKeyEvent { event ->
                                             if (event.type == KeyEventType.KeyUp && event.key == Key.Escape &&
                                                 plantBeingMoved?.id == plant.id
