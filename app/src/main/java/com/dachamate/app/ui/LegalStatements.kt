@@ -48,9 +48,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +56,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -135,12 +134,9 @@ private fun LegalStatementDialog(
     val semantic = LocalDachaMateColors.current
     val dismissFocusRequester = remember { FocusRequester() }
 
-    // Move keyboard focus into the modal after its dialog window is attached.
-    // This prevents focus remaining on a launcher behind the modal.
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
-        dismissFocusRequester.requestFocus()
-    }
+    // AlertDialog content is hosted in a separate dialog window. Request focus
+    // from the dismissal control's layout callback, after its focus target attaches.
+    var initialFocusRequested by remember { androidx.compose.runtime.mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -297,6 +293,12 @@ private fun LegalStatementDialog(
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
                     .focusRequester(dismissFocusRequester)
+                    .onGloballyPositioned {
+                        if (!initialFocusRequested) {
+                            initialFocusRequested = true
+                            dismissFocusRequester.requestFocus()
+                        }
+                    }
                     .testTag("legal_statement_dismiss"),
             ) {
                 Text(stringResource(R.string.cancel))
