@@ -243,12 +243,13 @@ fun NotificationPreferenceRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 48.dp)
+                // toggleable already provides the keyboard focus target and semantics.
+                // A second nested focusable node prevents RequestFocus from reaching it.
                 .toggleable(
                     value = checked,
                     role = Role.Checkbox,
                     onValueChange = onCheckedChange,
                 )
-                .focusable()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
