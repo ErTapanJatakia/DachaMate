@@ -1549,7 +1549,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
     fun privacyPolicyDialogCanBeOpenedClosedAndFocusReturnsToLauncherUsingKeyboard() {
         openSettings()
         val context = composeRule.activity
-        val launcher = composeRule.onNodeWithText(context.getString(R.string.privacy_policy_title))
+        val launcher = composeRule.onNodeWithTag("privacy_statement_launcher")
         launcher.performScrollTo()
         launcher.performSemanticsAction(SemanticsActions.RequestFocus)
         launcher.assertIsFocused()
@@ -1562,6 +1562,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
         dismiss.assertIsFocused()
         dismiss.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("privacy_statement_dialog").assertDoesNotExist()
         launcher.assertIsDisplayed()
         launcher.assertIsFocused()
     }
@@ -1570,7 +1571,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
     fun accessibilityStatementDialogCanBeOpenedClosedAndFocusReturnsToLauncherUsingKeyboard() {
         openSettings()
         val context = composeRule.activity
-        val launcher = composeRule.onNodeWithText(context.getString(R.string.accessibility_statement_title))
+        val launcher = composeRule.onNodeWithTag("accessibility_statement_launcher")
         launcher.performScrollTo()
         launcher.performSemanticsAction(SemanticsActions.RequestFocus)
         launcher.assertIsFocused()
@@ -1583,6 +1584,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
         dismiss.assertIsFocused()
         dismiss.performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("accessibility_statement_dialog").assertDoesNotExist()
         launcher.assertIsDisplayed()
         launcher.assertIsFocused()
     }
