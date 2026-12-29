@@ -48,9 +48,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -128,6 +133,14 @@ private fun LegalStatementDialog(
 ) {
     val context = LocalContext.current
     val semantic = LocalDachaMateColors.current
+    val dismissFocusRequester = remember { FocusRequester() }
+
+    // Move keyboard focus into the modal after its dialog window is attached.
+    // This prevents focus remaining on a launcher behind the modal.
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        dismissFocusRequester.requestFocus()
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -281,7 +294,10 @@ private fun LegalStatementDialog(
             Button(
                 onClick = onDismiss,
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("legal_statement_dismiss"),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .focusRequester(dismissFocusRequester)
+                    .testTag("legal_statement_dismiss"),
             ) {
                 Text(stringResource(R.string.cancel))
             }
