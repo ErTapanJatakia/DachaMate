@@ -14,6 +14,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.input.pointer.pointerInput
@@ -152,6 +153,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -3957,19 +3959,10 @@ internal fun GardenPlanner(
         }
         val addOverlayFocusRequester = remember(zone.id) { FocusRequester() }
         val removeOverlayConfirmationFocusRequester = remember(zone.id) { FocusRequester() }
-        val moveCancelFocusRequester = remember(zone.id) { FocusRequester() }
-        val moveCancelBringIntoViewRequester = remember(zone.id) { BringIntoViewRequester() }
         val moveSelectionBelongsToZone = plantBeingMoved?.let { moving ->
             moving.zoneId == zone.id ||
                 (zones.none { candidate -> candidate.id == moving.zoneId } && zones.firstOrNull()?.id == zone.id)
         } == true
-        LaunchedEffect(plantBeingMoved?.id, moveSelectionBelongsToZone) {
-            if (moveSelectionBelongsToZone) {
-                moveCancelBringIntoViewRequester.bringIntoView()
-                androidx.compose.runtime.withFrameNanos { }
-                moveCancelFocusRequester.requestFocus()
-            }
-        }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -3989,17 +3982,14 @@ internal fun GardenPlanner(
                         )
                         TextButton(
                             onClick = { plantBeingMoved = null },
-                            // TextButton already supplies its own keyboard focus target.
-                            // Avoid nesting a second focus target on the same action.
-                            modifier = Modifier
-                                .bringIntoViewRequester(moveCancelBringIntoViewRequester)
-                                .focusRequester(moveCancelFocusRequester)
-                                .onPreviewKeyEvent { event ->
-                                    if (event.type == KeyEventType.KeyUp && event.key == Key.Escape) {
-                                        plantBeingMoved = null
-                                        true
-                                    } else false
-                                },
+                            // TextButton owns its focus target; do not wrap it in a
+                            // second requester/focus node that competes with the button.
+                            modifier = Modifier.onPreviewKeyEvent { event ->
+                                if (event.type == KeyEventType.KeyUp && event.key == Key.Escape) {
+                                    plantBeingMoved = null
+                                    true
+                                } else false
+                            },
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
@@ -4104,40 +4094,47 @@ internal fun GardenPlanner(
                                             },
                                         ),
                                     ) {
-                                        val cellFocusRequester = remember(zone.id, x, y) { FocusRequester() }
+                                        val cellCanActivate = occupants.isNotEmpty() || plantBeingMoved != null
+                                        val activateCell: () -> Boolean = {
+                                            val moving = plantBeingMoved
+                                            if (moving != null) {
+                                                onMove(moving, zone.id, x, y)
+                                                plantBeingMoved = null
+                                                true
+                                            } else {
+                                                val occupant = occupants.firstOrNull()
+                                                if (occupant != null) {
+                                                    onPosition(occupant)
+                                                    true
+                                                } else {
+                                                    false
+                                                }
+                                            }
+                                        }
                                         Box(
                                             Modifier.fillMaxSize()
-                                                .focusRequester(cellFocusRequester)
-                                                .clickable(
-                                                    enabled = occupants.isNotEmpty() || plantBeingMoved != null,
-                                                    role = Role.Button,
-                                                    onClick = {
-                                                        val moving = plantBeingMoved
-                                                        if (moving != null) {
-                                                            onMove(moving, zone.id, x, y)
-                                                            plantBeingMoved = null
-                                                        } else {
-                                                            occupants.firstOrNull()?.let(onPosition)
-                                                        }
-                                                    },
-                                                )
+                                                // Use one explicit focus target for both keyboard
+                                                // and accessibility activation; clickable's implicit
+                                                // nested focus node was not reliably focusable here.
+                                                .focusable(enabled = cellCanActivate)
+                                                .pointerInput(cellCanActivate, plantBeingMoved, occupants) {
+                                                    detectTapGestures(onTap = { activateCell() })
+                                                }
                                                 .onPreviewKeyEvent { event ->
-                                                    if (event.type == KeyEventType.KeyUp &&
-                                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar) &&
-                                                        (occupants.isNotEmpty() || plantBeingMoved != null)
+                                                    if (event.type == KeyEventType.KeyUp && event.key == Key.Escape &&
+                                                        plantBeingMoved != null
                                                     ) {
-                                                        val moving = plantBeingMoved
-                                                        if (moving != null) {
-                                                            onMove(moving, zone.id, x, y)
-                                                            plantBeingMoved = null
-                                                        } else {
-                                                            occupants.firstOrNull()?.let(onPosition)
-                                                        }
+                                                        plantBeingMoved = null
                                                         true
+                                                    } else if (event.type == KeyEventType.KeyUp &&
+                                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar) &&
+                                                        cellCanActivate
+                                                    ) {
+                                                        activateCell()
                                                     } else false
                                                 }
                                                 .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
-                                            .semantics(mergeDescendants = true) {
+                                                .semantics(mergeDescendants = true) {
                                                     contentDescription = buildString {
                                                         append(gridPositionLabel)
                                                         if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
@@ -4145,6 +4142,7 @@ internal fun GardenPlanner(
                                                         if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
                                                     }
                                                     role = Role.Button
+                                                    onClick(label = null) { activateCell() }
                                                 },
                                             contentAlignment = Alignment.Center,
                                         ) {
