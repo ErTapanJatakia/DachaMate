@@ -134,8 +134,10 @@ private fun LegalStatementDialog(
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 800.dp)
+                // Constrain the dialog to the actual available window height. A max-only
+                // wrap-content Box allowed the legal body to push the footer below the
+                // dialog viewport on tall-content / large-font configurations.
+                .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             contentAlignment = Alignment.Center,
@@ -144,9 +146,9 @@ private fun LegalStatementDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 720.dp)
-                    // Give the dialog a finite viewport so the weighted legal body
-                    // scrolls while the dismissal action retains its measured height.
-                    .heightIn(min = 480.dp, max = 760.dp)
+                    // Fill a bounded fraction of the dialog window so the scrollable
+                    // body yields space to the always-visible dismissal action.
+                    .fillMaxHeight(0.9f)
                     .testTag(testTag),
                 shape = RoundedCornerShape(26.dp),
                 color = MaterialTheme.colorScheme.surface,
