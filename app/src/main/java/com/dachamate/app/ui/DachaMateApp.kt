@@ -3990,7 +3990,6 @@ internal fun GardenPlanner(
                                 // Attach the requester to the TextButton's own focus target;
                                 // adding another focusable node here creates competing targets.
                                 .focusRequester(cancelMoveFocusRequester)
-                                .focusable()
                                 .onPreviewKeyEvent { event ->
                                     if (event.type == KeyEventType.KeyUp && event.key == Key.Escape) {
                                         plantBeingMoved = null
@@ -4122,34 +4121,21 @@ internal fun GardenPlanner(
                                         Box(
                                             Modifier.fillMaxSize()
                                                 .focusRequester(cellFocusRequester)
-                                                .focusable(enabled = cellCanActivate)
-                                                .pointerInput(zone.id, x, y, plantBeingMoved?.id) {
-                                                    detectTapGestures(onTap = { activateCell() })
-                                                }
                                                 .onPreviewKeyEvent { event ->
                                                     if (event.type == KeyEventType.KeyUp &&
                                                         event.key == Key.Escape && plantBeingMoved != null
                                                     ) {
                                                         plantBeingMoved = null
                                                         true
-                                                    } else if (
-                                                        cellCanActivate &&
-                                                        event.type == KeyEventType.KeyUp &&
-                                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
-                                                    ) {
-                                                        activateCell()
-                                                        true
                                                     } else false
                                                 }
+                                                .clickable(
+                                                    enabled = cellCanActivate,
+                                                    role = Role.Button,
+                                                    onClick = { activateCell() },
+                                                )
                                                 .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
                                                 .semantics(mergeDescendants = true) {
-                                                    if (cellCanActivate) {
-                                                        role = Role.Button
-                                                        onClick {
-                                                            activateCell()
-                                                            true
-                                                        }
-                                                    }
                                                     contentDescription = buildString {
                                                         append(gridPositionLabel)
                                                         if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
@@ -4199,7 +4185,6 @@ internal fun GardenPlanner(
                                     onClick = { plantBeingMoved = plant },
                                     modifier = Modifier
                                         .testTag("garden_move_plant_${plant.id}")
-                                        .focusable()
                                         .onPreviewKeyEvent { event ->
                                             if (event.type == KeyEventType.KeyUp && event.key == Key.Escape &&
                                                 plantBeingMoved?.id == plant.id
