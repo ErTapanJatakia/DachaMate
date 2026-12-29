@@ -262,7 +262,7 @@ fun NotificationPreferenceRow(
                         true
                     } else false
                 }
-                .semantics {
+                .semantics(mergeDescendants = true) {
                     role = Role.Checkbox
                     toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
                     onClick(label = null) {
