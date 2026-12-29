@@ -14,6 +14,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.input.pointer.pointerInput
@@ -447,9 +448,19 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
 
     LaunchedEffect(showPrivacyStatement, showAccessibilityStatement, settingsDialogFocusTarget, selectedTab) {
         if (!showPrivacyStatement && !showAccessibilityStatement && settingsDialogFocusTarget != null && selectedTab == 5) {
-            androidx.compose.runtime.withFrameNanos { }
-            if (settingsDialogFocusTarget == "privacy") privacyLauncherFocusRequester.requestFocus()
-            else accessibilityLauncherFocusRequester.requestFocus()
+            // Dialog content is hosted in a separate window. Retry focus restoration
+            // across layout frames so the launcher is reattached after that window closes.
+            var focusRestored = false
+            repeat(4) {
+                if (!focusRestored) {
+                    androidx.compose.runtime.withFrameNanos { }
+                    focusRestored = if (settingsDialogFocusTarget == "privacy") {
+                        privacyLauncherFocusRequester.requestFocus()
+                    } else {
+                        accessibilityLauncherFocusRequester.requestFocus()
+                    }
+                }
+            }
             settingsDialogFocusTarget = null
         }
     }
@@ -3989,8 +4000,13 @@ internal fun GardenPlanner(
                                 // Attach the requester to the TextButton's own focus target;
                                 // adding another focusable node here creates competing targets.
                                 .focusRequester(cancelMoveFocusRequester)
+                                .focusable()
                                 .onPreviewKeyEvent { event ->
-                                    if (event.type == KeyEventType.KeyUp && event.key == Key.Escape) {
+                                    if (
+                                        event.type == KeyEventType.KeyUp &&
+                                        (event.key == Key.Escape || event.key == Key.Enter ||
+                                            event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                    ) {
                                         plantBeingMoved = null
                                         true
                                     } else false
@@ -4120,21 +4136,34 @@ internal fun GardenPlanner(
                                         Box(
                                             Modifier.fillMaxSize()
                                                 .focusRequester(cellFocusRequester)
+                                                .focusable(enabled = cellCanActivate)
+                                                .pointerInput(zone.id, x, y, plantBeingMoved?.id) {
+                                                    detectTapGestures(onTap = { activateCell() })
+                                                }
                                                 .onPreviewKeyEvent { event ->
                                                     if (event.type == KeyEventType.KeyUp &&
                                                         event.key == Key.Escape && plantBeingMoved != null
                                                     ) {
                                                         plantBeingMoved = null
                                                         true
+                                                    } else if (
+                                                        cellCanActivate &&
+                                                        event.type == KeyEventType.KeyUp &&
+                                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                                    ) {
+                                                        activateCell()
+                                                        true
                                                     } else false
                                                 }
-                                                .clickable(
-                                                    enabled = cellCanActivate,
-                                                    role = Role.Button,
-                                                    onClick = { activateCell() },
-                                                )
                                                 .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
                                                 .semantics(mergeDescendants = true) {
+                                                    if (cellCanActivate) {
+                                                        role = Role.Button
+                                                        onClick {
+                                                            activateCell()
+                                                            true
+                                                        }
+                                                    }
                                                     contentDescription = buildString {
                                                         append(gridPositionLabel)
                                                         if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
