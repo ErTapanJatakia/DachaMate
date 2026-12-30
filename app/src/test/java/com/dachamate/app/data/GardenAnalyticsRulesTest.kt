@@ -143,6 +143,71 @@ class GardenAnalyticsRulesTest {
     }
 
     @Test
+    fun resourceSnapshotCalculatesWaterPerHarvestUnitOnlyForSelectedGardenAndYear() {
+        val snapshot = GardenAnalyticsRules.resourceUsageSnapshot(
+            seeds = emptyList(),
+            irrigationRuns = listOf(
+                IrrigationRun(gardenId = "g1", systemId = "s1", durationMinutes = 10, estimatedLitres = 24.0, recordedEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
+                IrrigationRun(gardenId = "g1", systemId = "s1", durationMinutes = 10, estimatedLitres = 40.0, recordedEpochDay = LocalDate.of(2025, 4, 2).toEpochDay()),
+                IrrigationRun(gardenId = "g2", systemId = "s2", durationMinutes = 10, estimatedLitres = 900.0, recordedEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
+            ),
+            movements = emptyList(),
+            preservation = emptyList(),
+            year = 2026,
+            gardenId = "g1",
+            harvest = listOf(
+                HarvestRecord(gardenId = "g1", plantName = "Tomato", quantity = 4.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 6, 1).toEpochDay()),
+                HarvestRecord(gardenId = "g1", plantName = "Potato", quantity = 2.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()),
+                HarvestRecord(gardenId = "g1", plantName = "Previous year", quantity = 100.0, unit = "kg", harvestedEpochDay = LocalDate.of(2025, 7, 1).toEpochDay()),
+                HarvestRecord(gardenId = "g2", plantName = "Other garden", quantity = 200.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 7, 1).toEpochDay()),
+            ),
+        )
+
+        val intensity = snapshot.waterHarvestIntensity!!
+        assertEquals("kg", intensity.harvestUnit)
+        assertEquals(6.0, intensity.harvestedQuantity, 0.001)
+        assertEquals(24.0, intensity.irrigationLitres, 0.001)
+        assertEquals(4.0, intensity.litresPerHarvestUnit, 0.001)
+    }
+
+    @Test
+    fun resourceSnapshotWithMixedUnitsOrNoIrrigationDoesNotInventWaterIntensity() {
+        val run = IrrigationRun(
+            gardenId = "g1",
+            systemId = "s1",
+            durationMinutes = 10,
+            estimatedLitres = 20.0,
+            recordedEpochDay = LocalDate.of(2026, 4, 2).toEpochDay(),
+        )
+        val mixedUnits = GardenAnalyticsRules.resourceUsageSnapshot(
+            seeds = emptyList(),
+            irrigationRuns = listOf(run),
+            movements = emptyList(),
+            preservation = emptyList(),
+            year = 2026,
+            gardenId = "g1",
+            harvest = listOf(
+                HarvestRecord(gardenId = "g1", plantName = "Tomato", quantity = 2.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 6, 1).toEpochDay()),
+                HarvestRecord(gardenId = "g1", plantName = "Lettuce", quantity = 10.0, unit = "pcs", harvestedEpochDay = LocalDate.of(2026, 6, 2).toEpochDay()),
+            ),
+        )
+        val noIrrigation = GardenAnalyticsRules.resourceUsageSnapshot(
+            seeds = emptyList(),
+            irrigationRuns = emptyList(),
+            movements = emptyList(),
+            preservation = emptyList(),
+            year = 2026,
+            gardenId = "g1",
+            harvest = listOf(
+                HarvestRecord(gardenId = "g1", plantName = "Tomato", quantity = 2.0, unit = "kg", harvestedEpochDay = LocalDate.of(2026, 6, 1).toEpochDay()),
+            ),
+        )
+
+        assertNull(mixedUnits.waterHarvestIntensity)
+        assertNull(noIrrigation.waterHarvestIntensity)
+    }
+
+    @Test
     fun costPerHarvestUnitRequiresOneCurrencyAndOneHarvestUnit() {
         val expenses = listOf(
             GardenExpense(gardenId = "g", description = "Seeds", amount = 100.0, currency = "INR"),
