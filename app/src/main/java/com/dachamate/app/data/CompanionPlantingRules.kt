@@ -26,8 +26,20 @@ object CompanionPlantingRules {
         "cauliflower" to "celery", "turnip" to "peas",
         "parsnip" to "peas", "celery" to "onion",
         "raspberry" to "garlic", "blackcurrant" to "strawberry",
-        // Complete the bundled 30-crop guide coverage using its own neighbour notes.
+        // Complete the bundled 42-crop guide coverage using its own neighbour notes.
         "beetroot" to "onion", "beetroot" to "lettuce", "beetroot" to "cabbage",
+        "blackberry" to "garlic",
+        "blueberry" to "strawberry",
+        "gooseberry" to "onion",
+        "redcurrant" to "onion",
+        "sea-buckthorn" to "lettuce",
+        "rhubarb" to "beans",
+        "asparagus" to "parsley",
+        "kale" to "onion",
+        "arugula" to "lettuce",
+        "chard" to "beans",
+        "watermelon" to "corn",
+        "melon" to "corn",
     )
 
     // These are advisory cautions already supported by the bundled crop notes:
@@ -39,6 +51,9 @@ object CompanionPlantingRules {
         "broccoli" to "cauliflower", "broccoli" to "turnip",
         "carrot" to "parsley", "carrot" to "parsnip",
         "garlic" to "onion", "leek" to "garlic",
+        "blackberry" to "raspberry", "redcurrant" to "blackcurrant",
+        "kale" to "cabbage", "kale" to "broccoli", "arugula" to "cabbage",
+        "watermelon" to "melon",
     )
 
     private fun normalizedKnownCropId(cropId: String): String? {
