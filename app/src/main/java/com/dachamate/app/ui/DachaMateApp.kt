@@ -4147,9 +4147,9 @@ internal fun GardenPlanner(
                                         Box(
                                             Modifier.fillMaxSize()
                                                 .focusRequester(cellFocusRequester)
-                                                .focusable(enabled = cellCanActivate)
-                                                // Use Compose's native clickable node for pointer, keyboard,
-                                                // and accessibility activation so every input path reaches
+                                                // clickable supplies the single native focus target as well as
+                                                // pointer, keyboard, and accessibility activation.
+                                                // Every input path reaches the same placement callback.
                                                 // the same placement callback.
                                                 .clickable(
                                                     enabled = cellCanActivate,
