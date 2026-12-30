@@ -6,23 +6,28 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -148,7 +153,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.Color
@@ -335,6 +342,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     }
     var showPrivacyStatement by rememberSaveable { mutableStateOf(false) }
     var showAccessibilityStatement by rememberSaveable { mutableStateOf(false) }
+    val privacyLauncherFocusRequester = remember { FocusRequester() }
+    val accessibilityLauncherFocusRequester = remember { FocusRequester() }
+    var settingsDialogFocusTarget by remember { mutableStateOf<String?>(null) }
     var plants by remember { mutableStateOf(GardenStore.load(context)) }
     var careEvents by remember { mutableStateOf(GardenCareStore.load(context)) }
     var showCareEventDialog by remember { mutableStateOf(false) }
@@ -435,6 +445,22 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var showSeedBatchDialog by remember { mutableStateOf(false) }
     var batchPendingGermination by remember { mutableStateOf<SeedBatch?>(null) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(showPrivacyStatement, showAccessibilityStatement, settingsDialogFocusTarget, selectedTab) {
+        if (!showPrivacyStatement && !showAccessibilityStatement && settingsDialogFocusTarget != null && selectedTab == 5) {
+            // Dialog content is hosted in a separate window. Retry focus restoration
+            // across layout frames so the launcher is reattached after that window closes.
+            repeat(4) {
+                androidx.compose.runtime.withFrameNanos { }
+                if (settingsDialogFocusTarget == "privacy") {
+                    privacyLauncherFocusRequester.requestFocus()
+                } else {
+                    accessibilityLauncherFocusRequester.requestFocus()
+                }
+            }
+            settingsDialogFocusTarget = null
+        }
+    }
     var showLaunchOverlay by rememberSaveable { mutableStateOf(true) }
     var showAddDialog by remember { mutableStateOf(false) }
     var showRecoveryDialog by remember { mutableStateOf(false) }
@@ -687,7 +713,17 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         labels.forEachIndexed { index, label ->
                             val isSelected = selectedTab == index
                             NavigationBarItem(
-                                modifier = Modifier.testTag("bottom_navigation_$index"),
+                                modifier = Modifier
+                                    .testTag("bottom_navigation_$index")
+                                    .onPreviewKeyEvent { event ->
+                                        if (event.type == KeyEventType.KeyUp &&
+                                            (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                        ) {
+                                            selectedTab = index
+                                            true
+                                        } else false
+                                    }
+                                    .focusable(),
                                 selected = isSelected,
                                 onClick = { selectedTab = index },
                                 icon = {
@@ -2282,8 +2318,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 recoveryFailed = false
                                 showRecoveryDialog = true
                             },
-                            onShowPrivacyStatement = { showPrivacyStatement = true },
-                            onShowAccessibilityStatement = { showAccessibilityStatement = true },
+                            onShowPrivacyStatement = { settingsDialogFocusTarget = "privacy"; showPrivacyStatement = true },
+                            onShowAccessibilityStatement = { settingsDialogFocusTarget = "accessibility"; showAccessibilityStatement = true },
+                            privacyLauncherFocusRequester = privacyLauncherFocusRequester,
+                            accessibilityLauncherFocusRequester = accessibilityLauncherFocusRequester,
                         )
                     }
                     }
@@ -3879,6 +3917,7 @@ private fun UpdateGerminationDialog(batch: SeedBatch, onDismiss: () -> Unit, onS
 }
 
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun GardenPlanner(
     zones: List<GardenZone>,
@@ -3892,6 +3931,8 @@ internal fun GardenPlanner(
     var gridBounds by remember { mutableStateOf<Map<String, Rect>>(emptyMap()) }
     val latestGridBounds = rememberUpdatedState(gridBounds)
     var plantBeingMoved by remember { mutableStateOf<GardenPlant?>(null) }
+    val latestPlantBeingMoved = rememberUpdatedState(plantBeingMoved)
+    val latestOnMove = rememberUpdatedState(onMove)
     LaunchedEffect(plantBeingMoved?.id, plants) {
         val selectedPlantId = plantBeingMoved?.id ?: return@LaunchedEffect
         plantBeingMoved = plants.firstOrNull { it.id == selectedPlantId }
@@ -3927,12 +3968,18 @@ internal fun GardenPlanner(
             }
         }
         val addOverlayFocusRequester = remember(zone.id) { FocusRequester() }
+        val removeOverlayConfirmationFocusRequester = remember(zone.id) { FocusRequester() }
+        val moveSelectionBelongsToZone = plantBeingMoved?.let { moving ->
+            moving.zoneId == zone.id ||
+                (zones.none { candidate -> candidate.id == moving.zoneId } && zones.firstOrNull()?.id == zone.id)
+        } == true
+        val cancelMoveFocusRequester = remember(zone.id) { FocusRequester() }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(zone.name, fontWeight = FontWeight.Bold, color = Forest, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(stringResource(R.string.garden_zone_type, zone.type.lowercase()), color = Muted, style = MaterialTheme.typography.labelSmall)
                 Text(stringResource(R.string.garden_drag_hint), color = Muted, style = MaterialTheme.typography.labelSmall)
-                if (plantBeingMoved != null) {
+                if (moveSelectionBelongsToZone) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -3944,41 +3991,69 @@ internal fun GardenPlanner(
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { plantBeingMoved = null }) {
+                        TextButton(
+                            onClick = { plantBeingMoved = null },
+                            // TextButton owns its focus target; do not wrap it in a
+                            // second requester/focus node that competes with the button.
+                            modifier = Modifier
+                                // Attach the requester to the TextButton's own focus target;
+                                // adding another focusable node here creates competing targets.
+                                .focusRequester(cancelMoveFocusRequester)
+                                .onPreviewKeyEvent { event ->
+                                    if (
+                                        event.type == KeyEventType.KeyUp &&
+                                        (event.key == Key.Escape || event.key == Key.Enter ||
+                                            event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                    ) {
+                                        plantBeingMoved = null
+                                        true
+                                    } else false
+                                }
+                                .focusable(),
+                        ) {
                             Text(stringResource(R.string.cancel))
                         }
                     }
                 }
                 var draggedPlant by remember(zone.id) { mutableStateOf<GardenPlant?>(null) }
                 var dragTargetRoot by remember(zone.id) { mutableStateOf(Offset.Zero) }
-                var sourceBounds by remember(zone.id) { mutableStateOf<Rect?>(null) }
-                val latestSourceBounds = rememberUpdatedState(sourceBounds)
+                var gridCoordinates by remember(zone.id) { mutableStateOf<LayoutCoordinates?>(null) }
+                val latestGridCoordinates = rememberUpdatedState(gridCoordinates)
                 Box(
                     Modifier.fillMaxWidth().height(480.dp)
                         .testTag("garden_planner_grid_${zone.id}")
                         .onGloballyPositioned { coordinates ->
-                            val bounds = coordinates.boundsInRoot()
-                            sourceBounds = bounds
+                            // boundsInRoot() is clipped by ancestor scroll containers. Keep the
+                            // grid's full layout rectangle so row/column mapping remains 10x10
+                            // even when only part of a destination zone is visible.
+                            val origin = coordinates.localToRoot(Offset.Zero)
+                            val bounds = Rect(
+                                origin.x,
+                                origin.y,
+                                origin.x + coordinates.size.width,
+                                origin.y + coordinates.size.height,
+                            )
+                            gridCoordinates = coordinates
                             if (gridBounds[zone.id] != bounds) gridBounds = gridBounds + (zone.id to bounds)
                         }
                         .pointerInput(zone.id, zonePlants) {
-                            detectDragGestures(
+                            detectDragGesturesAfterLongPress(
                                 onDragStart = { start ->
-                                    val source = latestSourceBounds.value
-                                    if (source != null) {
+                                    val coordinates = latestGridCoordinates.value
+                                    if (coordinates != null && coordinates.isAttached) {
                                         val x = ((start.x / size.width) * 10).toInt().coerceIn(0, 9) + 1
                                         val y = ((start.y / size.height) * 10).toInt().coerceIn(0, 9) + 1
                                         draggedPlant = zonePlants.firstOrNull { it.positionX == x && it.positionY == y }
-                                        dragTargetRoot = Offset(source.left + start.x, source.top + start.y)
+                                        dragTargetRoot = coordinates.localToRoot(start)
                                     } else {
                                         draggedPlant = null
                                     }
                                 },
                                 onDrag = { change, _ ->
                                     change.consume()
-                                    latestSourceBounds.value?.let { source ->
-                                        dragTargetRoot = Offset(source.left + change.position.x, source.top + change.position.y)
-                                    }
+                                    latestGridCoordinates.value
+                                        ?.takeIf { it.isAttached }
+                                        ?.let { coordinates -> dragTargetRoot = coordinates.localToRoot(change.position) }
                                 },
                                 onDragEnd = {
                                     val moving = draggedPlant
@@ -4030,19 +4105,7 @@ internal fun GardenPlanner(
                                         cellOverlays.forEach { add("${it.label} · ${overlayTypeLabels[it.id].orEmpty()}") }
                                     }.joinToString("\n").ifBlank { "·" }
                                     Card(
-                                        modifier = Modifier.weight(1f).fillMaxHeight().clickable(
-                                            enabled = occupants.isNotEmpty() || plantBeingMoved != null,
-                                            role = Role.Button,
-                                            onClick = {
-                                                val moving = plantBeingMoved
-                                                if (moving != null) {
-                                                    onMove(moving, zone.id, x, y)
-                                                    plantBeingMoved = null
-                                                } else {
-                                                    occupants.firstOrNull()?.let(onPosition)
-                                                }
-                                            },
-                                        ),
+                                        modifier = Modifier.weight(1f).fillMaxHeight(),
                                         colors = CardDefaults.cardColors(
                                             containerColor = when {
                                                 occupants.isNotEmpty() -> LocalDachaMateColors.current.softAccentSurface
@@ -4051,17 +4114,63 @@ internal fun GardenPlanner(
                                             },
                                         ),
                                     ) {
-                                        Box(
-                                            Modifier.fillMaxSize().semantics {
-                                                contentDescription = buildString {
-                                                    append(gridPositionLabel)
-                                                    if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
-                                                    if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
-                                                    if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
+                                        val cellCanActivate = occupants.isNotEmpty() || plantBeingMoved != null
+                                        val cellFocusRequester = remember(zone.id, x, y) { FocusRequester() }
+                                        val activateCell: () -> Boolean = {
+                                            // Read the current selection directly from this
+                                            // composition. This keeps the semantics click path
+                                            // deterministic for cross-zone destination cells.
+                                            val moving = plantBeingMoved
+                                            if (moving != null) {
+                                                onMove(moving, zone.id, x, y)
+                                                plantBeingMoved = null
+                                                true
+                                            } else {
+                                                val occupant = occupants.firstOrNull()
+                                                if (occupant != null) {
+                                                    onPosition(occupant)
+                                                    true
+                                                } else {
+                                                    false
                                                 }
-                                                role = Role.Button
-                                            },
-                                            contentAlignment = Alignment.Center,
+                                            }
+                                        }
+                                        Box(
+                                            Modifier.fillMaxSize()
+                                                .focusRequester(cellFocusRequester)
+                                                .onPreviewKeyEvent { event ->
+                                                    if (
+                                                        event.type == KeyEventType.KeyUp &&
+                                                        event.key == Key.Escape &&
+                                                        plantBeingMoved != null
+                                                    ) {
+                                                        plantBeingMoved = null
+                                                        true
+                                                    } else if (
+                                                        cellCanActivate &&
+                                                        event.type == KeyEventType.KeyUp &&
+                                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                                    ) {
+                                                        activateCell()
+                                                        true
+                                                    } else false
+                                                }
+                                                .focusable(enabled = cellCanActivate)
+                                                .clickable(
+                                                    enabled = cellCanActivate,
+                                                    role = Role.Button,
+                                                    onClick = { activateCell() },
+                                                )
+                                                .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
+                                                .semantics(mergeDescendants = true) {
+                                                    contentDescription = buildString {
+                                                        append(gridPositionLabel)
+                                                        if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
+                                                        if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
+                                                        if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
+                                                    }
+                                                    role = Role.Button
+                                                },
                                         ) {
                                             Text(
                                                 text = cellLabel,
@@ -4099,14 +4208,43 @@ internal fun GardenPlanner(
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
-                                TextButton(
-                                    onClick = { plantBeingMoved = plant },
-                                    modifier = Modifier.semantics {
-                                        contentDescription = movePlantAccessibilityLabel
-                                        selected = plantBeingMoved?.id == plant.id
-                                    },
+                                Box(
+                                    modifier = Modifier
+                                        .testTag("garden_move_plant_${plant.id}")
+                                        .onPreviewKeyEvent { event ->
+                                            if (event.type == KeyEventType.KeyUp && event.key == Key.Escape &&
+                                                plantBeingMoved?.id == plant.id
+                                            ) {
+                                                plantBeingMoved = null
+                                                true
+                                            } else if (event.type == KeyEventType.KeyUp &&
+                                                (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                            ) {
+                                                plantBeingMoved = plant
+                                                true
+                                            } else false
+                                        }
+                                        .focusable()
+                                        .pointerInput(plantBeingMoved?.id) {
+                                            detectTapGestures(onTap = { plantBeingMoved = plant })
+                                        }
+                                        .semantics(mergeDescendants = true) {
+                                            contentDescription = movePlantAccessibilityLabel
+                                            selected = plantBeingMoved?.id == plant.id
+                                            role = Role.Button
+                                            onClick {
+                                                plantBeingMoved = plant
+                                                true
+                                            }
+                                        }
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                 ) {
-                                    Text(stringResource(R.string.garden_move_plant))
+                                    Text(
+                                        stringResource(R.string.garden_move_plant),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
                                 }
                             }
                         }
@@ -4118,7 +4256,21 @@ internal fun GardenPlanner(
                         overlayBeingEdited = null
                         showOverlayDialog = true
                     },
-                    modifier = Modifier.fillMaxWidth().focusRequester(addOverlayFocusRequester),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("garden_overlay_add_action")
+                        .focusRequester(addOverlayFocusRequester)
+                        .onPreviewKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyUp &&
+                                (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                            ) {
+                                overlayFocusReturn = addOverlayFocusRequester
+                                overlayBeingEdited = null
+                                showOverlayDialog = true
+                                true
+                            } else false
+                        }
+                        .focusable(),
                 ) {
                     Text(stringResource(R.string.garden_overlay_add))
                 }
@@ -4143,7 +4295,19 @@ internal fun GardenPlanner(
                             },
                             modifier = Modifier
                                 .testTag("garden_overlay_edit_${overlay.id}")
+                                .defaultMinSize(minHeight = 48.dp)
                                 .focusRequester(editOverlayFocusRequester)
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyUp &&
+                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                    ) {
+                                        overlayFocusReturn = editOverlayFocusRequester
+                                        overlayBeingEdited = overlay
+                                        showOverlayDialog = true
+                                        true
+                                    } else false
+                                }
+                                .focusable()
                                 .semantics { contentDescription = editAccessibilityLabel },
                         ) { Text(stringResource(R.string.garden_overlay_edit)) }
                         TextButton(
@@ -4153,7 +4317,18 @@ internal fun GardenPlanner(
                             },
                             modifier = Modifier
                                 .testTag("garden_overlay_remove_${overlay.id}")
+                                .defaultMinSize(minHeight = 48.dp)
                                 .focusRequester(removeOverlayFocusRequester)
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyUp &&
+                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                    ) {
+                                        overlayFocusReturn = removeOverlayFocusRequester
+                                        overlayPendingRemoval = overlay
+                                        true
+                                    } else false
+                                }
+                                .focusable()
                                 .semantics { contentDescription = removeAccessibilityLabel },
                         ) { Text(stringResource(R.string.garden_overlay_remove)) }
                     }
@@ -4167,11 +4342,32 @@ internal fun GardenPlanner(
                 title = { Text(stringResource(R.string.garden_overlay_remove_title), modifier = Modifier.semantics { heading() }) },
                 text = { Text(stringResource(R.string.garden_overlay_remove_message, pendingRemoval.label)) },
                 confirmButton = {
-                    Button(onClick = {
-                        onRemoveOverlay(pendingRemoval.id)
-                        overlayPendingRemoval = null
-                        restoreOverlayFocus = true
-                    }) { Text(stringResource(R.string.garden_overlay_remove_confirm)) }
+                    // This slot is composed inside AlertDialog's popup. Request focus
+                    // from that composition so the FocusRequester is attached before use.
+                    LaunchedEffect(pendingRemoval.id) {
+                        androidx.compose.runtime.withFrameNanos { }
+                        removeOverlayConfirmationFocusRequester.requestFocus()
+                    }
+                    Button(
+                        onClick = {
+                            onRemoveOverlay(pendingRemoval.id)
+                            overlayPendingRemoval = null
+                            restoreOverlayFocus = true
+                        },
+                        modifier = Modifier
+                            .focusRequester(removeOverlayConfirmationFocusRequester)
+                            .focusable()
+                            .onPreviewKeyEvent { event ->
+                                if (event.type == KeyEventType.KeyUp &&
+                                    (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                ) {
+                                    onRemoveOverlay(pendingRemoval.id)
+                                    overlayPendingRemoval = null
+                                    restoreOverlayFocus = true
+                                    true
+                                } else false
+                            },
+                    ) { Text(stringResource(R.string.garden_overlay_remove_confirm)) }
                 },
                 dismissButton = {
                     TextButton(onClick = { overlayPendingRemoval = null; restoreOverlayFocus = true }) {
@@ -4216,10 +4412,24 @@ internal fun GardenPlanner(
                         }
                         TextButton(
                             onClick = { plantBeingMoved = plant },
-                            modifier = Modifier.semantics {
-                                contentDescription = movePlantAccessibilityLabel
-                                        selected = plantBeingMoved?.id == plant.id
-                            },
+                            modifier = Modifier
+                                .testTag("garden_move_plant_${plant.id}")
+                                .focusable()
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyUp && event.key == Key.Escape && plantBeingMoved?.id == plant.id) {
+                                        plantBeingMoved = null
+                                        true
+                                    } else if (event.type == KeyEventType.KeyUp &&
+                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                    ) {
+                                        plantBeingMoved = plant
+                                        true
+                                    } else false
+                                }
+                                .semantics {
+                                    contentDescription = movePlantAccessibilityLabel
+                                    selected = plantBeingMoved?.id == plant.id
+                                },
                         ) {
                             Text(stringResource(R.string.garden_move_plant))
                         }
@@ -4249,7 +4459,14 @@ private fun GardenInfrastructureOverlayDialog(
                 OutlinedTextField(label, { label = it.take(32) }, modifier = Modifier.fillMaxWidth().testTag("garden_overlay_label_input"), label = { Text(stringResource(R.string.garden_overlay_label)) }, singleLine = true)
                 Text(stringResource(R.string.garden_overlay_type), fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 GardenInfrastructureOverlayRules.types.forEach { option ->
-                    TextButton(onClick = { type = option }, modifier = Modifier.fillMaxWidth().semantics { selected = type == option; role = Role.RadioButton }) {
+                    TextButton(
+                        onClick = { type = option },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("garden_overlay_type_${option.lowercase()}")
+                            .focusable()
+                            .semantics { selected = type == option; role = Role.RadioButton },
+                    ) {
                         Text((if (type == option) "✓ " else "") + when (option) {
                             "PATH" -> stringResource(R.string.garden_overlay_path)
                             "BED" -> stringResource(R.string.garden_overlay_bed)
@@ -4335,10 +4552,14 @@ internal fun PlantPlacementDialog(
                 zones.forEach { zone ->
                     TextButton(
                         onClick = { selectedZoneId = zone.id },
-                        modifier = Modifier.fillMaxWidth().semantics {
-                            selected = selectedZoneId == zone.id
-                            role = Role.RadioButton
-                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("garden_placement_zone_${zone.id}")
+                            .focusable()
+                            .semantics {
+                                selected = selectedZoneId == zone.id
+                                role = Role.RadioButton
+                            },
                     ) {
                         Text((if (selectedZoneId == zone.id) "✓ " else "") + zone.name, color = if (selectedZoneId == zone.id) Forest else Muted)
                     }

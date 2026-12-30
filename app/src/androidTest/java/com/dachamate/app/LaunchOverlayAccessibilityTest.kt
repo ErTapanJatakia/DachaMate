@@ -35,13 +35,13 @@ class LaunchOverlayAccessibilityTest {
     }
     @Test
     fun launchOverlayAutomaticallyContinuesAfterFiveSeconds() {
-        composeRule.mainClock.autoAdvance = false
-        composeRule.waitForIdle()
         composeRule.onNodeWithTag("launch_overlay").assertIsDisplayed()
 
-        composeRule.mainClock.advanceTimeBy(5_000)
+        // The overlay countdown uses kotlinx.coroutines.delay, which is driven by
+        // the Compose test frame clock in instrumentation. Advance that clock rather
+        // than waiting on wall time (waitUntil alone does not advance Compose time).
+        composeRule.mainClock.advanceTimeBy(5_500)
         composeRule.waitForIdle()
-
         assertTrue(composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("bottom_navigation_0").assertIsDisplayed()
     }

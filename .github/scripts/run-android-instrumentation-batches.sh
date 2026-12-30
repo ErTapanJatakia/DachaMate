@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set +e
+failures=0
+batch_root="${RUNNER_TEMP:-/tmp}/dachamate-instrumentation-batches"
+rm -rf "$batch_root"
+mkdir -p "$batch_root"
+
+run_batch() {
+  local label="$1"
+  local classes="$2"
+  local batch_dir="$batch_root/$label"
+  mkdir -p "$batch_dir/reports" "$batch_dir/results"
+  echo "::group::Instrumentation batch: ${label}"
+  echo "Starting ${label} at $(date -u +%FT%TZ)"
+  timeout --signal=TERM --kill-after=60s 22m gradle --no-daemon --build-cache --no-parallel :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=${classes}"
+  local result=$?
+  echo "$result" > "$batch_dir/exit-code.txt"
+  if [ -d app/build/reports/androidTests/connected/debug ]; then
+    cp -a app/build/reports/androidTests/connected/debug/. "$batch_dir/reports/"
+  fi
+  if [ -d app/build/outputs/androidTest-results/connected/debug ]; then
+    cp -a app/build/outputs/androidTest-results/connected/debug/. "$batch_dir/results/"
+  fi
+  echo "Finished ${label} at $(date -u +%FT%TZ), exit=${result}"
+  if [ "$result" -ne 0 ]; then failures=$((failures + 1)); fi
+  echo "::endgroup::"
+}
+
+run_batch "backup-restore-rollback" "com.dachamate.app.data.GardenBackupStoreInstrumentationTest"
+run_batch "export-provider-recovery" "com.dachamate.app.data.GardenExportDocumentInstrumentationTest"
+run_batch "navigation-accessibility" "com.dachamate.app.NavigationAccessibilitySemanticsTest"
+run_batch "infrastructure-overlay-accessibility" "com.dachamate.app.GardenInfrastructureOverlayAccessibilityTest,com.dachamate.app.GardenOverlayActionAccessibilityTest"
+run_batch "garden-planner-accessibility" "com.dachamate.app.GardenPlannerAccessibilitySemanticsTest,com.dachamate.app.GardenPlannerDragAndOverlayEditTest,com.dachamate.app.GardenPlannerMoveActionAccessibilityTest"
+run_batch "settings-and-dialog-accessibility" "com.dachamate.app.SettingsNotificationPreferenceAccessibilityTest,com.dachamate.app.NotificationPreferenceRowAccessibilityTest,com.dachamate.app.GardenPlannerPlacementDialogTest,com.dachamate.app.CareReminderTypeAccessibilityTest,com.dachamate.app.MaintenanceRecurrencePickerAccessibilityTest,com.dachamate.app.PropertyRegisterPickerTest,com.dachamate.app.SettingsNotificationKeyboardAccessibilityTest,com.dachamate.app.SettingsKeyboardAndLegalDialogAccessibilityTest,com.dachamate.app.SettingsLargeTextReflowAccessibilityTest,com.dachamate.app.LaunchOverlayAccessibilityTest"
+
+# Preserve each batch's independent XML/HTML reports. Gradle overwrites the
+# connected-test report directory on every invocation, so uploading only the
+# final directory hides failures from earlier batches.
+mkdir -p app/build/reports/androidTests/batches app/build/outputs/androidTest-results/batches
+cp -a "$batch_root/." app/build/reports/androidTests/batches/
+for batch in "$batch_root"/*; do
+  [ -d "$batch/results" ] || continue
+  mkdir -p "app/build/outputs/androidTest-results/batches/$(basename "$batch")"
+  cp -a "$batch/results/." "app/build/outputs/androidTest-results/batches/$(basename "$batch")/"
+done
+
+echo "Instrumentation batches with non-zero exit: ${failures}"
+if [ "$failures" -ne 0 ]; then exit 1; fi

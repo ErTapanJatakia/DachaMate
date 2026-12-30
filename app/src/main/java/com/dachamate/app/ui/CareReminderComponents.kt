@@ -1,6 +1,8 @@
 package com.dachamate.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,8 +11,8 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -29,11 +31,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -150,22 +162,24 @@ fun CareReminderDialog(
                     typeOptions.forEach { (key, label) ->
                         val isSelected = type == key
                         Surface(
-                            onClick = { type = key },
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .selectable(
+                                    selected = isSelected,
+                                    role = Role.RadioButton,
+                                    onClick = { type = key },
+                                )
+                                .testTag("care_reminder_type_$key"),
                             shape = RoundedCornerShape(50),
                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                             contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 48.dp)
-                                .semantics {
-                                    role = Role.RadioButton
-                                    selected = isSelected
-                                },
                         ) {
-                            Text(
-                                text = if (isSelected) "✓ $label" else label,
-                                style = MaterialTheme.typography.labelMedium,
+                            Row(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                            )
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(text = label, style = MaterialTheme.typography.labelMedium)
+                            }
                         }
                     }
                 }
@@ -234,11 +248,29 @@ fun NotificationPreferenceRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 48.dp)
-                .toggleable(
-                    value = checked,
-                    role = Role.Checkbox,
-                    onValueChange = onCheckedChange,
-                )
+                // Keep one explicit focus target for the whole preference row. The
+                // toggleable modifier's implicit focus node was not consistently
+                // accepting RequestFocus in the emulator accessibility runtime.
+                .focusable()
+                .pointerInput(checked) {
+                    detectTapGestures(onTap = { onCheckedChange(!checked) })
+                }
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyUp &&
+                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                    ) {
+                        onCheckedChange(!checked)
+                        true
+                    } else false
+                }
+                .semantics(mergeDescendants = true) {
+                    role = Role.Checkbox
+                    toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
+                    onClick(label = null) {
+                        onCheckedChange(!checked)
+                        true
+                    }
+                }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -252,6 +284,7 @@ fun NotificationPreferenceRow(
             Checkbox(
                 checked = checked,
                 onCheckedChange = null,
+                modifier = Modifier.clearAndSetSemantics { },
             )
         }
     }
