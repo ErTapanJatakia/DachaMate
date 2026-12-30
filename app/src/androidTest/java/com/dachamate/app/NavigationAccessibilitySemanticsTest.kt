@@ -1205,9 +1205,14 @@ class GardenPlannerDragAndOverlayEditTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val moveLabel = context.getString(R.string.garden_move_plant_accessibility, plant.name)
         composeRule.onNodeWithContentDescription(moveLabel).performClick().assertIsSelected()
-        val targetLabel = context.getString(R.string.garden_grid_cell_position, 2, 3) +
-            ". " + context.getString(R.string.garden_move_target_action)
-        composeRule.onNodeWithTag("garden_planner_cell_${target.id}_3_2").assertExists().performClick()
+        // The destination zone is below the source grid in this scroll container.
+        // Bring the exact zone-specific cell into the viewport before injecting the click,
+        // so the gesture cannot land on a clipped/off-screen coordinate.
+        composeRule.onNodeWithTag("garden_planner_cell_${target.id}_3_2")
+            .assertExists()
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         org.junit.Assert.assertEquals(listOf(plant.id, target.id, 3, 2), moved)
     }
 
