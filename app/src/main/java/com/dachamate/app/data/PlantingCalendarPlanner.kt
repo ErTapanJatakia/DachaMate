@@ -56,6 +56,11 @@ object PlantingCalendarPlanner {
         "картошка" to "potato", "картошку" to "potato", "морковка" to "carrot", "морковку" to "carrot",
         "перцы" to "pepper", "болгарский перец" to "pepper", "баклажаны" to "eggplant",
         "лук-порей" to "leek", "редька" to "radish", "редиска" to "radish", "бобы" to "beans",
+        "red currant" to "redcurrant", "redcurrants" to "redcurrant",
+        "красная смородина" to "redcurrant", "красной смородины" to "redcurrant",
+        "sea buckthorn" to "sea-buckthorn", "sea-buckthorn" to "sea-buckthorn", "облепиха" to "sea-buckthorn",
+        "rhubarb" to "rhubarb", "ревень" to "rhubarb",
+        "asparagus" to "asparagus", "спаржа" to "asparagus",
     )
 
     fun normalizeCropId(value: String): String {

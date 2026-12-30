@@ -16,7 +16,7 @@ class CompanionPlantingRulesTest {
     @Test
     fun everyBundledCropHasAtLeastOneCuratedBeneficialNeighbour() {
         val guides = PlantKnowledgeBase.all("en-IN")
-        assertEquals(30, guides.size)
+        assertEquals(42, guides.size)
         guides.forEach { guide ->
             assertTrue(
                 "${guide.id} must have at least one curated beneficial neighbour",
@@ -28,7 +28,9 @@ class CompanionPlantingRulesTest {
     @Test
     fun expandedLibraryCropsReceiveCuratedCompanionLinks() {
         listOf("turnip", "parsnip", "celery", "leek", "broccoli", "cauliflower",
-            "raspberry", "blackcurrant", "beetroot").forEach { crop ->
+            "raspberry", "blackcurrant", "beetroot", "blackberry", "blueberry", "gooseberry",
+            "redcurrant", "sea-buckthorn", "rhubarb", "asparagus", "kale", "arugula", "chard",
+            "watermelon", "melon").forEach { crop ->
             assertTrue(
                 "$crop should have companion guidance",
                 CompanionPlantingRules.companionsFor(crop, "en-IN").isNotEmpty(),
