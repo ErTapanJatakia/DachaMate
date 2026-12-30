@@ -151,6 +151,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -5734,7 +5736,12 @@ private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, 
                 Text(if (english) "Scan barcode from photo (offline)" else "Распознать штрихкод на фото (офлайн)")
             }
             if (barcodeScanStatus.isNotBlank()) {
-                Text(barcodeScanStatus, color = Muted, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    barcodeScanStatus,
+                    color = Muted,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
             }
         },
     )
