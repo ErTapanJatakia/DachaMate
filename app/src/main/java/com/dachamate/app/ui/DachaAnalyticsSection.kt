@@ -356,6 +356,7 @@ internal fun DachaAnalyticsSection(
             }
             ResourceUsageAnalyticsSection(
                 seedBatches = seedBatches,
+                harvestRecords = harvestRecords,
                 selectedGardenId = selectedGardenId,
                 irrigationRuns = irrigationRuns,
                 stockMovements = stockMovements,
@@ -754,6 +755,7 @@ private fun CropProfitabilitySalesSection(
 @Composable
 private fun ResourceUsageAnalyticsSection(
     seedBatches: List<SeedBatch>,
+    harvestRecords: List<HarvestRecord>,
     selectedGardenId: String,
     irrigationRuns: List<IrrigationRun>,
     stockMovements: List<GardenStockMovement>,
@@ -774,6 +776,7 @@ private fun ResourceUsageAnalyticsSection(
         movements = gardenMovements,
         preservation = gardenPreservation,
         year = year,
+        harvest = harvestRecords,
     )
     val snapshot = snapshotFor(currentYear)
     val previousSnapshot = snapshotFor(currentYear - 1)
@@ -788,6 +791,22 @@ private fun ResourceUsageAnalyticsSection(
     Text(stringResource(R.string.analytics_resource_seed_totals, snapshot.seedLots, snapshot.seedsSown, snapshot.seedsGerminated), color = muted)
     Text(stringResource(R.string.analytics_resource_seed_acquisition_total, snapshot.seedLotsAcquired, snapshot.seedQuantityAcquired), color = muted)
     Text(stringResource(R.string.analytics_resource_water_total, snapshot.irrigationRuns, "%.1f".format(snapshot.irrigationLitres)), color = muted)
+    snapshot.waterHarvestIntensity?.let { intensity ->
+        Text(
+            stringResource(
+                R.string.analytics_resource_water_intensity,
+                "%.2f".format(intensity.litresPerHarvestUnit),
+                intensity.harvestUnit,
+            ),
+            color = muted,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            stringResource(R.string.analytics_resource_water_intensity_note),
+            color = muted,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
     GardenAnalyticsRules.stockConsumptionByItem(gardenMovements, currentYear, selectedGardenId).forEach { item ->
         val label = if (languageTag == "en-IN") "Item use" else "Расход запасов"
         Text(

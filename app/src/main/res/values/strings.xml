@@ -694,4 +694,6 @@
     <string name="analytics_sales_period_previous">Предыдущий год</string>
     <string name="analytics_sales_period_next">Следующий год</string>
     <string name="analytics_sales_period_empty">За этот год нет продаж или совместимых данных о затратах.</string>
+    <string name="analytics_resource_water_intensity">Учтённый полив на единицу урожая: %1$s л / %2$s</string>
+    <string name="analytics_resource_water_intensity_note">Показатель рассчитан только для одного сада, одного года и совместимой единицы урожая при наличии записей о поливе.</string>
 </resources>
