@@ -8,6 +8,47 @@ import org.junit.Test
 class GardenClimateRulesTest {
     private val house = GreenhouseRecord(id = "house-1", gardenId = "g1", name = "Glasshouse", zoneId = "z1")
 
+    @Test
+    fun everyOfflineCropHasEnglishAndRussianFrostProtectionCoverage() {
+        val guides = PlantKnowledgeBase.all("en-IN")
+        val plants = guides.flatMap { guide ->
+            listOf(
+                GardenPlant(id = "en-${guide.id}", name = guide.nameEn, gardenId = "g1", zoneId = "z1"),
+                GardenPlant(id = "ru-${guide.id}", name = guide.nameRu, gardenId = "g1", zoneId = "z1"),
+            )
+        }
+        val coldReading = GreenhouseClimateReading(
+            gardenId = "g1", greenhouseId = house.id, recordedEpochDay = 100,
+            temperatureCelsius = -10.0, humidityPercent = 55,
+        )
+        val alerts = GardenClimateRules.frostAlerts(
+            plants, listOf(house), listOf(coldReading), todayEpochDay = 100L,
+        )
+        assertEquals(guides.size * 2, alerts.size)
+        assertTrue(alerts.all { it.actionEn.isNotBlank() && it.actionRu.isNotBlank() })
+        assertTrue(guides.all { guide ->
+            alerts.any { it.plantName == guide.nameEn } && alerts.any { it.plantName == guide.nameRu }
+        })
+    }
+
+    @Test
+    fun frostThresholdsCoverTenderCoolSeasonAndFruitCropGroups() {
+        fun thresholdFor(name: String): Double = GardenClimateRules.frostAlerts(
+            listOf(GardenPlant(name = name, gardenId = "g1", zoneId = "z1")),
+            listOf(house),
+            listOf(GreenhouseClimateReading(
+                gardenId = "g1", greenhouseId = house.id, recordedEpochDay = 100,
+                temperatureCelsius = -10.0, humidityPercent = 55,
+            )),
+            todayEpochDay = 100L,
+        ).single().minimumSafeCelsius
+        assertEquals(5.0, thresholdFor("Tomato"), 0.0)
+        assertEquals(-2.0, thresholdFor("Lettuce"), 0.0)
+        assertEquals(0.0, thresholdFor("Strawberry"), 0.0)
+        assertEquals(-2.0, thresholdFor("Gooseberry"), 0.0)
+        assertEquals(0.0, thresholdFor("Potato"), 0.0)
+    }
+
     @Test fun tenderPlantsWarnAtFiveDegreesAndBecomeCriticalAtFreezing() {
         val plant = GardenPlant(name = "Tomato", gardenId = "g1", zoneId = "z1")
         val warning = GardenClimateRules.frostAlerts(listOf(plant), listOf(house), listOf(

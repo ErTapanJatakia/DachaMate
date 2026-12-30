@@ -23,16 +23,55 @@ private data class PlantColdProfile(
 object GardenClimateRules {
     private val profiles = listOf(
         PlantColdProfile(
-            listOf("tomato", "tomatoes", "томат", "томаты", "помидор", "помидоры", "cucumber", "огурец", "огурцы", "basil", "базилик", "pepper", "peppers", "перец", "перцы", "eggplant", "баклажан", "баклажаны", "bean", "beans", "фасоль", "courgette", "zucchini", "кабачок", "кабачки", "pumpkin", "тыква", "тыквы"),
+            listOf(
+                "tomato", "tomatoes", "томат", "томаты", "помидор", "помидоры",
+                "cucumber", "огурец", "огурцы", "basil", "базилик",
+                "pepper", "peppers", "перец", "перцы", "eggplant", "баклажан", "баклажаны",
+                "courgette", "zucchini", "кабачок", "кабачки", "pumpkin", "тыква", "тыквы",
+                "bean", "beans", "фасоль", "corn", "maize", "кукуруза",
+                "watermelon", "арбуз", "melon", "дыня",
+            ),
             5.0,
-            "Проверьте отопление и укрытие; избегайте резкого охлаждения и повторно измерьте температуру.",
-            "Check heating and covers, avoid sudden chilling, and take another temperature reading.",
+            "Теплолюбивая культура: проверьте укрытие и отопление, повторно измерьте температуру; порог зависит от сорта и стадии.",
+            "Warm-season crop: check covers and heating, then recheck the temperature; the threshold varies by cultivar and growth stage.",
         ),
         PlantColdProfile(
-            listOf("lettuce", "салат", "spinach", "шпинат", "pea", "горох", "cabbage", "капуста", "radish", "редис", "carrot", "морковь", "beet", "свёкла", "свекла", "onion", "лук"),
+            listOf(
+                "lettuce", "салат", "spinach", "шпинат", "pea", "peas", "горох",
+                "cabbage", "капуста", "radish", "редис", "редиска", "carrot", "морковь",
+                "beet", "beetroot", "свёкла", "свекла", "onion", "лук",
+                "turnip", "репа", "parsnip", "пастернак", "celery", "сельдерей",
+                "leek", "порей", "лук-порей", "broccoli", "брокколи",
+                "cauliflower", "цветная", "dill", "укроп", "parsley", "петрушка",
+                "garlic", "чеснок", "kale", "кале", "кейл",
+                "arugula", "руккола", "chard", "мангольд",
+            ),
             -2.0,
-            "Проверьте укрытие и состояние растений; при дальнейшем похолодании используйте защитный материал.",
-            "Check plant condition and covers; use protective fleece if temperatures continue to fall.",
+            "Прохладостойкая культура: проверьте состояние листьев и укрытие; молодые всходы и отдельные сорта могут быть чувствительнее.",
+            "Cool-season crop: check foliage and covers; young seedlings and some cultivars may be more sensitive.",
+        ),
+        PlantColdProfile(
+            listOf(
+                "strawberry", "клубника", "земляника",
+                "potato", "potatoes", "картофель",
+                "blackberry", "ежевика", "blueberry", "голубика",
+            ),
+            0.0,
+            "Почки, цветки или надземные побеги могут пострадать около точки замерзания; учитывайте сорт и стадию развития.",
+            "Buds, flowers or above-ground shoots may be damaged near freezing; account for cultivar and growth stage.",
+        ),
+        PlantColdProfile(
+            listOf(
+                "raspberry", "малина",
+                "blackcurrant", "чёрная", "черная",
+                "gooseberry", "крыжовник",
+                "redcurrant", "красная", "красной",
+                "buckthorn", "облепиха",
+                "rhubarb", "ревень", "asparagus", "спаржа",
+            ),
+            -2.0,
+            "Взрослое укоренившееся растение обычно холодостойко, но цветки и молодой прирост уязвимы к возвратному заморозку.",
+            "Established plants are generally cold-hardy, but flowers and young growth remain vulnerable to late frost.",
         ),
     )
 
