@@ -207,6 +207,10 @@ import com.dachamate.app.data.GardenFinanceStore
 import com.dachamate.app.data.GardenPurchase
 import com.dachamate.app.data.GardenPurchaseRules
 import com.dachamate.app.data.GardenPurchaseStore
+import com.dachamate.app.data.GardenPurchaseOrder
+import com.dachamate.app.data.GardenPurchaseOrderRules
+import com.dachamate.app.data.GardenPurchaseOrderStore
+import com.dachamate.app.data.GardenRestockPlanItem
 import com.dachamate.app.data.GardenStockMovementRules
 import com.dachamate.app.data.GardenStockMovementStore
 import com.dachamate.app.data.DachaRecordRules
@@ -402,6 +406,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var memberPendingDeletion by remember { mutableStateOf<HouseholdMember?>(null) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
     var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
+    var purchaseOrders by remember { mutableStateOf(GardenPurchaseOrderStore.load(context)) }
+    var purchaseOrderDraftPlan by remember { mutableStateOf<List<GardenRestockPlanItem>?>(null) }
     var stockThresholds by remember { mutableStateOf(StockThresholdStore.load(context)) }
     var stockThresholdDrafts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var maintenanceStatusFilter by rememberSaveable { mutableStateOf("ALL") }
@@ -2280,6 +2286,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     irrigationRuns = GardenExportScope.forGarden(irrigationRuns, selectedGardenId) { it.gardenId },
                                     completedSeasonalTaskIds = completedTaskIds,
                                     purchases = GardenExportScope.forGarden(gardenPurchases, selectedGardenId) { it.gardenId },
+                                    purchaseOrders = GardenExportScope.forGarden(purchaseOrders, selectedGardenId) { it.gardenId },
                                     stockMovements = GardenExportScope.forGarden(stockMovements, selectedGardenId) { it.gardenId },
                                     preservationBatches = GardenExportScope.forGarden(preservationBatches, selectedGardenId) { it.gardenId },
                                     infrastructureOverlays = GardenExportScope.forGarden(infrastructureOverlays, selectedGardenId) { it.gardenId },
