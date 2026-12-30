@@ -123,7 +123,7 @@ object DachaRecordRules {
         manufacturer = value.manufacturer.trim().take(60),
         model = value.model.trim().take(60),
         serialNumber = value.serialNumber.trim().take(80),
-        barcode = value.barcode.trim().filterNot(Char::isISOControl).take(100),
+        barcode = value.barcode.trim().filterNot { it.isISOControl() }.take(100),
         photoFileName = PlantPhotoRules.normalizeFileName(value.photoFileName),
         purchaseEpochDay = value.purchaseEpochDay?.takeIf(::isValidEpochDay),
         purchaseCost = value.purchaseCost.takeIf { it.isFinite() && it >= 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
