@@ -25,6 +25,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -584,6 +586,131 @@ private fun CropProfitabilitySalesSection(
             }
         }
     }
+    val currentProfitabilityYear = LocalDate.now().year
+    val recordedYears = (
+        gardenSales.mapNotNull { runCatching { LocalDate.ofEpochDay(it.soldEpochDay).year }.getOrNull() } +
+            gardenHarvest.mapNotNull { runCatching { LocalDate.ofEpochDay(it.harvestedEpochDay).year }.getOrNull() } +
+            gardenExpenses.mapNotNull { runCatching { LocalDate.ofEpochDay(it.spentEpochDay).year }.getOrNull() } +
+            stockMovements.mapNotNull { runCatching { LocalDate.ofEpochDay(it.occurredEpochDay).year }.getOrNull() }
+        ).filter { it <= currentProfitabilityYear }
+    val earliestProfitabilityYear = recordedYears.minOrNull() ?: currentProfitabilityYear
+    var selectedProfitabilityYear by rememberSaveable(gardenId) {
+        mutableIntStateOf(currentProfitabilityYear)
+    }
+    val profitabilityYear = selectedProfitabilityYear.coerceIn(
+        earliestProfitabilityYear,
+        currentProfitabilityYear,
+    )
+    val profitabilityStart = LocalDate.of(profitabilityYear, 1, 1)
+    val profitabilityEnd = if (profitabilityYear == currentProfitabilityYear) {
+        LocalDate.now()
+    } else {
+        LocalDate.of(profitabilityYear, 12, 31)
+    }
+    val periodProfitability = GardenAnalyticsRules.cropRevenueAndProfitForPeriod(
+        sales = gardenSales,
+        harvest = gardenHarvest,
+        expenses = gardenExpenses,
+        movements = stockMovements,
+        gardenId = gardenId,
+        startEpochDay = profitabilityStart.toEpochDay(),
+        endEpochDay = profitabilityEnd.toEpochDay(),
+    )
+    Text(
+        stringResource(R.string.analytics_sales_period_title, profitabilityYear),
+        fontWeight = FontWeight.SemiBold,
+        color = primary,
+    )
+    Text(
+        stringResource(
+            R.string.analytics_sales_period_scope,
+            profitabilityStart.toString(),
+            profitabilityEnd.toString(),
+        ),
+        color = muted,
+        style = MaterialTheme.typography.bodySmall,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = { selectedProfitabilityYear = (profitabilityYear - 1).coerceAtLeast(earliestProfitabilityYear) },
+            enabled = profitabilityYear > earliestProfitabilityYear,
+        ) {
+            Text(stringResource(R.string.analytics_sales_period_previous))
+        }
+        Button(
+            onClick = { selectedProfitabilityYear = (profitabilityYear + 1).coerceAtMost(currentProfitabilityYear) },
+            enabled = profitabilityYear < currentProfitabilityYear,
+        ) {
+            Text(stringResource(R.string.analytics_sales_period_next))
+        }
+    }
+    if (periodProfitability.isEmpty()) {
+        Text(stringResource(R.string.analytics_sales_period_empty), color = muted, style = MaterialTheme.typography.bodySmall)
+    } else {
+        periodProfitability.forEach { summary ->
+            Text(
+                stringResource(
+                    R.string.analytics_sales_revenue_line,
+                    summary.crop,
+                    "%.2f".format(summary.soldQuantity),
+                    summary.unit,
+                    summary.currency,
+                    "%.2f".format(summary.revenue),
+                ),
+                color = muted,
+            )
+            summary.averageSellingPricePerUnit?.let { average ->
+                Text(
+                    stringResource(R.string.analytics_sales_average_price, summary.currency, "%.2f".format(average), summary.unit),
+                    color = muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            summary.breakEvenPricePerUnit?.let { breakEven ->
+                Text(
+                    stringResource(R.string.analytics_sales_break_even_price, summary.currency, "%.2f".format(breakEven), summary.unit),
+                    color = muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            summary.priceAboveBreakEvenPerUnit?.let { variance ->
+                Text(
+                    stringResource(R.string.analytics_sales_price_variance, summary.currency, "%+.2f".format(variance), summary.unit),
+                    color = muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            summary.sharedOverheadAllocated?.takeIf { it > 0.0 }?.let { overhead ->
+                Text(
+                    stringResource(R.string.analytics_sales_shared_overhead, summary.currency, "%.2f".format(overhead)),
+                    color = muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (summary.grossProfit != null) {
+                Text(
+                    stringResource(
+                        R.string.analytics_sales_profit_line,
+                        summary.currency,
+                        "%.2f".format(summary.grossProfit),
+                        "%.2f".format(summary.estimatedCost),
+                    ),
+                    color = muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                summary.grossMarginPercent?.let { margin ->
+                    Text(
+                        stringResource(R.string.analytics_sales_gross_margin, "%.1f".format(margin)),
+                        color = muted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            } else {
+                Text(stringResource(R.string.analytics_sales_profit_unavailable), color = muted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+
     val comparisonYear = LocalDate.now().year
     val yearComparisons = GardenAnalyticsRules.compareCropProfitabilityByYear(
         sales = gardenSales,
