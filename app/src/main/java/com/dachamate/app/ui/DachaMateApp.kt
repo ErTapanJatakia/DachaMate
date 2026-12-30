@@ -103,6 +103,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -368,6 +369,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var knowledgeTopic by rememberSaveable { mutableStateOf("ALL") }
     var libraryMode by rememberSaveable { mutableStateOf("GUIDE") }
     var plantingRegion by rememberSaveable { mutableStateOf(PlantingRegion.CENTRAL_RUSSIA.name) }
+    var agendaHorizonDays by rememberSaveable { mutableStateOf(30) }
     var selectedSeason by rememberSaveable { mutableStateOf(SeasonalChecklistBase.currentSeason()) }
     val checklistYear = LocalDate.now().year
     var completedTaskIds by remember(selectedGardenId, checklistYear) { mutableStateOf(SeasonalChecklistStore.loadCompleted(context, selectedGardenId, checklistYear)) }
@@ -1099,13 +1101,34 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             dachaTasks,
                             irrigationSystems,
                             agendaStart,
-                            agendaStart + 30,
+                            agendaStart + agendaHorizonDays.toLong() - 1L,
                             plantingRegion = agendaRegion,
                             plantingCropIds = gardenPlants.map { it.name },
                             plantingPhases = listOf(PlantingPhase.INDOOR_SOWING, PlantingPhase.OUTDOOR_PLANTING),
                             languageTag = if (context.resources.configuration.locales[0].language == "en") "en-IN" else "ru-RU",
                         )
                         Text(stringResource(R.string.calendar_agenda_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
+                        Text(
+                            if (context.resources.configuration.locales[0].language == "en") "Planning horizon" else "Горизонт планирования",
+                            color = Muted, style = MaterialTheme.typography.labelSmall,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            listOf(30, 90, 180, 365).forEach { days ->
+                                FilterChip(
+                                    selected = agendaHorizonDays == days,
+                                    onClick = { agendaHorizonDays = days },
+                                    label = {
+                                        Text(
+                                            if (context.resources.configuration.locales[0].language == "en") "$days days"
+                                            else "$days дн.",
+                                        )
+                                    },
+                                )
+                            }
+                        }
                         val agendaSummary = GardenCalendarRules.agendaSummary(agenda)
                         if (agenda.isNotEmpty()) {
                             Text(
