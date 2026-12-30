@@ -3991,13 +3991,9 @@ internal fun GardenPlanner(
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(
-                            onClick = { plantBeingMoved = null },
-                            // TextButton owns its focus target; do not wrap it in a
-                            // second requester/focus node that competes with the button.
+                        Box(
                             modifier = Modifier
-                                // Attach the requester to the TextButton's own focus target;
-                                // adding another focusable node here creates competing targets.
+                                .testTag("garden_planner_cancel_move")
                                 .focusRequester(cancelMoveFocusRequester)
                                 .onPreviewKeyEvent { event ->
                                     if (
@@ -4008,9 +4004,26 @@ internal fun GardenPlanner(
                                         plantBeingMoved = null
                                         true
                                     } else false
-                                },
+                                }
+                                .focusable()
+                                .pointerInput(Unit) {
+                                    detectTapGestures(onTap = { plantBeingMoved = null })
+                                }
+                                .semantics(mergeDescendants = true) {
+                                    role = Role.Button
+                                    onClick {
+                                        plantBeingMoved = null
+                                        true
+                                    }
+                                }
+                                .clip(RoundedCornerShape(8.dp))
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
-                            Text(stringResource(R.string.cancel))
+                            Text(
+                                stringResource(R.string.cancel),
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
                         }
                     }
                 }
@@ -4134,30 +4147,15 @@ internal fun GardenPlanner(
                                         Box(
                                             Modifier.fillMaxSize()
                                                 .focusRequester(cellFocusRequester)
-                                                // Keep key handling outside the focus/click nodes so hardware
-                                                // key events bubble through this ancestor before Compose's
-                                                // built-in clickable activation can consume them.
-                                                .onPreviewKeyEvent { event ->
-                                                    if (event.type == KeyEventType.KeyUp &&
-                                                        event.key == Key.Escape && plantBeingMoved != null
-                                                    ) {
-                                                        plantBeingMoved = null
-                                                        true
-                                                    } else if (
-                                                        cellCanActivate &&
-                                                        event.type == KeyEventType.KeyUp &&
-                                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
-                                                    ) {
-                                                        activateCell()
-                                                        true
-                                                    } else false
-                                                }
                                                 .focusable(enabled = cellCanActivate)
-                                                // Pointer taps and accessibility click actions share the same
-                                                // placement callback without creating a second clickable focus node.
-                                                .pointerInput(cellCanActivate, plantBeingMoved?.id, occupants) {
-                                                    if (cellCanActivate) detectTapGestures(onTap = { activateCell() })
-                                                }
+                                                // Use Compose's native clickable node for pointer, keyboard,
+                                                // and accessibility activation so every input path reaches
+                                                // the same placement callback.
+                                                .clickable(
+                                                    enabled = cellCanActivate,
+                                                    role = Role.Button,
+                                                    onClick = { activateCell() },
+                                                )
                                                 .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
                                                 .semantics(mergeDescendants = true) {
                                                     contentDescription = buildString {
@@ -4165,11 +4163,6 @@ internal fun GardenPlanner(
                                                         if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
                                                         if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
                                                         if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
-                                                    }
-                                                    role = Role.Button
-                                                    onClick(label = moveTargetActionLabel) {
-                                                        activateCell()
-                                                        true
                                                     }
                                                 },
                                             contentAlignment = Alignment.Center,
