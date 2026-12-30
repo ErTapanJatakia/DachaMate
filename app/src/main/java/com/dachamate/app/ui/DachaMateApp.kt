@@ -482,6 +482,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var plantPendingRemoval by remember { mutableStateOf<GardenPlant?>(null) }
     var plantPendingPlacement by remember { mutableStateOf<GardenPlant?>(null) }
     var plantPendingPhoto by remember { mutableStateOf<GardenPlant?>(null) }
+    var assetPendingPhoto by remember { mutableStateOf<HouseholdAsset?>(null) }
     var plantPendingLifecycle by remember { mutableStateOf<GardenPlant?>(null) }
 
     fun updatePlants(updated: List<GardenPlant>) {
@@ -577,6 +578,20 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             }
         }
         plantPendingPhoto = null
+    }
+
+    val assetPhotoPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val pendingAsset = assetPendingPhoto
+        if (uri != null && pendingAsset != null) {
+            val fileName = PlantPhotoStore.copyToAppStorage(context, uri, "asset-${pendingAsset.id}")
+            if (fileName != null) {
+                householdAssets = householdAssets.map {
+                    if (it.id == pendingAsset.id && it.gardenId == selectedGardenId) it.copy(photoFileName = fileName) else it
+                }
+                HouseholdAssetStore.save(context, householdAssets)
+            }
+        }
+        assetPendingPhoto = null
     }
 
     val gardenPlants = plants.filter { it.gardenId == selectedGardenId }
@@ -1808,6 +1823,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             HouseholdAssetCard(asset,
                                                 onEdit = { assetBeingEdited = asset; showAssetDialog = true },
                                                 onDelete = { assetPendingDeletion = asset },
+                                                onPhoto = { assetPendingPhoto = asset; assetPhotoPickerLauncher.launch("image/*") },
                                                 onScheduleMaintenance = {
                                                 taskDialogInitialTitle = "Maintain ${asset.name}"
                                                 taskDialogInitialCategory = "EQUIPMENT"
@@ -2856,18 +2872,18 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             HouseholdAssetDialog(
                 asset = assetBeingEdited,
                 onDismiss = { showAssetDialog = false; assetBeingEdited = null },
-                onSave = { name, category, room, condition, notes, manufacturer, model, serial, purchaseEpoch, purchaseCost, currency, usefulLife, warrantyEpoch, maintenanceInterval ->
+                onSave = { name, category, room, condition, notes, manufacturer, model, serial, barcode, purchaseEpoch, purchaseCost, currency, usefulLife, warrantyEpoch, maintenanceInterval ->
                     val existing = assetBeingEdited
                     householdAssets = HouseholdAssetRules.upsert(
                         householdAssets,
                         if (existing == null) HouseholdAsset(
                             gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes,
-                            manufacturer = manufacturer, model = model, serialNumber = serial, purchaseEpochDay = purchaseEpoch,
+                            manufacturer = manufacturer, model = model, serialNumber = serial, barcode = barcode, purchaseEpochDay = purchaseEpoch,
                             purchaseCost = purchaseCost, assetCurrency = currency, expectedUsefulLifeYears = usefulLife,
                             warrantyExpiryEpochDay = warrantyEpoch, maintenanceIntervalDays = maintenanceInterval,
                         ) else existing.copy(
                             name = name, category = category, room = room, condition = condition, notes = notes,
-                            manufacturer = manufacturer, model = model, serialNumber = serial, purchaseEpochDay = purchaseEpoch,
+                            manufacturer = manufacturer, model = model, serialNumber = serial, barcode = barcode, purchaseEpochDay = purchaseEpoch,
                             purchaseCost = purchaseCost, assetCurrency = currency, expectedUsefulLifeYears = usefulLife,
                             warrantyExpiryEpochDay = warrantyEpoch, maintenanceIntervalDays = maintenanceInterval,
                         ),
