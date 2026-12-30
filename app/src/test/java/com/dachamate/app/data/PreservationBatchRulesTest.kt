@@ -254,4 +254,53 @@ class PreservationBatchRulesTest {
         assertEquals("Apple", inventory.single().cropName)
     }
 
+
+    @Test
+    fun convertedPreservedProduceSupportsAuditableStockConsumption() {
+        val batch = PreservationBatch(
+            id = "preserved-tomato-1",
+            gardenId = "north",
+            cropName = "Tomato",
+            method = "Drying",
+            quantity = 3.0,
+            unit = "kg",
+            preservedEpochDay = 20_000L,
+        )
+        val conversion = PreservationBatchRules.convertToInventory(
+            batch,
+            existingPurchases = emptyList(),
+            existingMovements = emptyList(),
+        )!!
+
+        assertEquals("PRESERVED", conversion.purchase.category)
+        assertEquals(3.0, conversion.purchase.remainingQuantity, 0.001)
+        assertEquals(0.0, conversion.purchase.totalCost, 0.001)
+        assertEquals("PRESERVATION_CONVERSION", conversion.movement.movementType)
+        assertEquals(3.0, conversion.movement.quantityChange, 0.001)
+
+        val issue = GardenStockMovementRules.consume(
+            purchase = conversion.purchase,
+            quantity = 1.25,
+            cropName = batch.cropName,
+            notes = "Kitchen use",
+            occurredEpochDay = 20_001L,
+        )!!
+
+        assertEquals(1.75, issue.updatedPurchase.remainingQuantity, 0.001)
+        assertEquals("CONSUMPTION", issue.movement.movementType)
+        assertEquals(conversion.purchase.id, issue.movement.purchaseId)
+        assertEquals(-1.25, issue.movement.quantityChange, 0.001)
+        assertEquals("Tomato", issue.movement.cropName)
+        assertEquals("kg", issue.movement.unit)
+        assertEquals(0.0, issue.movement.unitCost, 0.001)
+        assertEquals(3.0, conversion.purchase.remainingQuantity, 0.001)
+        assertTrue(
+            PreservationBatchRules.convertToInventory(
+                batch,
+                existingPurchases = listOf(conversion.purchase),
+                existingMovements = listOf(conversion.movement),
+            ) == null,
+        )
+    }
+
 }
