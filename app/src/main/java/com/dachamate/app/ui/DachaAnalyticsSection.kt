@@ -591,7 +591,8 @@ private fun CropProfitabilitySalesSection(
         gardenSales.mapNotNull { runCatching { LocalDate.ofEpochDay(it.soldEpochDay).year }.getOrNull() } +
             gardenHarvest.mapNotNull { runCatching { LocalDate.ofEpochDay(it.harvestedEpochDay).year }.getOrNull() } +
             gardenExpenses.mapNotNull { runCatching { LocalDate.ofEpochDay(it.spentEpochDay).year }.getOrNull() } +
-            stockMovements.mapNotNull { runCatching { LocalDate.ofEpochDay(it.occurredEpochDay).year }.getOrNull() }
+            stockMovements.filter { it.gardenId.trim() == gardenId.trim() }
+                .mapNotNull { runCatching { LocalDate.ofEpochDay(it.occurredEpochDay).year }.getOrNull() }
         ).filter { it <= currentProfitabilityYear }
     val earliestProfitabilityYear = recordedYears.minOrNull() ?: currentProfitabilityYear
     var selectedProfitabilityYear by rememberSaveable(gardenId) {
