@@ -6219,3 +6219,130 @@ private fun CompanionPairCheck(guide: PlantGuide, languageTag: String) {
         }
     }
 }
+
+@Composable
+private fun GardenPurchaseOrderDialog(
+    plan: List<GardenRestockPlanItem>,
+    onDismiss: () -> Unit,
+    onSave: (supplier: String, notes: String) -> Unit,
+) {
+    var supplier by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.purchase_order_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.purchase_order_preview, plan.size), fontWeight = FontWeight.SemiBold)
+                plan.take(12).forEach { item ->
+                    Text(
+                        stringResource(
+                            R.string.purchase_order_line,
+                            item.itemName,
+                            "%.2f".format(item.suggestedQuantity),
+                            item.unit,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (plan.size > 12) {
+                    Text(
+                        stringResource(R.string.purchase_order_more_lines, plan.size - 12),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                OutlinedTextField(
+                    value = supplier,
+                    onValueChange = { supplier = it.take(100) },
+                    label = { Text(stringResource(R.string.purchase_order_supplier_label)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it.take(1000) },
+                    label = { Text(stringResource(R.string.purchase_order_notes_label)) },
+                    minLines = 2,
+                    maxLines = 3,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(supplier, notes) }) {
+                Text(stringResource(R.string.purchase_order_dialog_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.purchase_order_dialog_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun GardenPurchaseOrderCard(
+    order: GardenPurchaseOrder,
+    onMarkOrdered: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val statusText = when (order.status) {
+        "ORDERED" -> stringResource(R.string.purchase_order_status_ordered)
+        "CANCELLED" -> stringResource(R.string.purchase_order_status_cancelled)
+        else -> stringResource(R.string.purchase_order_status_draft)
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(statusText, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(
+                    R.string.purchase_order_created,
+                    runCatching { LocalDate.ofEpochDay(order.createdEpochDay).toString() }.getOrDefault("—"),
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                if (order.supplier.isBlank()) stringResource(R.string.purchase_order_no_supplier)
+                else stringResource(R.string.purchase_order_supplier, order.supplier),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            order.lines.forEach { line ->
+                Text(
+                    stringResource(
+                        R.string.purchase_order_line,
+                        line.itemName,
+                        "%.2f".format(line.quantity),
+                        line.unit,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (order.status == "ORDERED") {
+                Text(
+                    stringResource(R.string.purchase_order_ordered_note),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (order.status == "DRAFT") {
+                    TextButton(onClick = onMarkOrdered) {
+                        Text(stringResource(R.string.purchase_order_mark_ordered))
+                    }
+                }
+                if (order.status == "DRAFT" || order.status == "ORDERED") {
+                    TextButton(onClick = onCancel) {
+                        Text(stringResource(R.string.purchase_order_cancel))
+                    }
+                }
+            }
+        }
+    }
+}
