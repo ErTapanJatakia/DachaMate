@@ -305,4 +305,43 @@ class GardenExportFormatterTest {
         assertTrue(export.contains("Alex | relationship=Owner | active=true | notes=Primary gardener"))
     }
 
+
+    @Test
+    fun exportIncludesLocalPurchaseOrderStatusAndRestockLines() {
+        val export = GardenExportFormatter.build(
+            gardenName = "North Garden",
+            plants = emptyList(), zones = emptyList(), careEvents = emptyList(), seeds = emptyList(),
+            soilProfiles = emptyList(), harvestRecords = emptyList(),
+            propertyRecords = emptyList(), householdAssets = emptyList(), utilityReadings = emptyList(),
+            visits = emptyList(), tasks = emptyList(), expenses = emptyList(), rotationRecords = emptyList(),
+            completedSeasonalTaskIds = emptySet(),
+            purchaseOrders = listOf(
+                GardenPurchaseOrder(
+                    gardenId = "north",
+                    createdEpochDay = LocalDate.of(2026, 12, 30).toEpochDay(),
+                    supplier = "Local nursery",
+                    status = "DRAFT",
+                    notes = "Spring supplies",
+                    lines = listOf(
+                        GardenPurchaseOrderLine(
+                            itemName = "Compost",
+                            category = "SOIL",
+                            quantity = 8.0,
+                            unit = "kg",
+                            currentQuantity = 2.0,
+                            minimumQuantity = 10.0,
+                            affectedLots = 2,
+                            expiredLots = 1,
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertTrue(export.contains("PURCHASE ORDERS"))
+        assertTrue(export.contains("status=DRAFT"))
+        assertTrue(export.contains("supplier=Local nursery"))
+        assertTrue(export.contains("Compost"))
+        assertTrue(export.contains("quantity=8.0 kg"))
+    }
+
 }
