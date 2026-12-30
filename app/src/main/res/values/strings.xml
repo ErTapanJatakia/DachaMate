@@ -689,4 +689,9 @@
     <string name="theme_preview_button_sample">Полить</string>
     <string name="theme_light_dark_label">Светлая и тёмная</string>
     <string name="theme_current_label">Текущая тема: %1$s</string>
+    <string name="analytics_sales_period_title">Прибыльность культур за %1$d год</string>
+    <string name="analytics_sales_period_scope">Период: %1$s — %2$s</string>
+    <string name="analytics_sales_period_previous">Предыдущий год</string>
+    <string name="analytics_sales_period_next">Следующий год</string>
+    <string name="analytics_sales_period_empty">За этот год нет продаж или совместимых данных о затратах.</string>
 </resources>
