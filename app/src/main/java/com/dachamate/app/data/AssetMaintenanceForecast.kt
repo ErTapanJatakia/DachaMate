@@ -21,6 +21,23 @@ data class AssetMaintenanceForecast(
     val status: String,
 )
 
+data class AssetMaintenanceCostBreakdown(
+    val currency: String,
+    val completedTaskCount: Int,
+    val plannedTaskCount: Int,
+    val completedPartsCost: Double,
+    val completedLabourCost: Double,
+    val plannedPartsCost: Double,
+    val plannedLabourCost: Double,
+) {
+    val completedTotal: Double get() = completedPartsCost + completedLabourCost
+    val plannedTotal: Double get() = plannedPartsCost + plannedLabourCost
+}
+
+/**
+ * Currency-separated cost view for one asset. Completed work and open planned tasks are
+ * deliberately reported separately; costs in different currencies are never added together.
+ */
 object AssetMaintenanceForecastRules {
     const val OVERDUE = "OVERDUE"
     const val DUE_SOON = "DUE_SOON"
@@ -86,6 +103,51 @@ object AssetMaintenanceForecastRules {
             )
         }
     }
+    fun costBreakdowns(
+        tasks: List<DachaTask>,
+        gardenId: String,
+        assetId: String,
+        fromEpochDay: Long? = null,
+        throughEpochDay: Long? = null,
+    ): List<AssetMaintenanceCostBreakdown> {
+        val garden = gardenId.trim()
+        val asset = assetId.trim()
+        if (garden.isBlank() || asset.isBlank()) return emptyList()
+        if (fromEpochDay?.let { !DachaTaskRules.isValidEpochDay(it) } == true ||
+            throughEpochDay?.let { !DachaTaskRules.isValidEpochDay(it) } == true ||
+            (fromEpochDay != null && throughEpochDay != null && fromEpochDay > throughEpochDay)
+        ) return emptyList()
+
+        val records = tasks.asSequence()
+            .map(DachaTaskRules::normalize)
+            .filter { it.gardenId == garden && it.linkedAssetId == asset }
+            .filter { task ->
+                val eventDay = if (task.completed) task.completedEpochDay ?: task.dueEpochDay else task.dueEpochDay
+                if (fromEpochDay == null && throughEpochDay == null) true
+                else eventDay?.let { day ->
+                    DachaTaskRules.isValidEpochDay(day) &&
+                        (fromEpochDay == null || day >= fromEpochDay) &&
+                        (throughEpochDay == null || day <= throughEpochDay)
+                } ?: false
+            }
+            .filter { it.partsCost > 0.0 || it.labourCost > 0.0 }
+            .toList()
+
+        return records.groupBy { it.maintenanceCurrency }.map { (currency, rows) ->
+            val completed = rows.filter { it.completed }
+            val planned = rows.filterNot { it.completed }
+            AssetMaintenanceCostBreakdown(
+                currency = currency,
+                completedTaskCount = completed.size,
+                plannedTaskCount = planned.size,
+                completedPartsCost = completed.sumOf { it.partsCost },
+                completedLabourCost = completed.sumOf { it.labourCost },
+                plannedPartsCost = planned.sumOf { it.partsCost },
+                plannedLabourCost = planned.sumOf { it.labourCost },
+            )
+        }.sortedBy { it.currency }
+    }
+
 }
 
 /** A proposed maintenance task derived from an explicitly recorded asset interval. */
