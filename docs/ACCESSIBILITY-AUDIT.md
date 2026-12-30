@@ -12,7 +12,7 @@ This record distinguishes implemented accessibility measures, automated regressi
 - **Assessment owner:** Er. Tapan Jatakia, Chartered Engineer (IEI), WCAG Auditor
 - **Assessment scope:** Android application screens, navigation, controls, dialogs, forms, status and feedback, garden workflows, reminders, export, backup/restore and supported widget interactions.
 - **Assessment branch:** `feature/wcag-assessor-gold-badge`
-- **Last verified signed APK before the current engineering batch:** Build #570; signed APK assembly, unit tests, certificate verification and output checks passed. The current accessibility/planner source batch is awaiting standard APK build verification (Actions run #49500045323).
+- **Latest verified main build:** Build Android APK #1219 (Actions run `52822677380`) on commit `328599e0575fb3e13173df3e73df7f853b46a9e0`; signed release APK assembly, certificate verification, output verification and artifact upload passed. Accessibility Runtime Tests #434 (Actions run `52822677370`) passed all 69 instrumentation tests with zero failures, errors or skips.
 
 ## Verified evidence and latest implementation
 
@@ -80,6 +80,7 @@ The criterion matrix now records nine source-review applicability decisions rath
    - Map every WCAG 2.2 A and AA success criterion to pass, fail, not applicable (with rationale), or not yet tested.
    - Record device/emulator, Android version, app build, locale, font/display scale, assistive technology, steps, observed result, evidence and retest.
    - Remediate material barriers and rerun affected checks.
+   - Owner-confirmed manual TalkBack and switch-access assessments are complete; do not list them as outstanding absent a new regression. The remaining work is criterion-level disposition and evidence review, including full-screen reflow and rendered-state checks.
 
 
 ## WCAG 2.2 A/AA criterion disposition matrix
@@ -215,3 +216,26 @@ The muted text token was darkened from `#626F66` to `#5B685F` after the expanded
 Automated unit coverage now checks the reviewed forest, muted, warning, error and alternate-error text tokens against white, cream, soft-green and soft-yellow surfaces at 4.5:1, and checks control-outline, focus-indicator, icon-foreground and outline-variant tokens against those surfaces at 3:1.
 
 **Evidence limitation:** these are token-pair regressions. They do not prove every rendered control, icon, focus state, disabled/selected state or meaningful graphic meets contrast requirements across all screens. The owner confirms TalkBack and switch-access assessment is complete; rendered visual/contrast/focus review and criterion-by-criterion disposition remain engineering evidence tasks. No WCAG 2.2 AA conformance claim is made.
+
+## Runtime evidence update — 30 December 2026
+
+Main commit `328599e0575fb3e13173df3e73df7f853b46a9e0` completed the standard signed APK build and the dedicated Android emulator accessibility workflow.
+
+**Accessibility Runtime Tests #434** — run `52822677370` — passed **69 tests, 0 failures, 0 errors, 0 skipped**. The uploaded report artifact is `DachaMate-Accessibility-Runtime-434` (artifact ID `18271038480`).
+
+| Runtime batch | Tests passed | Result |
+|---|---:|---|
+| Backup/restore rollback and schema recovery | 15/15 | Pass |
+| Export provider recovery | 1/1 | Pass |
+| Garden Planner semantics, drag/drop and keyboard movement | 15/15 | Pass |
+| Infrastructure overlay semantics, lifecycle and focus restoration | 14/14 | Pass |
+| Navigation accessibility | 8/8 | Pass |
+| Settings and dialog accessibility | 16/16 | Pass |
+| **Total** | **69/69** | **Pass** |
+
+The runtime evidence includes keyboard operation and focus restoration for planner movement and overlay add/edit/remove flows, accessible non-drag movement, visible destination-cell activation, navigation semantics, dialog focus/dismissal, text-scale controls, and Android-backed backup/export recovery scenarios.
+
+The same main commit passed CodeQL, Gitleaks and OpenSSF Scorecard. The signed release APK build verified the APK certificate against the configured signing certificate and uploaded the release artifact. These checks establish build/security/runtime evidence for this commit; they do not establish WCAG 2.2 AA conformance.
+
+**Still open:** complete criterion-by-criterion disposition of all applicable WCAG 2.2 A/AA criteria; full-screen reflow and rendered-state contrast/graphics review; and any remaining screen-specific evidence not covered by the automated suite. The owner-confirmed TalkBack and switch-access assessments remain complete. Physical-device acceptance remains deferred until all implementation PRs are integrated and the final signed APK is verified.
+
