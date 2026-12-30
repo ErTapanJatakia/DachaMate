@@ -597,6 +597,64 @@ class GardenAnalyticsRulesTest {
     }
 
     @Test
+    fun completedMaintenanceCostsAreReportedPerHarvestUnitWithoutPlannedOrOtherGardenCosts() {
+        val tasks = listOf(
+            DachaTask(
+                gardenId = "g1", title = "Mower service", category = "EQUIPMENT",
+                linkedAssetId = "mower", completed = true, partsCost = 80.0,
+                labourCost = 120.0, maintenanceCurrency = "INR",
+            ),
+            DachaTask(
+                gardenId = "g1", title = "Shed repair", category = "PROPERTY",
+                completed = true, partsCost = 25.0, labourCost = 25.0, maintenanceCurrency = "USD",
+            ),
+            DachaTask(
+                gardenId = "g1", title = "Planned service", category = "EQUIPMENT",
+                linkedAssetId = "mower", completed = false, partsCost = 900.0,
+                labourCost = 500.0, maintenanceCurrency = "INR",
+            ),
+            DachaTask(
+                gardenId = "g2", title = "Other garden", category = "EQUIPMENT",
+                linkedAssetId = "other", completed = true, partsCost = 700.0,
+                labourCost = 300.0, maintenanceCurrency = "INR",
+            ),
+        )
+        val harvest = listOf(
+            HarvestRecord(gardenId = "g1", plantName = "Tomato", quantity = 100.0, unit = "kg"),
+            HarvestRecord(gardenId = "g2", plantName = "Tomato", quantity = 900.0, unit = "kg"),
+        )
+        val result = GardenAnalyticsRules.maintenanceCostPerHarvestUnit(tasks, harvest, "g1")
+        assertEquals(listOf("INR", "USD"), result.map { it.currency })
+        val inr = result.first()
+        assertEquals(1, inr.completedServiceCount)
+        assertEquals(80.0, inr.partsCost, 0.001)
+        assertEquals(120.0, inr.labourCost, 0.001)
+        assertEquals(200.0, inr.totalMaintenanceCost, 0.001)
+        assertEquals(100.0, inr.totalHarvest, 0.001)
+        assertEquals(2.0, inr.costPerHarvestUnit, 0.001)
+        val usd = result.last()
+        assertEquals(50.0, usd.totalMaintenanceCost, 0.001)
+        assertEquals(0.5, usd.costPerHarvestUnit, 0.001)
+    }
+
+    @Test
+    fun maintenanceCostYieldWithholdsMixedHarvestUnitsAndBlankGardenScope() {
+        val tasks = listOf(
+            DachaTask(
+                gardenId = "g", title = "Repair", category = "EQUIPMENT",
+                linkedAssetId = "pump", completed = true, partsCost = 10.0,
+                maintenanceCurrency = "INR",
+            ),
+        )
+        val mixedHarvest = listOf(
+            HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+            HarvestRecord(gardenId = "g", plantName = "Potato", quantity = 20.0, unit = "pcs"),
+        )
+        assertTrue(GardenAnalyticsRules.maintenanceCostPerHarvestUnit(tasks, mixedHarvest, "g").isEmpty())
+        assertTrue(GardenAnalyticsRules.maintenanceCostPerHarvestUnit(tasks, mixedHarvest, " ").isEmpty())
+    }
+
+    @Test
     fun costYieldAnalyticsCanBeScopedToOneGarden() {
         val expenses = listOf(
             GardenExpense(gardenId = "g1", description = "Seeds", amount = 100.0, currency = "INR"),

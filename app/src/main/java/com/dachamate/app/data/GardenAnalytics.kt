@@ -11,6 +11,17 @@ data class CostYieldSummary(
     val costPerUnit: Double,
 )
 
+data class MaintenanceCostYieldSummary(
+    val currency: String,
+    val completedServiceCount: Int,
+    val partsCost: Double,
+    val labourCost: Double,
+    val totalMaintenanceCost: Double,
+    val totalHarvest: Double,
+    val harvestUnit: String,
+    val costPerHarvestUnit: Double,
+)
+
 data class CropCostYieldSummary(
     val crop: String,
     val totalCost: Double,
@@ -782,6 +793,52 @@ object GardenAnalyticsRules {
         val quantity = normalizedHarvest.sumOf { it.quantity }
         if (quantity <= 0.0) return null
         return CostYieldSummary(cost, quantity, units.single(), currencies.single(), cost / quantity)
+    }
+
+    /**
+     * Reports completed property/equipment service costs against garden harvest only when
+     * all harvest records use one unit. Each currency is reported independently; planned
+     * maintenance is excluded and this indicator remains separate from crop expenses.
+     */
+    fun maintenanceCostPerHarvestUnit(
+        tasks: List<DachaTask>,
+        harvest: List<HarvestRecord>,
+        gardenId: String,
+    ): List<MaintenanceCostYieldSummary> {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return emptyList()
+        val normalizedHarvest = harvest.map(HarvestRecordRules::normalize)
+            .filter { it.gardenId.trim() == scope && it.quantity > 0.0 && it.quantity.isFinite() && it.unit.isNotBlank() }
+        val units = normalizedHarvest.map { it.unit.trim() }.distinct()
+        if (normalizedHarvest.isEmpty() || units.size != 1) return emptyList()
+        val totalHarvest = normalizedHarvest.sumOf { it.quantity }
+        if (!totalHarvest.isFinite() || totalHarvest <= 0.0) return emptyList()
+
+        val completedMaintenance = tasks.map(DachaTaskRules::normalize)
+            .filter {
+                it.gardenId.trim() == scope && it.completed &&
+                    (it.linkedAssetId.isNotBlank() || it.category in setOf("PROPERTY", "EQUIPMENT")) &&
+                    (it.partsCost > 0.0 || it.labourCost > 0.0)
+            }
+        return completedMaintenance.groupBy { it.maintenanceCurrency }.mapNotNull { (currency, records) ->
+            val parts = records.sumOf { it.partsCost }
+            val labour = records.sumOf { it.labourCost }
+            val total = parts + labour
+            val perUnit = total / totalHarvest
+            if (!parts.isFinite() || !labour.isFinite() || !total.isFinite() ||
+                !perUnit.isFinite() || parts < 0.0 || labour < 0.0 || total <= 0.0 || perUnit < 0.0
+            ) return@mapNotNull null
+            MaintenanceCostYieldSummary(
+                currency = currency,
+                completedServiceCount = records.size,
+                partsCost = parts,
+                labourCost = labour,
+                totalMaintenanceCost = total,
+                totalHarvest = totalHarvest,
+                harvestUnit = units.single(),
+                costPerHarvestUnit = perUnit,
+            )
+        }.sortedBy { it.currency }
     }
 
     data class SeasonalHarvestComparison(
