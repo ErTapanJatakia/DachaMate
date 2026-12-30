@@ -84,7 +84,7 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 - **Tracked features:** 65 (DM-101–DM-165); existing IDs retained and new proposals appended.
 - **Features at 100% implementation:** 56 of 65; **9 remain below 100%**.
 - **Estimated overall implementation:** 98.2% (simple unweighted average across all 65 tracked features; proposal-scope estimates, not test coverage).
-- **Progress bar:** `███████████████████░` (98.1%).
+- **Progress bar:** `███████████████████░` (98.2%).
 - **Priority definitions:** P0 critical, P1 high, P2 medium, P3 low.
 - **Highest-priority open work:** DM-162 criterion evidence and full-screen reflow; DM-110 temperature-depth in crop guides; DM-114/115 feeding and companion coverage; DM-117 full-season agenda generation; DM-122 alert presentation/notification depth; DM-126 advanced cost allocation; DM-133/134 equipment lifecycle depth; DM-144 maintenance cost/yield integration; DM-154 specialist-crop depth; DM-165 Tracer dashboard receipt.
 - **Release/merge discipline:** PRs #124, #278, #280, #281, #284 and #289 are merged. PR #274 remains held until Kotlin 2.5.0 is supported by the CodeQL extractor and exact-head analysis passes. Physical-device acceptance and screenshots remain deferred until implementation is complete and the final signed APK is ready.
