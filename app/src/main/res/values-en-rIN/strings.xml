@@ -689,4 +689,9 @@
     <string name="theme_preview_button_sample">Water</string>
     <string name="theme_light_dark_label">Light &amp; Dark</string>
     <string name="theme_current_label">Current theme: %1$s</string>
+    <string name="analytics_sales_period_title">Crop profitability for %1$d</string>
+    <string name="analytics_sales_period_scope">Period: %1$s — %2$s</string>
+    <string name="analytics_sales_period_previous">Previous year</string>
+    <string name="analytics_sales_period_next">Next year</string>
+    <string name="analytics_sales_period_empty">No sales or compatible cost records are available for this year.</string>
 </resources>
