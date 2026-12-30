@@ -97,7 +97,7 @@ object GardenExportFormatter {
 
         appendLine("HOUSEHOLD INVENTORY")
         householdAssets.sortedBy { it.name.lowercase() }.forEach {
-            appendLine("- ${it.name} | category=${it.category} | room=${it.room} | condition=${it.condition} | notes=${it.notes}")
+            appendLine("- ${it.name} | category=${it.category} | room=${it.room} | condition=${it.condition} | manufacturer=${it.manufacturer} | model=${it.model} | serial=${it.serialNumber} | barcode=${it.barcode} | photoFile=${it.photoFileName} | purchaseDate=${it.purchaseEpochDay?.let(::date) ?: ""} | purchaseCost=${it.purchaseCost} ${it.assetCurrency} | warrantyExpiry=${it.warrantyExpiryEpochDay?.let(::date) ?: ""} | notes=${it.notes}")
         }
         appendLine()
 
