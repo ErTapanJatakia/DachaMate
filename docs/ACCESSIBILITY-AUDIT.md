@@ -58,7 +58,7 @@ The criterion matrix now records nine source-review applicability decisions rath
 |---|---|---|
 | Production release | Main APK #1268, run #52842476055, commit `baf7e33c2a91fcf1bfae68a53f29bc9cc2dd5db1`; signer fingerprint matched configured production certificate; release attestation completed. | Signed release build verified. This does not replace physical-device acceptance. |
 | Main-branch accessibility runtime | Run #52842476122, artifact `DachaMate-Accessibility-Runtime-482`. | 69 unique instrumentation tests passed; 0 failures, 0 errors, 0 skips. |
-| Recent exact-head runtime suites | PRs #294, #296, #297, #298 and #302 each passed their required Accessibility Runtime Tests on the reviewed head. PR #294 artifact #459 independently parsed to 69 unique tests, 0 failures, 0 errors and 0 skips. | Repeated runtime regression evidence across asset maintenance, full-season agenda, crop frost profiles, plant cost analytics and maintenance/yield analytics. Not a full WCAG conformance result. |
+| Recent exact-head runtime suites | PRs #294, #296, #297, #298, #300 and #302 each passed their required Accessibility Runtime Tests on the reviewed head. PR #300's runtime artifact #484 contained 74 unique tests, including offline QR, Code 128 and invalid-image barcode cases; 0 failures, 0 errors and 0 skips. PR #294 artifact #459 independently parsed to 69 unique tests, 0 failures, 0 errors and 0 skips. | Repeated runtime regression evidence across asset maintenance, full-season agenda, crop frost profiles, plant cost analytics and maintenance/yield analytics. Not a full WCAG conformance result. |
 | Keyboard and focus semantics | Existing Compose tests cover settings keyboard operations, legal-dialog dismissal/focus restoration, planner move actions, dialog controls and navigation semantics. | Focused regression evidence exists; full-app keyboard-only sweep and all focus paths remain open. |
 | Target sizes | Navigation and Garden Planner controls have dimension assertions, including 48dp navigation targets and planner cell actions. | Focused target-size evidence exists; complete control inventory and WCAG 2.2 spacing exceptions remain open. |
 | Text scaling | In-app 50%–200% slider, reset semantics and 200% system-font runtime checks. | Settings and selected navigation evidence exists; full-screen reflow and task completion at representative scales remain open. |
@@ -78,7 +78,7 @@ The following criteria now have focused implementation or test evidence. They re
 - **2.5.8 Target Size (Minimum):** navigation and planner target dimensions are tested; the full control inventory and spacing exceptions remain.
 - **3.2.3 Consistent Navigation:** six-tab navigation order, labels and selected state have runtime coverage; consistency across every destination remains.
 - **4.1.2 Name, Role, Value:** visible clickable controls and selected custom controls have Compose semantics tests; dynamic state coverage remains.
-- **4.1.3 Status Messages:** selected status messages now use polite live-region semantics; app-wide save/error/result announcement review remains.
+- **4.1.3 Status Messages:** selected status messages, including offline barcode scan success/failure, now use polite live-region semantics; app-wide save/error/result announcement review remains.
 
 The matrix below continues to use “Not yet assessed” where evidence is absent. A focused test must not be promoted to a full WCAG pass without checking the complete criterion outcome.
 
