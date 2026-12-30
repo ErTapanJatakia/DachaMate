@@ -27,6 +27,7 @@ object GardenExportFormatter {
         irrigationRuns: List<IrrigationRun> = emptyList(),
         completedSeasonalTaskIds: Set<String>,
         purchases: List<GardenPurchase> = emptyList(),
+        purchaseOrders: List<GardenPurchaseOrder> = emptyList(),
         stockMovements: List<GardenStockMovement> = emptyList(),
         preservationBatches: List<PreservationBatch> = emptyList(),
         infrastructureOverlays: List<GardenInfrastructureOverlay> = emptyList(),
@@ -167,6 +168,15 @@ object GardenExportFormatter {
             appendLine("- ${it.name} | category=${it.category} | crop=${it.plantName} | stock=${it.remainingQuantity}/${it.quantity} ${it.unit} | cost=${it.totalCost} ${it.currency} | supplier=${it.supplier} | purchased=${date(it.purchasedEpochDay)} | expiry=${it.expiryEpochDay?.let(::date) ?: "not set"} | notes=${it.notes}")
         }
         appendLine()
+        appendLine("PURCHASE ORDERS")
+        purchaseOrders.sortedBy { it.createdEpochDay }.forEach { order ->
+            appendLine("- ${date(order.createdEpochDay)} | status=${order.status} | supplier=${order.supplier} | notes=${order.notes}")
+            order.lines.forEach { line ->
+                appendLine("  • ${line.itemName} | quantity=${line.quantity} ${line.unit} | category=${line.category} | current=${line.currentQuantity} | minimum=${line.minimumQuantity} | affectedLots=${line.affectedLots} | expiredLots=${line.expiredLots}")
+            }
+        }
+        appendLine()
+
         appendLine("STOCK MOVEMENT HISTORY")
         stockMovements.sortedBy { it.occurredEpochDay }.forEach {
             val sign = if (it.quantityChange > 0.0) "+" else ""
