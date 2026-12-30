@@ -12,7 +12,7 @@ This record distinguishes implemented accessibility measures, automated regressi
 - **Assessment owner:** Er. Tapan Jatakia, Chartered Engineer (IEI), WCAG Auditor
 - **Assessment scope:** Android application screens, navigation, controls, dialogs, forms, status and feedback, garden workflows, reminders, export, backup/restore and supported widget interactions.
 - **Assessment branch:** `feature/wcag-assessor-gold-badge`
-- **Latest verified main build:** Build Android APK #1219 (Actions run `52822677380`) on commit `328599e0575fb3e13173df3e73df7f853b46a9e0`; signed release APK assembly, certificate verification, output verification and artifact upload passed. Accessibility Runtime Tests #434 (Actions run `52822677370`) passed all 69 instrumentation tests with zero failures, errors or skips.
+- **Latest verified main build:** Build Android APK #1268 (Actions run `52842476055`) on commit `baf7e33c2a91fcf1bfae68a53f29bc9cc2dd5db1`; signed release APK assembly, exact production certificate verification, output verification, artifact upload and release attestation passed. APK SHA-256: `7775a758a48c703b34a3e9e64acf9eff1ebd7b7adb28b9fe5b6deda052d47c62` (20,054,714 bytes). The signing workflow confirmed the APK signer fingerprint matches the configured production certificate. Accessibility Runtime Tests (Actions run `52842476122`, artifact `DachaMate-Accessibility-Runtime-482`) passed 69 unique instrumentation tests with zero failures, errors or skips.
 
 ## Verified evidence and latest implementation
 
@@ -33,7 +33,7 @@ This record distinguishes implemented accessibility measures, automated regressi
 | Android Lint | Advisory `:app:lintDebug` workflow. | Run #69 completed successfully and published reports. Initial baseline: 65 warnings and zero errors; not a WCAG score. |
 | Release build | Signed APK assembly, unit tests and certificate/output verification. | Build #442 completed successfully for the current app source. |
 
-## Current engineering batch (15 December 2026)
+## Historical engineering batch (15 December 2026; superseded by the merged baseline below)
 
 The following source-level improvements have been added to PR #124. They remain unverified until the standard APK build and relevant instrumentation tests complete.
 
@@ -51,6 +51,36 @@ The latest source commit included in the standard build queue is `7c2618f2829ca4
 ### Source-review applicability decisions (15 December 2026)
 
 The criterion matrix now records nine source-review applicability decisions rather than leaving them as untriaged. The app contains no prerecorded/live audio-video feature, audio playback, single-character keyboard shortcut implementation, motion/sensor-actuated command, or authentication flow. These decisions are conditional on the current V1.0.0 source and must be revisited if those capabilities are introduced. They are not a blanket pass for the remaining WCAG criteria.
+
+## Latest verified engineering and accessibility evidence (31 December 2026)
+
+| Area | Evidence | Result and limitation |
+|---|---|---|
+| Production release | Main APK #1268, run #52842476055, commit `baf7e33c2a91fcf1bfae68a53f29bc9cc2dd5db1`; signer fingerprint matched configured production certificate; release attestation completed. | Signed release build verified. This does not replace physical-device acceptance. |
+| Main-branch accessibility runtime | Run #52842476122, artifact `DachaMate-Accessibility-Runtime-482`. | 69 unique instrumentation tests passed; 0 failures, 0 errors, 0 skips. |
+| Recent exact-head runtime suites | PRs #294, #296, #297, #298 and #302 each passed their required Accessibility Runtime Tests on the reviewed head. PR #294 artifact #459 independently parsed to 69 unique tests, 0 failures, 0 errors and 0 skips. | Repeated runtime regression evidence across asset maintenance, full-season agenda, crop frost profiles, plant cost analytics and maintenance/yield analytics. Not a full WCAG conformance result. |
+| Keyboard and focus semantics | Existing Compose tests cover settings keyboard operations, legal-dialog dismissal/focus restoration, planner move actions, dialog controls and navigation semantics. | Focused regression evidence exists; full-app keyboard-only sweep and all focus paths remain open. |
+| Target sizes | Navigation and Garden Planner controls have dimension assertions, including 48dp navigation targets and planner cell actions. | Focused target-size evidence exists; complete control inventory and WCAG 2.2 spacing exceptions remain open. |
+| Text scaling | In-app 50%–200% slider, reset semantics and 200% system-font runtime checks. | Settings and selected navigation evidence exists; full-screen reflow and task completion at representative scales remain open. |
+| Manual assistive technology | Owner confirms TalkBack and Switch Access assessments are complete. | Recorded as owner-performed testing; do not ask the owner to repeat these assessments. This is not independent certification. |
+
+### Updated criterion-level evidence notes
+
+The following criteria now have focused implementation or test evidence. They remain **partial evidence**, not full criterion passes, until the remaining screen-wide and rendered-state review is completed.
+
+- **1.1.1 Non-text Content:** selected widget, image and interactive-control descriptions are present; complete image/icon inventory remains.
+- **1.3.1 Info and Relationships:** labelled/grouped controls, headings, form semantics and table-like outputs have focused tests; full-screen relationship review remains.
+- **1.4.3 Contrast (Minimum):** selected palette tokens have contrast regression tests; rendered text/component/state coverage remains.
+- **1.4.4 Resize Text:** the 50%–200% in-app control and selected 200% system-scale workflows have runtime evidence; full-app reflow remains.
+- **2.1.1 Keyboard / 2.1.2 No Keyboard Trap:** focused keyboard and dialog focus tests exist; full-app keyboard-only operation remains.
+- **2.4.3 Focus Order / 2.4.6 Headings and Labels:** navigation, planner and dialog semantics have focused tests; all destinations and dynamic content remain to be reviewed.
+- **2.5.7 Dragging Movements:** the Garden Planner has a non-drag move/edit alternative and semantic move actions; complete gesture and assistive-technology review remains.
+- **2.5.8 Target Size (Minimum):** navigation and planner target dimensions are tested; the full control inventory and spacing exceptions remain.
+- **3.2.3 Consistent Navigation:** six-tab navigation order, labels and selected state have runtime coverage; consistency across every destination remains.
+- **4.1.2 Name, Role, Value:** visible clickable controls and selected custom controls have Compose semantics tests; dynamic state coverage remains.
+- **4.1.3 Status Messages:** selected status messages now use polite live-region semantics; app-wide save/error/result announcement review remains.
+
+The matrix below continues to use “Not yet assessed” where evidence is absent. A focused test must not be promoted to a full WCAG pass without checking the complete criterion outcome.
 
 ## Assessment work remaining
 
