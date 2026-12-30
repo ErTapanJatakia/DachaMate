@@ -2772,6 +2772,27 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 },
             )
         }
+        if (purchaseOrderDraftPlan != null) {
+            val draftPlan = purchaseOrderDraftPlan.orEmpty()
+            GardenPurchaseOrderDialog(
+                plan = draftPlan,
+                onDismiss = { purchaseOrderDraftPlan = null },
+                onSave = { supplier, notes ->
+                    val order = GardenPurchaseOrderRules.createDraft(
+                        gardenId = selectedGardenId,
+                        plan = draftPlan,
+                        createdEpochDay = LocalDate.now().toEpochDay(),
+                        supplier = supplier,
+                        notes = notes,
+                        existing = purchaseOrders,
+                    )
+                    if (order != null) {
+                        purchaseOrders = GardenPurchaseOrderStore.save(context, purchaseOrders + order)
+                    }
+                    purchaseOrderDraftPlan = null
+                },
+            )
+        }
         if (showBudgetDialog) {
             GardenBudgetDialog(
                 onDismiss = { showBudgetDialog = false },
