@@ -19,6 +19,22 @@ class DachaRecordRulesTest {
     }
 
     @Test
+    fun householdAssetBarcodeAndPhotoReferencesAreNormalizedSafely() {
+        val asset = DachaRecordRules.asset(
+            HouseholdAsset(
+                gardenId = "g",
+                name = "Mower",
+                barcode = "  1234\n5678  ",
+                photoFileName = "asset-mower-123.img",
+            ),
+        )
+        assertEquals("12345678", asset.barcode)
+        assertEquals("asset-mower-123.img", asset.photoFileName)
+        assertEquals("", DachaRecordRules.asset(asset.copy(photoFileName = "../outside.img")).photoFileName)
+        assertEquals(100, DachaRecordRules.asset(asset.copy(barcode = "B".repeat(120))).barcode.length)
+    }
+
+    @Test
     fun householdAssetUpsertEditsOnlyMatchingGardenAndStableId() {
         val original = HouseholdAsset(id = "asset-1", gardenId = "g1", name = "Mower", category = "TOOLS")
         val otherGarden = HouseholdAsset(id = "asset-1", gardenId = "g2", name = "Other mower")
