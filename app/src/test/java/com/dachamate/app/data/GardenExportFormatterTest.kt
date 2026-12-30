@@ -16,7 +16,7 @@ class GardenExportFormatterTest {
             soilProfiles = listOf(SoilProfile(gardenId = "garden-default", zoneName = "North bed")),
             harvestRecords = listOf(HarvestRecord(gardenId = "garden-default", plantName = "Tomato", quantity = 1.0, unit = "kg", zoneName = "North bed", bedName = "North bed")),
             propertyRecords = listOf(DachaPropertyRecord(gardenId = "garden-default", name = "Shed")),
-            householdAssets = listOf(HouseholdAsset(gardenId = "garden-default", name = "Mower")),
+            householdAssets = listOf(HouseholdAsset(gardenId = "garden-default", name = "Mower", barcode = "1234567890", photoFileName = "asset-mower.img")),
             utilityReadings = listOf(UtilityReading(gardenId = "garden-default", meterType = "WATER", reading = 12.0, unit = "m3")),
             visits = listOf(DachaVisit(gardenId = "garden-default", activities = "Weeding")),
             tasks = listOf(DachaTask(gardenId = "garden-default", title = "Repair gate")),
@@ -35,7 +35,7 @@ class GardenExportFormatterTest {
         )
         listOf(
             "North garden", "GARDEN ZONES", "PLANTS", "expectedHarvest=2026-08-15", "CARE JOURNAL", "SEED BANK", "PURCHASE AND SUPPLY STOCK", "Compost", "North bed", "crop=Tomato",
-            "SOIL PROFILES", "HARVEST AND PRODUCE", "bed=North bed", "PROPERTY REGISTER", "HOUSEHOLD INVENTORY",
+            "SOIL PROFILES", "HARVEST AND PRODUCE", "bed=North bed", "PROPERTY REGISTER", "HOUSEHOLD INVENTORY", "barcode=1234567890", "photoFile=asset-mower.img",
             "UTILITY READINGS", "WATER SUPPLY", "Rain tank", "GREENHOUSES", "Glasshouse", "GREENHOUSE CLIMATE LOG", "IRRIGATION SYSTEMS", "Drip line", "IRRIGATION RUN LOG", "DACHA VISITS", "HOUSEHOLD TASKS", "EXPENSES", "CROP ROTATION",
             "spring-soil", "STOCK MOVEMENT HISTORY", "CONSUMPTION", "Bed feeding", "Consumed stock value by crop", "GARDEN INFRASTRUCTURE OVERLAYS", "North path", "PROPERTY INSPECTION HISTORY", "Loose roof panel",
         ).forEach { assertTrue("Missing export section/value: $it", text.contains(it)) }
