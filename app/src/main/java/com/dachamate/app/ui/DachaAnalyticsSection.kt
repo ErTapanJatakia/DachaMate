@@ -273,6 +273,46 @@ internal fun DachaAnalyticsSection(
                     )
                 }
             }
+            val plantCostSummaries = GardenAnalyticsRules.plantOperationalCostPerHarvestUnit(
+                gardenExpensesForReport,
+                stockMovements,
+                gardenHarvest,
+                gardenPlants,
+                selectedGardenId,
+            )
+            if (plantCostSummaries.isNotEmpty()) {
+                Text(
+                    if (languageTag == "en-IN") "Estimated operational cost per tracked plant"
+                    else "Расчётные операционные расходы по учтённым растениям",
+                    fontWeight = FontWeight.SemiBold,
+                    color = primary,
+                )
+                plantCostSummaries.forEach { summary ->
+                    Text(
+                        if (languageTag == "en-IN") {
+                            "${summary.plantName} · ${summary.bedName}: ${summary.currency} ${"%.2f".format(summary.allocatedTotalCost)} " +
+                                "for ${"%.2f".format(summary.harvestQuantity)} ${summary.harvestUnit} " +
+                                "(${"%.2f".format(summary.costPerHarvestUnit)}/${summary.harvestUnit}; " +
+                                "${"%.1f".format(summary.allocationSharePercent)}% of crop yield)"
+                        } else {
+                            "${summary.plantName} · ${summary.bedName}: ${summary.currency} ${"%.2f".format(summary.allocatedTotalCost)} " +
+                                "на урожай ${"%.2f".format(summary.harvestQuantity)} ${summary.harvestUnit} " +
+                                "(${"%.2f".format(summary.costPerHarvestUnit)}/${summary.harvestUnit}; " +
+                                "${"%.1f".format(summary.allocationSharePercent)}% урожая культуры)"
+                        },
+                        color = muted,
+                    )
+                }
+                Text(
+                    if (languageTag == "en-IN") {
+                        "Allocation follows each crop's same-unit harvest share. Harvest without an explicit tracked-plant link keeps its share unallocated; incompatible units or currencies are withheld."
+                    } else {
+                        "Распределение пропорционально доле урожая культуры в одной единице измерения. Доля урожая без явной связи с учтённым растением не распределяется; несовместимые единицы или валюты исключаются."
+                    },
+                    color = muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             Text(stringResource(R.string.analytics_year_comparison), fontWeight = FontWeight.SemiBold, color = primary)
             GardenAnalyticsRules.harvestByYear(gardenHarvest).forEach { (year, totals) ->
                 totals.forEach { (unit, quantity) -> Text("$year: $quantity $unit", color = muted) }

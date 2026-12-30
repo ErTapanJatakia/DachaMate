@@ -419,6 +419,77 @@ class GardenAnalyticsRulesTest {
     }
 
     @Test
+    fun plantOperationalCostsAllocateByTrackedHarvestShareAndLeaveUnlinkedShareUnassigned() {
+        val plants = listOf(
+            GardenPlant(id = "plant-a", name = "Tomato A", bed = "North", gardenId = "g"),
+            GardenPlant(id = "plant-b", name = "Tomato B", bed = "South", gardenId = "g"),
+            GardenPlant(id = "other-garden", name = "Tomato C", gardenId = "other"),
+        )
+        val expenses = listOf(
+            GardenExpense(gardenId = "g", description = "Pruning", amount = 100.0, currency = "INR", cropName = "Tomato"),
+            GardenExpense(gardenId = "other", description = "Other garden", amount = 900.0, currency = "INR", cropName = "Tomato"),
+        )
+        val movements = listOf(
+            GardenStockMovement(
+                gardenId = "g", purchaseId = "feed", itemName = "Feed", movementType = "CONSUMPTION",
+                quantityChange = -5.0, unit = "kg", cropName = "Tomato", unitCost = 10.0, currency = "INR",
+            ),
+            GardenStockMovement(
+                gardenId = "other", purchaseId = "feed-other", itemName = "Feed", movementType = "CONSUMPTION",
+                quantityChange = -10.0, unit = "kg", cropName = "Tomato", unitCost = 50.0, currency = "INR",
+            ),
+        )
+        val harvest = listOf(
+            HarvestRecord(gardenId = "g", plantId = "plant-a", plantName = "Tomato", quantity = 6.0, unit = "kg"),
+            HarvestRecord(gardenId = "g", plantId = "plant-b", plantName = "Tomato", quantity = 4.0, unit = "kg"),
+            HarvestRecord(gardenId = "g", plantId = "", plantName = "Tomato", quantity = 10.0, unit = "kg"),
+            HarvestRecord(gardenId = "other", plantId = "other-garden", plantName = "Tomato", quantity = 100.0, unit = "kg"),
+        )
+        val result = GardenAnalyticsRules.plantOperationalCostPerHarvestUnit(
+            expenses, movements, harvest, plants, "g",
+        )
+        assertEquals(2, result.size)
+        val north = result.single { it.plantId == "plant-a" }
+        assertEquals("Tomato", north.crop)
+        assertEquals("North", north.bedName)
+        assertEquals(45.0, north.allocatedTotalCost, 0.001)
+        assertEquals(30.0, north.allocatedDirectExpenseCost, 0.001)
+        assertEquals(15.0, north.allocatedStockConsumedCost, 0.001)
+        assertEquals(7.5, north.costPerHarvestUnit, 0.001)
+        assertEquals(30.0, north.allocationSharePercent, 0.001)
+        val south = result.single { it.plantId == "plant-b" }
+        assertEquals(30.0, south.allocatedTotalCost, 0.001)
+        assertEquals(20.0, south.allocationSharePercent, 0.001)
+        assertEquals(75.0, result.sumOf { it.allocatedTotalCost }, 0.001)
+    }
+
+    @Test
+    fun plantOperationalCostsWithholdMixedCurrencyAndMixedUnitAllocations() {
+        val plants = listOf(GardenPlant(id = "plant-a", name = "Tomato A", gardenId = "g"))
+        val harvest = listOf(
+            HarvestRecord(gardenId = "g", plantId = "plant-a", plantName = "Tomato", quantity = 6.0, unit = "kg"),
+            HarvestRecord(gardenId = "g", plantId = "plant-a", plantName = "Tomato", quantity = 4.0, unit = "pcs"),
+        )
+        val expenses = listOf(GardenExpense(gardenId = "g", description = "Direct", amount = 10.0, currency = "INR", cropName = "Tomato"))
+        assertTrue(GardenAnalyticsRules.plantOperationalCostPerHarvestUnit(
+            expenses, emptyList(), harvest, plants, "g",
+        ).isEmpty())
+        val singleUnitHarvest = listOf(harvest.first())
+        val mixedCurrencyMovements = listOf(
+            GardenStockMovement(
+                gardenId = "g", purchaseId = "p", itemName = "Feed", movementType = "CONSUMPTION",
+                quantityChange = -1.0, unit = "kg", cropName = "Tomato", unitCost = 2.0, currency = "USD",
+            ),
+        )
+        assertTrue(GardenAnalyticsRules.plantOperationalCostPerHarvestUnit(
+            expenses, mixedCurrencyMovements, singleUnitHarvest, plants, "g",
+        ).isEmpty())
+        assertTrue(GardenAnalyticsRules.plantOperationalCostPerHarvestUnit(
+            expenses, emptyList(), singleUnitHarvest, plants, " ",
+        ).isEmpty())
+    }
+
+    @Test
     fun cropOperationalEconomicsRejectsMixedCurrenciesAndIncompatibleHarvestUnits() {
         val harvest = listOf(HarvestRecord(gardenId = "g", plantName = "Tomato", quantity = 10.0, unit = "kg"))
         val directExpenses = listOf(

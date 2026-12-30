@@ -31,6 +31,22 @@ data class CropOperationalCostSummary(
     val costPerUnit: Double,
 )
 
+data class PlantOperationalCostSummary(
+    val plantId: String,
+    val plantName: String,
+    val bedName: String,
+    val crop: String,
+    val allocatedDirectExpenseCost: Double,
+    val allocatedStockConsumedCost: Double,
+    val allocatedTotalCost: Double,
+    val harvestQuantity: Double,
+    val harvestUnit: String,
+    val currency: String,
+    val costPerHarvestUnit: Double,
+    /** Share of the crop's total same-unit harvest represented by this explicitly linked plant. */
+    val allocationSharePercent: Double,
+)
+
 data class ZoneYieldSummary(
     val zoneName: String,
     val crop: String,
@@ -416,6 +432,85 @@ object GardenAnalyticsRules {
                 costPerUnit = totalCost / totalHarvest,
             )
         }
+    }
+
+    /**
+     * Allocates each crop's recorded operational cost to explicitly linked plants in
+     * proportion to their share of that crop's same-unit harvest. Unlinked harvest retains
+     * its share of the crop total and is not silently reassigned to tracked plants.
+     * Mixed currencies or incompatible units are withheld by the crop-level cost rule.
+     */
+    fun plantOperationalCostPerHarvestUnit(
+        expenses: List<GardenExpense>,
+        movements: List<GardenStockMovement>,
+        harvest: List<HarvestRecord>,
+        plants: List<GardenPlant>,
+        gardenId: String,
+    ): List<PlantOperationalCostSummary> {
+        val scope = gardenId.trim()
+        if (scope.isBlank()) return emptyList()
+        val plantsById = plants.map(GardenPlant::normalized)
+            .filter { it.gardenId.trim() == scope && it.id.isNotBlank() }
+            .associateBy { it.id.trim() }
+        if (plantsById.isEmpty()) return emptyList()
+
+        val cropCosts = cropOperationalCostPerHarvestUnit(
+            expenses = expenses,
+            movements = movements,
+            harvest = harvest,
+            gardenId = scope,
+        ).associateBy { it.crop.trim().lowercase() to it.harvestUnit }
+
+        val linkedRows = harvest.map(HarvestRecordRules::normalize)
+            .filter {
+                it.gardenId.trim() == scope && it.plantId.isNotBlank() &&
+                    it.plantName.isNotBlank() && it.quantity > 0.0
+            }
+            .mapNotNull { record ->
+                val plant = plantsById[record.plantId.trim()]
+                    ?.takeIf { it.gardenId.trim() == record.gardenId.trim() }
+                    ?: return@mapNotNull null
+                Triple(plant, record, record.plantName.trim())
+            }
+        val plantGroups = linkedRows.groupBy {
+            Triple(it.first.id, it.third.lowercase(), it.second.unit)
+        }
+
+        return plantGroups.mapNotNull { (key, rows) ->
+            val plant = rows.first().first
+            val cropRecord = rows.first().third
+            val cropCost = cropCosts[cropRecord.lowercase() to key.third] ?: return@mapNotNull null
+            val plantHarvest = rows.sumOf { it.second.quantity }
+            val totalCropHarvest = cropCost.totalHarvest
+            if (!plantHarvest.isFinite() || !totalCropHarvest.isFinite() ||
+                plantHarvest <= 0.0 || totalCropHarvest <= 0.0 || plantHarvest > totalCropHarvest
+            ) return@mapNotNull null
+            val share = plantHarvest / totalCropHarvest
+            val direct = cropCost.directExpenseCost * share
+            val stock = cropCost.stockConsumedCost * share
+            val total = direct + stock
+            val perUnit = total / plantHarvest
+            val sharePercent = share * 100.0
+            if (!share.isFinite() || share !in 0.0..1.0 || !direct.isFinite() ||
+                !stock.isFinite() || !total.isFinite() || !perUnit.isFinite() ||
+                !sharePercent.isFinite() || direct < 0.0 || stock < 0.0 || total < 0.0 || perUnit < 0.0
+            ) return@mapNotNull null
+            PlantOperationalCostSummary(
+                plantId = plant.id,
+                plantName = plant.name,
+                bedName = plant.bed.ifBlank { "Unassigned" },
+                crop = cropCost.crop,
+                allocatedDirectExpenseCost = direct,
+                allocatedStockConsumedCost = stock,
+                allocatedTotalCost = total,
+                harvestQuantity = plantHarvest,
+                harvestUnit = key.third,
+                currency = cropCost.currency,
+                costPerHarvestUnit = perUnit,
+                allocationSharePercent = sharePercent,
+            )
+        }.sortedWith(compareBy<PlantOperationalCostSummary> { it.plantName.lowercase() }
+            .thenBy { it.crop.lowercase() }.thenBy { it.harvestUnit })
     }
 
     /**
