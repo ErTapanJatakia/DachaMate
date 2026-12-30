@@ -2,6 +2,7 @@ package com.dachamate.app.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -43,6 +44,52 @@ class PlantKnowledgeBaseTest {
         assertTrue(PlantKnowledgeBase.search("помидоры", "ru-RU").any { it.id == "tomato" })
         assertTrue(PlantFeedingKnowledgeBase.find("томаты")?.plantId == "tomato")
         assertTrue(PlantFeedingKnowledgeBase.find("картофель")?.plantId == "potato")
+    }
+
+    @Test
+    fun specialistCropsHaveCompleteBilingualGrowingFeedingAndRegionalGuidance() {
+        val specialistIds = setOf(
+            "blackberry", "blueberry", "gooseberry", "redcurrant", "sea-buckthorn", "rhubarb",
+            "asparagus", "kale", "arugula", "chard", "watermelon", "melon",
+        )
+        val guides = PlantKnowledgeBase.all("en-IN").associateBy { it.id }
+        assertTrue(specialistIds.all { it in guides })
+        specialistIds.forEach { id ->
+            val guide = guides[id]!!
+            val feeding = PlantFeedingKnowledgeBase.find(id)
+            assertNotNull("Missing feeding guide for $id", feeding)
+            assertFalse("Missing English companions for $id", guide.companionsEn.isBlank())
+            assertFalse("Missing Russian companions for $id", guide.companionsRu.isBlank())
+            assertFalse("Missing English avoidance guidance for $id", guide.avoidEn.isBlank())
+            assertFalse("Missing Russian avoidance guidance for $id", guide.avoidRu.isBlank())
+            assertFalse("Missing English feeding for $id", feeding!!.feedingEn.isBlank())
+            assertFalse("Missing Russian feeding for $id", feeding.feedingRu.isBlank())
+            PlantingCalendarRules.regions.forEach { region ->
+                assertNotNull("Missing $region planting window for $id", PlantingCalendarRules.windowFor(id, region))
+            }
+        }
+    }
+
+    @Test
+    fun specialistCropAliasesResolveInBothLanguages() {
+        assertEquals("blueberry", PlantKnowledgeBase.find("голубика")?.id)
+        assertEquals("gooseberry", PlantKnowledgeBase.find("крыжовник")?.id)
+        assertEquals("redcurrant", PlantKnowledgeBase.find("красная смородина")?.id)
+        assertEquals("sea-buckthorn", PlantFeedingKnowledgeBase.find("облепиха")?.plantId)
+        assertEquals("rhubarb", PlantKnowledgeBase.find("ревень")?.id)
+        assertEquals("asparagus", PlantKnowledgeBase.find("спаржа")?.id)
+        assertEquals("watermelon", PlantKnowledgeBase.find("арбуз")?.id)
+        assertEquals("melon", PlantKnowledgeBase.find("дыня")?.id)
+    }
+
+    @Test
+    fun everyOfflineCropHasBilingualCompanionAndAvoidGuidance() {
+        PlantKnowledgeBase.all("en-IN").forEach { guide ->
+            assertFalse("Blank English companion guidance for ${guide.id}", guide.companionsEn.isBlank())
+            assertFalse("Blank Russian companion guidance for ${guide.id}", guide.companionsRu.isBlank())
+            assertFalse("Blank English avoidance guidance for ${guide.id}", guide.avoidEn.isBlank())
+            assertFalse("Blank Russian avoidance guidance for ${guide.id}", guide.avoidRu.isBlank())
+        }
     }
 
     @Test
