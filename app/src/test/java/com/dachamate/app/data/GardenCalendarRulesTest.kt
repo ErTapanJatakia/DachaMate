@@ -118,6 +118,38 @@ class GardenCalendarRulesTest {
     }
 
     @Test
+    fun fullSeasonAgendaExpandsWateringCareAndHouseholdRecurrenceAcross365Days() {
+        val start = LocalDate.of(2026, 1, 1).toEpochDay()
+        val end = start + 364
+        val plants = listOf(
+            GardenPlant(gardenId = "north", name = "Tomato", nextWateringEpochDay = start, wateringIntervalDays = 7),
+        )
+        val reminders = listOf(
+            GardenCareReminder(gardenId = "north", title = "Monthly feed", dueEpochDay = start - 30, repeatIntervalDays = 30),
+        )
+        val tasks = listOf(
+            DachaTask(gardenId = "north", title = "Quarterly inspection", dueEpochDay = start + 10, recurrenceIntervalDays = 90),
+        )
+        val agenda = GardenCalendarRules.agendaForGarden(
+            "north", plants, reminders, tasks, emptyList(), start, end,
+        )
+        assertEquals(53, agenda.count { it.kind == "WATERING" })
+        assertEquals(13, agenda.count { it.kind == "CARE" })
+        assertEquals(4, agenda.count { it.kind == "TASK" })
+        assertTrue(agenda.all { it.epochDay in start..end })
+        assertEquals(end, agenda.maxOf { it.epochDay })
+    }
+
+    @Test
+    fun agendaRejectsRangesBeyondOneYearWithoutPartialResults() {
+        val start = LocalDate.of(2026, 1, 1).toEpochDay()
+        val plants = listOf(GardenPlant(gardenId = "north", name = "Tomato", nextWateringEpochDay = start))
+        assertTrue(GardenCalendarRules.agendaForGarden(
+            "north", plants, emptyList(), emptyList(), emptyList(), start, start + 366,
+        ).isEmpty())
+    }
+
+    @Test
     fun gardenScopedAgendaExcludesRecordsFromOtherGardens() {
         val start = LocalDate.of(2026, 6, 15).toEpochDay()
         val plants = listOf(
