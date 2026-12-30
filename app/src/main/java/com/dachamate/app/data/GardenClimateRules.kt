@@ -63,10 +63,10 @@ object GardenClimateRules {
         PlantColdProfile(
             listOf(
                 "raspberry", "малина",
-                "blackcurrant", "black", "чёрная", "черная",
+                "blackcurrant", "чёрная", "черная",
                 "gooseberry", "крыжовник",
-                "redcurrant", "red", "красная", "красной",
-                "sea", "buckthorn", "облепиха",
+                "redcurrant", "красная", "красной",
+                "buckthorn", "облепиха",
                 "rhubarb", "ревень", "asparagus", "спаржа",
             ),
             -2.0,
