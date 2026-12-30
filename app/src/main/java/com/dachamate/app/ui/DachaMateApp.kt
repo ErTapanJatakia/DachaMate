@@ -1865,17 +1865,33 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                             " · " + (if (english) "Open tasks: " else "Открытых задач: ") + forecast.openTaskCount,
                                                         color = Muted, style = MaterialTheme.typography.bodySmall,
                                                     )
-                                                    if (forecast.currency == "MIXED") {
-                                                        Text(if (english) "Recorded costs: mixed currencies (not totalled)" else "Расходы: разные валюты (не суммируются)",
-                                                            color = Muted, style = MaterialTheme.typography.bodySmall)
-                                                    } else if (forecast.maintenanceCostTotal != null && forecast.maintenanceCostTotal > 0.0) {
+                                                    val costBreakdowns = AssetMaintenanceForecastRules.costBreakdowns(
+                                                        dachaTasks, selectedGardenId, asset.id,
+                                                    )
+                                                    if (costBreakdowns.isNotEmpty()) {
                                                         Text(
-                                                            (if (english) "Recorded maintenance costs: " else "Учтённые расходы на обслуживание: ") +
-                                                                "%.2f".format(Locale.ROOT, forecast.maintenanceCostTotal) + " " + forecast.currency +
-                                                                " (parts " + "%.2f".format(Locale.ROOT, forecast.partsCostTotal ?: 0.0) +
-                                                                ", labour " + "%.2f".format(Locale.ROOT, forecast.labourCostTotal ?: 0.0) + ")",
-                                                            color = Forest, style = MaterialTheme.typography.bodySmall,
+                                                            if (english) "Maintenance cost breakdown" else "Структура расходов на обслуживание",
+                                                            color = Forest, fontWeight = FontWeight.SemiBold,
+                                                            style = MaterialTheme.typography.bodySmall,
                                                         )
+                                                        costBreakdowns.forEach { cost ->
+                                                            Text(
+                                                                cost.currency +
+                                                                    (if (english) " · Completed: parts " else " · Выполнено: детали ") +
+                                                                    "%.2f".format(Locale.ROOT, cost.completedPartsCost) +
+                                                                    (if (english) ", labour " else ", работа ") +
+                                                                    "%.2f".format(Locale.ROOT, cost.completedLabourCost) +
+                                                                    (if (english) ", total " else ", итого ") +
+                                                                    "%.2f".format(Locale.ROOT, cost.completedTotal) +
+                                                                    (if (english) " · Planned: parts " else " · План: детали ") +
+                                                                    "%.2f".format(Locale.ROOT, cost.plannedPartsCost) +
+                                                                    (if (english) ", labour " else ", работа ") +
+                                                                    "%.2f".format(Locale.ROOT, cost.plannedLabourCost) +
+                                                                    (if (english) ", total " else ", итого ") +
+                                                                    "%.2f".format(Locale.ROOT, cost.plannedTotal),
+                                                                color = Muted, style = MaterialTheme.typography.bodySmall,
+                                                            )
+                                                        }
                                                     }
                                                 }
                                             }

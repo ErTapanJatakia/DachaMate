@@ -73,6 +73,62 @@ class AssetMaintenanceForecastRulesTest {
     }
 
     @Test
+    fun costBreakdownSeparatesCompletedAndPlannedPartsAndLabour() {
+        val tasks = listOf(
+            DachaTask(id = "done", gardenId = "north", title = "Pump repair", linkedAssetId = "pump",
+                completed = true, completedEpochDay = today - 3, partsCost = 120.50,
+                labourCost = 80.0, maintenanceCurrency = "INR"),
+            DachaTask(id = "planned", gardenId = "north", title = "Pump inspection", linkedAssetId = "pump",
+                dueEpochDay = today + 5, partsCost = 10.0, labourCost = 20.0, maintenanceCurrency = "INR"),
+        )
+        val result = AssetMaintenanceForecastRules.costBreakdowns(tasks, "north", "pump").single()
+        assertEquals(1, result.completedTaskCount)
+        assertEquals(1, result.plannedTaskCount)
+        assertEquals(120.50, result.completedPartsCost, 0.001)
+        assertEquals(80.0, result.completedLabourCost, 0.001)
+        assertEquals(200.50, result.completedTotal, 0.001)
+        assertEquals(10.0, result.plannedPartsCost, 0.001)
+        assertEquals(20.0, result.plannedLabourCost, 0.001)
+        assertEquals(30.0, result.plannedTotal, 0.001)
+    }
+
+    @Test
+    fun costBreakdownKeepsCurrenciesAndGardenAssetScopesSeparate() {
+        val base = DachaTask(id = "inr", gardenId = "north", title = "Service", linkedAssetId = "pump",
+            completed = true, completedEpochDay = today, partsCost = 100.0, maintenanceCurrency = "INR")
+        val result = AssetMaintenanceForecastRules.costBreakdowns(
+            listOf(base, base.copy(id = "usd", maintenanceCurrency = "USD"),
+                base.copy(id = "other-asset", linkedAssetId = "mower"),
+                base.copy(id = "other-garden", gardenId = "south")),
+            "north", "pump",
+        )
+        assertEquals(listOf("INR", "USD"), result.map { it.currency })
+        assertTrue(result.all { it.completedTotal == 100.0 })
+    }
+
+    @Test
+    fun costBreakdownSupportsInclusiveDateWindowsAndRejectsInvalidRanges() {
+        val tasks = listOf(
+            DachaTask(id = "before", gardenId = "north", title = "Before", linkedAssetId = "pump",
+                completed = true, completedEpochDay = today - 2, partsCost = 10.0),
+            DachaTask(id = "inside", gardenId = "north", title = "Inside", linkedAssetId = "pump",
+                completed = true, completedEpochDay = today, partsCost = 20.0),
+            DachaTask(id = "after", gardenId = "north", title = "After", linkedAssetId = "pump",
+                dueEpochDay = today + 2, partsCost = 30.0),
+        )
+        val result = AssetMaintenanceForecastRules.costBreakdowns(
+            tasks, "north", "pump", today - 1, today + 1,
+        ).single()
+        assertEquals(20.0, result.completedTotal, 0.001)
+        assertTrue(AssetMaintenanceForecastRules.costBreakdowns(
+            tasks, "north", "pump", today + 1, today - 1,
+        ).isEmpty())
+        assertTrue(AssetMaintenanceForecastRules.costBreakdowns(
+            tasks, "north", "pump", Long.MAX_VALUE, null,
+        ).isEmpty())
+    }
+
+    @Test
     fun rejectsInvalidScopeDateAndWarningWindow() {
         assertTrue(AssetMaintenanceForecastRules.summarize(emptyList(), " ", listOf("a"), today).isEmpty())
         assertTrue(AssetMaintenanceForecastRules.summarize(emptyList(), "north", listOf("a"), Long.MAX_VALUE).isEmpty())
