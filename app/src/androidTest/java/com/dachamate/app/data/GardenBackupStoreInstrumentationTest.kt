@@ -79,7 +79,6 @@ class GardenBackupStoreInstrumentationTest {
                     .put("type", "string")
                     .put("value", """[{"photoFileName":"missing-photo.img"}]"""),
             )
-            root.put("plantPhotos", org.json.JSONArray())
 
             try {
                 GardenBackupStore.restoreBackup(context, root.toString().toByteArray(Charsets.UTF_8))
