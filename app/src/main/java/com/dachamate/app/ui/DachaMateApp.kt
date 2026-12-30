@@ -4117,9 +4117,12 @@ internal fun GardenPlanner(
                                         val cellCanActivate = occupants.isNotEmpty() || plantBeingMoved != null
                                         val cellFocusRequester = remember(zone.id, x, y) { FocusRequester() }
                                         val activateCell: () -> Boolean = {
-                                            val moving = latestPlantBeingMoved.value
+                                            // Read the current selection directly from this
+                                            // composition. This keeps the semantics click path
+                                            // deterministic for cross-zone destination cells.
+                                            val moving = plantBeingMoved
                                             if (moving != null) {
-                                                latestOnMove.value(moving, zone.id, x, y)
+                                                onMove(moving, zone.id, x, y)
                                                 plantBeingMoved = null
                                                 true
                                             } else {
