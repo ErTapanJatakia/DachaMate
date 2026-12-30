@@ -589,7 +589,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             val fileName = PlantPhotoStore.copyToAppStorage(context, uri, "asset-${pendingAsset.id}")
             if (fileName != null) {
                 householdAssets = householdAssets.map {
-                    if (it.id == pendingAsset.id && it.gardenId == selectedGardenId) it.copy(photoFileName = fileName) else it
+                    if (it.id == pendingAsset.id && it.gardenId == pendingAsset.gardenId) it.copy(photoFileName = fileName) else it
                 }
                 HouseholdAssetStore.save(context, householdAssets)
             }
