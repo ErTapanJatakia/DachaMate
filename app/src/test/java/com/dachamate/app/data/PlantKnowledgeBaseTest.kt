@@ -93,6 +93,29 @@ class PlantKnowledgeBaseTest {
     }
 
     @Test
+    fun everyOfflineCropHasIndicativeBilingualTemperatureGuidance() {
+        val cropIds = PlantKnowledgeBase.all("en-IN").map { it.id }.toSet()
+        val temperatureIds = PlantTemperatureKnowledgeBase.all().map { it.plantId }.toSet()
+        assertEquals(cropIds, temperatureIds)
+        assertEquals(cropIds.size, PlantTemperatureKnowledgeBase.all().size)
+        cropIds.forEach { id ->
+            val profile = PlantTemperatureKnowledgeBase.find(id)
+            assertNotNull("Missing temperature guidance for $id", profile)
+            assertTrue("Invalid germination band for $id", profile!!.germinationMinC <= profile.germinationMaxC)
+            assertTrue("Invalid growing band for $id", profile.growingMinC <= profile.growingMaxC)
+            assertTrue("Missing English temperature note for $id", profile.frostNoteEn.isNotBlank() && profile.heatNoteEn.isNotBlank())
+            assertTrue("Missing Russian temperature note for $id", profile.frostNoteRu.isNotBlank() && profile.heatNoteRu.isNotBlank())
+            assertTrue(profile.describe("en-IN").contains("Germination:"))
+            assertTrue(profile.describe("ru-RU").contains("Прорастание:"))
+        }
+    }
+
+    @Test
+    fun unknownTemperatureProfileReturnsNoGuidance() {
+        assertTrue(PlantTemperatureKnowledgeBase.find("unknown-crop") == null)
+    }
+
+    @Test
     fun unknownPlantIdReturnsNoGuide() {
         assertTrue(PlantKnowledgeBase.find("not-a-plant") == null)
     }
