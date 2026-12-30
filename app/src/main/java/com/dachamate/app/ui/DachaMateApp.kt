@@ -216,6 +216,7 @@ import com.dachamate.app.data.GardenStockMovementRules
 import com.dachamate.app.data.GardenStockMovementStore
 import com.dachamate.app.data.DachaRecordRules
 import com.dachamate.app.data.GardenReminderScheduler
+import com.dachamate.app.data.AssetBarcodeScanner
 import com.dachamate.app.data.PlantPhotoStore
 import com.dachamate.app.data.GardenCareEvent
 import com.dachamate.app.data.GardenCareEventRules
@@ -5668,7 +5669,8 @@ internal fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String,
 
 @Composable
 private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, onSave: (String, String, String, String, String, String, String, String, String, Long?, Double, String, Int, Long?, Int) -> Unit) {
-    val locale = LocalContext.current.resources.configuration.locales[0]
+    val context = LocalContext.current
+    val locale = context.resources.configuration.locales[0]
     val english = locale.language == "en"
     var name by rememberSaveable(asset?.id) { mutableStateOf(asset?.name.orEmpty()) }
     var category by rememberSaveable(asset?.id) { mutableStateOf(asset?.category.orEmpty()) }
@@ -5679,12 +5681,22 @@ private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, 
     var model by rememberSaveable(asset?.id) { mutableStateOf(asset?.model.orEmpty()) }
     var serial by rememberSaveable(asset?.id) { mutableStateOf(asset?.serialNumber.orEmpty()) }
     var barcode by rememberSaveable(asset?.id) { mutableStateOf(asset?.barcode.orEmpty()) }
+    var barcodeScanStatus by rememberSaveable(asset?.id) { mutableStateOf("") }
     var purchaseDate by rememberSaveable(asset?.id) { mutableStateOf(asset?.purchaseEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
     var purchaseCost by rememberSaveable(asset?.id) { mutableStateOf(if (asset == null || asset.purchaseCost == 0.0) "" else asset.purchaseCost.toString()) }
     var currency by rememberSaveable(asset?.id) { mutableStateOf(asset?.assetCurrency ?: "INR") }
     var usefulLife by rememberSaveable(asset?.id) { mutableStateOf(asset?.expectedUsefulLifeYears?.takeIf { it > 0 }?.toString().orEmpty()) }
     var warrantyDate by rememberSaveable(asset?.id) { mutableStateOf(asset?.warrantyExpiryEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
     var maintenanceInterval by rememberSaveable(asset?.id) { mutableStateOf(asset?.maintenanceIntervalDays?.takeIf { it > 0 }?.toString().orEmpty()) }
+    val barcodeImagePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val decoded = uri?.let { AssetBarcodeScanner.decodeFromUri(context, it) }
+        if (decoded != null) {
+            barcode = decoded
+            barcodeScanStatus = if (locale.language == "en") "Barcode decoded offline." else "Штрихкод распознан офлайн."
+        } else {
+            barcodeScanStatus = if (locale.language == "en") "No supported barcode found in the selected image." else "В выбранном изображении штрихкод не найден."
+        }
+    }
     val purchaseEpoch = purchaseDate.trim().takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
     val warrantyEpoch = warrantyDate.trim().takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
     val cost = purchaseCost.trim().takeIf { it.isNotBlank() }?.toDoubleOrNull()
@@ -5714,6 +5726,17 @@ private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, 
         onDismiss = onDismiss,
         onSave = { onSave(name, category, room, condition, notes, manufacturer, model, serial, barcode, purchaseEpoch, cost ?: 0.0, currency, life, warrantyEpoch, interval) },
         enabled = name.isNotBlank() && datesValid && costValid && life in 0..100 && interval in 0..36500,
+        extraContent = {
+            OutlinedButton(
+                onClick = { barcodeImagePickerLauncher.launch("image/*") },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (english) "Scan barcode from photo (offline)" else "Распознать штрихкод на фото (офлайн)")
+            }
+            if (barcodeScanStatus.isNotBlank()) {
+                Text(barcodeScanStatus, color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+        },
     )
 }
 
