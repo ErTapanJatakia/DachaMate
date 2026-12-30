@@ -84,7 +84,7 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 - **Tracked features:** 65 (DM-101–DM-165); existing IDs retained and new proposals appended.
 - **Features at 100% implementation:** 39 of 65; **26 remain below 100%**.
 - **Estimated overall implementation:** 97% (simple unweighted average across all 65 tracked features; proposal-scope estimates, not test coverage).
-- **Progress bar:** `███████████████████░` (97%).
+- **Progress bar:** `███████████████████▍` (97%).
 - **Priority definitions:** P0 critical, P1 high, P2 medium, P3 low.
 - **Highest-priority open work:** DM-162 criterion evidence and full-screen reflow; DM-133/134 equipment lifecycle depth; DM-139 purchase-order workflow; DM-140 period-specific profitability UI (PR #281 pending); DM-142 resource-intensity metrics; DM-165 Tracer dashboard receipt/controlled release validation. DM-129, DM-163 and DM-164 are complete.
 - **Release/merge discipline:** PR #132 (property inspections and soil trends) and PR #134 (seasonal readiness summaries) are merged into main. Remaining open PRs must be revalidated against current main; validation-only PRs do not imply instrumentation execution. Physical-device acceptance and screenshots remain deferred.
