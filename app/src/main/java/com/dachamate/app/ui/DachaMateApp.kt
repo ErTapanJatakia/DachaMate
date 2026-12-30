@@ -4153,12 +4153,13 @@ internal fun GardenPlanner(
                                                     } else false
                                                 }
                                                 .focusable(enabled = cellCanActivate)
-                                                .clickable(
-                                                    enabled = cellCanActivate,
-                                                    role = Role.Button,
-                                                    onClick = { activateCell() },
-                                                )
-                                                .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
+                                                // Keep one focus target; pointer and accessibility activation
+                                                // are separate input paths that invoke the same placement action.
+                                                .pointerInput(cellCanActivate, plantBeingMoved?.id, occupants) {
+                                                    if (cellCanActivate) {
+                                                        detectTapGestures(onTap = { activateCell() })
+                                                    }
+                                                }
                                                 .semantics(mergeDescendants = true) {
                                                     contentDescription = buildString {
                                                         append(gridPositionLabel)
@@ -4166,7 +4167,13 @@ internal fun GardenPlanner(
                                                         if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
                                                         if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
                                                     }
-                                                },
+                                                    role = Role.Button
+                                                    onClick(label = moveTargetActionLabel) {
+                                                        activateCell()
+                                                        true
+                                                    }
+                                                }
+                                                .testTag("garden_planner_cell_${zone.id}_${x}_${y}"),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
@@ -4222,16 +4229,17 @@ internal fun GardenPlanner(
                                                 true
                                             } else false
                                         }
-                                        .semantics(mergeDescendants = true) {
-                                            // Merge the custom name/selected state into the TextButton's
-                                            // actual focusable/clickable semantics node. Without this,
-                                            // tests and assistive keyboard users can land on a wrapper
-                                            // semantics node rather than the button focus target.
+                                        .testTag("garden_move_plant_${plant.id}"),
+                                ) {
+                                    Text(
+                                        stringResource(R.string.garden_move_plant),
+                                        modifier = Modifier.semantics {
+                                            // TextButton's native clickable node owns focus and activation;
+                                            // this child contributes only the accessible label and state.
                                             contentDescription = movePlantAccessibilityLabel
                                             selected = plantBeingMoved?.id == plant.id
                                         },
-                                ) {
-                                    Text(stringResource(R.string.garden_move_plant))
+                                    )
                                 }
                             }
                         }
