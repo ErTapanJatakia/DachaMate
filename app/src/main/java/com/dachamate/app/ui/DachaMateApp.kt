@@ -4134,14 +4134,9 @@ internal fun GardenPlanner(
                                         Box(
                                             Modifier.fillMaxSize()
                                                 .focusRequester(cellFocusRequester)
-                                                // Keep an explicit focus target for hardware-keyboard traversal.
-                                                // The click action remains the single accessibility/touch action.
-                                                .focusable(enabled = cellCanActivate)
-                                                .clickable(
-                                                    enabled = cellCanActivate,
-                                                    role = Role.Button,
-                                                    onClick = { activateCell() },
-                                                )
+                                                // Keep key handling outside the focus/click nodes so hardware
+                                                // key events bubble through this ancestor before Compose's
+                                                // built-in clickable activation can consume them.
                                                 .onPreviewKeyEvent { event ->
                                                     if (event.type == KeyEventType.KeyUp &&
                                                         event.key == Key.Escape && plantBeingMoved != null
@@ -4157,6 +4152,12 @@ internal fun GardenPlanner(
                                                         true
                                                     } else false
                                                 }
+                                                .focusable(enabled = cellCanActivate)
+                                                .clickable(
+                                                    enabled = cellCanActivate,
+                                                    role = Role.Button,
+                                                    onClick = { activateCell() },
+                                                )
                                                 .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
                                                 .semantics(mergeDescendants = true) {
                                                     contentDescription = buildString {
@@ -4221,7 +4222,11 @@ internal fun GardenPlanner(
                                                 true
                                             } else false
                                         }
-                                        .semantics {
+                                        .semantics(mergeDescendants = true) {
+                                            // Merge the custom name/selected state into the TextButton's
+                                            // actual focusable/clickable semantics node. Without this,
+                                            // tests and assistive keyboard users can land on a wrapper
+                                            // semantics node rather than the button focus target.
                                             contentDescription = movePlantAccessibilityLabel
                                             selected = plantBeingMoved?.id == plant.id
                                         },
