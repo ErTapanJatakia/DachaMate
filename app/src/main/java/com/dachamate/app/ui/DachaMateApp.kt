@@ -4153,12 +4153,11 @@ internal fun GardenPlanner(
                                                     } else false
                                                 }
                                                 .focusable(enabled = cellCanActivate)
-                                                .focusable(enabled = cellCanActivate)
-                                                .pointerInput(cellCanActivate, plantBeingMoved?.id, occupants) {
-                                                    if (cellCanActivate) {
-                                                        detectTapGestures(onTap = { activateCell() })
-                                                    }
-                                                }
+                                                .clickable(
+                                                    enabled = cellCanActivate,
+                                                    role = Role.Button,
+                                                    onClick = { activateCell() },
+                                                )
                                                 .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
                                                 .semantics(mergeDescendants = true) {
                                                     contentDescription = buildString {
@@ -4168,10 +4167,6 @@ internal fun GardenPlanner(
                                                         if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
                                                     }
                                                     role = Role.Button
-                                                    onClick(label = moveTargetActionLabel) {
-                                                        activateCell()
-                                                        true
-                                                    }
                                                 },
                                         ) {
                                             Text(
