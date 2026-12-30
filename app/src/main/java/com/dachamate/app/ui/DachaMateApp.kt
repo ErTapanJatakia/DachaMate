@@ -4933,6 +4933,15 @@ private fun SoilProfileCard(profile: SoilProfile, onEdit: () -> Unit, onDelete: 
             if (profile.organicMatter.isNotBlank()) Text(stringResource(R.string.soil_organic_value, profile.organicMatter), color = Muted)
             if (profile.notes.isNotBlank()) Text(profile.notes, color = Muted)
             Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
+            OutlinedButton(onClick = onPhoto, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    if (locale.language == "en") {
+                        if (asset.photoFileName.isBlank()) "Add asset photo" else "Replace asset photo"
+                    } else {
+                        if (asset.photoFileName.isBlank()) "Добавить фото вещи" else "Заменить фото вещи"
+                    },
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(if (locale.language == "en") "Edit" else "Изменить") }
                 OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) { Text(if (locale.language == "en") "Delete" else "Удалить") }
@@ -5502,15 +5511,28 @@ private fun DachaPropertyCard(record: DachaPropertyRecord, latestInspection: Pro
 }
 
 @Composable
-private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDelete: () -> Unit, onScheduleMaintenance: () -> Unit) {
-    val locale = LocalContext.current.resources.configuration.locales[0]
+private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDelete: () -> Unit, onPhoto: () -> Unit, onScheduleMaintenance: () -> Unit) {
+    val context = LocalContext.current
+    val locale = context.resources.configuration.locales[0]
+    val assetPhoto = remember(asset.photoFileName) {
+        asset.photoFileName.takeIf { it.isNotBlank() }?.let { PlantPhotoStore.loadBitmap(context, it) }
+    }
     val lifecycle = AssetLifecycleRules.snapshot(asset, LocalDate.now().toEpochDay())
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(asset.name, fontWeight = FontWeight.Bold, color = Forest)
+            assetPhoto?.let { bitmap ->
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = if (locale.language == "en") "Photo of ${asset.name}" else "Фото: ${asset.name}",
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 180.dp),
+                    contentScale = ContentScale.Crop,
+                )
+            }
             Text(listOf(asset.category, asset.room, asset.condition).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
             if (asset.manufacturer.isNotBlank() || asset.model.isNotBlank()) Text(listOf(asset.manufacturer, asset.model).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
             if (asset.serialNumber.isNotBlank()) Text(if (locale.language == "en") "Serial: ${asset.serialNumber}" else "Серийный номер: ${asset.serialNumber}", color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (asset.barcode.isNotBlank()) Text(if (locale.language == "en") "Barcode / tag: ${asset.barcode}" else "Штрихкод / метка: ${asset.barcode}", color = Muted, style = MaterialTheme.typography.bodySmall)
             lifecycle.estimatedCurrentValue?.let { value -> Text("${asset.assetCurrency} ${"%.2f".format(value)} · ${if (locale.language == "en") "estimated value" else "оценочная стоимость"}", color = Muted, style = MaterialTheme.typography.bodySmall) }
             lifecycle.estimatedReplacementEpochDay?.let { day ->
                 val date = runCatching { LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
