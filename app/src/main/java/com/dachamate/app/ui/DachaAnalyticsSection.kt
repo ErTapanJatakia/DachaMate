@@ -505,6 +505,50 @@ internal fun DachaAnalyticsSection(
                 Text(stringResource(R.string.analytics_stock_consumption_note), color = muted, style = MaterialTheme.typography.bodySmall)
             }
             Text(stringResource(R.string.analytics_unit_economics), fontWeight = FontWeight.SemiBold, color = primary)
+            Text(
+                if (languageTag == "en-IN") "Completed maintenance cost versus harvest"
+                else "Расходы на выполненное обслуживание относительно урожая",
+                fontWeight = FontWeight.SemiBold,
+                color = primary,
+            )
+            val maintenanceYield = GardenAnalyticsRules.maintenanceCostPerHarvestUnit(
+                dachaTasks, gardenHarvest, selectedGardenId,
+            )
+            if (maintenanceYield.isEmpty()) {
+                Text(
+                    if (languageTag == "en-IN") {
+                        "Add completed property/equipment tasks with parts or labour costs and harvest records in one unit to calculate this indicator."
+                    } else {
+                        "Для расчёта добавьте выполненные задачи по имуществу/оборудованию с расходами на детали или работу и записи урожая в одной единице измерения."
+                    },
+                    color = muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            } else {
+                maintenanceYield.forEach { summary ->
+                    Text(
+                        if (languageTag == "en-IN") {
+                            "${summary.currency}: parts ${"%.2f".format(summary.partsCost)} + labour ${"%.2f".format(summary.labourCost)} = " +
+                                "${"%.2f".format(summary.totalMaintenanceCost)} across ${summary.completedServiceCount} completed services; " +
+                                "${"%.2f".format(summary.costPerHarvestUnit)} per ${summary.harvestUnit} of ${"%.2f".format(summary.totalHarvest)} harvested"
+                        } else {
+                            "${summary.currency}: детали ${"%.2f".format(summary.partsCost)} + работа ${"%.2f".format(summary.labourCost)} = " +
+                                "${"%.2f".format(summary.totalMaintenanceCost)} за ${summary.completedServiceCount} выполненных работ; " +
+                                "${"%.2f".format(summary.costPerHarvestUnit)} на ${summary.harvestUnit} из ${"%.2f".format(summary.totalHarvest)} урожая"
+                        },
+                        color = muted,
+                    )
+                }
+                Text(
+                    if (languageTag == "en-IN") {
+                        "Completed maintenance only; planned tasks are excluded. This is a separate garden-level indicator, not added to crop costs, to avoid double-counting expenses."
+                    } else {
+                        "Учитывается только выполненное обслуживание; запланированные задачи исключены. Это отдельный показатель по даче, не добавляемый к расходам на культуры, чтобы избежать двойного учёта."
+                    },
+                    color = muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             val costYield = GardenAnalyticsRules.costPerHarvestUnit(gardenExpensesForReport, gardenHarvest, gardenId = selectedGardenId)
             if (costYield != null) {
                 Text(
