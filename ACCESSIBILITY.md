@@ -32,6 +32,8 @@ The project owner has completed manual TalkBack and switch-access assessment. Th
 
 The assessment record must be read for the exact test scope and result. A passing unit test, build, isolated control test or workflow wrapper is not evidence that the entire application conforms to WCAG 2.2 AA.
 
+Latest verification snapshot (31 December 2026): the production-signed main APK #1268 passed certificate verification and release attestation. Main-branch Accessibility Runtime Tests passed 69 unique instrumentation tests with zero failures, errors or skips. The full criterion-by-criterion assessment, rendered-state checks and full-screen reflow review remain open; no WCAG 2.2 AA conformance claim is made.
+
 ## Known limitations and ongoing work
 
 Accessibility is not yet declared fully conformant. The remaining assessment includes, as applicable:
@@ -67,4 +69,4 @@ We will review feedback and prioritise barriers based on severity, impact and fe
 
 This statement covers the DachaMate Android application and its repository-maintained documentation. It is updated as implementation and assessment evidence changes. The detailed audit register is the authoritative source for test-level status; this statement is a high-level public summary.
 
-Last reviewed: 27 December 2026.
+Last reviewed: 31 December 2026.
