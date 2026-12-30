@@ -4229,7 +4229,6 @@ internal fun GardenPlanner(
                                                 true
                                             } else false
                                         }
-                                        .testTag("garden_move_plant_${plant.id}"),
                                 ) {
                                     Text(
                                         stringResource(R.string.garden_move_plant),
