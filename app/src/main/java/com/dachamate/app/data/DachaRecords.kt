@@ -27,6 +27,8 @@ data class HouseholdAsset(
     val manufacturer: String = "",
     val model: String = "",
     val serialNumber: String = "",
+    val barcode: String = "",
+    val photoFileName: String = "",
     val purchaseEpochDay: Long? = null,
     val purchaseCost: Double = 0.0,
     val assetCurrency: String = "INR",
@@ -121,6 +123,8 @@ object DachaRecordRules {
         manufacturer = value.manufacturer.trim().take(60),
         model = value.model.trim().take(60),
         serialNumber = value.serialNumber.trim().take(80),
+        barcode = value.barcode.trim().filterNot { it.isISOControl() }.take(100),
+        photoFileName = PlantPhotoRules.normalizeFileName(value.photoFileName),
         purchaseEpochDay = value.purchaseEpochDay?.takeIf(::isValidEpochDay),
         purchaseCost = value.purchaseCost.takeIf { it.isFinite() && it >= 0.0 }?.coerceAtMost(1_000_000_000.0) ?: 0.0,
         assetCurrency = value.assetCurrency.trim().uppercase().takeIf { it.matches(Regex("[A-Z]{3}")) } ?: "INR",
@@ -216,7 +220,8 @@ object HouseholdAssetStore {
             category = item.optString("category"), room = item.optString("room"),
             condition = item.optString("condition"), notes = item.optString("notes"),
             manufacturer = item.optString("manufacturer"), model = item.optString("model"),
-            serialNumber = item.optString("serialNumber"),
+            serialNumber = item.optString("serialNumber"), barcode = item.optString("barcode"),
+            photoFileName = item.optString("photoFileName"),
             purchaseEpochDay = if (!item.isNull("purchaseEpochDay")) item.optLong("purchaseEpochDay").takeIf(DachaRecordRules::isValidEpochDay) else null,
             purchaseCost = item.optDouble("purchaseCost", 0.0), assetCurrency = item.optString("assetCurrency", "INR"),
             expectedUsefulLifeYears = item.optInt("expectedUsefulLifeYears", 0),
@@ -228,6 +233,7 @@ object HouseholdAssetStore {
         JSONObject().put("id", value.id).put("gardenId", value.gardenId).put("name", value.name)
             .put("category", value.category).put("room", value.room).put("condition", value.condition).put("notes", value.notes)
             .put("manufacturer", value.manufacturer).put("model", value.model).put("serialNumber", value.serialNumber)
+            .put("barcode", value.barcode).put("photoFileName", value.photoFileName)
             .put("purchaseEpochDay", value.purchaseEpochDay ?: JSONObject.NULL).put("purchaseCost", value.purchaseCost)
             .put("assetCurrency", value.assetCurrency).put("expectedUsefulLifeYears", value.expectedUsefulLifeYears)
             .put("warrantyExpiryEpochDay", value.warrantyExpiryEpochDay ?: JSONObject.NULL)

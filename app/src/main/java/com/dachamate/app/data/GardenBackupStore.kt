@@ -119,6 +119,8 @@ object GardenBackupStore {
         }
         val referencedPhotos = referencedPhotoNames(
             context.getSharedPreferences("dachamate_garden", Context.MODE_PRIVATE).getString("plants_json", "[]"),
+        ) + referencedAssetPhotoNames(
+            context.getSharedPreferences("dachamate_household_assets", Context.MODE_PRIVATE).getString("assets", "[]"),
         )
         require(GardenBackupRules.missingReferencedPhotos(referencedPhotos, photoNames).isEmpty()) {
             "One or more plant photos are missing from private storage; backup was not created"
@@ -222,6 +224,8 @@ object GardenBackupStore {
 
         val referencedPhotos = referencedPhotoNames(
             stagedPreferences["dachamate_garden"]?.get("plants_json") as? String,
+        ) + referencedAssetPhotoNames(
+            stagedPreferences["dachamate_household_assets"]?.get("assets") as? String,
         )
         require(
             GardenBackupRules.missingReferencedPhotos(
@@ -356,6 +360,22 @@ object GardenBackupStore {
             throw IllegalStateException(
                 "Unable to roll back preference stores: ${failedStores.sorted().joinToString()}",
             )
+        }
+    }
+
+    private fun referencedAssetPhotoNames(rawAssets: String?): Set<String> {
+        if (rawAssets.isNullOrBlank()) return emptySet()
+        val assets = JSONArray(rawAssets)
+        return buildSet {
+            for (index in 0 until assets.length()) {
+                val name = assets.getJSONObject(index).optString("photoFileName")
+                if (name.isNotBlank()) {
+                    require(GardenBackupRules.isSafePhotoFileName(name)) {
+                        "Garden data contains an unsafe asset photo reference"
+                    }
+                    add(name)
+                }
+            }
         }
     }
 

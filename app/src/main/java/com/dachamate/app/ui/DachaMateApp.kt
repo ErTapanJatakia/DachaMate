@@ -151,6 +151,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -216,6 +218,7 @@ import com.dachamate.app.data.GardenStockMovementRules
 import com.dachamate.app.data.GardenStockMovementStore
 import com.dachamate.app.data.DachaRecordRules
 import com.dachamate.app.data.GardenReminderScheduler
+import com.dachamate.app.data.AssetBarcodeScanner
 import com.dachamate.app.data.PlantPhotoStore
 import com.dachamate.app.data.GardenCareEvent
 import com.dachamate.app.data.GardenCareEventRules
@@ -482,6 +485,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var plantPendingRemoval by remember { mutableStateOf<GardenPlant?>(null) }
     var plantPendingPlacement by remember { mutableStateOf<GardenPlant?>(null) }
     var plantPendingPhoto by remember { mutableStateOf<GardenPlant?>(null) }
+    var assetPendingPhoto by remember { mutableStateOf<HouseholdAsset?>(null) }
     var plantPendingLifecycle by remember { mutableStateOf<GardenPlant?>(null) }
 
     fun updatePlants(updated: List<GardenPlant>) {
@@ -577,6 +581,20 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             }
         }
         plantPendingPhoto = null
+    }
+
+    val assetPhotoPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val pendingAsset = assetPendingPhoto
+        if (uri != null && pendingAsset != null) {
+            val fileName = PlantPhotoStore.copyToAppStorage(context, uri, "asset-${pendingAsset.id}")
+            if (fileName != null) {
+                householdAssets = householdAssets.map {
+                    if (it.id == pendingAsset.id && it.gardenId == pendingAsset.gardenId) it.copy(photoFileName = fileName) else it
+                }
+                HouseholdAssetStore.save(context, householdAssets)
+            }
+        }
+        assetPendingPhoto = null
     }
 
     val gardenPlants = plants.filter { it.gardenId == selectedGardenId }
@@ -1808,6 +1826,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             HouseholdAssetCard(asset,
                                                 onEdit = { assetBeingEdited = asset; showAssetDialog = true },
                                                 onDelete = { assetPendingDeletion = asset },
+                                                onPhoto = { assetPendingPhoto = asset; assetPhotoPickerLauncher.launch("image/*") },
                                                 onScheduleMaintenance = {
                                                 taskDialogInitialTitle = "Maintain ${asset.name}"
                                                 taskDialogInitialCategory = "EQUIPMENT"
@@ -2856,18 +2875,18 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             HouseholdAssetDialog(
                 asset = assetBeingEdited,
                 onDismiss = { showAssetDialog = false; assetBeingEdited = null },
-                onSave = { name, category, room, condition, notes, manufacturer, model, serial, purchaseEpoch, purchaseCost, currency, usefulLife, warrantyEpoch, maintenanceInterval ->
+                onSave = { name, category, room, condition, notes, manufacturer, model, serial, barcode, purchaseEpoch, purchaseCost, currency, usefulLife, warrantyEpoch, maintenanceInterval ->
                     val existing = assetBeingEdited
                     householdAssets = HouseholdAssetRules.upsert(
                         householdAssets,
                         if (existing == null) HouseholdAsset(
                             gardenId = selectedGardenId, name = name, category = category, room = room, condition = condition, notes = notes,
-                            manufacturer = manufacturer, model = model, serialNumber = serial, purchaseEpochDay = purchaseEpoch,
+                            manufacturer = manufacturer, model = model, serialNumber = serial, barcode = barcode, purchaseEpochDay = purchaseEpoch,
                             purchaseCost = purchaseCost, assetCurrency = currency, expectedUsefulLifeYears = usefulLife,
                             warrantyExpiryEpochDay = warrantyEpoch, maintenanceIntervalDays = maintenanceInterval,
                         ) else existing.copy(
                             name = name, category = category, room = room, condition = condition, notes = notes,
-                            manufacturer = manufacturer, model = model, serialNumber = serial, purchaseEpochDay = purchaseEpoch,
+                            manufacturer = manufacturer, model = model, serialNumber = serial, barcode = barcode, purchaseEpochDay = purchaseEpoch,
                             purchaseCost = purchaseCost, assetCurrency = currency, expectedUsefulLifeYears = usefulLife,
                             warrantyExpiryEpochDay = warrantyEpoch, maintenanceIntervalDays = maintenanceInterval,
                         ),
@@ -5486,15 +5505,28 @@ private fun DachaPropertyCard(record: DachaPropertyRecord, latestInspection: Pro
 }
 
 @Composable
-private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDelete: () -> Unit, onScheduleMaintenance: () -> Unit) {
-    val locale = LocalContext.current.resources.configuration.locales[0]
+private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDelete: () -> Unit, onPhoto: () -> Unit, onScheduleMaintenance: () -> Unit) {
+    val context = LocalContext.current
+    val locale = context.resources.configuration.locales[0]
+    val assetPhoto = remember(asset.photoFileName) {
+        asset.photoFileName.takeIf { it.isNotBlank() }?.let { PlantPhotoStore.loadBitmap(context, it) }
+    }
     val lifecycle = AssetLifecycleRules.snapshot(asset, LocalDate.now().toEpochDay())
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(asset.name, fontWeight = FontWeight.Bold, color = Forest)
+            assetPhoto?.let { bitmap ->
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = if (locale.language == "en") "Photo of ${asset.name}" else "Фото: ${asset.name}",
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 180.dp),
+                    contentScale = ContentScale.Crop,
+                )
+            }
             Text(listOf(asset.category, asset.room, asset.condition).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
             if (asset.manufacturer.isNotBlank() || asset.model.isNotBlank()) Text(listOf(asset.manufacturer, asset.model).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
             if (asset.serialNumber.isNotBlank()) Text(if (locale.language == "en") "Serial: ${asset.serialNumber}" else "Серийный номер: ${asset.serialNumber}", color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (asset.barcode.isNotBlank()) Text(if (locale.language == "en") "Barcode / tag: ${asset.barcode}" else "Штрихкод / метка: ${asset.barcode}", color = Muted, style = MaterialTheme.typography.bodySmall)
             lifecycle.estimatedCurrentValue?.let { value -> Text("${asset.assetCurrency} ${"%.2f".format(value)} · ${if (locale.language == "en") "estimated value" else "оценочная стоимость"}", color = Muted, style = MaterialTheme.typography.bodySmall) }
             lifecycle.estimatedReplacementEpochDay?.let { day ->
                 val date = runCatching { LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }.getOrDefault("")
@@ -5506,6 +5538,15 @@ private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDele
                 color = Muted, style = MaterialTheme.typography.bodySmall,
             )
             if (asset.notes.isNotBlank()) Text(asset.notes, color = Muted)
+            OutlinedButton(onClick = onPhoto, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    if (locale.language == "en") {
+                        if (asset.photoFileName.isBlank()) "Add asset photo" else "Replace asset photo"
+                    } else {
+                        if (asset.photoFileName.isBlank()) "Добавить фото вещи" else "Заменить фото вещи"
+                    },
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit" else "Изменить") }
                 OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) { Text(if (LocalContext.current.resources.configuration.locales[0].language == "en") "Delete" else "Удалить") }
@@ -5629,8 +5670,9 @@ internal fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String,
 }
 
 @Composable
-private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, onSave: (String, String, String, String, String, String, String, String, Long?, Double, String, Int, Long?, Int) -> Unit) {
-    val locale = LocalContext.current.resources.configuration.locales[0]
+private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, onSave: (String, String, String, String, String, String, String, String, String, Long?, Double, String, Int, Long?, Int) -> Unit) {
+    val context = LocalContext.current
+    val locale = context.resources.configuration.locales[0]
     val english = locale.language == "en"
     var name by rememberSaveable(asset?.id) { mutableStateOf(asset?.name.orEmpty()) }
     var category by rememberSaveable(asset?.id) { mutableStateOf(asset?.category.orEmpty()) }
@@ -5640,12 +5682,23 @@ private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, 
     var manufacturer by rememberSaveable(asset?.id) { mutableStateOf(asset?.manufacturer.orEmpty()) }
     var model by rememberSaveable(asset?.id) { mutableStateOf(asset?.model.orEmpty()) }
     var serial by rememberSaveable(asset?.id) { mutableStateOf(asset?.serialNumber.orEmpty()) }
+    var barcode by rememberSaveable(asset?.id) { mutableStateOf(asset?.barcode.orEmpty()) }
+    var barcodeScanStatus by rememberSaveable(asset?.id) { mutableStateOf("") }
     var purchaseDate by rememberSaveable(asset?.id) { mutableStateOf(asset?.purchaseEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
     var purchaseCost by rememberSaveable(asset?.id) { mutableStateOf(if (asset == null || asset.purchaseCost == 0.0) "" else asset.purchaseCost.toString()) }
     var currency by rememberSaveable(asset?.id) { mutableStateOf(asset?.assetCurrency ?: "INR") }
     var usefulLife by rememberSaveable(asset?.id) { mutableStateOf(asset?.expectedUsefulLifeYears?.takeIf { it > 0 }?.toString().orEmpty()) }
     var warrantyDate by rememberSaveable(asset?.id) { mutableStateOf(asset?.warrantyExpiryEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
     var maintenanceInterval by rememberSaveable(asset?.id) { mutableStateOf(asset?.maintenanceIntervalDays?.takeIf { it > 0 }?.toString().orEmpty()) }
+    val barcodeImagePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val decoded = uri?.let { AssetBarcodeScanner.decodeFromUri(context, it) }
+        if (decoded != null) {
+            barcode = decoded
+            barcodeScanStatus = if (locale.language == "en") "Barcode decoded offline." else "Штрихкод распознан офлайн."
+        } else {
+            barcodeScanStatus = if (locale.language == "en") "No supported barcode found in the selected image." else "В выбранном изображении штрихкод не найден."
+        }
+    }
     val purchaseEpoch = purchaseDate.trim().takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
     val warrantyEpoch = warrantyDate.trim().takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
     val cost = purchaseCost.trim().takeIf { it.isNotBlank() }?.toDoubleOrNull()
@@ -5663,6 +5716,7 @@ private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, 
             RecordField(manufacturer, { manufacturer = it }, if (english) "Manufacturer" else "Производитель"),
             RecordField(model, { model = it }, if (english) "Model" else "Модель"),
             RecordField(serial, { serial = it }, if (english) "Serial number" else "Серийный номер"),
+            RecordField(barcode, { barcode = it.take(100) }, if (english) "Barcode / asset tag" else "Штрихкод / инвентарный номер"),
             RecordField(purchaseDate, { purchaseDate = it.take(10) }, if (english) "Purchase date (YYYY-MM-DD)" else "Дата покупки (ГГГГ-ММ-ДД)"),
             RecordField(purchaseCost, { purchaseCost = it.filter { ch -> ch.isDigit() || ch == '.' } }, if (english) "Purchase cost" else "Стоимость покупки"),
             RecordField(currency, { currency = it.take(3).uppercase() }, if (english) "Currency (ISO code)" else "Валюта (код ISO)"),
@@ -5672,8 +5726,24 @@ private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, 
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
-        onSave = { onSave(name, category, room, condition, notes, manufacturer, model, serial, purchaseEpoch, cost ?: 0.0, currency, life, warrantyEpoch, interval) },
+        onSave = { onSave(name, category, room, condition, notes, manufacturer, model, serial, barcode, purchaseEpoch, cost ?: 0.0, currency, life, warrantyEpoch, interval) },
         enabled = name.isNotBlank() && datesValid && costValid && life in 0..100 && interval in 0..36500,
+        extraContent = {
+            OutlinedButton(
+                onClick = { barcodeImagePickerLauncher.launch("image/*") },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (english) "Scan barcode from photo (offline)" else "Распознать штрихкод на фото (офлайн)")
+            }
+            if (barcodeScanStatus.isNotBlank()) {
+                Text(
+                    barcodeScanStatus,
+                    color = Muted,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        },
     )
 }
 
