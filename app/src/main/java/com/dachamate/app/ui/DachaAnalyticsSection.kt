@@ -595,10 +595,10 @@ private fun CropProfitabilitySalesSection(
                 .mapNotNull { runCatching { LocalDate.ofEpochDay(it.occurredEpochDay).year }.getOrNull() }
         ).filter { it <= currentProfitabilityYear }
     val earliestProfitabilityYear = recordedYears.minOrNull() ?: currentProfitabilityYear
-    var selectedProfitabilityYear by rememberSaveable(gardenId) {
+    val selectedProfitabilityYear = rememberSaveable(gardenId) {
         mutableIntStateOf(currentProfitabilityYear)
     }
-    val profitabilityYear = selectedProfitabilityYear.coerceIn(
+    val profitabilityYear = selectedProfitabilityYear.intValue.coerceIn(
         earliestProfitabilityYear,
         currentProfitabilityYear,
     )
@@ -633,13 +633,13 @@ private fun CropProfitabilitySalesSection(
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
-            onClick = { selectedProfitabilityYear = (profitabilityYear - 1).coerceAtLeast(earliestProfitabilityYear) },
+            onClick = { selectedProfitabilityYear.intValue = (profitabilityYear - 1).coerceAtLeast(earliestProfitabilityYear) },
             enabled = profitabilityYear > earliestProfitabilityYear,
         ) {
             Text(stringResource(R.string.analytics_sales_period_previous))
         }
         Button(
-            onClick = { selectedProfitabilityYear = (profitabilityYear + 1).coerceAtMost(currentProfitabilityYear) },
+            onClick = { selectedProfitabilityYear.intValue = (profitabilityYear + 1).coerceAtMost(currentProfitabilityYear) },
             enabled = profitabilityYear < currentProfitabilityYear,
         ) {
             Text(stringResource(R.string.analytics_sales_period_next))
