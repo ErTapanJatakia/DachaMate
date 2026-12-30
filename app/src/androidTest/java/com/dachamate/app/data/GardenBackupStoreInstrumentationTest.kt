@@ -130,6 +130,75 @@ class GardenBackupStoreInstrumentationTest {
         }
     }
     @Test
+    fun backupRestoreRoundTripRestoresReferencedAssetPhotoBytes() {
+        val assetPreferences = context.getSharedPreferences("dachamate_household_assets", Context.MODE_PRIVATE)
+        val photoDirectory = java.io.File(context.filesDir, "plant-photos")
+        assertTrue("Photo directory must be creatable", photoDirectory.exists() || photoDirectory.mkdirs())
+        val photo = java.io.File(photoDirectory, "asset-instrumentation-roundtrip.img")
+        val hadOriginalPhoto = photo.exists()
+        val originalPhoto = if (hadOriginalPhoto) photo.readBytes() else null
+        val originalAssetsJson = assetPreferences.getString("assets", null)
+        val backupPhoto = "asset-photo-bytes".toByteArray(Charsets.UTF_8)
+        try {
+            photo.writeBytes(backupPhoto)
+            val assetReference = """[{"id":"asset-probe","gardenId":"g","name":"Mower","barcode":"123456","photoFileName":"asset-instrumentation-roundtrip.img"}]"""
+            assertTrue(
+                "Asset reference must be written",
+                assetPreferences.edit().putString("assets", assetReference).commit(),
+            )
+
+            val backup = GardenBackupStore.createBackup(context)
+            photo.writeText("mutated-asset-photo")
+
+            GardenBackupStore.restoreBackup(context, backup)
+
+            assertEquals("Restore must recover the exact asset photo bytes", backupPhoto.toList(), photo.readBytes().toList())
+            val restored = assetPreferences.getString("assets", null).orEmpty()
+            assertTrue("Barcode metadata must survive backup", restored.contains("\"barcode\":\"123456\""))
+            assertTrue("Asset photo reference must survive backup", restored.contains("asset-instrumentation-roundtrip.img"))
+        } finally {
+            if (hadOriginalPhoto && originalPhoto != null) {
+                photo.writeBytes(originalPhoto)
+            } else {
+                photo.delete()
+            }
+            val editor = assetPreferences.edit()
+            if (originalAssetsJson == null) editor.remove("assets") else editor.putString("assets", originalAssetsJson)
+            editor.commit()
+        }
+    }
+
+    @Test
+    fun missingReferencedAssetPhotoIsRejectedBeforeExistingPreferencesAreChanged() {
+        val assetPreferences = context.getSharedPreferences("dachamate_household_assets", Context.MODE_PRIVATE)
+        val key = "assets"
+        val originalValue = assetPreferences.getString(key, null)
+        try {
+            val root = JSONObject(String(GardenBackupStore.createBackup(context), Charsets.UTF_8))
+            val assetStore = root.getJSONObject("preferences").getJSONObject("dachamate_household_assets")
+            assetStore.put(
+                key,
+                JSONObject()
+                    .put("type", "string")
+                    .put("value", """[{"id":"asset-missing","gardenId":"g","name":"Mower","photoFileName":"missing-asset-photo.img"}]"""),
+            )
+            root.put("plantPhotos", org.json.JSONArray())
+
+            try {
+                GardenBackupStore.restoreBackup(context, root.toString().toByteArray(Charsets.UTF_8))
+                throw AssertionError("Backup with a missing asset photo must be rejected")
+            } catch (expected: IllegalArgumentException) {
+                // Asset photo references are validated before preference or photo mutation.
+            }
+            assertEquals("Invalid backup must not mutate asset preferences", originalValue, assetPreferences.getString(key, null))
+        } finally {
+            val editor = assetPreferences.edit()
+            if (originalValue == null) editor.remove(key) else editor.putString(key, originalValue)
+            editor.commit()
+        }
+    }
+
+    @Test
     fun backupExcludesInterruptedPhotoRollbackFilesButKeepsRealPhotos() {
         val directory = java.io.File(context.filesDir, "plant-photos")
         assertTrue("Photo directory must be creatable", directory.exists() || directory.mkdirs())
