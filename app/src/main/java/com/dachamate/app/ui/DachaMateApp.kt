@@ -4933,15 +4933,6 @@ private fun SoilProfileCard(profile: SoilProfile, onEdit: () -> Unit, onDelete: 
             if (profile.organicMatter.isNotBlank()) Text(stringResource(R.string.soil_organic_value, profile.organicMatter), color = Muted)
             if (profile.notes.isNotBlank()) Text(profile.notes, color = Muted)
             Text(date, color = Muted, style = MaterialTheme.typography.labelSmall)
-            OutlinedButton(onClick = onPhoto, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    if (locale.language == "en") {
-                        if (asset.photoFileName.isBlank()) "Add asset photo" else "Replace asset photo"
-                    } else {
-                        if (asset.photoFileName.isBlank()) "Добавить фото вещи" else "Заменить фото вещи"
-                    },
-                )
-            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(if (locale.language == "en") "Edit" else "Изменить") }
                 OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) { Text(if (locale.language == "en") "Delete" else "Удалить") }
@@ -5544,6 +5535,15 @@ private fun HouseholdAssetCard(asset: HouseholdAsset, onEdit: () -> Unit, onDele
                 color = Muted, style = MaterialTheme.typography.bodySmall,
             )
             if (asset.notes.isNotBlank()) Text(asset.notes, color = Muted)
+            OutlinedButton(onClick = onPhoto, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    if (locale.language == "en") {
+                        if (asset.photoFileName.isBlank()) "Add asset photo" else "Replace asset photo"
+                    } else {
+                        if (asset.photoFileName.isBlank()) "Добавить фото вещи" else "Заменить фото вещи"
+                    },
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text(if (LocalContext.current.resources.configuration.locales[0].language == "en") "Edit" else "Изменить") }
                 OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) { Text(if (LocalContext.current.resources.configuration.locales[0].language == "en") "Delete" else "Удалить") }
