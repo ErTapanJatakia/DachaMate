@@ -694,4 +694,24 @@
     <string name="analytics_sales_period_previous">Предыдущий год</string>
     <string name="analytics_sales_period_next">Следующий год</string>
     <string name="analytics_sales_period_empty">За этот год нет продаж или совместимых данных о затратах.</string>
+    <string name="purchase_order_create">Создать черновик заказа</string>
+    <string name="purchase_order_duplicate">Для этого плана уже существует активный заказ.</string>
+    <string name="purchase_orders_title">Заказы на закупку</string>
+    <string name="purchase_order_dialog_title">Черновик заказа на закупку</string>
+    <string name="purchase_order_preview">Позиций: %1$d</string>
+    <string name="purchase_order_line">%1$s — %2$s %3$s</string>
+    <string name="purchase_order_more_lines">И ещё позиций: %1$d</string>
+    <string name="purchase_order_supplier_label">Поставщик (необязательно)</string>
+    <string name="purchase_order_notes_label">Примечание</string>
+    <string name="purchase_order_dialog_confirm">Создать</string>
+    <string name="purchase_order_dialog_cancel">Закрыть</string>
+    <string name="purchase_order_status_draft">Черновик</string>
+    <string name="purchase_order_status_ordered">Заказ оформлен</string>
+    <string name="purchase_order_status_cancelled">Отменён</string>
+    <string name="purchase_order_created">Создан: %1$s</string>
+    <string name="purchase_order_no_supplier">Поставщик не указан</string>
+    <string name="purchase_order_supplier">Поставщик: %1$s</string>
+    <string name="purchase_order_mark_ordered">Отметить как заказанный</string>
+    <string name="purchase_order_cancel">Отменить</string>
+    <string name="purchase_order_ordered_note">После доставки внесите фактическую поставку в раздел «Запасы». Черновик и статус заказа не изменяют остатки.</string>
 </resources>
