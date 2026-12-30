@@ -694,4 +694,6 @@
     <string name="analytics_sales_period_previous">Previous year</string>
     <string name="analytics_sales_period_next">Next year</string>
     <string name="analytics_sales_period_empty">No sales or compatible cost records are available for this year.</string>
+    <string name="analytics_resource_water_intensity">Logged irrigation per harvested unit: %1$s L / %2$s</string>
+    <string name="analytics_resource_water_intensity_note">Calculated only for one garden, one year and a compatible harvest unit when irrigation has been logged.</string>
 </resources>
