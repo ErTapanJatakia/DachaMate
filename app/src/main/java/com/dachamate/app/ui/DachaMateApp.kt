@@ -4153,13 +4153,12 @@ internal fun GardenPlanner(
                                                     } else false
                                                 }
                                                 .focusable(enabled = cellCanActivate)
-                                                // Keep one focus target; pointer and accessibility activation
-                                                // are separate input paths that invoke the same placement action.
+                                                // Pointer taps and accessibility click actions share the same
+                                                // placement callback without creating a second clickable focus node.
                                                 .pointerInput(cellCanActivate, plantBeingMoved?.id, occupants) {
-                                                    if (cellCanActivate) {
-                                                        detectTapGestures(onTap = { activateCell() })
-                                                    }
+                                                    if (cellCanActivate) detectTapGestures(onTap = { activateCell() })
                                                 }
+                                                .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
                                                 .semantics(mergeDescendants = true) {
                                                     contentDescription = buildString {
                                                         append(gridPositionLabel)
@@ -4172,8 +4171,7 @@ internal fun GardenPlanner(
                                                         activateCell()
                                                         true
                                                     }
-                                                }
-                                                .testTag("garden_planner_cell_${zone.id}_${x}_${y}"),
+                                                },
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
@@ -4212,8 +4210,7 @@ internal fun GardenPlanner(
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
-                                TextButton(
-                                    onClick = { plantBeingMoved = plant },
+                                Box(
                                     modifier = Modifier
                                         .testTag("garden_move_plant_${plant.id}")
                                         .onPreviewKeyEvent { event ->
@@ -4229,15 +4226,26 @@ internal fun GardenPlanner(
                                                 true
                                             } else false
                                         }
+                                        .focusable()
+                                        .pointerInput(plantBeingMoved?.id) {
+                                            detectTapGestures(onTap = { plantBeingMoved = plant })
+                                        }
+                                        .semantics(mergeDescendants = true) {
+                                            contentDescription = movePlantAccessibilityLabel
+                                            selected = plantBeingMoved?.id == plant.id
+                                            role = Role.Button
+                                            onClick {
+                                                plantBeingMoved = plant
+                                                true
+                                            }
+                                        }
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                 ) {
                                     Text(
                                         stringResource(R.string.garden_move_plant),
-                                        modifier = Modifier.semantics {
-                                            // TextButton's native clickable node owns focus and activation;
-                                            // this child contributes only the accessible label and state.
-                                            contentDescription = movePlantAccessibilityLabel
-                                            selected = plantBeingMoved?.id == plant.id
-                                        },
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.labelLarge,
                                     )
                                 }
                             }
