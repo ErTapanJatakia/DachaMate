@@ -166,6 +166,13 @@ data class ResourceUsageSnapshot(
     val seedQuantityAcquired: Int = 0,
 )
 
+data class WaterHarvestIntensitySummary(
+    val harvestUnit: String,
+    val harvestedQuantity: Double,
+    val irrigationLitres: Double,
+    val litresPerHarvestUnit: Double,
+)
+
 data class SeedUsageSummary(
     val crop: String,
     val batches: Int,
@@ -495,7 +502,7 @@ object GardenAnalyticsRules {
     fun resourceUsageSnapshot(
         seeds: List<SeedBatch>, irrigationRuns: List<IrrigationRun>,
         movements: List<GardenStockMovement>, preservation: List<PreservationBatch>, year: Int,
-        gardenId: String? = null,
+        gardenId: String? = null, harvest: List<HarvestRecord> = emptyList(),
     ): ResourceUsageSnapshot {
         val scope = gardenId?.trim()
         if (gardenId != null && scope.isNullOrBlank()) {
@@ -510,6 +517,31 @@ object GardenAnalyticsRules {
         val normalizedSeeds = scopedSeeds.map(SeedBatchRules::normalize)
         val normalizedRuns = scopedRuns.mapNotNull(IrrigationRules::normalizeRun)
             .filter { runCatching { LocalDate.ofEpochDay(it.recordedEpochDay).year == year }.getOrDefault(false) }
+        // Intensity is only defensible for one explicitly selected garden, one calendar year,
+        // one compatible harvest unit and at least one recorded irrigation run.
+        val waterHarvestIntensity = if (scope != null) {
+            val yearHarvest = harvest.asSequence()
+                .filter { it.gardenId.trim() == scope && HarvestRecordRules.isValidEpochDay(it.harvestedEpochDay) }
+                .map(HarvestRecordRules::normalize)
+                .filter { it.quantity > 0.0 && runCatching { LocalDate.ofEpochDay(it.harvestedEpochDay).year == year }.getOrDefault(false) }
+                .toList()
+            val units = yearHarvest.map { it.unit.trim().lowercase() }.distinct()
+            val harvestedQuantity = yearHarvest.sumOf { it.quantity }
+            val irrigationLitres = normalizedRuns.sumOf { it.estimatedLitres }
+            if (units.size == 1 && yearHarvest.isNotEmpty() && normalizedRuns.isNotEmpty() &&
+                harvestedQuantity.isFinite() && harvestedQuantity > 0.0 && irrigationLitres.isFinite()
+            ) {
+                val litresPerUnit = irrigationLitres / harvestedQuantity
+                litresPerUnit.takeIf { it.isFinite() }?.let {
+                    WaterHarvestIntensitySummary(
+                        harvestUnit = yearHarvest.first().unit,
+                        harvestedQuantity = harvestedQuantity,
+                        irrigationLitres = irrigationLitres,
+                        litresPerHarvestUnit = it,
+                    )
+                }
+            } else null
+        } else null
         val yearMovements = scopedMovements.filter {
             runCatching { LocalDate.ofEpochDay(it.occurredEpochDay).year == year }.getOrDefault(false)
         }
@@ -537,6 +569,7 @@ object GardenAnalyticsRules {
             seedQuantityAcquired = normalizedSeeds.filter { batch ->
                 batch.acquiredEpochDay?.let { day -> runCatching { LocalDate.ofEpochDay(day).year == year }.getOrDefault(false) } == true
             }.sumOf { it.quantity },
+            waterHarvestIntensity = waterHarvestIntensity,
         )
     }
 
