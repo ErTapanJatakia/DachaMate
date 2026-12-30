@@ -63,6 +63,18 @@ object PlantingCalendarRules {
         "cauliflower" to BasePlantingWindow("INDOOR_START", 3, 4, 5, 6),
         "raspberry" to BasePlantingWindow("TRANSPLANT", 3, 4, 4, 5),
         "blackcurrant" to BasePlantingWindow("TRANSPLANT", 3, 4, 4, 5),
+        "blackberry" to BasePlantingWindow("TRANSPLANT", 3, 4, 4, 5),
+        "blueberry" to BasePlantingWindow("TRANSPLANT", 3, 4, 4, 5),
+        "gooseberry" to BasePlantingWindow("TRANSPLANT", 3, 4, 4, 5),
+        "redcurrant" to BasePlantingWindow("TRANSPLANT", 3, 4, 4, 5),
+        "sea-buckthorn" to BasePlantingWindow("TRANSPLANT", 3, 4, 4, 5),
+        "rhubarb" to BasePlantingWindow("TRANSPLANT", 3, 4, 4, 5),
+        "asparagus" to BasePlantingWindow("TRANSPLANT", 3, 4, 4, 5),
+        "kale" to BasePlantingWindow("DIRECT_SOW", 3, 5, 3, 5),
+        "arugula" to BasePlantingWindow("DIRECT_SOW", 3, 5, 3, 5),
+        "chard" to BasePlantingWindow("DIRECT_SOW", 4, 5, 4, 5),
+        "watermelon" to BasePlantingWindow("INDOOR_START", 3, 4, 5, 6, true),
+        "melon" to BasePlantingWindow("INDOOR_START", 3, 4, 5, 6, true),
     )
 
     fun windowFor(cropId: String, region: PlantingRegion): PlantingWindow? {
