@@ -2078,6 +2078,59 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 )
                                             }
                                         }
+                                        val hasEquivalentOrder = GardenPurchaseOrderRules.hasEquivalentOpenOrder(
+                                            purchaseOrders,
+                                            selectedGardenId,
+                                            replenishmentPlan,
+                                        )
+                                        if (replenishmentPlan.isNotEmpty()) {
+                                            Button(
+                                                onClick = { purchaseOrderDraftPlan = replenishmentPlan },
+                                                enabled = !hasEquivalentOrder,
+                                            ) {
+                                                Text(stringResource(R.string.purchase_order_create))
+                                            }
+                                            if (hasEquivalentOrder) {
+                                                Text(
+                                                    stringResource(R.string.purchase_order_duplicate),
+                                                    color = Muted,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                )
+                                            }
+                                        }
+                                        val gardenPurchaseOrders = purchaseOrders
+                                            .filter { it.gardenId == selectedGardenId }
+                                            .sortedByDescending { it.createdEpochDay }
+                                        if (gardenPurchaseOrders.isNotEmpty()) {
+                                            Text(
+                                                stringResource(R.string.purchase_orders_title),
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Forest,
+                                            )
+                                            gardenPurchaseOrders.take(10).forEach { order ->
+                                                GardenPurchaseOrderCard(
+                                                    order = order,
+                                                    onMarkOrdered = {
+                                                        val updated = GardenPurchaseOrderRules.markOrdered(order)
+                                                        if (updated != null) {
+                                                            purchaseOrders = GardenPurchaseOrderStore.save(
+                                                                context,
+                                                                purchaseOrders.map { if (it.id == order.id) updated else it },
+                                                            )
+                                                        }
+                                                    },
+                                                    onCancel = {
+                                                        val updated = GardenPurchaseOrderRules.cancel(order)
+                                                        if (updated != null) {
+                                                            purchaseOrders = GardenPurchaseOrderStore.save(
+                                                                context,
+                                                                purchaseOrders.map { if (it.id == order.id) updated else it },
+                                                            )
+                                                        }
+                                                    },
+                                                )
+                                            }
+                                        }
                                         val purchaseAlerts = GardenPurchaseRules.alerts(
                                             purchases, selectedGardenId, LocalDate.now().toEpochDay(),
                                         )
