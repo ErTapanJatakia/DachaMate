@@ -207,6 +207,10 @@ import com.dachamate.app.data.GardenFinanceStore
 import com.dachamate.app.data.GardenPurchase
 import com.dachamate.app.data.GardenPurchaseRules
 import com.dachamate.app.data.GardenPurchaseStore
+import com.dachamate.app.data.GardenPurchaseOrder
+import com.dachamate.app.data.GardenPurchaseOrderRules
+import com.dachamate.app.data.GardenPurchaseOrderStore
+import com.dachamate.app.data.GardenRestockPlanItem
 import com.dachamate.app.data.GardenStockMovementRules
 import com.dachamate.app.data.GardenStockMovementStore
 import com.dachamate.app.data.DachaRecordRules
@@ -402,6 +406,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     var memberPendingDeletion by remember { mutableStateOf<HouseholdMember?>(null) }
     var gardenExpenses by remember { mutableStateOf(GardenFinanceStore.loadExpenses(context)) }
     var gardenPurchases by remember { mutableStateOf(GardenPurchaseStore.load(context)) }
+    var purchaseOrders by remember { mutableStateOf(GardenPurchaseOrderStore.load(context)) }
+    var purchaseOrderDraftPlan by remember { mutableStateOf<List<GardenRestockPlanItem>?>(null) }
     var stockThresholds by remember { mutableStateOf(StockThresholdStore.load(context)) }
     var stockThresholdDrafts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var maintenanceStatusFilter by rememberSaveable { mutableStateOf("ALL") }
@@ -2072,6 +2078,59 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 )
                                             }
                                         }
+                                        val hasEquivalentOrder = GardenPurchaseOrderRules.hasEquivalentOpenOrder(
+                                            purchaseOrders,
+                                            selectedGardenId,
+                                            replenishmentPlan,
+                                        )
+                                        if (replenishmentPlan.isNotEmpty()) {
+                                            Button(
+                                                onClick = { purchaseOrderDraftPlan = replenishmentPlan },
+                                                enabled = !hasEquivalentOrder,
+                                            ) {
+                                                Text(stringResource(R.string.purchase_order_create))
+                                            }
+                                            if (hasEquivalentOrder) {
+                                                Text(
+                                                    stringResource(R.string.purchase_order_duplicate),
+                                                    color = Muted,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                )
+                                            }
+                                        }
+                                        val gardenPurchaseOrders = purchaseOrders
+                                            .filter { it.gardenId == selectedGardenId }
+                                            .sortedByDescending { it.createdEpochDay }
+                                        if (gardenPurchaseOrders.isNotEmpty()) {
+                                            Text(
+                                                stringResource(R.string.purchase_orders_title),
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Forest,
+                                            )
+                                            gardenPurchaseOrders.take(10).forEach { order ->
+                                                GardenPurchaseOrderCard(
+                                                    order = order,
+                                                    onMarkOrdered = {
+                                                        val updated = GardenPurchaseOrderRules.markOrdered(order)
+                                                        if (updated != null) {
+                                                            purchaseOrders = GardenPurchaseOrderStore.save(
+                                                                context,
+                                                                purchaseOrders.map { if (it.id == order.id) updated else it },
+                                                            )
+                                                        }
+                                                    },
+                                                    onCancel = {
+                                                        val updated = GardenPurchaseOrderRules.cancel(order)
+                                                        if (updated != null) {
+                                                            purchaseOrders = GardenPurchaseOrderStore.save(
+                                                                context,
+                                                                purchaseOrders.map { if (it.id == order.id) updated else it },
+                                                            )
+                                                        }
+                                                    },
+                                                )
+                                            }
+                                        }
                                         val purchaseAlerts = GardenPurchaseRules.alerts(
                                             purchases, selectedGardenId, LocalDate.now().toEpochDay(),
                                         )
@@ -2280,6 +2339,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     irrigationRuns = GardenExportScope.forGarden(irrigationRuns, selectedGardenId) { it.gardenId },
                                     completedSeasonalTaskIds = completedTaskIds,
                                     purchases = GardenExportScope.forGarden(gardenPurchases, selectedGardenId) { it.gardenId },
+                                    purchaseOrders = GardenExportScope.forGarden(purchaseOrders, selectedGardenId) { it.gardenId },
                                     stockMovements = GardenExportScope.forGarden(stockMovements, selectedGardenId) { it.gardenId },
                                     preservationBatches = GardenExportScope.forGarden(preservationBatches, selectedGardenId) { it.gardenId },
                                     infrastructureOverlays = GardenExportScope.forGarden(infrastructureOverlays, selectedGardenId) { it.gardenId },
@@ -2709,6 +2769,27 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         stockMovements = GardenStockMovementStore.save(context, stockMovements + result.movement)
                     }
                     purchasePendingConsumption = null
+                },
+            )
+        }
+        if (purchaseOrderDraftPlan != null) {
+            val draftPlan = purchaseOrderDraftPlan.orEmpty()
+            GardenPurchaseOrderDialog(
+                plan = draftPlan,
+                onDismiss = { purchaseOrderDraftPlan = null },
+                onSave = { supplier, notes ->
+                    val order = GardenPurchaseOrderRules.createDraft(
+                        gardenId = selectedGardenId,
+                        plan = draftPlan,
+                        createdEpochDay = LocalDate.now().toEpochDay(),
+                        supplier = supplier,
+                        notes = notes,
+                        existing = purchaseOrders,
+                    )
+                    if (order != null) {
+                        purchaseOrders = GardenPurchaseOrderStore.save(context, purchaseOrders + order)
+                    }
+                    purchaseOrderDraftPlan = null
                 },
             )
         }
@@ -6135,6 +6216,133 @@ private fun CompanionPairCheck(guide: PlantGuide, languageTag: String) {
                 color = Muted,
                 style = MaterialTheme.typography.bodySmall,
             )
+        }
+    }
+}
+
+@Composable
+private fun GardenPurchaseOrderDialog(
+    plan: List<GardenRestockPlanItem>,
+    onDismiss: () -> Unit,
+    onSave: (supplier: String, notes: String) -> Unit,
+) {
+    var supplier by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.purchase_order_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.purchase_order_preview, plan.size), fontWeight = FontWeight.SemiBold)
+                plan.take(12).forEach { item ->
+                    Text(
+                        stringResource(
+                            R.string.purchase_order_line,
+                            item.itemName,
+                            "%.2f".format(item.suggestedQuantity),
+                            item.unit,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (plan.size > 12) {
+                    Text(
+                        stringResource(R.string.purchase_order_more_lines, plan.size - 12),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                OutlinedTextField(
+                    value = supplier,
+                    onValueChange = { supplier = it.take(100) },
+                    label = { Text(stringResource(R.string.purchase_order_supplier_label)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it.take(1000) },
+                    label = { Text(stringResource(R.string.purchase_order_notes_label)) },
+                    minLines = 2,
+                    maxLines = 3,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(supplier, notes) }) {
+                Text(stringResource(R.string.purchase_order_dialog_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.purchase_order_dialog_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun GardenPurchaseOrderCard(
+    order: GardenPurchaseOrder,
+    onMarkOrdered: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val statusText = when (order.status) {
+        "ORDERED" -> stringResource(R.string.purchase_order_status_ordered)
+        "CANCELLED" -> stringResource(R.string.purchase_order_status_cancelled)
+        else -> stringResource(R.string.purchase_order_status_draft)
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(statusText, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(
+                    R.string.purchase_order_created,
+                    runCatching { LocalDate.ofEpochDay(order.createdEpochDay).toString() }.getOrDefault("—"),
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                if (order.supplier.isBlank()) stringResource(R.string.purchase_order_no_supplier)
+                else stringResource(R.string.purchase_order_supplier, order.supplier),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            order.lines.forEach { line ->
+                Text(
+                    stringResource(
+                        R.string.purchase_order_line,
+                        line.itemName,
+                        "%.2f".format(line.quantity),
+                        line.unit,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (order.status == "ORDERED") {
+                Text(
+                    stringResource(R.string.purchase_order_ordered_note),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (order.status == "DRAFT") {
+                    TextButton(onClick = onMarkOrdered) {
+                        Text(stringResource(R.string.purchase_order_mark_ordered))
+                    }
+                }
+                if (order.status == "DRAFT" || order.status == "ORDERED") {
+                    TextButton(onClick = onCancel) {
+                        Text(stringResource(R.string.purchase_order_cancel))
+                    }
+                }
+            }
         }
     }
 }
