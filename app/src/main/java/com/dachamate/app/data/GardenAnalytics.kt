@@ -164,6 +164,7 @@ data class ResourceUsageSnapshot(
     val preservedByMethodAndUnit: Map<Pair<String, String>, Double>,
     val seedLotsAcquired: Int = 0,
     val seedQuantityAcquired: Int = 0,
+    val waterHarvestIntensity: WaterHarvestIntensitySummary? = null,
 )
 
 data class WaterHarvestIntensitySummary(
