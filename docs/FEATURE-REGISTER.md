@@ -6,9 +6,9 @@
 **Storage model:** Offline-first, local Android storage.  
 **Locales:** Russian (default) and English (India).
 
-Additional PR #124 branch verification: DM-129 now exposes a garden-scoped preservation-method summary overload with regression coverage; DM-134 recurring maintenance generation has a regression test proving the next occurrence retains garden, assignment, priority and notes while resetting completion state. These remain PR-branch changes until merged.
+Latest implementation reconciliation: PR #124 (accessibility/planner), PR #278 (preservation-to-stock consumption), PR #280 (accessibility runtime evidence) and PR #281 (period-specific profitability) are merged. Accessibility Runtime Tests #434 and #437 each passed 69/69. Implementation completion is tracked separately from physical-device acceptance and formal WCAG assessment.
 
-Status is tracked against V1 `main` at the time of this register revision. PR #42 (utility-meter consumption analytics) and PR #122 (bilingual privacy/accessibility statements) are merged. PR #124 remains open and unmerged; its additional accessibility changes, including the in-app 50–200% text-size slider, are identified separately and are not counted as merged main-branch functionality. The Garden Planner's defined V1 scope is a visual 10×10 zone grid with editable plant-to-zone assignment and coordinates 1–10. That core scope is implemented; optional drag-and-drop and infrastructure overlays are tracked separately as DM-163 and DM-164, not used to hold DM-103 open. A feature is marked implemented when its core workflow exists in the tracked branch; partial means meaningful related functionality exists but the full proposal is not complete. Percentages are engineering estimates of proposal scope, not test-pass rates or formal conformance scores.
+Status is tracked against V1 `main` at the time of this register revision. PR #42, #122, #124, #278, #280 and #281 are merged. The Garden Planner's defined V1 scope is a visual 10×10 zone grid with editable plant-to-zone assignment and coordinates 1–10; optional drag-and-drop and infrastructure overlays are separately tracked as DM-163 and DM-164 and are now implemented and runtime-verified. A feature is marked implemented when its core workflow exists in the tracked branch; physical-device acceptance, formal WCAG criterion review and release publication are separate gates. Partial means meaningful related functionality exists but the full proposal is not complete. Percentages are engineering estimates of proposal scope, not test-pass rates or formal conformance scores.
 
 | ID | Proposed Feature | What it will do? | Priority | Implementation Status |
 |---|---|---|---|---|
@@ -82,7 +82,8 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 ## Progress snapshot
 
 - **Tracked features:** 65 (DM-101–DM-165); existing IDs retained and new proposals appended.
-- **Estimated overall implementation:** 96% (simple unweighted average across all 65 tracked features; proposal-scope estimates, not test coverage).
+- **Features at 100% implementation:** 51 of 65; **14 remain below 100%**.
+- **Estimated overall implementation:** 98% (simple unweighted average across all 65 tracked features; proposal-scope estimates, not test coverage).
 - **Progress bar:** `███████████████████▋` (98%).
 - **Priority definitions:** P0 critical, P1 high, P2 medium, P3 low.
 - **Highest-priority open work:** DM-162 criterion evidence and full-screen reflow; DM-110 temperature-depth in crop guides; DM-114/115 feeding and companion coverage; DM-117 full-season agenda generation; DM-122 alert presentation/notification depth; DM-126 advanced cost allocation; DM-133/134 equipment lifecycle depth; DM-139 purchase-order workflow; DM-142 intensity metrics; DM-144 maintenance cost/yield integration; DM-154 specialist-crop depth; DM-165 Tracer dashboard receipt.
