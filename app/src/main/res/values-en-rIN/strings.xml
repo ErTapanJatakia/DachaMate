@@ -715,4 +715,5 @@
     <string name="purchase_order_mark_ordered">Mark as ordered</string>
     <string name="purchase_order_cancel">Cancel</string>
     <string name="purchase_order_ordered_note">When delivered, record the actual stock in Inventory. Draft and order status changes do not change stock balances.</string>
+    <string name="purchase_orders_title">Purchase orders</string>
 </resources>
