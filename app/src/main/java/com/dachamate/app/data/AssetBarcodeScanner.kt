@@ -14,7 +14,7 @@ import com.google.zxing.common.HybridBinarizer
 /** Offline barcode decoding from a user-selected image; no camera permission or network required. */
 object AssetBarcodeScanner {
     private const val MAX_DIMENSION = 2048
-    private const val MAX_TEXT_LENGTH = 128
+    private const val MAX_TEXT_LENGTH = 100
 
     private val supportedFormats = listOf(
         BarcodeFormat.QR_CODE,
