@@ -3991,9 +3991,13 @@ internal fun GardenPlanner(
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(1f),
                         )
-                        Box(
+                        TextButton(
+                            onClick = { plantBeingMoved = null },
+                            // TextButton owns its focus target; do not wrap it in a
+                            // second requester/focus node that competes with the button.
                             modifier = Modifier
-                                .testTag("garden_planner_cancel_move")
+                                // Attach the requester to the TextButton's own focus target;
+                                // adding another focusable node here creates competing targets.
                                 .focusRequester(cancelMoveFocusRequester)
                                 .onPreviewKeyEvent { event ->
                                     if (
@@ -4004,26 +4008,9 @@ internal fun GardenPlanner(
                                         plantBeingMoved = null
                                         true
                                     } else false
-                                }
-                                .focusable()
-                                .pointerInput(Unit) {
-                                    detectTapGestures(onTap = { plantBeingMoved = null })
-                                }
-                                .semantics(mergeDescendants = true) {
-                                    role = Role.Button
-                                    onClick {
-                                        plantBeingMoved = null
-                                        true
-                                    }
-                                }
-                                .clip(RoundedCornerShape(8.dp))
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                },
                         ) {
-                            Text(
-                                stringResource(R.string.cancel),
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.labelLarge,
-                            )
+                            Text(stringResource(R.string.cancel))
                         }
                     }
                 }
@@ -4147,10 +4134,24 @@ internal fun GardenPlanner(
                                         Box(
                                             Modifier.fillMaxSize()
                                                 .focusRequester(cellFocusRequester)
-                                                // clickable supplies the single native focus target as well as
-                                                // pointer, keyboard, and accessibility activation.
-                                                // Every input path reaches the same placement callback.
-                                                // the same placement callback.
+                                                .onPreviewKeyEvent { event ->
+                                                    if (
+                                                        event.type == KeyEventType.KeyUp &&
+                                                        event.key == Key.Escape &&
+                                                        plantBeingMoved != null
+                                                    ) {
+                                                        plantBeingMoved = null
+                                                        true
+                                                    } else if (
+                                                        cellCanActivate &&
+                                                        event.type == KeyEventType.KeyUp &&
+                                                        (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                                    ) {
+                                                        activateCell()
+                                                        true
+                                                    } else false
+                                                }
+                                                .focusable(enabled = cellCanActivate)
                                                 .clickable(
                                                     enabled = cellCanActivate,
                                                     role = Role.Button,
@@ -4165,7 +4166,6 @@ internal fun GardenPlanner(
                                                         if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
                                                     }
                                                 },
-                                            contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
                                                 text = cellLabel,
