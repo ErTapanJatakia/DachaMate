@@ -4008,7 +4008,8 @@ internal fun GardenPlanner(
                                         plantBeingMoved = null
                                         true
                                     } else false
-                                },
+                                }
+                                .focusable(),
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
@@ -4152,11 +4153,12 @@ internal fun GardenPlanner(
                                                     } else false
                                                 }
                                                 .focusable(enabled = cellCanActivate)
-                                                .clickable(
-                                                    enabled = cellCanActivate,
-                                                    role = Role.Button,
-                                                    onClick = { activateCell() },
-                                                )
+                                                .focusable(enabled = cellCanActivate)
+                                                .pointerInput(cellCanActivate, plantBeingMoved?.id, occupants) {
+                                                    if (cellCanActivate) {
+                                                        detectTapGestures(onTap = { activateCell() })
+                                                    }
+                                                }
                                                 .testTag("garden_planner_cell_${zone.id}_${x}_${y}")
                                                 .semantics(mergeDescendants = true) {
                                                     contentDescription = buildString {
@@ -4164,6 +4166,11 @@ internal fun GardenPlanner(
                                                         if (occupants.isNotEmpty()) append(": " + occupants.joinToString { it.name })
                                                         if (cellOverlays.isNotEmpty()) append(": " + cellOverlays.joinToString { it.label + " " + overlayTypeLabels[it.id].orEmpty() })
                                                         if (moveTargetActionLabel.isNotEmpty()) append(". " + moveTargetActionLabel)
+                                                    }
+                                                    role = Role.Button
+                                                    onClick(label = moveTargetActionLabel) {
+                                                        activateCell()
+                                                        true
                                                     }
                                                 },
                                         ) {
