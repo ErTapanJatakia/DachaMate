@@ -696,4 +696,23 @@
     <string name="analytics_sales_period_empty">No sales or compatible cost records are available for this year.</string>
     <string name="analytics_resource_water_intensity">Logged irrigation per harvested unit: %1$s L / %2$s</string>
     <string name="analytics_resource_water_intensity_note">Calculated only for one garden, one year and a compatible harvest unit when irrigation has been logged.</string>
+    <string name="purchase_order_create">Create draft purchase order</string>
+    <string name="purchase_order_duplicate">An active order already covers this restock plan.</string>
+    <string name="purchase_order_dialog_title">Draft purchase order</string>
+    <string name="purchase_order_preview">Line items: %1$d</string>
+    <string name="purchase_order_line">%1$s — %2$s %3$s</string>
+    <string name="purchase_order_more_lines">And %1$d more items</string>
+    <string name="purchase_order_supplier_label">Supplier (optional)</string>
+    <string name="purchase_order_notes_label">Notes</string>
+    <string name="purchase_order_dialog_confirm">Create</string>
+    <string name="purchase_order_dialog_cancel">Close</string>
+    <string name="purchase_order_status_draft">Draft</string>
+    <string name="purchase_order_status_ordered">Ordered</string>
+    <string name="purchase_order_status_cancelled">Cancelled</string>
+    <string name="purchase_order_created">Created: %1$s</string>
+    <string name="purchase_order_no_supplier">Supplier not specified</string>
+    <string name="purchase_order_supplier">Supplier: %1$s</string>
+    <string name="purchase_order_mark_ordered">Mark as ordered</string>
+    <string name="purchase_order_cancel">Cancel</string>
+    <string name="purchase_order_ordered_note">When delivered, record the actual stock in Inventory. Draft and order status changes do not change stock balances.</string>
 </resources>
