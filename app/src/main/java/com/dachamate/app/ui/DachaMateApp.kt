@@ -5645,7 +5645,7 @@ internal fun DachaPropertyDialog(onDismiss: () -> Unit, onSave: (String, String,
 }
 
 @Composable
-private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, onSave: (String, String, String, String, String, String, String, String, Long?, Double, String, Int, Long?, Int) -> Unit) {
+private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, onSave: (String, String, String, String, String, String, String, String, String, Long?, Double, String, Int, Long?, Int) -> Unit) {
     val locale = LocalContext.current.resources.configuration.locales[0]
     val english = locale.language == "en"
     var name by rememberSaveable(asset?.id) { mutableStateOf(asset?.name.orEmpty()) }
@@ -5656,6 +5656,7 @@ private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, 
     var manufacturer by rememberSaveable(asset?.id) { mutableStateOf(asset?.manufacturer.orEmpty()) }
     var model by rememberSaveable(asset?.id) { mutableStateOf(asset?.model.orEmpty()) }
     var serial by rememberSaveable(asset?.id) { mutableStateOf(asset?.serialNumber.orEmpty()) }
+    var barcode by rememberSaveable(asset?.id) { mutableStateOf(asset?.barcode.orEmpty()) }
     var purchaseDate by rememberSaveable(asset?.id) { mutableStateOf(asset?.purchaseEpochDay?.let { runCatching { LocalDate.ofEpochDay(it).toString() }.getOrDefault("") }.orEmpty()) }
     var purchaseCost by rememberSaveable(asset?.id) { mutableStateOf(if (asset == null || asset.purchaseCost == 0.0) "" else asset.purchaseCost.toString()) }
     var currency by rememberSaveable(asset?.id) { mutableStateOf(asset?.assetCurrency ?: "INR") }
@@ -5679,6 +5680,7 @@ private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, 
             RecordField(manufacturer, { manufacturer = it }, if (english) "Manufacturer" else "Производитель"),
             RecordField(model, { model = it }, if (english) "Model" else "Модель"),
             RecordField(serial, { serial = it }, if (english) "Serial number" else "Серийный номер"),
+            RecordField(barcode, { barcode = it.take(100) }, if (english) "Barcode / asset tag" else "Штрихкод / инвентарный номер"),
             RecordField(purchaseDate, { purchaseDate = it.take(10) }, if (english) "Purchase date (YYYY-MM-DD)" else "Дата покупки (ГГГГ-ММ-ДД)"),
             RecordField(purchaseCost, { purchaseCost = it.filter { ch -> ch.isDigit() || ch == '.' } }, if (english) "Purchase cost" else "Стоимость покупки"),
             RecordField(currency, { currency = it.take(3).uppercase() }, if (english) "Currency (ISO code)" else "Валюта (код ISO)"),
@@ -5688,7 +5690,7 @@ private fun HouseholdAssetDialog(asset: HouseholdAsset?, onDismiss: () -> Unit, 
             RecordField(notes, { notes = it }, stringResource(R.string.dacha_notes)),
         ),
         onDismiss = onDismiss,
-        onSave = { onSave(name, category, room, condition, notes, manufacturer, model, serial, purchaseEpoch, cost ?: 0.0, currency, life, warrantyEpoch, interval) },
+        onSave = { onSave(name, category, room, condition, notes, manufacturer, model, serial, barcode, purchaseEpoch, cost ?: 0.0, currency, life, warrantyEpoch, interval) },
         enabled = name.isNotBlank() && datesValid && costValid && life in 0..100 && interval in 0..36500,
     )
 }
