@@ -292,6 +292,7 @@ import com.dachamate.app.ui.AddSoilAmendmentDialog
 import com.dachamate.app.ui.PropertyInspectionHistoryCard
 import com.dachamate.app.ui.AddPropertyInspectionDialog
 import com.dachamate.app.data.PlantKnowledgeBase
+import com.dachamate.app.data.PlantTemperatureKnowledgeBase
 import com.dachamate.app.data.PlantProtectionGuide
 import com.dachamate.app.data.PlantProtectionKnowledgeBase
 import com.dachamate.app.data.GardenRecommendationRules
@@ -3863,6 +3864,9 @@ private fun PlantGuideCard(guide: PlantGuide, languageTag: String, region: Plant
             GuideLine(stringResource(R.string.guide_light), if (english) guide.lightEn else guide.lightRu)
             GuideLine(stringResource(R.string.guide_soil), if (english) guide.soilEn else guide.soilRu)
             GuideLine(stringResource(R.string.guide_water), if (english) guide.waterEn else guide.waterRu)
+            PlantTemperatureKnowledgeBase.find(guide.id)?.let { temperature ->
+                GuideLine(if (english) "Temperature guidance" else "Температурный режим", temperature.describe(languageTag))
+            }
             GuideLine(stringResource(R.string.guide_companions), if (english) guide.companionsEn else guide.companionsRu)
             CompanionPlantingRules.companionsFor(guide.id, languageTag).takeIf { it.isNotEmpty() }?.let { companions ->
                 GuideLine(if (english) "Beneficial neighbours" else "Полезные соседи", companions.joinToString(", "))
