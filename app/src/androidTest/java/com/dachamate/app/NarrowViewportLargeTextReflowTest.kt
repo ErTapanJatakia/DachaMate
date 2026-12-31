@@ -93,7 +93,8 @@ class NarrowViewportLargeTextReflowTest {
                 .filter { node ->
                     val bounds = node.boundsInRoot
                     bounds.width > 0f && bounds.height > 0f &&
-                        bounds.bottom > viewport.top && bounds.top < viewport.bottom
+                        bounds.bottom > viewport.top && bounds.top < viewport.bottom &&
+                        bounds.right > viewport.left && bounds.left < viewport.right
                 }
             assertTrue("Destination $index must expose actionable controls", visibleActions.isNotEmpty())
             visibleActions.forEach { node ->
