@@ -675,7 +675,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         textScalePercent = textScalePercent,
     ) {
         ProvideDachaWindowLayout { windowLayout ->
-        val useRail = windowLayout.widthClass.useNavigationRail
+        // A narrow phone cannot provide six 48dp bottom targets plus readable labels.
+        // Move navigation to the vertical rail below 360dp to preserve target size and reflow.
+        val useRail = windowLayout.widthClass.useNavigationRail || windowLayout.maxWidth < 360.dp
         val currentGardenName = gardens.firstOrNull { it.id == selectedGardenId }?.name.orEmpty()
         val dueWaterCount = gardenPlants.count { it.nextWateringEpochDay <= LocalDate.now().toEpochDay() }
         val distinctBedsCount = gardenPlants.map { it.bed.trim() }.filter { it.isNotBlank() }.distinct().size
