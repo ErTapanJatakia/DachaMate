@@ -39,15 +39,22 @@ run_batch "asset-barcode-offline-decoding" "com.dachamate.app.data.AssetBarcodeS
 echo "::group::Configure 320dp viewport and 200% system font scale"
 if adb shell wm size 320x720 \
   && adb shell wm density 160 \
-  && adb shell settings put system font_scale 2.0; then
+  && adb shell settings put system font_scale 2.0 \
+  && adb shell rm -rf /sdcard/Download/dachamate-a11y-reflow \
+  && adb shell mkdir -p /sdcard/Download/dachamate-a11y-reflow; then
   echo "Effective emulator size: $(adb shell wm size)"
   echo "Effective emulator density: $(adb shell wm density)"
   echo "Effective Android font scale: $(adb shell settings get system font_scale)"
   run_batch "narrow-large-text-reflow" "com.dachamate.app.NarrowViewportLargeTextReflowTest"
   screenshot_dir="$batch_root/narrow-large-text-reflow/screenshots"
   mkdir -p "$screenshot_dir"
-  if adb pull /sdcard/Android/data/com.dachamate.app.debug/files/a11y-reflow "$screenshot_dir"; then
-    echo "Captured six narrow-viewport destination screenshots."
+  if adb pull /sdcard/Download/dachamate-a11y-reflow "$screenshot_dir"; then
+    screenshot_count=$(find "$screenshot_dir" -type f -name '*.png' | wc -l | tr -d ' ')
+    echo "Retrieved $screenshot_count narrow-viewport destination screenshots."
+    if [ "$(cat "$batch_root/narrow-large-text-reflow/exit-code.txt" 2>/dev/null)" = "0" ] && [ "$screenshot_count" -ne 6 ]; then
+      echo "Expected six screenshots from a passing narrow-viewport batch."
+      failures=$((failures + 1))
+    fi
   else
     echo "Failed to retrieve narrow-viewport accessibility screenshots."
     failures=$((failures + 1))
