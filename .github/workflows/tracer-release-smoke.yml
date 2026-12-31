@@ -108,7 +108,8 @@ jobs:
               cat "$RUNNER_TEMP/tracer-smoke-errors.log"
               exit 1
             fi
-            if ! adb logcat -d -s DachaMateTracerSmoke:I | grep -q "Submitted one static NON_FATAL event"; then
+            adb logcat -d -s DachaMateTracerSmoke:I > "$RUNNER_TEMP/tracer-smoke-info.log"
+            if ! grep -q "Submitted one static NON_FATAL event" "$RUNNER_TEMP/tracer-smoke-info.log"; then
               echo "::error::The app did not confirm the Tracer smoke-event API call."
               exit 1
             fi
