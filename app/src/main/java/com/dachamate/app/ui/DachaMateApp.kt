@@ -332,6 +332,7 @@ private val Cream: Color
 private val Muted: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
     val context = LocalContext.current
@@ -882,13 +883,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         ),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                Row(
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
                         .testTag("garden_selector_row"),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     gardens.forEach { garden ->
                         DachaPillTab(
@@ -980,12 +980,12 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             subtitle = stringResource(R.string.garden_subtitle),
                             icon = Icons.Filled.LocalFlorist,
                         )
-                        Row(
+                        FlowRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
                                 .testTag("garden_view_mode_row"),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             DachaPillTab(
                                 label = stringResource(R.string.garden_list_view),
