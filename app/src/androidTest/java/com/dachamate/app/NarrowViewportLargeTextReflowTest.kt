@@ -37,6 +37,16 @@ class NarrowViewportLargeTextReflowTest {
 
     @Test
     fun allSixDestinationsRemainReachableWithVisibleLabelsAtNarrowViewportAndLargeText() {
+        val configuration = composeRule.activity.resources.configuration
+        assertTrue(
+            "The reflow batch must run at a compact viewport no wider than 320dp (was ${configuration.screenWidthDp}dp)",
+            configuration.screenWidthDp <= 320,
+        )
+        assertTrue(
+            "The reflow batch must run at 200% system font scale (was ${configuration.fontScale})",
+            configuration.fontScale >= 1.95f,
+        )
+
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val labels = listOf(
             R.string.nav_home,
