@@ -94,10 +94,37 @@ class NarrowViewportLargeTextReflowTest {
                 val rowBounds = gardenActions.fetchSemanticsNode().boundsInRoot
                 val actionBounds = addZone.fetchSemanticsNode().boundsInRoot
                 assertTrue(
-                    "The Add zone action must be fully reachable inside the horizontally scrollable garden action row",
+                    "The Add zone action must be fully reachable inside the wrapping garden action row",
                     actionBounds.left >= rowBounds.left - 1f &&
                         actionBounds.right <= rowBounds.right + 1f &&
                         actionBounds.width > 0f,
+                )
+            }
+
+            if (index == 4) {
+                val libraryCategories = composeRule.onNodeWithTag("library_category_filters")
+                libraryCategories.assertIsDisplayed()
+                val libraryBounds = libraryCategories.fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "Library category filters must remain within the narrow viewport",
+                    libraryBounds.left >= viewport.left - 1f &&
+                        libraryBounds.right <= viewport.right + 1f,
+                )
+                val guideCategory = composeRule.onNodeWithText(context.getString(R.string.library_short))
+                guideCategory.assertIsDisplayed()
+                val guideBounds = guideCategory.fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "The Guide category must wrap within the available width",
+                    guideBounds.left >= libraryBounds.left - 1f &&
+                        guideBounds.right <= libraryBounds.right + 1f,
+                )
+                val regionFilters = composeRule.onNodeWithTag("planting_region_filters")
+                regionFilters.assertIsDisplayed()
+                val regionBounds = regionFilters.fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "Planting-region filters must remain within the narrow viewport",
+                    regionBounds.left >= viewport.left - 1f &&
+                        regionBounds.right <= viewport.right + 1f,
                 )
             }
 
@@ -159,14 +186,14 @@ class NarrowViewportLargeTextReflowTest {
 
         }
 
-        // The global garden selector is a separate horizontal row shared by every destination.
-        // Verify its trailing Manage action can be scrolled fully into view at the compact width.
+        // The global garden selector is a wrapping row shared by every destination.
+        // Verify its trailing Manage action wraps and remains fully reachable at the compact width.
         composeRule.onNodeWithTag("bottom_navigation_0").performClick()
         composeRule.waitForIdle()
         val gardenSelector = composeRule.onNodeWithTag("garden_selector_row")
         gardenSelector.assertIsDisplayed()
         val manageGardens = composeRule.onNodeWithText(context.getString(R.string.manage_gardens))
-        // The global selector can wrap; bring its trailing action into the vertical viewport.
+        // Bring its trailing action into the vertical viewport; no horizontal scrolling is needed.
         manageGardens.performScrollTo()
         composeRule.waitForIdle()
         manageGardens.assertIsDisplayed()
@@ -174,7 +201,7 @@ class NarrowViewportLargeTextReflowTest {
         val selectorBounds = gardenSelector.fetchSemanticsNode().boundsInRoot
         val manageBounds = manageGardens.fetchSemanticsNode().boundsInRoot
         assertTrue(
-            "The Manage gardens action must be fully reachable inside the horizontally scrollable global selector",
+            "The Manage gardens action must be fully reachable inside the wrapping global selector",
             manageBounds.left >= selectorBounds.left - 1f &&
                 manageBounds.right <= selectorBounds.right + 1f &&
                 manageBounds.width > 0f,
