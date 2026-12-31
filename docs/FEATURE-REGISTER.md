@@ -103,3 +103,18 @@ Status is tracked against V1 `main` at the time of this register revision. PR #4
 - Keep core functionality offline-first and free of paid APIs/services.
 - Russian remains the default locale; English (India) remains supported.
 - Every merged feature batch must pass the full GitHub Actions workflow, including unit tests, debug/release APK assembly, signing-certificate verification and artifact upload.
+
+
+## Evidence refresh — 1 January 2027
+
+Main commit `b96dc6e4ae1f4b51fee752ffa59ceb5497b97a01` completed Accessibility Runtime Tests #554 (run `53046643261`, artifact `DachaMate-Accessibility-Runtime-554`, artifact ID `18363757741`) with **80/80 instrumentation tests passed, zero failures, zero errors and zero skips**. The four system-bar profile batches each passed their explicit orientation and dp-range assertions: phone portrait (360×800 logical profile), phone landscape (640×360), tablet portrait (800×1280), and tablet landscape (1280×800), at 160dpi. Each test checked main-content, top-anchor and selected-navigation bounds against the runtime status/navigation/cutout insets. The six 320dp / 200%-system-font-scale screenshots were retrieved and visually inspected; the OCR quality gate passed and no Quickstep/unresponsive-system overlay or scoped FATAL EXCEPTION/ANR marker was found. The screenshots continue to show partially clipped horizontally scrollable garden-selector/action rows at the viewport edge; issue #316 therefore remains open.
+
+The same commit passed Android Build #1339 (run `53046643256`), including production-certificate verification and signed-release APK provenance attestation, CodeQL #338 (run `53046643245`), Gitleaks #338 (run `53046643222`) and OpenSSF Scorecard #71 (run `53046643305`). These are intermediate CI build outputs, not the final user-acceptance APK.
+
+**Scope limitation:** the four logical emulator profiles provide focused safe-area regression evidence, not universal certification for every Android device, OEM skin, physical cutout, gesture/three-button navigation mode, IME/keyboard state or screen. Physical-device acceptance remains deferred. DM-162 remains at its previously recorded 65% estimate; the passing tests do not close the 55-criterion assessment or establish WCAG 2.2 AA conformance.
+
+## Updated open engineering follow-ups
+
+- **DM-162 / Issue #316:** retain as open. The 320dp / 200% screenshots show the six destinations remain navigable, but the garden-selector/action rows remain horizontally scrollable with adjacent controls partly outside the visible viewport. Representative content-heavy screen workflows, horizontal-scroll discoverability and label/action exposure still require remediation and evidence. The four-profile safe-area matrix now passes but is not universal-device certification.
+- **DM-167 / Issue #320:** source-backed dispositions are recorded in the issue discussion for garden-export temp staging, storage/string heuristics, Tracer placeholder credentials, exported component permissions, logging and public root certificates. The Tracer SDK's weak-RNG heuristic and third-party SDK logging/temp-file behavior remain unresolved pending vendor/bytecode/runtime evidence. Keep the issue open; do not suppress findings or claim full SDK safety.
+- **DM-165:** remains deliberately deferred until every other register item and engineering follow-up is complete. Do not dispatch the one-shot Tracer dashboard smoke workflow yet.
