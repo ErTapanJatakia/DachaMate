@@ -8,6 +8,8 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -1706,6 +1708,44 @@ class SettingsLargeTextReflowAccessibilityTest {
             .config[SemanticsProperties.ToggleableState]
         assertTrue("The Harvest notification option must remain operable at 200% system text scale", before != after)
     }
+    @Test
+    fun primaryDestinationsDoNotHorizontallyOverflowAtTwoHundredPercentSystemTextScale() {
+        // This is a focused native reflow regression check, not a complete WCAG reflow pass.
+        // Exercise each primary destination at the system's 200% font scale and ensure every
+        // currently displayed semantics target remains inside the app viewport horizontally.
+        val viewport = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue("The app viewport must have a measurable width", viewport.width > 0f)
+
+        repeat(6) { index ->
+            val tab = composeRule.onNodeWithTag("bottom_navigation_$index")
+            tab.assertIsDisplayed()
+            tab.performClick()
+            composeRule.waitForIdle()
+            tab.assertIsSelected()
+
+            val visibleNodes = composeRule.onAllNodes(isDisplayed(), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+            assertTrue("Destination $index should expose visible semantics nodes", visibleNodes.isNotEmpty())
+            visibleNodes.forEach { node ->
+                val bounds = node.boundsInRoot
+                assertTrue(
+                    "Visible semantics node extends beyond the left viewport edge on destination $index: $bounds",
+                    bounds.left >= viewport.left - 1f,
+                )
+                assertTrue(
+                    "Visible semantics node extends beyond the right viewport edge on destination $index: $bounds",
+                    bounds.right <= viewport.right + 1f,
+                )
+            }
+
+            val navBounds = tab.fetchSemanticsNode().boundsInRoot
+            val widthDp = with(composeRule.density) { navBounds.width.toDp() }
+            val heightDp = with(composeRule.density) { navBounds.height.toDp() }
+            assertTrue("Navigation target $index must remain at least 48dp wide at 200% text scale", widthDp >= 48.dp)
+            assertTrue("Navigation target $index must remain at least 48dp high at 200% text scale", heightDp >= 48.dp)
+        }
+    }
+
 }
 
 
