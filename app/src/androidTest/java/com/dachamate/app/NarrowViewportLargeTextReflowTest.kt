@@ -1,12 +1,19 @@
 package com.dachamate.app
 
+import android.graphics.Bitmap
+import java.io.File
+import java.io.FileOutputStream
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -57,6 +64,12 @@ class NarrowViewportLargeTextReflowTest {
             R.string.nav_settings,
         )
 
+        val viewport = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue("The compact viewport should be approximately 320dp wide", viewport.width in 318f..322f)
+        val screenshotDirectory = File(context.getExternalFilesDir(null), "a11y-reflow")
+        screenshotDirectory.deleteRecursively()
+        assertTrue("Screenshot evidence directory must be created", screenshotDirectory.mkdirs())
+
         labels.forEachIndexed { index, resource ->
             val expectedLabel = context.getString(resource)
             val item = composeRule.onNodeWithTag("bottom_navigation_$index")
@@ -71,6 +84,40 @@ class NarrowViewportLargeTextReflowTest {
             composeRule.waitForIdle()
             item.assertIsSelected()
             item.assertIsDisplayed()
+
+            val navBounds = item.fetchSemanticsNode().boundsInRoot
+            val navWidthDp = with(composeRule.density) { navBounds.width.toDp() }
+            val navHeightDp = with(composeRule.density) { navBounds.height.toDp() }
+            assertTrue("Navigation target $index must be at least 48dp wide", navWidthDp >= 48.dp)
+            assertTrue("Navigation target $index must be at least 48dp high", navHeightDp >= 48.dp)
+
+            val visibleActions = composeRule.onAllNodes(hasClickAction(), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .filter { node ->
+                    val bounds = node.boundsInRoot
+                    bounds.width > 0f && bounds.height > 0f &&
+                        bounds.bottom > viewport.top && bounds.top < viewport.bottom
+                }
+            assertTrue("Destination $index must expose actionable controls", visibleActions.isNotEmpty())
+            visibleActions.forEach { node ->
+                val bounds = node.boundsInRoot
+                assertTrue(
+                    "Actionable control extends beyond the left viewport edge on destination $index: $bounds",
+                    bounds.left >= viewport.left - 1f,
+                )
+                assertTrue(
+                    "Actionable control extends beyond the right viewport edge on destination $index: $bounds",
+                    bounds.right <= viewport.right + 1f,
+                )
+            }
+
+            val screenshot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            val file = File(screenshotDirectory, "destination_$index.png")
+            FileOutputStream(file).use { output ->
+                assertTrue("Screenshot must be encoded for destination $index", screenshot.compress(Bitmap.CompressFormat.PNG, 100, output))
+            }
+            screenshot.recycle()
+            assertTrue("Screenshot evidence must exist for destination $index", file.exists() && file.length() > 0L)
         }
     }
 }
