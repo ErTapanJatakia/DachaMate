@@ -1,6 +1,6 @@
 # Tracer Android integration
 
-**Integration:** Tracer Android SDK 1.6.0  
+**Integration:** Tracer Android SDK 1.7.0  
 **Application:** DachaMate V1.0.0 (`com.dachamate.app`)  
 **Scope:** Release crash reports, ANR reports, crash-free sessions and release mapping uploads.
 
@@ -27,7 +27,7 @@ Tracer's Android SDK is the recommended integration for Android. The Sentry DSN 
 
 ## Build and release behavior
 
-- Tracer plugin version: `1.6.0`.
+- Tracer Gradle plugin and platform BOM version: `1.7.0`.
 - Release mapping upload enabled.
 - Two upload retries.
 - `dontFailOnUploadFailure = true`: a Tracer upload/network failure is a warning and does not block APK assembly.
@@ -43,7 +43,16 @@ DachaMate does not deliberately attach garden/household records, plant photos, b
 
 ## Verification
 
-The repository build workflow runs unit tests, debug/release APK assembly, release signing verification and artifact upload. CI must verify dependency resolution, compile/runtime configuration and release mapping upload behavior. A successful APK build alone does not prove that a crash event has reached the Tracer dashboard; dashboard receipt requires a controlled release-build test and must be recorded separately.
+The standard main-branch build verifies dependency resolution, debug/release APK assembly, APK signature and configured-certificate equality, and release artifact attestation. It also confirms that both Tracer build credentials are injected into the Gradle process without exposing their values.
+
+Release diagnostics are configured for crash and ANR reporting and crash-free session measurement. Debug builds are disabled. The current V1 release build has `isMinifyEnabled = false`, so it does not generate an R8 mapping file; readable application stack traces are not obfuscated by R8. The Tracer Gradle plugin's mapping-upload option remains enabled for a future minified release, but no mapping-upload success is claimed for the current unminified APK. If minification is enabled later, the mapping upload must be revalidated on the exact release build.
+
+### One-shot release smoke event
+
+`.github/workflows/tracer-release-smoke.yml` is a manually dispatched, main-branch-only workflow. It requires the operator to set `confirm_send=true` and requires both Tracer credentials. It builds a one-off release APK with an ephemeral CI signing key and a build-time-only `TRACER_SMOKE_TEST=true` flag. On first launch, that smoke build submits exactly one static `NON_FATAL` event under issue key `DACHAMATE-TRACER-SMOKE-TEST`. The event contains no garden records, photos, notes, account identifiers or custom user metadata. Normal builds default the flag to false and never emit this event.
+
+The workflow verifies that the SDK call was invoked without a local exception. This is not proof of server ingestion or dashboard display. The Tracer project dashboard must be checked for the exact issue key, and that external observation must be recorded separately. The workflow's ephemeral signing key makes its APK a test artifact, not a production release.
+
 
 ## Vendor documentation
 
