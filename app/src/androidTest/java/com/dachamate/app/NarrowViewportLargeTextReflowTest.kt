@@ -12,6 +12,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -80,6 +82,25 @@ class NarrowViewportLargeTextReflowTest {
             composeRule.waitForIdle()
             item.assertIsSelected()
             item.assertIsDisplayed()
+
+            if (index == 1) {
+                val gardenActions = composeRule.onNodeWithTag("garden_view_mode_row")
+                gardenActions.assertIsDisplayed()
+                gardenActions.performTouchInput { swipeLeft() }
+                composeRule.waitForIdle()
+
+                val addZone = composeRule.onNodeWithText(context.getString(R.string.garden_add_zone))
+                addZone.assertIsDisplayed()
+                addZone.assertHasClickAction()
+                val rowBounds = gardenActions.fetchSemanticsNode().boundsInRoot
+                val actionBounds = addZone.fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "The Add zone action must be fully reachable inside the horizontally scrollable garden action row",
+                    actionBounds.left >= rowBounds.left - 1f &&
+                        actionBounds.right <= rowBounds.right + 1f &&
+                        actionBounds.width > 0f,
+                )
+            }
 
             if (index == 5) {
                 val settingsTitle = context.getString(R.string.settings_title)
