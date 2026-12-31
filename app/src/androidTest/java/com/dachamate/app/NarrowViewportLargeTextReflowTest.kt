@@ -64,7 +64,11 @@ class NarrowViewportLargeTextReflowTest {
         assertTrue("The compact viewport should be approximately 320dp wide", viewport.width in 318f..322f)
         labels.forEachIndexed { index, resource ->
             val expectedLabel = context.getString(resource)
-            val item = composeRule.onNodeWithTag("bottom_navigation_$index")
+            composeRule.onNodeWithTag("compact_navigation_menu").assertIsDisplayed()
+            composeRule.onNodeWithTag("compact_navigation_menu").assertHasClickAction()
+            composeRule.onNodeWithTag("compact_navigation_menu").performClick()
+            composeRule.waitForIdle()
+            val item = composeRule.onNodeWithTag("drawer_navigation_$index")
             item.assertIsDisplayed()
             item.assertHasClickAction()
             assertTrue(
@@ -72,21 +76,17 @@ class NarrowViewportLargeTextReflowTest {
                 item.fetchSemanticsNode().config[SemanticsProperties.Text]
                     .any { it.text == expectedLabel },
             )
-            item.performClick()
-            composeRule.waitForIdle()
-            item.assertIsSelected()
-            item.assertIsDisplayed()
-
-
-            InstrumentationRegistry.getInstrumentation().uiAutomation
-                .executeShellCommand("screencap -p /sdcard/Download/dachamate-a11y-reflow/destination_$index.png")
-                .close()
-
             val navBounds = item.fetchSemanticsNode().boundsInRoot
             val navWidthDp = with(composeRule.density) { navBounds.width.toDp() }
             val navHeightDp = with(composeRule.density) { navBounds.height.toDp() }
             assertTrue("Navigation target $index must be at least 48dp wide; was ${navWidthDp.value}dp", navWidthDp >= 48.dp)
             assertTrue("Navigation target $index must be at least 48dp high; was ${navHeightDp.value}dp", navHeightDp >= 48.dp)
+            item.performClick()
+            composeRule.waitForIdle()
+
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("screencap -p /sdcard/Download/dachamate-a11y-reflow/destination_$index.png")
+                .close()
 
             val visibleActions = composeRule.onAllNodes(hasClickAction(), useUnmergedTree = true)
                 .fetchSemanticsNodes()
