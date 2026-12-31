@@ -675,9 +675,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         textScalePercent = textScalePercent,
     ) {
         ProvideDachaWindowLayout { windowLayout ->
-        // A narrow phone cannot provide six 48dp bottom targets plus readable labels.
-        // Move navigation to the vertical rail below 360dp to preserve target size and reflow.
-        val useRail = windowLayout.widthClass.useNavigationRail || windowLayout.maxWidth < 360.dp
+        // Compact windows use a modal drawer so navigation never consumes the content width.
+        // Medium and expanded windows retain the persistent rail.
+        val useRail = windowLayout.widthClass.useNavigationRail
         val currentGardenName = gardens.firstOrNull { it.id == selectedGardenId }?.name.orEmpty()
         val dueWaterCount = gardenPlants.count { it.nextWateringEpochDay <= LocalDate.now().toEpochDay() }
         val distinctBedsCount = gardenPlants.map { it.bed.trim() }.filter { it.isNotBlank() }.distinct().size
@@ -685,85 +685,94 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
-                if (!useRail) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                        tonalElevation = 1.dp,
-                    ) {
-                        Column {
-                            Row(
+                if (!useRail) Surface(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                    tonalElevation = 1.dp,
+                ) {
+                    Column {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer)
+                                    .padding(4.dp),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(MaterialTheme.colorScheme.primaryContainer)
-                                        .padding(4.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Image(
-                                        painter = painterResource(R.mipmap.dachamate_logo),
-                                        contentDescription = stringResource(R.string.app_name),
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        "DachaMate",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    Text(
-                                        stringResource(R.string.tagline),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
+                                Image(
+                                    painter = painterResource(R.mipmap.dachamate_logo),
+                                    contentDescription = stringResource(R.string.app_name),
+                                    modifier = Modifier.fillMaxSize(),
+                                )
                             }
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "DachaMate",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    stringResource(R.string.tagline),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                         }
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+                        )
                     }
                 }
             },
             bottomBar = {
                 if (!useRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
                         tonalElevation = 3.dp,
-                        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                        modifier = Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                        ),
                     ) {
-                        labels.forEachIndexed { index, label ->
-                            val isSelected = selectedTab == index
-                            NavigationBarItem(
-                                modifier = Modifier
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .testTag("bottom_navigation_$index")
-                                    .onPreviewKeyEvent { event ->
-                                        if (event.type == KeyEventType.KeyUp &&
-                                            (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
-                                        ) {
-                                            selectedTab = index
-                                            true
-                                        } else false
-                                    }
-                                    .focusable(),
-                                selected = isSelected,
-                                onClick = { selectedTab = index },
-                                icon = {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            labels.forEachIndexed { index, label ->
+                                val isSelected = selectedTab == index
+                                Column(
+                                    modifier = Modifier
+                                        .width(160.dp)
+                                        .heightIn(min = 48.dp)
+                                        .focusable()
+                                        .onPreviewKeyEvent { event ->
+                                            if (event.type == KeyEventType.KeyUp &&
+                                                (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                            ) {
+                                                selectedTab = index
+                                                true
+                                            } else false
+                                        }
+                                        .clickable(role = Role.Tab) { selectedTab = index }
+                                        .semantics { selected = isSelected }
+                                        .testTag("bottom_navigation_$index")
+                                        .padding(vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
                                     Icon(
                                         imageVector = if (isSelected) activeNavigationIcons[index] else inactiveNavigationIcons[index],
                                         contentDescription = null,
                                     )
-                                },
-                                label = {
                                     Text(
                                         label,
                                         maxLines = 2,
@@ -771,8 +780,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         textAlign = TextAlign.Center,
                                         style = MaterialTheme.typography.labelSmall,
                                     )
-                                },
-                            )
+                                }
+                            }
                         }
                     }
                 }

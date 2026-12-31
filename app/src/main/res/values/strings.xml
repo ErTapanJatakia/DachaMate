@@ -716,4 +716,5 @@
     <string name="purchase_order_cancel">Отменить</string>
     <string name="purchase_order_ordered_note">После доставки внесите фактическую поставку в раздел «Запасы». Черновик и статус заказа не изменяют остатки.</string>
     <string name="purchase_orders_title">Заказы на закупку</string>
+    <string name="nav_open_menu">Open navigation menu</string>
 </resources>

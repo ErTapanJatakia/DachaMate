@@ -11,6 +11,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -65,6 +68,7 @@ class NarrowViewportLargeTextReflowTest {
         labels.forEachIndexed { index, resource ->
             val expectedLabel = context.getString(resource)
             val item = composeRule.onNodeWithTag("bottom_navigation_$index")
+            item.performScrollTo()
             item.assertIsDisplayed()
             item.assertHasClickAction()
             assertTrue(
@@ -77,10 +81,34 @@ class NarrowViewportLargeTextReflowTest {
             item.assertIsSelected()
             item.assertIsDisplayed()
 
+            if (index == 5) {
+                val settingsTitle = context.getString(R.string.settings_title)
+                composeRule.waitUntil(5_000) {
+                    composeRule.onAllNodesWithText(settingsTitle).fetchSemanticsNodes().isNotEmpty()
+                }
+                val visibleSettingsTitle = composeRule.onAllNodesWithText(settingsTitle)
+                    .fetchSemanticsNodes()
+                    .any { node ->
+                        val bounds = node.boundsInRoot
+                        bounds.width > 0f && bounds.height > 0f &&
+                            bounds.top >= viewport.top && bounds.bottom <= viewport.bottom
+                    }
+                assertTrue(
+                    "The Settings heading must be visibly rendered within the viewport",
+                    visibleSettingsTitle,
+                )
+            }
 
-            InstrumentationRegistry.getInstrumentation().uiAutomation
+            // Drain the shell command output pipe so the screenshot process has completed
+            // before the test advances and the artifact collector can package the images.
+            val screenshotCommand = InstrumentationRegistry.getInstrumentation().uiAutomation
                 .executeShellCommand("screencap -p /sdcard/Download/dachamate-a11y-reflow/destination_$index.png")
-                .close()
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(screenshotCommand).use { stream ->
+                val buffer = ByteArray(4096)
+                while (stream.read(buffer) != -1) {
+                    // Read to EOF to wait for screencap completion.
+                }
+            }
 
             val navBounds = item.fetchSemanticsNode().boundsInRoot
             val navWidthDp = with(composeRule.density) { navBounds.width.toDp() }
@@ -93,7 +121,8 @@ class NarrowViewportLargeTextReflowTest {
                 .filter { node ->
                     val bounds = node.boundsInRoot
                     bounds.width > 0f && bounds.height > 0f &&
-                        bounds.bottom > viewport.top && bounds.top < viewport.bottom
+                        bounds.bottom > viewport.top && bounds.top < viewport.bottom &&
+                        bounds.right > viewport.left && bounds.left < viewport.right
                 }
             assertTrue("Destination $index must expose actionable controls", visibleActions.isNotEmpty())
             visibleActions.forEach { node ->
