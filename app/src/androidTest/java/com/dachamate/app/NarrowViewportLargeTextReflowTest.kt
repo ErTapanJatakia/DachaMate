@@ -84,11 +84,12 @@ class NarrowViewportLargeTextReflowTest {
             item.assertIsSelected()
             item.assertIsDisplayed()
 
+
             val navBounds = item.fetchSemanticsNode().boundsInRoot
             val navWidthDp = with(composeRule.density) { navBounds.width.toDp() }
             val navHeightDp = with(composeRule.density) { navBounds.height.toDp() }
-            assertTrue("Navigation target $index must be at least 48dp wide", navWidthDp >= 48.dp)
-            assertTrue("Navigation target $index must be at least 48dp high", navHeightDp >= 48.dp)
+            assertTrue("Navigation target $index must be at least 48dp wide; was ${navWidthDp.value}dp", navWidthDp >= 48.dp)
+            assertTrue("Navigation target $index must be at least 48dp high; was ${navHeightDp.value}dp", navHeightDp >= 48.dp)
 
             val visibleActions = composeRule.onAllNodes(hasClickAction(), useUnmergedTree = true)
                 .fetchSemanticsNodes()
