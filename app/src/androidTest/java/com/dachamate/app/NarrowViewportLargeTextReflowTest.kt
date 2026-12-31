@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -28,7 +29,7 @@ class NarrowViewportLargeTextReflowTest {
     @Before
     fun dismissLaunchOverlay() {
         composeRule.waitForIdle()
-        if (composeRule.onNodeWithTag("launch_overlay").fetchSemanticsNodeOrNull() != null) {
+        if (composeRule.onAllNodesWithTag("launch_overlay").fetchSemanticsNodes().isNotEmpty()) {
             composeRule.onNodeWithTag("launch_overlay").performClick()
             composeRule.waitForIdle()
         }
