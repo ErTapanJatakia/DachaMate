@@ -32,7 +32,7 @@ The project owner has completed manual TalkBack and switch-access assessment. Th
 
 The assessment record must be read for the exact test scope and result. A passing unit test, build, isolated control test or workflow wrapper is not evidence that the entire application conforms to WCAG 2.2 AA.
 
-Latest verification snapshot (31 December 2026): production-signed main APK #1283 passed APK v2 signature verification against the configured production certificate, artifact upload and release provenance attestation. APK SHA-256: `3461514b6db2bb3852d0f945b1112588950a34eaf92a03833da31c09500a99d2` (20,284,090 bytes). Main Accessibility Runtime Tests #497 passed 76 distinct instrumentation tests with zero failures, errors or skips. The suite includes a dedicated 320dp-wide, 200% system-font-scale navigation test covering all six primary destinations. These are scoped automated results, not a completed WCAG assessment. Full-screen reflow, rendered-state contrast/focus review and criterion-by-criterion disposition remain open; no WCAG 2.2 AA conformance claim is made.
+Latest verification snapshot (31 December 2026): production-signed main APK #1321 passed APK v2 signature verification against the configured production certificate, artifact upload and release provenance attestation. APK SHA-256: `58f822ad2cf747fecc3ab77fe34e6022559be7047ffc535ae04faeaef165f2c2` (20,284,502 bytes). Signer certificate SHA-256: `895fca466c0013ddb235369d4ced63c2df6cb5fef75bdc6d22336948eaa1d6b0`. Main Accessibility Runtime Tests #536 passed 76 instrumentation tests with zero failures, errors or skips. The six narrow-viewport screenshots at 320dp and 200% system font scale passed the screenshot quality gate and were visually inspected without a known system/Quickstep unresponsive overlay. This is focused navigation/reflow evidence, not full-app reflow or a completed WCAG assessment. Rendered-state contrast/focus review and criterion-by-criterion disposition remain open; no WCAG 2.2 AA conformance claim is made.
 
 ## Known limitations and ongoing work
 
@@ -69,4 +69,4 @@ We will review feedback and prioritise barriers based on severity, impact and fe
 
 This statement covers the DachaMate Android application and its repository-maintained documentation. It is updated as implementation and assessment evidence changes. The detailed audit register is the authoritative source for test-level status; this statement is a high-level public summary.
 
-Last reviewed: 31 December 2026.
+Last reviewed: 1 January 2027.
