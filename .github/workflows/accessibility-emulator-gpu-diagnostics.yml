@@ -10,7 +10,7 @@ on:
         default: swiftshader
         options:
           - swiftshader
-          - swiftshader_indirect
+          - swiftshader
           - angle_indirect
   pull_request:
     paths:
@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   compare-emulator-gpu:
-    name: Accessibility runtime — GPU backend ${{ inputs.gpu_backend || 'swiftshader_indirect' }}
+    name: Accessibility runtime — GPU backend ${{ inputs.gpu_backend || 'swiftshader' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 165
     steps:
@@ -82,9 +82,9 @@ jobs:
           force-avd-creation: true
           emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-snapshot -no-window -gpu ${{ inputs.gpu_backend || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none -no-metrics
+          emulator-options: -no-snapshot -no-window -gpu ${{ inputs.gpu_backend || 'swiftshader' }} -noaudio -no-boot-anim -camera-back none -no-metrics
           script: |
-            echo "Selected emulator GPU backend: ${{ inputs.gpu_backend || 'swiftshader_indirect' }}"
+            echo "Selected emulator GPU backend: ${{ inputs.gpu_backend || 'swiftshader' }}"
             bash .github/scripts/run-android-instrumentation-batches.sh
 
       - name: Upload complete runtime diagnostics
@@ -101,7 +101,7 @@ jobs:
       - name: Record selected backend and result
         if: always()
         env:
-          GPU_BACKEND: ${{ inputs.gpu_backend || 'swiftshader_indirect' }}
+          GPU_BACKEND: ${{ inputs.gpu_backend || 'swiftshader' }}
           RUNTIME_OUTCOME: ${{ steps.runtime_tests.outcome }}
         run: |
           {
