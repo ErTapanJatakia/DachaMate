@@ -12,8 +12,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -86,9 +84,6 @@ class NarrowViewportLargeTextReflowTest {
             if (index == 1) {
                 val gardenActions = composeRule.onNodeWithTag("garden_view_mode_row")
                 gardenActions.assertIsDisplayed()
-                gardenActions.performTouchInput { swipeLeft() }
-                composeRule.waitForIdle()
-
                 val addZone = composeRule.onNodeWithText(context.getString(R.string.garden_add_zone))
                 addZone.assertIsDisplayed()
                 addZone.assertHasClickAction()
@@ -166,9 +161,6 @@ class NarrowViewportLargeTextReflowTest {
         composeRule.waitForIdle()
         val gardenSelector = composeRule.onNodeWithTag("garden_selector_row")
         gardenSelector.assertIsDisplayed()
-        gardenSelector.performTouchInput { swipeLeft() }
-        composeRule.waitForIdle()
-
         val manageGardens = composeRule.onNodeWithText(context.getString(R.string.manage_gardens))
         manageGardens.assertIsDisplayed()
         manageGardens.assertHasClickAction()
