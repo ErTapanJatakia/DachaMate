@@ -1,5 +1,6 @@
 package com.dachamate.app
 
+import android.content.res.Configuration
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -78,8 +80,30 @@ class SystemBarInsetsMatrixTest {
             topBounds.top >= root.top + safeTop - 1f,
         )
 
-        val widthDp = activity.resources.configuration.screenWidthDp
-        val heightDp = activity.resources.configuration.screenHeightDp
-        assertTrue("Expected valid phone/tablet logical viewport, got ${widthDp}x${heightDp}dp", widthDp >= 320 && heightDp >= 320)
+        val configuration = activity.resources.configuration
+        val widthDp = configuration.screenWidthDp
+        val heightDp = configuration.screenHeightDp
+        val profile = InstrumentationRegistry.getArguments().getString("profile")
+            ?: throw AssertionError("The system-bar matrix profile argument was not supplied")
+        val expected = when (profile) {
+            "phone-portrait" -> Triple(Configuration.ORIENTATION_PORTRAIT, 320..400, 700..900)
+            "phone-landscape" -> Triple(Configuration.ORIENTATION_LANDSCAPE, 600..700, 300..420)
+            "tablet-portrait" -> Triple(Configuration.ORIENTATION_PORTRAIT, 700..900, 1100..1400)
+            "tablet-landscape" -> Triple(Configuration.ORIENTATION_LANDSCAPE, 1100..1400, 700..900)
+            else -> throw AssertionError("Unknown system-bar matrix profile: $profile")
+        }
+        assertTrue(
+            "Profile $profile expected orientation ${expected.first}, got ${configuration.orientation} " +
+                "at ${widthDp}x${heightDp}dp",
+            configuration.orientation == expected.first,
+        )
+        assertTrue(
+            "Profile $profile expected width ${expected.second}, got ${widthDp}x${heightDp}dp",
+            widthDp in expected.second,
+        )
+        assertTrue(
+            "Profile $profile expected height ${expected.third}, got ${widthDp}x${heightDp}dp",
+            heightDp in expected.third,
+        )
     }
 }
