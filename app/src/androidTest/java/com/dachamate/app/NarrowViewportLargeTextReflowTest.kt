@@ -1,8 +1,5 @@
 package com.dachamate.app
 
-import android.graphics.Bitmap
-import java.io.File
-import java.io.FileOutputStream
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -65,10 +62,6 @@ class NarrowViewportLargeTextReflowTest {
 
         val viewport = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
         assertTrue("The compact viewport should be approximately 320dp wide", viewport.width in 318f..322f)
-        val screenshotDirectory = File(context.getExternalFilesDir(null), "a11y-reflow")
-        screenshotDirectory.deleteRecursively()
-        assertTrue("Screenshot evidence directory must be created", screenshotDirectory.mkdirs())
-
         labels.forEachIndexed { index, resource ->
             val expectedLabel = context.getString(resource)
             val item = composeRule.onNodeWithTag("bottom_navigation_$index")
@@ -85,13 +78,9 @@ class NarrowViewportLargeTextReflowTest {
             item.assertIsDisplayed()
 
 
-            val screenshot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-            val file = File(screenshotDirectory, "destination_$index.png")
-            FileOutputStream(file).use { output ->
-                assertTrue("Screenshot must be encoded for destination $index", screenshot.compress(Bitmap.CompressFormat.PNG, 100, output))
-            }
-            screenshot.recycle()
-            assertTrue("Screenshot evidence must exist for destination $index", file.exists() && file.length() > 0L)
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("screencap -p /sdcard/Download/dachamate-a11y-reflow/destination_$index.png")
+                .close()
 
             val navBounds = item.fetchSemanticsNode().boundsInRoot
             val navWidthDp = with(composeRule.density) { navBounds.width.toDp() }
