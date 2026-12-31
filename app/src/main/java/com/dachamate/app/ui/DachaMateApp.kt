@@ -168,6 +168,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.widthIn
@@ -674,7 +675,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         textScalePercent = textScalePercent,
     ) {
         ProvideDachaWindowLayout { windowLayout ->
-        val useRail = windowLayout.widthClass.useNavigationRail
+        // A narrow phone cannot provide six 48dp bottom targets plus readable labels.
+        // Move navigation to the vertical rail below 360dp to preserve target size and reflow.
+        val useRail = windowLayout.widthClass.useNavigationRail || windowLayout.maxWidth < 360.dp
         val currentGardenName = gardens.firstOrNull { it.id == selectedGardenId }?.name.orEmpty()
         val dueWaterCount = gardenPlants.count { it.nextWateringEpochDay <= LocalDate.now().toEpochDay() }
         val distinctBedsCount = gardenPlants.map { it.bed.trim() }.filter { it.isNotBlank() }.distinct().size
@@ -735,12 +738,13 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     NavigationBar(
                         containerColor = MaterialTheme.colorScheme.surface,
                         tonalElevation = 3.dp,
-                        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
                     ) {
                         labels.forEachIndexed { index, label ->
                             val isSelected = selectedTab == index
                             NavigationBarItem(
                                 modifier = Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                     .testTag("bottom_navigation_$index")
                                     .onPreviewKeyEvent { event ->
                                         if (event.type == KeyEventType.KeyUp &&
@@ -762,8 +766,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 label = {
                                     Text(
                                         label,
-                                        maxLines = 1,
-                                        softWrap = false,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        textAlign = TextAlign.Center,
                                         style = MaterialTheme.typography.labelSmall,
                                     )
                                 },

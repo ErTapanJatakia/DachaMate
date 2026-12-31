@@ -4,9 +4,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -57,6 +60,8 @@ class NarrowViewportLargeTextReflowTest {
             R.string.nav_settings,
         )
 
+        val viewport = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue("The compact viewport should be approximately 320dp wide", viewport.width in 318f..322f)
         labels.forEachIndexed { index, resource ->
             val expectedLabel = context.getString(resource)
             val item = composeRule.onNodeWithTag("bottom_navigation_$index")
@@ -71,6 +76,38 @@ class NarrowViewportLargeTextReflowTest {
             composeRule.waitForIdle()
             item.assertIsSelected()
             item.assertIsDisplayed()
+
+
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("screencap -p /sdcard/Download/dachamate-a11y-reflow/destination_$index.png")
+                .close()
+
+            val navBounds = item.fetchSemanticsNode().boundsInRoot
+            val navWidthDp = with(composeRule.density) { navBounds.width.toDp() }
+            val navHeightDp = with(composeRule.density) { navBounds.height.toDp() }
+            assertTrue("Navigation target $index must be at least 48dp wide; was ${navWidthDp.value}dp", navWidthDp >= 48.dp)
+            assertTrue("Navigation target $index must be at least 48dp high; was ${navHeightDp.value}dp", navHeightDp >= 48.dp)
+
+            val visibleActions = composeRule.onAllNodes(hasClickAction(), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .filter { node ->
+                    val bounds = node.boundsInRoot
+                    bounds.width > 0f && bounds.height > 0f &&
+                        bounds.bottom > viewport.top && bounds.top < viewport.bottom
+                }
+            assertTrue("Destination $index must expose actionable controls", visibleActions.isNotEmpty())
+            visibleActions.forEach { node ->
+                val bounds = node.boundsInRoot
+                assertTrue(
+                    "Actionable control extends beyond the left viewport edge on destination $index: $bounds",
+                    bounds.left >= viewport.left - 1f,
+                )
+                assertTrue(
+                    "Actionable control extends beyond the right viewport edge on destination $index: $bounds",
+                    bounds.right <= viewport.right + 1f,
+                )
+            }
+
         }
     }
 }
