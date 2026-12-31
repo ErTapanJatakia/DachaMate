@@ -104,15 +104,9 @@ jobs:
             adb shell monkey -p com.dachamate.app 1
             sleep 90
             adb logcat -d -s DachaMateTracerSmoke:E > "$RUNNER_TEMP/tracer-smoke-errors.log"
-            if grep -q "could not be submitted" "$RUNNER_TEMP/tracer-smoke-errors.log"; then
-              cat "$RUNNER_TEMP/tracer-smoke-errors.log"
-              exit 1
-            fi
+            if grep -q "could not be submitted" "$RUNNER_TEMP/tracer-smoke-errors.log"; then cat "$RUNNER_TEMP/tracer-smoke-errors.log"; exit 1; fi
             adb logcat -d -s DachaMateTracerSmoke:I > "$RUNNER_TEMP/tracer-smoke-info.log"
-            if ! grep -q "Submitted one static NON_FATAL event" "$RUNNER_TEMP/tracer-smoke-info.log"; then
-              echo "::error::The app did not confirm the Tracer smoke-event API call."
-              exit 1
-            fi
+            if ! grep -q "Submitted one static NON_FATAL event" "$RUNNER_TEMP/tracer-smoke-info.log"; then echo "::error::The app did not confirm the Tracer smoke-event API call."; exit 1; fi
             echo "Release app launched; the Tracer smoke-event API call completed without a local SDK exception."
 
       - name: Record dashboard verification boundary
