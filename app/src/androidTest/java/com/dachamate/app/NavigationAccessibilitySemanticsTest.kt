@@ -1615,13 +1615,19 @@ class SettingsLargeTextReflowAccessibilityTest {
     }
 
     @After
-    fun restoreDefaultSystemTextScale() {
+    fun restoreDefaultSystemTextScaleAndDisplaySize() {
+        executeShellCommand("wm size reset")
+        executeShellCommand("wm density reset")
         setSystemFontScale(1.0f)
     }
 
     private fun setSystemFontScale(scale: Float) {
+        executeShellCommand("settings put system font_scale $scale")
+    }
+
+    private fun executeShellCommand(command: String) {
         val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommand("settings put system font_scale $scale")
+            .executeShellCommand(command)
         ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
     }
 
@@ -1708,10 +1714,17 @@ class SettingsLargeTextReflowAccessibilityTest {
     }
     @Test
     fun primaryDestinationsDoNotHorizontallyOverflowAtTwoHundredPercentSystemTextScale() {
-        // This is a focused native reflow regression check, not a complete WCAG reflow pass.
-        // Exercise each primary destination at the system's 200% font scale and ensure every
-        // currently actionable target remains inside the app viewport horizontally.
+        // WCAG reflow's narrow-screen equivalent is approximated at a 320dp logical viewport.
+        // Combine this with the 200% system font scale configured in @Before. This remains a
+        // focused native regression check, not a complete WCAG 1.4.10 conformance assessment.
+        executeShellCommand("wm size 320x720")
+        executeShellCommand("wm density 160")
+        composeRule.activityRule.scenario.recreate()
+        composeRule.waitForIdle()
+
+        // Exercise each primary destination and keep all actionable targets inside the viewport.
         val viewport = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue("The logical viewport should be approximately 320dp wide", viewport.width in 318f..322f)
         assertTrue("The app viewport must have a measurable width", viewport.width > 0f)
 
         repeat(6) { index ->
