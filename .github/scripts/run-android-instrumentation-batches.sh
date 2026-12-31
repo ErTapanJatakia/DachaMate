@@ -34,6 +34,22 @@ run_batch "garden-planner-accessibility" "com.dachamate.app.GardenPlannerAccessi
 run_batch "settings-and-dialog-accessibility" "com.dachamate.app.SettingsNotificationPreferenceAccessibilityTest,com.dachamate.app.NotificationPreferenceRowAccessibilityTest,com.dachamate.app.BackupStatusAccessibilityTest,com.dachamate.app.GardenPlannerPlacementDialogTest,com.dachamate.app.CareReminderTypeAccessibilityTest,com.dachamate.app.MaintenanceRecurrencePickerAccessibilityTest,com.dachamate.app.PropertyRegisterPickerTest,com.dachamate.app.SettingsNotificationKeyboardAccessibilityTest,com.dachamate.app.SettingsKeyboardAndLegalDialogAccessibilityTest,com.dachamate.app.SettingsLargeTextReflowAccessibilityTest,com.dachamate.app.LaunchOverlayAccessibilityTest"
 run_batch "asset-barcode-offline-decoding" "com.dachamate.app.data.AssetBarcodeScannerInstrumentationTest"
 
+# A dedicated compact-viewport / large-text run exercises navigation reachability
+# at 320dp width and 200% Android font scale, then restores the emulator defaults.
+echo "::group::Configure 320dp viewport and 200% system font scale"
+if adb shell wm size 320x720 \
+  && adb shell wm density 160 \
+  && adb shell settings put system font_scale 2.0; then
+  run_batch "narrow-large-text-reflow" "com.dachamate.app.NarrowViewportLargeTextReflowTest"
+else
+  echo "Failed to configure compact viewport / large text emulator."
+  failures=$((failures + 1))
+fi
+adb shell settings put system font_scale 1.0
+adb shell wm size reset
+adb shell wm density reset
+echo "::endgroup::"
+
 # Preserve each batch's independent XML/HTML reports. Gradle overwrites the
 # connected-test report directory on every invocation, so uploading only the
 # final directory hides failures from earlier batches.
