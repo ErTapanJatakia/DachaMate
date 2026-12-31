@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tracer-release-smoke-\${{ github.ref }}
+  group: tracer-release-smoke-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -49,11 +49,11 @@ jobs:
 
       - name: Validate Tracer credentials and create temporary test signing key
         env:
-          TRACER_APP_TOKEN: \${{ secrets.TRACER_APP_TOKEN }}
-          TRACER_PLUGIN_TOKEN: \${{ secrets.TRACER_PLUGIN_TOKEN }}
+          TRACER_APP_TOKEN: ${{ secrets.TRACER_APP_TOKEN }}
+          TRACER_PLUGIN_TOKEN: ${{ secrets.TRACER_PLUGIN_TOKEN }}
         run: |
           set -euo pipefail
-          if [[ -z "\${TRACER_APP_TOKEN:-}" || -z "\${TRACER_PLUGIN_TOKEN:-}" ]]; then
+          if [[ -z "${TRACER_APP_TOKEN:-}" || -z "${TRACER_PLUGIN_TOKEN:-}" ]]; then
             echo "::error::Tracer app/plugin credentials are not configured; no smoke event was sent."
             exit 1
           fi
@@ -73,8 +73,8 @@ jobs:
 
       - name: Assemble one-time smoke-test release
         env:
-          TRACER_APP_TOKEN: \${{ secrets.TRACER_APP_TOKEN }}
-          TRACER_PLUGIN_TOKEN: \${{ secrets.TRACER_PLUGIN_TOKEN }}
+          TRACER_APP_TOKEN: ${{ secrets.TRACER_APP_TOKEN }}
+          TRACER_PLUGIN_TOKEN: ${{ secrets.TRACER_PLUGIN_TOKEN }}
           TRACER_SMOKE_TEST: "true"
         run: gradle --no-daemon :app:assembleRelease
 
