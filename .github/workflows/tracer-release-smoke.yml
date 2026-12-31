@@ -98,7 +98,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           script: |
-            set -euo pipefail
+            # android-emulator-runner executes this script with /usr/bin/sh, not Bash.
+            set -eu
             adb install app/build/outputs/apk/release/app-release.apk
             adb shell monkey -p com.dachamate.app 1
             sleep 90
@@ -107,7 +108,8 @@ jobs:
               cat "$RUNNER_TEMP/tracer-smoke-errors.log"
               exit 1
             fi
-            if ! adb logcat -d -s DachaMateTracerSmoke:I | grep -q "Submitted one static NON_FATAL event"; then
+            adb logcat -d -s DachaMateTracerSmoke:I > "$RUNNER_TEMP/tracer-smoke-info.log"
+            if ! grep -q "Submitted one static NON_FATAL event" "$RUNNER_TEMP/tracer-smoke-info.log"; then
               echo "::error::The app did not confirm the Tracer smoke-event API call."
               exit 1
             fi
