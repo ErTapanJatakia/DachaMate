@@ -534,7 +534,7 @@ internal fun BackupStatusMessage(status: String) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
-        modifier = Modifier.fillMaxWidth().testTag("backup_status_message"),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
             status,
@@ -542,7 +542,8 @@ internal fun BackupStatusMessage(status: String) {
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier
                 .padding(10.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
+                .semantics { liveRegion = LiveRegionMode.Polite }
+                .testTag("backup_status_message"),
         )
     }
 }
