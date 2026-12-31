@@ -44,6 +44,14 @@ if adb shell wm size 320x720 \
   echo "Effective emulator density: $(adb shell wm density)"
   echo "Effective Android font scale: $(adb shell settings get system font_scale)"
   run_batch "narrow-large-text-reflow" "com.dachamate.app.NarrowViewportLargeTextReflowTest"
+  screenshot_dir="$batch_root/narrow-large-text-reflow/screenshots"
+  mkdir -p "$screenshot_dir"
+  if adb pull /sdcard/Android/data/com.dachamate.app.debug/files/a11y-reflow "$screenshot_dir"; then
+    echo "Captured six narrow-viewport destination screenshots."
+  else
+    echo "Failed to retrieve narrow-viewport accessibility screenshots."
+    failures=$((failures + 1))
+  fi
 else
   echo "Failed to configure compact viewport / large text emulator."
   failures=$((failures + 1))
