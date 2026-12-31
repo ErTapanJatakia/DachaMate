@@ -733,45 +733,55 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             },
             bottomBar = {
                 if (!useRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
                         tonalElevation = 3.dp,
-                        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                        modifier = Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                        ),
                     ) {
-                        labels.forEachIndexed { index, label ->
-                            val isSelected = selectedTab == index
-                            NavigationBarItem(
-                                modifier = Modifier
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .widthIn(min = 48.dp)
-                                    .testTag("bottom_navigation_$index")
-                                    .onPreviewKeyEvent { event ->
-                                        if (event.type == KeyEventType.KeyUp &&
-                                            (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
-                                        ) {
-                                            selectedTab = index
-                                            true
-                                        } else false
-                                    }
-                                    .focusable(),
-                                selected = isSelected,
-                                onClick = { selectedTab = index },
-                                icon = {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            labels.forEachIndexed { index, label ->
+                                val isSelected = selectedTab == index
+                                Column(
+                                    modifier = Modifier
+                                        .width(52.dp)
+                                        .heightIn(min = 48.dp)
+                                        .clickable(role = Role.Tab) { selectedTab = index }
+                                        .semantics { selected = isSelected }
+                                        .testTag("bottom_navigation_$index")
+                                        .onPreviewKeyEvent { event ->
+                                            if (event.type == KeyEventType.KeyUp &&
+                                                (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                            ) {
+                                                selectedTab = index
+                                                true
+                                            } else false
+                                        }
+                                        .focusable()
+                                        .padding(vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
                                     Icon(
                                         imageVector = if (isSelected) activeNavigationIcons[index] else inactiveNavigationIcons[index],
                                         contentDescription = null,
                                     )
-                                },
-                                label = {
                                     Text(
                                         label,
-                                        maxLines = 2,
+                                        maxLines = 4,
                                         softWrap = true,
                                         textAlign = TextAlign.Center,
                                         style = MaterialTheme.typography.labelSmall,
                                     )
-                                },
-                            )
+                                }
+                            }
                         }
                     }
                 }
