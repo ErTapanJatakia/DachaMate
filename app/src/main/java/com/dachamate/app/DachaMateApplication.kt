@@ -32,6 +32,8 @@ class DachaMateApplication : Application(), HasTracerConfiguration {
                         IllegalStateException("DachaMate release diagnostics smoke test; no user data"),
                         issueKey = "DACHAMATE-TRACER-SMOKE-TEST",
                     )
+                }.onSuccess {
+                    Log.i("DachaMateTracerSmoke", "Submitted one static NON_FATAL event: DACHAMATE-TRACER-SMOKE-TEST")
                 }.onFailure {
                     Log.e("DachaMateTracerSmoke", "Tracer smoke event could not be submitted", it)
                 }
