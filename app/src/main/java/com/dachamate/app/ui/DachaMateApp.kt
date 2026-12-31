@@ -751,12 +751,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 val isSelected = selectedTab == index
                                 Column(
                                     modifier = Modifier
-                                        .width(52.dp)
+                                        .width(64.dp)
                                         .heightIn(min = 48.dp)
-                                        .focusable()
-                                        .clickable(role = Role.Tab) { selectedTab = index }
-                                        .semantics { selected = isSelected }
-                                        .testTag("bottom_navigation_$index")
                                         .onPreviewKeyEvent { event ->
                                             if (event.type == KeyEventType.KeyUp &&
                                                 (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
@@ -765,6 +761,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 true
                                             } else false
                                         }
+                                        .clickable(role = Role.Tab) { selectedTab = index }
+                                        .semantics { selected = isSelected }
+                                        .testTag("bottom_navigation_$index")
                                         .padding(vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(2.dp),
