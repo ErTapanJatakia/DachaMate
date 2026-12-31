@@ -883,7 +883,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .testTag("garden_selector_row"),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
