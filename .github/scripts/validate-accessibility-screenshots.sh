@@ -14,7 +14,12 @@ for image in "${files[@]}"; do
     exit 1
   fi
   ocr="$(tesseract "$image" stdout --psm 11 2>/dev/null | tr '[:upper:]' '[:lower:]' || true)"
-  if printf '%s' "$ocr" | grep -Eiq "quickstep|system ui|isn.t responding|not responding|close app"; then
+  # OCR may split "Quickstep" across lines/words (e.g. "Quicks tep") or
+  # truncate the dialog title. Check both readable text and a whitespace-free
+  # alphanumeric stream so an obstructed screenshot cannot pass on tokenization.
+  compact_ocr="$(printf '%s' "$ocr" | tr -cd '[:alnum:]')"
+  if printf '%s' "$ocr" | grep -Eiq "quickstep|system ui|isn.t responding|not responding|close app" \
+    || printf '%s' "$compact_ocr" | grep -Eiq "quickstep|systemui|isntresponding|notresponding|closeapp"; then
     echo "System overlay / unresponsive-app dialog detected in $image" >&2
     printf '%s\n' "$ocr" >&2
     exit 1
