@@ -98,7 +98,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           script: |
-            set -euo pipefail
+            # android-emulator-runner executes this script with /usr/bin/sh, not Bash.
+            set -eu
             adb install app/build/outputs/apk/release/app-release.apk
             adb shell monkey -p com.dachamate.app 1
             sleep 90
