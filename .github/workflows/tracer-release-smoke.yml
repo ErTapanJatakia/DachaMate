@@ -107,7 +107,11 @@ jobs:
               cat "$RUNNER_TEMP/tracer-smoke-errors.log"
               exit 1
             fi
-            echo "Release app launched; the opt-in smoke event submission call completed without a local SDK exception."
+            if ! adb logcat -d -s DachaMateTracerSmoke:I | grep -q "Submitted one static NON_FATAL event"; then
+              echo "::error::The app did not confirm the Tracer smoke-event API call."
+              exit 1
+            fi
+            echo "Release app launched; the Tracer smoke-event API call completed without a local SDK exception."
 
       - name: Record dashboard verification boundary
         if: always()
