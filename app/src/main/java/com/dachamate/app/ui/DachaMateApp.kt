@@ -743,6 +743,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             NavigationBarItem(
                                 modifier = Modifier
                                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .widthIn(min = 48.dp)
                                     .testTag("bottom_navigation_$index")
                                     .onPreviewKeyEvent { event ->
                                         if (event.type == KeyEventType.KeyUp &&
