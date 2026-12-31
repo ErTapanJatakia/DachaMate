@@ -753,6 +753,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     modifier = Modifier
                                         .width(64.dp)
                                         .heightIn(min = 48.dp)
+                                        .focusable()
                                         .onPreviewKeyEvent { event ->
                                             if (event.type == KeyEventType.KeyUp &&
                                                 (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
