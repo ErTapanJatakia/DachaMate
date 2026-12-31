@@ -736,7 +736,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     NavigationBar(
                         containerColor = MaterialTheme.colorScheme.surface,
                         tonalElevation = 3.dp,
-                        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
                     ) {
                         labels.forEachIndexed { index, label ->
                             val isSelected = selectedTab == index
