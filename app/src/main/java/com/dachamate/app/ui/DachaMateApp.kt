@@ -107,14 +107,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -686,54 +678,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
         // Compact windows use a modal drawer so navigation never consumes the content width.
         // Medium and expanded windows retain the persistent rail.
         val useRail = windowLayout.widthClass.useNavigationRail
-        val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-        val drawerScope = rememberCoroutineScope()
         val currentGardenName = gardens.firstOrNull { it.id == selectedGardenId }?.name.orEmpty()
         val dueWaterCount = gardenPlants.count { it.nextWateringEpochDay <= LocalDate.now().toEpochDay() }
         val distinctBedsCount = gardenPlants.map { it.bed.trim() }.filter { it.isNotBlank() }.distinct().size
-        ModalNavigationDrawer(
-            drawerState = drawerState,
-            gesturesEnabled = !useRail,
-            drawerContent = {
-                if (!useRail) {
-                    ModalDrawerSheet {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .padding(vertical = 12.dp),
-                        ) {
-                            Text(
-                                stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleLarge,
-                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-                            )
-                            labels.forEachIndexed { index, label ->
-                                val selected = selectedTab == index
-                                NavigationDrawerItem(
-                                    modifier = Modifier
-                                        .padding(horizontal = 12.dp, vertical = 2.dp)
-                                        .defaultMinSize(minHeight = 48.dp)
-                                        .testTag("drawer_navigation_$index"),
-                                    label = { Text(label, style = MaterialTheme.typography.labelLarge) },
-                                    selected = selected,
-                                    onClick = {
-                                        selectedTab = index
-                                        drawerScope.launch { drawerState.close() }
-                                    },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) activeNavigationIcons[index] else inactiveNavigationIcons[index],
-                                            contentDescription = null,
-                                        )
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-        ) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets.safeDrawing,
@@ -751,19 +698,6 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            if (!useRail) {
-                                IconButton(
-                                    onClick = { drawerScope.launch { drawerState.open() } },
-                                    modifier = Modifier
-                                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                        .testTag("compact_navigation_menu"),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Menu,
-                                        contentDescription = stringResource(R.string.nav_open_menu),
-                                    )
-                                }
-                            }
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
@@ -797,7 +731,50 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     }
                 }
             },
-            bottomBar = {},
+            bottomBar = {
+                if (!useRail) {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 3.dp,
+                        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                    ) {
+                        labels.forEachIndexed { index, label ->
+                            val isSelected = selectedTab == index
+                            NavigationBarItem(
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .testTag("bottom_navigation_$index")
+                                    .onPreviewKeyEvent { event ->
+                                        if (event.type == KeyEventType.KeyUp &&
+                                            (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar)
+                                        ) {
+                                            selectedTab = index
+                                            true
+                                        } else false
+                                    }
+                                    .focusable(),
+                                selected = isSelected,
+                                onClick = { selectedTab = index },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (isSelected) activeNavigationIcons[index] else inactiveNavigationIcons[index],
+                                        contentDescription = null,
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        label,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        textAlign = TextAlign.Center,
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+            },
         ) { padding ->
             Row(
                 modifier = Modifier
@@ -3415,7 +3392,6 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                     onDismiss = { showThemeGallery = false },
                 )
             }
-        }
         }
         if (showLaunchOverlay) {
             DachaMateLaunchOverlay(onDismiss = { showLaunchOverlay = false })
