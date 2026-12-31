@@ -57,8 +57,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.semantics
@@ -421,20 +423,7 @@ internal fun DachaSettingsSection(
                 ) {
                     Text(stringResource(R.string.backup_restore))
                 }
-                backupStatus?.let {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            it,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(10.dp),
-                        )
-                    }
-                }
+                backupStatus?.let { BackupStatusMessage(it) }
                 if (GardenStore.hasRecoveryCopy(context)) {
                     Text(stringResource(R.string.recovery_available), color = muted)
                     Button(
@@ -536,5 +525,25 @@ internal fun DachaSettingsSection(
             dataGroup()
             aboutGroup()
         }
+    }
+}
+
+
+@Composable
+internal fun BackupStatusMessage(status: String) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            status,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier
+                .padding(10.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite }
+                .testTag("backup_status_message"),
+        )
     }
 }
