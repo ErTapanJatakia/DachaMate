@@ -751,7 +751,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 val isSelected = selectedTab == index
                                 Column(
                                     modifier = Modifier
-                                        .width(112.dp)
+                                        .width(160.dp)
                                         .heightIn(min = 48.dp)
                                         .focusable()
                                         .onPreviewKeyEvent { event ->
