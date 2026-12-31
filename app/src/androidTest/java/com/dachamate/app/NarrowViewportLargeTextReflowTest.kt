@@ -86,7 +86,17 @@ class NarrowViewportLargeTextReflowTest {
                 composeRule.waitUntil(5_000) {
                     composeRule.onAllNodesWithText(settingsTitle).fetchSemanticsNodes().isNotEmpty()
                 }
-                composeRule.onNodeWithText(settingsTitle).assertIsDisplayed()
+                val visibleSettingsTitle = composeRule.onAllNodesWithText(settingsTitle)
+                    .fetchSemanticsNodes()
+                    .any { node ->
+                        val bounds = node.boundsInRoot
+                        bounds.width > 0f && bounds.height > 0f &&
+                            bounds.top >= viewport.top && bounds.bottom <= viewport.bottom
+                    }
+                assertTrue(
+                    "The Settings heading must be visibly rendered within the viewport",
+                    visibleSettingsTitle,
+                )
             }
 
             // Drain the shell command output pipe so the screenshot process has completed
