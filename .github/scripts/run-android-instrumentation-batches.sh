@@ -40,6 +40,9 @@ echo "::group::Configure 320dp viewport and 200% system font scale"
 if adb shell wm size 320x720 \
   && adb shell wm density 160 \
   && adb shell settings put system font_scale 2.0; then
+  echo "Effective emulator size: $(adb shell wm size)"
+  echo "Effective emulator density: $(adb shell wm density)"
+  echo "Effective Android font scale: $(adb shell settings get system font_scale)"
   run_batch "narrow-large-text-reflow" "com.dachamate.app.NarrowViewportLargeTextReflowTest"
 else
   echo "Failed to configure compact viewport / large text emulator."
