@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -79,10 +80,24 @@ class NarrowViewportLargeTextReflowTest {
             item.assertIsSelected()
             item.assertIsDisplayed()
 
+            if (index == 5) {
+                val settingsTitle = context.getString(R.string.settings_title)
+                composeRule.waitUntil(5_000) {
+                    composeRule.onAllNodesWithText(settingsTitle).fetchSemanticsNodes().isNotEmpty()
+                }
+                composeRule.onNodeWithText(settingsTitle).assertIsDisplayed()
+            }
 
-            InstrumentationRegistry.getInstrumentation().uiAutomation
+            // Drain the shell command output pipe so the screenshot process has completed
+            // before the test advances and the artifact collector can package the images.
+            val screenshotCommand = InstrumentationRegistry.getInstrumentation().uiAutomation
                 .executeShellCommand("screencap -p /sdcard/Download/dachamate-a11y-reflow/destination_$index.png")
-                .close()
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(screenshotCommand).use { stream ->
+                val buffer = ByteArray(4096)
+                while (stream.read(buffer) != -1) {
+                    // Read to EOF to wait for screencap completion.
+                }
+            }
 
             val navBounds = item.fetchSemanticsNode().boundsInRoot
             val navWidthDp = with(composeRule.density) { navBounds.width.toDp() }
