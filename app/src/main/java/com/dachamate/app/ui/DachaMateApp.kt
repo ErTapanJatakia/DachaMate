@@ -978,7 +978,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             icon = Icons.Filled.LocalFlorist,
                         )
                         Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .testTag("garden_view_mode_row"),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             DachaPillTab(
