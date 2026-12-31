@@ -1154,9 +1154,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             if (context.resources.configuration.locales[0].language == "en") "Planning horizon" else "Горизонт планирования",
                             color = Muted, style = MaterialTheme.typography.labelSmall,
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().testTag("calendar_horizon_filters"),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             listOf(30, 90, 180, 365).forEach { days ->
                                 FilterChip(
@@ -1259,9 +1260,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             Triple("IRRIGATION", R.string.irrigation_short, Icons.Filled.WaterDrop),
                             Triple("ANALYTICS", R.string.analytics_short, Icons.Filled.BarChart),
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().testTag("library_category_filters"),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             libraryTabs.forEach { (key, labelRes, tabIcon) ->
                                 DachaPillTab(
@@ -1317,9 +1319,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 )
                                 val selectedPlantingRegion = PlantingRegion.values().firstOrNull { it.name == plantingRegion }
                                     ?: PlantingRegion.CENTRAL_RUSSIA
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth().testTag("planting_region_filters"),
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     PlantingCalendarRules.regions.forEach { region ->
                                         TextButton(onClick = { plantingRegion = region.name }) {
@@ -1341,9 +1344,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     }
                                 }
                                 Text(if (languageTag == "en-IN") "Specialist offline notes" else "Специализированные офлайн-заметки", fontWeight = FontWeight.SemiBold, color = Forest)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth().testTag("offline_topic_filters"),
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     val topicFilters = listOf("ALL") + OfflineKnowledgeExpansion.topics()
                                     topicFilters.forEach { topic ->
@@ -1435,9 +1439,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             }
                             "SEASONAL" -> {
                                 Text(stringResource(R.string.seasonal_title), color = Muted)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth().testTag("season_filters"),
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     SeasonalChecklistBase.seasons.forEach { season ->
                                         TextButton(onClick = { selectedSeason = season }) {
@@ -1752,9 +1757,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 }
                             }
                             "DACHA" -> {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth().testTag("dacha_section_filters"),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     listOf("PROPERTY", "ASSETS", "UTILITIES", "WATER", "VISITS", "TASKS", "MEMBERS", "FINANCE").forEach { mode ->
                                         DachaPillTab(
@@ -2076,10 +2082,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 Text(stringResource(R.string.dacha_maintenance_scheduled_count, maintenanceCounts["SCHEDULED"] ?: 0), color = Muted, style = MaterialTheme.typography.bodySmall)
                                             }
                                         }
-                                        Row(
-                                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        FlowRow(
+                                            Modifier.fillMaxWidth().testTag("maintenance_status_filters"),
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
                                         ) {
                                             listOf("ALL", "OVERDUE", "TODAY", "UPCOMING", "SCHEDULED", "UNSCHEDULED").forEach { status ->
                                                 TextButton(
