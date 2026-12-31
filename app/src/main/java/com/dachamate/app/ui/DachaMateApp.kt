@@ -3416,6 +3416,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 )
             }
         }
+        }
         if (showLaunchOverlay) {
             DachaMateLaunchOverlay(onDismiss = { showLaunchOverlay = false })
         }
@@ -6482,7 +6483,6 @@ private fun GardenPurchaseOrderCard(
                     }
                 }
             }
-        }
         }
     }
 }
