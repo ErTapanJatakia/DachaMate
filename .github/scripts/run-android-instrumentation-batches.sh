@@ -8,11 +8,12 @@ mkdir -p "$batch_root"
 run_batch() {
   local label="$1"
   local classes="$2"
+  local extra_args="${3:-}"
   local batch_dir="$batch_root/$label"
   mkdir -p "$batch_dir/reports" "$batch_dir/results"
   echo "::group::Instrumentation batch: ${label}"
   echo "Starting ${label} at $(date -u +%FT%TZ)"
-  timeout --signal=TERM --kill-after=60s 22m gradle --no-daemon --build-cache --no-parallel :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=${classes}"
+  timeout --signal=TERM --kill-after=60s 22m gradle --no-daemon --build-cache --no-parallel :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=${classes}" ${extra_args}
   local result=$?
   echo "$result" > "$batch_dir/exit-code.txt"
   if [ -d app/build/reports/androidTests/connected/debug ]; then
@@ -87,7 +88,7 @@ for profile in "phone-portrait:360x800" "phone-landscape:640x360" "tablet-portra
     sleep 3
     echo "Effective size: $(adb shell wm size)"
     echo "Effective density: $(adb shell wm density)"
-    run_batch "system-bars-${label}" "com.dachamate.app.SystemBarInsetsMatrixTest"
+    run_batch "system-bars-${label}" "com.dachamate.app.SystemBarInsetsMatrixTest" "-Pandroid.testInstrumentationRunnerArguments.profile=${label}"
   else
     echo "Failed to configure ${label} profile."
     failures=$((failures + 1))
