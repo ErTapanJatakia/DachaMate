@@ -75,6 +75,28 @@ adb shell wm size reset
 adb shell wm density reset
 echo "::endgroup::"
 
+# Exercise system-bar safe areas on phone/tablet portrait and landscape profiles.
+# Logical sizes are set at 160dpi so adaptive width-class breakpoints are deterministic.
+echo "::group::System-bar safe-area device matrix"
+adb shell settings put system font_scale 1.0
+for profile in "phone-portrait:360x800" "phone-landscape:640x360" "tablet-portrait:800x1280" "tablet-landscape:1280x800"; do
+  label="${profile%%:*}"
+  size="${profile#*:}"
+  echo "Configuring ${label} at ${size}"
+  if adb shell wm size "${size}" && adb shell wm density 160; then
+    sleep 3
+    echo "Effective size: $(adb shell wm size)"
+    echo "Effective density: $(adb shell wm density)"
+    run_batch "system-bars-${label}" "com.dachamate.app.SystemBarInsetsMatrixTest"
+  else
+    echo "Failed to configure ${label} profile."
+    failures=$((failures + 1))
+  fi
+done
+adb shell wm size reset
+adb shell wm density reset
+echo "::endgroup::"
+
 # Preserve each batch's independent XML/HTML reports. Gradle overwrites the
 # connected-test report directory on every invocation, so uploading only the
 # final directory hides failures from earlier batches.
