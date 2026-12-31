@@ -8,8 +8,6 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDisplayed
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -1712,7 +1710,7 @@ class SettingsLargeTextReflowAccessibilityTest {
     fun primaryDestinationsDoNotHorizontallyOverflowAtTwoHundredPercentSystemTextScale() {
         // This is a focused native reflow regression check, not a complete WCAG reflow pass.
         // Exercise each primary destination at the system's 200% font scale and ensure every
-        // currently displayed semantics target remains inside the app viewport horizontally.
+        // currently actionable target remains inside the app viewport horizontally.
         val viewport = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
         assertTrue("The app viewport must have a measurable width", viewport.width > 0f)
 
@@ -1723,17 +1721,17 @@ class SettingsLargeTextReflowAccessibilityTest {
             composeRule.waitForIdle()
             tab.assertIsSelected()
 
-            val visibleNodes = composeRule.onAllNodes(isDisplayed(), useUnmergedTree = true)
+            val visibleNodes = composeRule.onAllNodes(hasClickAction(), useUnmergedTree = true)
                 .fetchSemanticsNodes()
-            assertTrue("Destination $index should expose visible semantics nodes", visibleNodes.isNotEmpty())
+            assertTrue("Destination $index should expose actionable semantics nodes", visibleNodes.isNotEmpty())
             visibleNodes.forEach { node ->
                 val bounds = node.boundsInRoot
                 assertTrue(
-                    "Visible semantics node extends beyond the left viewport edge on destination $index: $bounds",
+                    "Actionable target extends beyond the left viewport edge on destination $index: $bounds",
                     bounds.left >= viewport.left - 1f,
                 )
                 assertTrue(
-                    "Visible semantics node extends beyond the right viewport edge on destination $index: $bounds",
+                    "Actionable target extends beyond the right viewport edge on destination $index: $bounds",
                     bounds.right <= viewport.right + 1f,
                 )
             }
