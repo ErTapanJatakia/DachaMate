@@ -278,3 +278,22 @@ Main commit `964a25c67e07b8b1f162001f115d3e7deadb7ff0` completed Build Android A
 - **Other main checks:** Build Android APK, CodeQL, Android Security Scanners, Gitleaks and OpenSSF Scorecard passed on commit `964a25c`.
 
 This is stronger focused evidence for navigation at a narrow viewport and large text. It does **not** establish full-app WCAG 1.4.10 reflow, all-screen resize behavior, rendered contrast, complete keyboard-only operation, or a WCAG 2.2 AA conformance result. The 55-criterion matrix still requires evidence-based dispositions; full-screen reflow, rendered contrast/graphics/focus and form/error/status-message review remain open. Owner-confirmed TalkBack and Switch Access assessments remain complete. Physical-device acceptance remains separate.
+
+
+## System-bar and narrow-viewport evidence refresh — 1 January 2027
+
+Main commit `b96dc6e4ae1f4b51fee752ffa59ceb5497b97a01` completed Accessibility Runtime Tests #554 (Actions run `53046643261`, artifact `DachaMate-Accessibility-Runtime-554`, artifact ID `18363757741`). The report contains **80 instrumentation tests: 80 passed, 0 failures, 0 errors and 0 skipped**.
+
+The system-bar matrix passed all four explicit profile assertions at 160dpi:
+- Phone portrait: expected portrait orientation and 320–400dp × 700–900dp.
+- Phone landscape: expected landscape orientation and 600–700dp × 300–420dp.
+- Tablet portrait: expected portrait orientation and 700–900dp × 1100–1400dp.
+- Tablet landscape: expected landscape orientation and 1100–1400dp × 700–900dp.
+
+For each profile, the test reads runtime root window insets (status bar, navigation bar and display cutout) and checks the main-content bounds, top application anchor and selected navigation control against the safe drawing region. The test also verifies that the emulator's actual orientation and dp dimensions match the profile argument; it is not merely a display-size command check.
+
+The same run's six narrow-viewport screenshots at 320dp and 200% Android system font scale passed the workflow screenshot/OCR quality gate and were visually inspected. No known Quickstep/unresponsive-system dialog was visible. The captures show that the compact layout preserves the six primary destinations and provides vertical content reflow, but the garden-selector/action rows remain horizontally scrollable and adjacent controls are partly clipped at the viewport edge. Their scroll discoverability, complete label exposure and representative content-heavy workflow behavior remain open under issue #316.
+
+**Interpretation and limitations:** this is focused emulator evidence for four logical display profiles. It does not establish universal safe-area compatibility across all OEMs, physical cutouts, gesture or three-button navigation configurations, IME/keyboard states, foldables or every app screen. It also does not close WCAG 2.2 criteria 1.3.4 (Orientation), 1.4.10 (Reflow), 1.4.4 (Resize Text), or the remaining 55-criterion assessment. No WCAG 2.2 AA conformance claim is made. Owner-confirmed TalkBack and Switch Access assessments remain complete; physical-device acceptance remains deferred.
+
+The same commit passed Android Build #1339 (run `53046643256`), including production-certificate verification and signed-release APK provenance attestation, CodeQL #338 (run `53046643245`), Gitleaks #338 (run `53046643222`) and OpenSSF Scorecard #71 (run `53046643305`). These are engineering/CI checks; the generated CI APK is not the final user-acceptance APK.
