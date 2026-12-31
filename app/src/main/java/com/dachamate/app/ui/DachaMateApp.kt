@@ -753,6 +753,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     modifier = Modifier
                                         .width(52.dp)
                                         .heightIn(min = 48.dp)
+                                        .focusable()
                                         .clickable(role = Role.Tab) { selectedTab = index }
                                         .semantics { selected = isSelected }
                                         .testTag("bottom_navigation_$index")
@@ -764,7 +765,6 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                                 true
                                             } else false
                                         }
-                                        .focusable()
                                         .padding(vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(2.dp),
