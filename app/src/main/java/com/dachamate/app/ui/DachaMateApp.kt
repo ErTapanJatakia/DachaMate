@@ -738,7 +738,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
-                Surface(
+                if (!useRail) Surface(
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
                     tonalElevation = 1.dp,
                 ) {
