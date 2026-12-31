@@ -85,6 +85,10 @@ class NarrowViewportLargeTextReflowTest {
                 val gardenActions = composeRule.onNodeWithTag("garden_view_mode_row")
                 gardenActions.assertIsDisplayed()
                 val addZone = composeRule.onNodeWithText(context.getString(R.string.garden_add_zone))
+                // FlowRow may place the action on a later line; vertical scrolling is expected,
+                // while horizontal scrolling must not be required to expose the full control.
+                addZone.performScrollTo()
+                composeRule.waitForIdle()
                 addZone.assertIsDisplayed()
                 addZone.assertHasClickAction()
                 val rowBounds = gardenActions.fetchSemanticsNode().boundsInRoot
@@ -162,6 +166,9 @@ class NarrowViewportLargeTextReflowTest {
         val gardenSelector = composeRule.onNodeWithTag("garden_selector_row")
         gardenSelector.assertIsDisplayed()
         val manageGardens = composeRule.onNodeWithText(context.getString(R.string.manage_gardens))
+        // The global selector can wrap; bring its trailing action into the vertical viewport.
+        manageGardens.performScrollTo()
+        composeRule.waitForIdle()
         manageGardens.assertIsDisplayed()
         manageGardens.assertHasClickAction()
         val selectorBounds = gardenSelector.fetchSemanticsNode().boundsInRoot
