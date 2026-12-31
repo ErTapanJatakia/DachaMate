@@ -704,7 +704,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     .size(40.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(MaterialTheme.colorScheme.primaryContainer)
-                                    .padding(4.dp),
+                                    .padding(4.dp)
+                                    .testTag("top_safe_anchor"),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Image(
@@ -744,6 +745,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .testTag("bottom_navigation_bar")
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically,
@@ -812,7 +814,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             .size(44.dp)
                                             .clip(RoundedCornerShape(14.dp))
                                             .background(MaterialTheme.colorScheme.primaryContainer)
-                                            .padding(5.dp),
+                                            .padding(5.dp)
+                                            .testTag("top_safe_anchor"),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Image(
@@ -865,7 +868,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .imePadding(),
+                    .imePadding()
+                    .testTag("app_main_content"),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 DachaThemeAmbientBackdrop(
