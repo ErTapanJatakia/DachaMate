@@ -159,5 +159,26 @@ class NarrowViewportLargeTextReflowTest {
             }
 
         }
+
+        // The global garden selector is a separate horizontal row shared by every destination.
+        // Verify its trailing Manage action can be scrolled fully into view at the compact width.
+        composeRule.onNodeWithTag("bottom_navigation_0").performClick()
+        composeRule.waitForIdle()
+        val gardenSelector = composeRule.onNodeWithTag("garden_selector_row")
+        gardenSelector.assertIsDisplayed()
+        gardenSelector.performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+
+        val manageGardens = composeRule.onNodeWithText(context.getString(R.string.manage_gardens))
+        manageGardens.assertIsDisplayed()
+        manageGardens.assertHasClickAction()
+        val selectorBounds = gardenSelector.fetchSemanticsNode().boundsInRoot
+        val manageBounds = manageGardens.fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "The Manage gardens action must be fully reachable inside the horizontally scrollable global selector",
+            manageBounds.left >= selectorBounds.left - 1f &&
+                manageBounds.right <= selectorBounds.right + 1f &&
+                manageBounds.width > 0f,
+        )
     }
 }
