@@ -168,6 +168,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.widthIn
@@ -741,6 +742,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                             val isSelected = selectedTab == index
                             NavigationBarItem(
                                 modifier = Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                     .testTag("bottom_navigation_$index")
                                     .onPreviewKeyEvent { event ->
                                         if (event.type == KeyEventType.KeyUp &&
@@ -762,8 +764,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 label = {
                                     Text(
                                         label,
-                                        maxLines = 1,
-                                        softWrap = false,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        textAlign = TextAlign.Center,
                                         style = MaterialTheme.typography.labelSmall,
                                     )
                                 },
