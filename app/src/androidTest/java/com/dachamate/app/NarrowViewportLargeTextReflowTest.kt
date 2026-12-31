@@ -85,6 +85,14 @@ class NarrowViewportLargeTextReflowTest {
             item.assertIsDisplayed()
 
 
+            val screenshot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            val file = File(screenshotDirectory, "destination_$index.png")
+            FileOutputStream(file).use { output ->
+                assertTrue("Screenshot must be encoded for destination $index", screenshot.compress(Bitmap.CompressFormat.PNG, 100, output))
+            }
+            screenshot.recycle()
+            assertTrue("Screenshot evidence must exist for destination $index", file.exists() && file.length() > 0L)
+
             val navBounds = item.fetchSemanticsNode().boundsInRoot
             val navWidthDp = with(composeRule.density) { navBounds.width.toDp() }
             val navHeightDp = with(composeRule.density) { navBounds.height.toDp() }
@@ -111,13 +119,6 @@ class NarrowViewportLargeTextReflowTest {
                 )
             }
 
-            val screenshot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-            val file = File(screenshotDirectory, "destination_$index.png")
-            FileOutputStream(file).use { output ->
-                assertTrue("Screenshot must be encoded for destination $index", screenshot.compress(Bitmap.CompressFormat.PNG, 100, output))
-            }
-            screenshot.recycle()
-            assertTrue("Screenshot evidence must exist for destination $index", file.exists() && file.length() > 0L)
         }
     }
 }
