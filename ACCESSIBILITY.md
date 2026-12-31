@@ -32,7 +32,7 @@ The project owner has completed manual TalkBack and switch-access assessment. Th
 
 The assessment record must be read for the exact test scope and result. A passing unit test, build, isolated control test or workflow wrapper is not evidence that the entire application conforms to WCAG 2.2 AA.
 
-Latest verification snapshot (31 December 2026): the production-signed main APK #1271 passed certificate verification and release attestation. Main-branch Accessibility Runtime Tests passed 74 distinct instrumentation tests with zero failures, errors or skips. PR #300 also passed 74 exact-head runtime tests, including offline barcode scanning, with zero failures, errors or skips. The full criterion-by-criterion assessment, rendered-state checks and full-screen reflow review remain open; no WCAG 2.2 AA conformance claim is made.
+Latest verification snapshot (31 December 2026): production-signed main APK #1283 passed APK v2 signature verification against the configured production certificate, artifact upload and release provenance attestation. APK SHA-256: `3461514b6db2bb3852d0f945b1112588950a34eaf92a03833da31c09500a99d2` (20,284,090 bytes). Main Accessibility Runtime Tests #497 passed 76 distinct instrumentation tests with zero failures, errors or skips. The suite includes a dedicated 320dp-wide, 200% system-font-scale navigation test covering all six primary destinations. These are scoped automated results, not a completed WCAG assessment. Full-screen reflow, rendered-state contrast/focus review and criterion-by-criterion disposition remain open; no WCAG 2.2 AA conformance claim is made.
 
 ## Known limitations and ongoing work
 
