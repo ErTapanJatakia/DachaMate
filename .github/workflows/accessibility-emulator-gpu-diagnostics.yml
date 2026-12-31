@@ -1,0 +1,115 @@
+name: Accessibility Emulator GPU Diagnostics
+
+on:
+  workflow_dispatch:
+    inputs:
+      gpu_backend:
+        description: Android Emulator graphics backend to compare
+        required: true
+        type: choice
+        default: swiftshader
+        options:
+          - swiftshader
+          - swiftshader_indirect
+          - angle_indirect
+  pull_request:
+    paths:
+      - '.github/workflows/accessibility-emulator-gpu-diagnostics.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: accessibility-gpu-diagnostics-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare-emulator-gpu:
+    name: Accessibility runtime — GPU backend ${{ inputs.gpu_backend || 'swiftshader_indirect' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 165
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Android API 37.1 SDK packages
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0"
+
+      - name: Set up Gradle 9.9.4
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: "9.9.4"
+
+      - name: Enable KVM for Android Emulator
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Verify Android Emulator hardware acceleration
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+
+      - name: Install OCR engine
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends tesseract-ocr
+
+      - name: Run identical accessibility suite on selected graphics backend
+        id: runtime_tests
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          force-avd-creation: true
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu ${{ inputs.gpu_backend || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none -no-metrics
+          script: |
+            echo "Selected emulator GPU backend: ${{ inputs.gpu_backend || 'swiftshader_indirect' }}"
+            bash .github/scripts/run-android-instrumentation-batches.sh
+
+      - name: Upload complete runtime diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: DachaMate-Accessibility-GPU-Diagnostics-${{ github.run_number }}
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Record selected backend and result
+        if: always()
+        env:
+          GPU_BACKEND: ${{ inputs.gpu_backend || 'swiftshader_indirect' }}
+          RUNTIME_OUTCOME: ${{ steps.runtime_tests.outcome }}
+        run: |
+          {
+            echo "## Accessibility emulator GPU diagnostic"
+            echo
+            echo "- GPU backend: **${GPU_BACKEND}**"
+            echo "- Runtime outcome: **${RUNTIME_OUTCOME}**"
+            echo "- Same API 35 Pixel 6 profile, test batches, instrumentation assertions and screenshot OCR gate."
+            echo "- Compare emulator stderr graphics errors, full-buffer logcat and six visually reviewed screenshots."
+            echo "- This diagnostic does not change the production accessibility workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
