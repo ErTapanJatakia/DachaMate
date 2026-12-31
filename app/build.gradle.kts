@@ -23,6 +23,8 @@ tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
 val tracerAppToken = providers.environmentVariable("TRACER_APP_TOKEN").orNull.orEmpty()
 val tracerPluginToken = providers.environmentVariable("TRACER_PLUGIN_TOKEN").orNull.orEmpty()
 val tracerConfigured = tracerAppToken.isNotBlank() && tracerPluginToken.isNotBlank()
+val tracerSmokeTestEnabled = providers.environmentVariable("TRACER_SMOKE_TEST").orNull
+    ?.equals("true", ignoreCase = true) == true
 
 tracer {
     create("defaultConfig") {
@@ -67,6 +69,7 @@ android {
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "TRACER_ENABLED", tracerConfigured.toString())
+        buildConfigField("boolean", "TRACER_SMOKE_TEST", tracerSmokeTestEnabled.toString())
     }
 
     buildTypes {
