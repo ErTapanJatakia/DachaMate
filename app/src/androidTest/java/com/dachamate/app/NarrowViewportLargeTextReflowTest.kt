@@ -119,6 +119,11 @@ class NarrowViewportLargeTextReflowTest {
                         guideBounds.right <= libraryBounds.right + 1f,
                 )
                 val regionFilters = composeRule.onNodeWithTag("planting_region_filters")
+                // The region selector follows the guide search field and may be below the
+                // initial viewport at 200% text scale. Bring it into view vertically; the
+                // FlowRow must not require horizontal scrolling to expose its controls.
+                regionFilters.performScrollTo()
+                composeRule.waitForIdle()
                 regionFilters.assertIsDisplayed()
                 val regionBounds = regionFilters.fetchSemanticsNode().boundsInRoot
                 assertTrue(
