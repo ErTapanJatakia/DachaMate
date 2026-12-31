@@ -196,6 +196,10 @@ class NarrowViewportLargeTextReflowTest {
         composeRule.onNodeWithTag("bottom_navigation_0").performClick()
         composeRule.waitForIdle()
         val gardenSelector = composeRule.onNodeWithTag("garden_selector_row")
+        // Returning from Settings can retain the shared vertical scroll position.
+        // Bring the selector into view vertically before checking its wrapped action.
+        gardenSelector.performScrollTo()
+        composeRule.waitForIdle()
         gardenSelector.assertIsDisplayed()
         val manageGardens = composeRule.onNodeWithText(context.getString(R.string.manage_gardens))
         // Bring its trailing action into the vertical viewport; no horizontal scrolling is needed.
