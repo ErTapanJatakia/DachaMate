@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -40,12 +41,13 @@ class SystemBarInsetsMatrixTest {
         val decor = activity.window.decorView
         val insets = ViewCompat.getRootWindowInsets(decor)
             ?: throw AssertionError("Root window insets were unavailable after Activity launch")
+        val density = activity.resources.displayMetrics.density
         val safeTop = insets.getInsets(
             WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout(),
-        ).top.toFloat()
+        ).top / density
         val safeBottom = insets.getInsets(
             WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout(),
-        ).bottom.toFloat()
+        ).bottom / density
 
         val root = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
         val content = composeRule.onNodeWithTag("app_main_content")
