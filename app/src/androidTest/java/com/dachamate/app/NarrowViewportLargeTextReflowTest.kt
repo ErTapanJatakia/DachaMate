@@ -112,8 +112,56 @@ class NarrowViewportLargeTextReflowTest {
                 )
             }
 
+            if (index == 2) {
+                val calendarFilters = composeRule.onNodeWithTag("calendar_horizon_filters")
+                // The planning horizon follows the calendar heading and may be below the
+                // initial 320dp / 200% viewport. Vertical scrolling is acceptable; the
+                // filter row itself must wrap within the available width.
+                calendarFilters.performScrollTo()
+                composeRule.waitForIdle()
+                calendarFilters.assertIsDisplayed()
+                val calendarBounds = calendarFilters.fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "Calendar planning-horizon filters must remain within the narrow viewport",
+                    calendarBounds.left >= viewport.left - 1f &&
+                        calendarBounds.right <= viewport.right + 1f &&
+                        calendarBounds.width > 0f,
+                )
+                // Validate the four interactive horizon choices by their semantics and
+                // geometry rather than hard-coded display strings: the activity may apply
+                // an app-specific locale that differs from the instrumentation context.
+                val horizonOptions = composeRule.onAllNodes(
+                    hasClickAction(),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes().filter { node ->
+                    val bounds = node.boundsInRoot
+                    bounds.width > 0f && bounds.height > 0f &&
+                        bounds.left >= calendarBounds.left - 1f &&
+                        bounds.right <= calendarBounds.right + 1f &&
+                        bounds.bottom > calendarBounds.top &&
+                        bounds.top < calendarBounds.bottom
+                }
+                assertTrue(
+                    "All four planning-horizon options must remain actionable within the filter row (found ${horizonOptions.size})",
+                    horizonOptions.size == 4,
+                )
+                horizonOptions.forEach { option ->
+                    val bounds = option.boundsInRoot
+                    assertTrue(
+                        "A planning-horizon option must fit within its filter row",
+                        bounds.left >= calendarBounds.left - 1f &&
+                            bounds.right <= calendarBounds.right + 1f &&
+                            bounds.width > 0f,
+                    )
+                }
+            }
+
             if (index == 4) {
                 val libraryCategories = composeRule.onNodeWithTag("library_category_filters")
+                // The category row can sit below the initial viewport at 200% text scale.
+                // Scroll vertically to it before checking the row and its children.
+                libraryCategories.performScrollTo()
+                composeRule.waitForIdle()
                 libraryCategories.assertIsDisplayed()
                 val libraryBounds = libraryCategories.fetchSemanticsNode().boundsInRoot
                 assertTrue(
@@ -121,14 +169,26 @@ class NarrowViewportLargeTextReflowTest {
                     libraryBounds.left >= viewport.left - 1f &&
                         libraryBounds.right <= viewport.right + 1f,
                 )
-                val guideCategory = composeRule.onNodeWithText(context.getString(R.string.library_short))
-                guideCategory.assertIsDisplayed()
-                val guideBounds = guideCategory.fetchSemanticsNode().boundsInRoot
-                assertTrue(
-                    "The Guide category must wrap within the available width",
-                    guideBounds.left >= libraryBounds.left - 1f &&
-                        guideBounds.right <= libraryBounds.right + 1f,
+                // App locale can differ from the instrumentation context locale.
+                // Validate all library category controls semantically and geometrically.
+                val libraryCategoryKeys = listOf(
+                    "GUIDE", "SEEDS", "PROTECTION", "SEASONAL", "SOIL", "HARVEST",
+                    "DACHA", "ROTATION", "GREENHOUSE", "IRRIGATION", "ANALYTICS",
                 )
+                libraryCategoryKeys.forEach { key ->
+                    val option = composeRule.onNodeWithTag("library_category_$key")
+                    option.assertIsDisplayed()
+                    option.assertHasClickAction()
+                    val bounds = option.fetchSemanticsNode().boundsInRoot
+                    assertTrue(
+                        "Library category $key must remain wholly inside the wrapping filter row: $bounds; row=$libraryBounds",
+                        bounds.width > 0f && bounds.height > 0f &&
+                            bounds.left >= libraryBounds.left - 1f &&
+                            bounds.right <= libraryBounds.right + 1f &&
+                            bounds.top >= libraryBounds.top - 1f &&
+                            bounds.bottom <= libraryBounds.bottom + 1f,
+                    )
+                }
                 val regionFilters = composeRule.onNodeWithTag("planting_region_filters")
                 // The region selector follows the guide search field and may be below the
                 // initial viewport at 200% text scale. Bring it into view vertically; the

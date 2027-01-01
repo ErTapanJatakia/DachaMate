@@ -1267,6 +1267,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     selectedState = libraryMode == key,
                                     onClick = { libraryMode = key },
                                     icon = tabIcon,
+                                    modifier = Modifier.testTag("library_category_$key"),
                                 )
                             }
                         }
