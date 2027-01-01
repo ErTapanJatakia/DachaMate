@@ -158,6 +158,10 @@ class NarrowViewportLargeTextReflowTest {
 
             if (index == 4) {
                 val libraryCategories = composeRule.onNodeWithTag("library_category_filters")
+                // The category row can sit below the initial viewport at 200% text scale.
+                // Scroll vertically to it before checking the row and its children.
+                libraryCategories.performScrollTo()
+                composeRule.waitForIdle()
                 libraryCategories.assertIsDisplayed()
                 val libraryBounds = libraryCategories.fetchSemanticsNode().boundsInRoot
                 assertTrue(
