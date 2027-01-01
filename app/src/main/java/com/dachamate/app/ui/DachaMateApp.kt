@@ -720,9 +720,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    stringResource(R.string.tagline),
+                                    labels[selectedTab],
+                                    modifier = Modifier.testTag("selected_destination_title"),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.titleMedium,
                                 )
                             }
                         }
@@ -777,15 +778,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         imageVector = if (isSelected) activeNavigationIcons[index] else inactiveNavigationIcons[index],
                                         contentDescription = null,
                                     )
-                                    if (isSelected) {
-                                        Text(
-                                            label,
-                                            maxLines = 3,
-                                            softWrap = true,
-                                            textAlign = TextAlign.Center,
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
-                                    }
+
                                 }
                             }
                         }
