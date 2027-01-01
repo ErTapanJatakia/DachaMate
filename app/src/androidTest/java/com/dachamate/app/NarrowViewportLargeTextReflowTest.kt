@@ -127,24 +127,33 @@ class NarrowViewportLargeTextReflowTest {
                         calendarBounds.right <= viewport.right + 1f &&
                         calendarBounds.width > 0f,
                 )
-                val firstHorizonLabel = if (
-                    context.resources.configuration.locales[0].language == "en"
-                ) {
-                    "30 days"
-                } else {
-                    "30 дн."
+                // Validate the four interactive horizon choices by their semantics and
+                // geometry rather than hard-coded display strings: the activity may apply
+                // an app-specific locale that differs from the instrumentation context.
+                val horizonOptions = composeRule.onAllNodes(
+                    hasClickAction(),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes().filter { node ->
+                    val bounds = node.boundsInRoot
+                    bounds.width > 0f && bounds.height > 0f &&
+                        bounds.left >= calendarBounds.left - 1f &&
+                        bounds.right <= calendarBounds.right + 1f &&
+                        bounds.bottom > calendarBounds.top &&
+                        bounds.top < calendarBounds.bottom
                 }
-                val firstHorizon = composeRule.onNodeWithText(firstHorizonLabel)
-                firstHorizon.performScrollTo()
-                composeRule.waitForIdle()
-                firstHorizon.assertIsDisplayed()
-                val horizonBounds = firstHorizon.fetchSemanticsNode().boundsInRoot
                 assertTrue(
-                    "The first planning-horizon option must wrap within its filter row",
-                    horizonBounds.left >= calendarBounds.left - 1f &&
-                        horizonBounds.right <= calendarBounds.right + 1f &&
-                        horizonBounds.width > 0f,
+                    "All four planning-horizon options must remain actionable within the filter row (found ${horizonOptions.size})",
+                    horizonOptions.size == 4,
                 )
+                horizonOptions.forEach { option ->
+                    val bounds = option.boundsInRoot
+                    assertTrue(
+                        "A planning-horizon option must fit within its filter row",
+                        bounds.left >= calendarBounds.left - 1f &&
+                            bounds.right <= calendarBounds.right + 1f &&
+                            bounds.width > 0f,
+                    )
+                }
             }
 
             if (index == 4) {
