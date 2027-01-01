@@ -5,6 +5,30 @@ batch_root="${RUNNER_TEMP:-/tmp}/dachamate-instrumentation-batches"
 rm -rf "$batch_root"
 mkdir -p "$batch_root"
 
+# Warm the Android home launcher before instrumentation. On the API 35 Pixel 6
+# AVD, cold boot has intermittently produced a Quickstep "Application Not
+# Responding" system dialog while the launcher has no focused window. That
+# unrelated dialog can remain above the app and invalidate otherwise valid
+# screenshot evidence. Recover the emulator shell once before testing; the
+# screenshot OCR gate below remains mandatory and will still reject any dialog
+# that reappears during the actual test run.
+echo "::group::Android emulator launcher readiness"
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null
+sleep 8
+if adb shell dumpsys window | grep -Fq "Application Not Responding: com.android.launcher3"; then
+  echo "Cold-boot Quickstep ANR dialog detected; restarting the emulator launcher before instrumentation."
+  adb shell am force-stop com.android.launcher3
+  adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null
+  sleep 12
+fi
+if adb shell dumpsys window | grep -Fq "Application Not Responding: com.android.launcher3"; then
+  echo "Quickstep remains unresponsive after one controlled launcher restart; refusing to start screenshot evidence tests."
+  adb logcat -b all -d -v threadtime > "$batch_root/quickstep-preflight-logcat.txt" 2>&1 || true
+  exit 1
+fi
+echo "Android home launcher is ready; screenshot overlay validation remains enabled."
+echo "::endgroup::"
+
 run_batch() {
   local label="$1"
   local classes="$2"
