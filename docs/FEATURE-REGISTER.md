@@ -141,3 +141,8 @@ This section supersedes any earlier status statements in this register that pred
 The optional GitHub Advanced Security dynamic AI scan on main commit `c0da195eda6c97ab93f55f599ea5c21c9418e1a7` (run `53081438526`) failed because all four configured LLM scan sessions returned the provider error **monthly quota exceeded**. Each session recorded zero findings and recovered zero findings; the wrapper failed because all four sessions were unavailable.
 
 **Status: INCONCLUSIVE / NOT RUN TO COMPLETION.** This is a scan-service quota failure, not a reported application vulnerability and not a successful AI security scan. It provides no assurance and must not be represented as a pass. The failure and evidence-based disposition are recorded in [Issue #320](https://github.com/ErTapanJatakia/DachaMate/issues/320). Re-run only after provider quota is available or the provider resolves the quota condition. Required CodeQL, Gitleaks, SBOM/OSV/Grype, MobSF and signed-build verification remain separate gates and must not be weakened or bypassed.
+
+
+## Accessibility screenshot consistency — 1 January 2027
+
+PR #325 merged to main as `b61a8073fef079d513af1a2872d0318c2fcac114`. It resets the shared vertical scroll to the global garden selector before each 320dp / 200% destination screenshot. All six exact-head PR workflows passed (Android build, Accessibility Runtime, Android Security Scanners, CodeQL, Gitleaks and Dependency Review). The change is test-only. Post-merge main CI was running when this note was added. This does not close DM-162; remaining screen-wide reflow evidence and the criterion-by-criterion accessibility assessment remain outstanding. No WCAG 2.2 AA conformance claim is made.
