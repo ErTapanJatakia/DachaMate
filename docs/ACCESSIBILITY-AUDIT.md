@@ -297,3 +297,14 @@ The same run's six narrow-viewport screenshots at 320dp and 200% Android system 
 **Interpretation and limitations:** this is focused emulator evidence for four logical display profiles. It does not establish universal safe-area compatibility across all OEMs, physical cutouts, gesture or three-button navigation configurations, IME/keyboard states, foldables or every app screen. It also does not close WCAG 2.2 criteria 1.3.4 (Orientation), 1.4.10 (Reflow), 1.4.4 (Resize Text), or the remaining 55-criterion assessment. No WCAG 2.2 AA conformance claim is made. Owner-confirmed TalkBack and Switch Access assessments remain complete; physical-device acceptance remains deferred.
 
 The same commit passed Android Build #1339 (run `53046643256`), including production-certificate verification and signed-release APK provenance attestation, CodeQL #338 (run `53046643245`), Gitleaks #338 (run `53046643222`) and OpenSSF Scorecard #71 (run `53046643305`). These are engineering/CI checks; the generated CI APK is not the final user-acceptance APK.
+
+
+## Post-merge navigation and reflow evidence — 1 January 2027
+
+PR #323 was merged to main as `b9146d9ffd3bd88d14f9800154f7724e2f5adb57`. It replaces the compact bottom-navigation label layout with six equal-width icon targets and places the selected localized destination title in the flexible application header. This resolves the previously observed label fragmentation inside narrow bottom-navigation cells; it does not resolve all compact-window reflow concerns.
+
+Accessibility Runtime Tests #567 on the post-merge main commit completed with **80 instrumentation tests passed, 0 failures, 0 errors and 0 skipped**. The six 320dp / 200% system-font-scale screenshots were reviewed: all six navigation targets remain visible, the selected destination title is in the flexible header, and no Quickstep/system dialog obscures the app in these captures.
+
+**Remaining reflow evidence gap:** the six screenshots are a focused destination/navigation capture, not a complete app-wide review. Garden selector/action rows, representative content-heavy garden/library/calendar workflows, horizontal overflow and scroll discoverability still require targeted instrumentation and rendered review. Do not infer that all screens reflow correctly from the 80-test aggregate or six screenshots.
+
+The same main commit's Android build, Accessibility Runtime, Android Security Scanners, CodeQL, Gitleaks and OpenSSF Scorecard workflows all completed successfully. This does not close the 55-criterion accessibility assessment. DM-162 remains at its existing 65% implementation estimate; no WCAG 2.2 AA conformance claim is made. The user's TalkBack and Switch Access assessments remain accepted evidence and are not being requested again. Physical-device acceptance remains deferred until the final production-signed APK is ready.
