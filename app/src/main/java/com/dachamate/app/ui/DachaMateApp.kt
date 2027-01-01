@@ -745,8 +745,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("bottom_navigation_bar")
-                                .horizontalScroll(rememberScrollState()),
+                                .testTag("bottom_navigation_bar"),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -754,7 +753,7 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                 val isSelected = selectedTab == index
                                 Column(
                                     modifier = Modifier
-                                        .width(160.dp)
+                                        .weight(1f)
                                         .heightIn(min = 48.dp)
                                         .focusable()
                                         .onPreviewKeyEvent { event ->
@@ -766,7 +765,10 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                             } else false
                                         }
                                         .clickable(role = Role.Tab) { selectedTab = index }
-                                        .semantics { selected = isSelected }
+                                        .semantics {
+                                            selected = isSelected
+                                            contentDescription = label
+                                        }
                                         .testTag("bottom_navigation_$index")
                                         .padding(vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -776,13 +778,15 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                         imageVector = if (isSelected) activeNavigationIcons[index] else inactiveNavigationIcons[index],
                                         contentDescription = null,
                                     )
-                                    Text(
-                                        label,
-                                        maxLines = 2,
-                                        softWrap = true,
-                                        textAlign = TextAlign.Center,
-                                        style = MaterialTheme.typography.labelSmall,
-                                    )
+                                    if (isSelected) {
+                                        Text(
+                                            label,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            textAlign = TextAlign.Center,
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    }
                                 }
                             }
                         }
