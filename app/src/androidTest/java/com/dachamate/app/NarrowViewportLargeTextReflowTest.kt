@@ -221,6 +221,8 @@ class NarrowViewportLargeTextReflowTest {
                     visibleSettingsTitle,
                 )
                 val themeModeRow = composeRule.onNodeWithTag("settings_theme_mode_row")
+                themeModeRow.performScrollTo()
+                composeRule.waitForIdle()
                 themeModeRow.assertIsDisplayed()
                 val themeModeBounds = themeModeRow.fetchSemanticsNode().boundsInRoot
                 assertTrue(
