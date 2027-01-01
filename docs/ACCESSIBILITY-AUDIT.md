@@ -308,3 +308,10 @@ Accessibility Runtime Tests #567 on the post-merge main commit completed with **
 **Remaining reflow evidence gap:** the six screenshots are a focused destination/navigation capture, not a complete app-wide review. Garden selector/action rows, representative content-heavy garden/library/calendar workflows, horizontal overflow and scroll discoverability still require targeted instrumentation and rendered review. Do not infer that all screens reflow correctly from the 80-test aggregate or six screenshots.
 
 The same main commit's Android build, Accessibility Runtime, Android Security Scanners, CodeQL, Gitleaks and OpenSSF Scorecard workflows all completed successfully. This does not close the 55-criterion accessibility assessment. DM-162 remains at its existing 65% implementation estimate; no WCAG 2.2 AA conformance claim is made. The user's TalkBack and Switch Access assessments remain accepted evidence and are not being requested again. Physical-device acceptance remains deferred until the final production-signed APK is ready.
+
+
+## Narrow-viewport screenshot consistency follow-up — 1 January 2027
+
+PR #325 was merged to main as `b61a8073fef079d513af1a2872d0318c2fcac114`. The test now scrolls the shared content container back to the global garden selector before capturing each destination screenshot, preventing destination-specific reachability checks from leaking their scroll position into the next screenshot. The change is test-only; no production UI, feature, permission, dependency, SDK or release configuration changed.
+
+All six exact-head PR workflows passed before merge: Android build, Accessibility Runtime Tests, Android Security Scanners (including MobSF, SBOM, OSV and Grype jobs), CodeQL, Gitleaks and Dependency Review. The post-merge main-branch workflows were still running at the time of this note. This evidence closes screenshot capture consistency only; it does not close the remaining app-wide reflow review or the accessibility criterion assessment. DM-162 remains open and no WCAG 2.2 AA conformance claim is made.
