@@ -80,9 +80,16 @@ class NarrowViewportLargeTextReflowTest {
             composeRule.waitForIdle()
             item.assertIsSelected()
             item.assertIsDisplayed()
+            val selectedTitle = composeRule.onNodeWithTag("selected_destination_title")
+            selectedTitle.assertIsDisplayed()
             assertTrue(
-                "The selected navigation item $index must display its localized label",
-                item.fetchSemanticsNode().config[SemanticsProperties.Text].any { it.text == expectedLabel },
+                "The selected destination name must remain fully visible in the flexible header",
+                selectedTitle.fetchSemanticsNode().config[SemanticsProperties.Text].any { it.text == expectedLabel },
+            )
+            val titleBounds = selectedTitle.fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "The selected destination name must fit inside the available header width",
+                titleBounds.left >= viewport.left - 1f && titleBounds.right <= viewport.right + 1f,
             )
 
             if (index == 1) {
