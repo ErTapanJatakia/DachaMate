@@ -165,13 +165,22 @@ class NarrowViewportLargeTextReflowTest {
                     libraryBounds.left >= viewport.left - 1f &&
                         libraryBounds.right <= viewport.right + 1f,
                 )
-                val guideCategory = composeRule.onNodeWithText(context.getString(R.string.library_short))
-                guideCategory.assertIsDisplayed()
-                val guideBounds = guideCategory.fetchSemanticsNode().boundsInRoot
+                // App locale can differ from the instrumentation context locale.
+                // Validate all library category controls semantically and geometrically.
+                val categoryOptions = composeRule.onAllNodes(
+                    hasClickAction(),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes().filter { node ->
+                    val bounds = node.boundsInRoot
+                    bounds.width > 0f && bounds.height > 0f &&
+                        bounds.left >= libraryBounds.left - 1f &&
+                        bounds.right <= libraryBounds.right + 1f &&
+                        bounds.bottom > libraryBounds.top &&
+                        bounds.top < libraryBounds.bottom
+                }
                 assertTrue(
-                    "The Guide category must wrap within the available width",
-                    guideBounds.left >= libraryBounds.left - 1f &&
-                        guideBounds.right <= libraryBounds.right + 1f,
+                    "All eleven library category options must remain actionable within the filter row (found ${categoryOptions.size})",
+                    categoryOptions.size == 11,
                 )
                 val regionFilters = composeRule.onNodeWithTag("planting_region_filters")
                 // The region selector follows the guide search field and may be below the
