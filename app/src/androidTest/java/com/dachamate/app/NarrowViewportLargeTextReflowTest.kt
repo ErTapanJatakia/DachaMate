@@ -112,6 +112,41 @@ class NarrowViewportLargeTextReflowTest {
                 )
             }
 
+            if (index == 2) {
+                val calendarFilters = composeRule.onNodeWithTag("calendar_horizon_filters")
+                // The planning horizon follows the calendar heading and may be below the
+                // initial 320dp / 200% viewport. Vertical scrolling is acceptable; the
+                // filter row itself must wrap within the available width.
+                calendarFilters.performScrollTo()
+                composeRule.waitForIdle()
+                calendarFilters.assertIsDisplayed()
+                val calendarBounds = calendarFilters.fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "Calendar planning-horizon filters must remain within the narrow viewport",
+                    calendarBounds.left >= viewport.left - 1f &&
+                        calendarBounds.right <= viewport.right + 1f &&
+                        calendarBounds.width > 0f,
+                )
+                val firstHorizonLabel = if (
+                    context.resources.configuration.locales[0].language == "en"
+                ) {
+                    "30 days"
+                } else {
+                    "30 дн."
+                }
+                val firstHorizon = composeRule.onNodeWithText(firstHorizonLabel)
+                firstHorizon.performScrollTo()
+                composeRule.waitForIdle()
+                firstHorizon.assertIsDisplayed()
+                val horizonBounds = firstHorizon.fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "The first planning-horizon option must wrap within its filter row",
+                    horizonBounds.left >= calendarBounds.left - 1f &&
+                        horizonBounds.right <= calendarBounds.right + 1f &&
+                        horizonBounds.width > 0f,
+                )
+            }
+
             if (index == 4) {
                 val libraryCategories = composeRule.onNodeWithTag("library_category_filters")
                 libraryCategories.assertIsDisplayed()
