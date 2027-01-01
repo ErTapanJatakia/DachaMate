@@ -134,3 +134,10 @@ This section supersedes any earlier status statements in this register that pred
 - **Release engineering:** previous signed CI APKs are intermediate builds only. The final user-acceptance APK must be produced after the remaining engineering gates, with production certificate, SHA-256 and provenance verified. Physical-device acceptance remains the user's subsequent phone-validation stage.
 
 **Current release assessment:** late engineering stage, not yet ready for final APK handoff. The optional DM-165 dashboard receipt is not a blocker. The outstanding material work is full-screen reflow/accessibility evidence, bounded Tracer SDK risk disposition, and final release-candidate verification.
+
+
+## Dynamic AI security scan disposition — 1 January 2027
+
+The optional GitHub Advanced Security dynamic AI scan on main commit `c0da195eda6c97ab93f55f599ea5c21c9418e1a7` (run `53081438526`) failed because all four configured LLM scan sessions returned the provider error **monthly quota exceeded**. Each session recorded zero findings and recovered zero findings; the wrapper failed because all four sessions were unavailable.
+
+**Status: INCONCLUSIVE / NOT RUN TO COMPLETION.** This is a scan-service quota failure, not a reported application vulnerability and not a successful AI security scan. It provides no assurance and must not be represented as a pass. The failure and evidence-based disposition are recorded in [Issue #320](https://github.com/ErTapanJatakia/DachaMate/issues/320). Re-run only after provider quota is available or the provider resolves the quota condition. Required CodeQL, Gitleaks, SBOM/OSV/Grype, MobSF and signed-build verification remain separate gates and must not be weakened or bypassed.
