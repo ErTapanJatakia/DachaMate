@@ -121,8 +121,8 @@ class GardenAnalyticsRulesTest {
                 IrrigationRun(gardenId = "g", systemId = "s", durationMinutes = 10, estimatedLitres = 8.0, recordedEpochDay = LocalDate.of(2025, 4, 2).toEpochDay()),
             ),
             movements = listOf(
-                GardenStockMovement(gardenId = "g", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 15.0, currency = "INR"),
-                GardenStockMovement(gardenId = "g", purchaseId = "p2", itemName = "Seed", movementType = "CONSUMPTION", quantityChange = -5.0, unit = "pcs", cropName = "Carrot", unitCost = 2.0, currency = "USD"),
+                GardenStockMovement(gardenId = "g", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 15.0, currency = "INR", occurredEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
+                GardenStockMovement(gardenId = "g", purchaseId = "p2", itemName = "Seed", movementType = "CONSUMPTION", quantityChange = -5.0, unit = "pcs", cropName = "Carrot", unitCost = 2.0, currency = "USD", occurredEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
             ),
             preservation = listOf(
                 PreservationBatch(gardenId = "g", cropName = "Tomato", method = "Freezing", quantity = 3.0, unit = "kg"),
@@ -706,8 +706,8 @@ class GardenAnalyticsRulesTest {
                 IrrigationRun(gardenId = "g2", systemId = "s2", durationMinutes = 5, estimatedLitres = 500.0, recordedEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
             ),
             movements = listOf(
-                GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0, currency = "INR"),
-                GardenStockMovement(gardenId = "g2", purchaseId = "p2", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -10.0, unit = "kg", cropName = "Tomato", unitCost = 50.0, currency = "INR"),
+                GardenStockMovement(gardenId = "g1", purchaseId = "p1", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -2.0, unit = "kg", cropName = "Tomato", unitCost = 5.0, currency = "INR", occurredEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
+                GardenStockMovement(gardenId = "g2", purchaseId = "p2", itemName = "Feed", movementType = "CONSUMPTION", quantityChange = -10.0, unit = "kg", cropName = "Tomato", unitCost = 50.0, currency = "INR", occurredEpochDay = LocalDate.of(2026, 4, 2).toEpochDay()),
             ),
             preservation = listOf(
                 PreservationBatch(gardenId = "g1", cropName = "Tomato", method = "Freezing", quantity = 2.0, unit = "kg"),
