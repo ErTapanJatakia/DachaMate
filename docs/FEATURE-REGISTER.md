@@ -146,3 +146,8 @@ The optional GitHub Advanced Security dynamic AI scan on main commit `c0da195eda
 ## Accessibility screenshot consistency — 1 January 2027
 
 PR #325 merged to main as `b61a8073fef079d513af1a2872d0318c2fcac114`. It resets the shared vertical scroll to the global garden selector before each 320dp / 200% destination screenshot. All six exact-head PR workflows passed (Android build, Accessibility Runtime, Android Security Scanners, CodeQL, Gitleaks and Dependency Review). The change is test-only. Post-merge main CI was running when this note was added. This does not close DM-162; remaining screen-wide reflow evidence and the criterion-by-criterion accessibility assessment remain outstanding. No WCAG 2.2 AA conformance claim is made.
+
+
+## Engineering status addendum — 2 January 2027
+
+PR #326 is merged as `277801297d85730715f272a792f7acc1ee1a9c6d`. Its exact head passed all six required checks, including Accessibility Runtime run #586 (80/80 instrumentation tests, zero failures/errors/skips). Six 320dp / 200% destination screenshots were visually inspected and unobscured. The Settings theme selector now wraps. This does not close DM-162: content-heavy Garden screens and criterion-level accessibility assessment remain open. DM-167 Tracer review remains open with documented residual vendor SDK uncertainty (RNG, diagnostic payload/logging and temporary-file handling); explicit release-risk disposition is required before final APK handoff. DM-165 dashboard receipt verification remains deferred and non-blocking. No final production-signed APK has been generated; all earlier signed APKs remain intermediate.
