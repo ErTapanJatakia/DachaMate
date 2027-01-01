@@ -60,3 +60,14 @@ The workflow verifies that the SDK call was invoked without a local exception. T
 - [Configuration parameters](https://apptracer.ru/doc/android/config/)
 - [Crash and ANR module](https://apptracer.ru/doc/android/crash-report/)
 - [Sentry SDK transport for platforms without a native SDK](https://apptracer.ru/doc/other-platforms/quick-start/)
+
+
+## Security review boundary and residual risk — 2 January 2027
+
+The bounded MobSF/OSV/Grype review of the unsigned CI analysis APK found zero trackers, zero high-severity code-analysis findings, zero high-severity manifest findings, zero OSV matches and zero Grype matches. The unsigned-certificate warning belongs to the deliberately unsigned analysis APK and is not a production signing assessment. Public Maven metadata identifies Tracer 1.7.0 and its private vendor GitLab SCM; trusted public source for the flagged SDK classes was unavailable.
+
+The app-owned garden export staging path is app-private (`noBackupFilesDir/pending-garden-exports`), validates canonical parent/name before streaming, deletes staging files in `finally`, and prunes abandoned files after seven days. A process/device interruption may leave a staged file until pruning. Vendor `TracerFiles` temporary-file behavior could not be call-path validated. Public vendor documentation describes Tracer's own logging as internal SDK/integration logging distinct from server payloads; scanner logger call-sites do not establish that those messages are transmitted. Exact event payload content remains unverified. MobSF's weak-RNG heuristic in `DropManager` remains unresolved: DEX strings naming RNG classes do not establish the generator used by that method or whether its output is security-sensitive.
+
+The zero-filled token sentinel is a disabled/placeholder value, not a live credential. Exported widget/profile-install receivers are protected by platform permissions; no high-severity manifest finding was reported. The certificate resources are public trust anchors, not private signing keys. The minSdk heuristic alone does not justify changing the supported OS level.
+
+**Release gate:** DM-167 is not fully cleared. No SDK, permission, feature or release-configuration change has been made. The residual uncertainty around vendor RNG, logging payloads and temporary-file handling must be disclosed for an explicit release-risk decision before final APK handoff, unless trusted vendor evidence becomes available. The MobSF score and unsigned-certificate warning must not be represented as a production APK security score or production-signature result.
