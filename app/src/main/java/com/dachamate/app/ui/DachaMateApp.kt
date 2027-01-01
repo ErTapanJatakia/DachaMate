@@ -172,7 +172,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.horizontalScroll
 import com.dachamate.app.R
 import com.dachamate.app.data.GardenPlant
 import com.dachamate.app.data.PlantLifecycleProgressionRules
@@ -781,8 +780,8 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     if (isSelected) {
                                         Text(
                                             label,
-                                            maxLines = 1,
-                                            softWrap = false,
+                                            maxLines = 3,
+                                            softWrap = true,
                                             textAlign = TextAlign.Center,
                                             style = MaterialTheme.typography.labelSmall,
                                         )
