@@ -1,7 +1,6 @@
 package com.dachamate.app
 
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.SemanticsProperties.ContentDescription
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -42,7 +41,7 @@ class NarrowViewportLargeTextReflowTest {
     }
 
     @Test
-    fun allSixDestinationsRemainReachableWithVisibleLabelsAtNarrowViewportAndLargeText() {
+    fun allSixDestinationsRemainReachableWithAccessibleLabelsAtNarrowViewportAndLargeText() {
         val configuration = composeRule.activity.resources.configuration
         assertTrue(
             "The reflow batch must run at a compact viewport no wider than 320dp (was ${configuration.screenWidthDp}dp)",
