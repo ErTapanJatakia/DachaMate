@@ -222,6 +222,13 @@ class NarrowViewportLargeTextReflowTest {
                 )
             }
 
+            // Reset the shared vertical content scroll before capturing each destination.
+            // Earlier destination-specific assertions may scroll to controls lower on the
+            // page (for example Add zone or Library filters); screenshots should consistently
+            // document the initial top-of-screen layout rather than inherit that test scroll.
+            composeRule.onNodeWithTag("garden_selector_row").performScrollTo()
+            composeRule.waitForIdle()
+
             // Drain the shell command output pipe so the screenshot process has completed
             // before the test advances and the artifact collector can package the images.
             val screenshotCommand = InstrumentationRegistry.getInstrumentation().uiAutomation
