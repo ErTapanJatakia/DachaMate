@@ -42,7 +42,7 @@ class NarrowViewportLargeTextReflowTest {
     }
 
     @Test
-    fun allSixDestinationsRemainReachableWithVisibleLabelsAtNarrowViewportAndLargeText() {
+    fun allSixDestinationsRemainReachableWithAccessibleLabelsAtNarrowViewportAndLargeText() {
         val configuration = composeRule.activity.resources.configuration
         assertTrue(
             "The reflow batch must run at a compact viewport no wider than 320dp (was ${configuration.screenWidthDp}dp)",
@@ -68,18 +68,29 @@ class NarrowViewportLargeTextReflowTest {
         labels.forEachIndexed { index, resource ->
             val expectedLabel = context.getString(resource)
             val item = composeRule.onNodeWithTag("bottom_navigation_$index")
-            item.performScrollTo()
             item.assertIsDisplayed()
             item.assertHasClickAction()
             assertTrue(
-                "Navigation item $index must retain its visible localized label at 200% text scale",
-                item.fetchSemanticsNode().config[SemanticsProperties.Text]
-                    .any { it.text == expectedLabel },
+                "Navigation item $index must expose its complete localized accessible name",
+                item.fetchSemanticsNode().config[SemanticsProperties.ContentDescription] == listOf(expectedLabel),
             )
+            val itemBounds = item.fetchSemanticsNode().boundsInRoot
+            assertTrue("Navigation item $index must fit fully inside the viewport", itemBounds.left >= viewport.left - 1f && itemBounds.right <= viewport.right + 1f)
             item.performClick()
             composeRule.waitForIdle()
             item.assertIsSelected()
             item.assertIsDisplayed()
+            val selectedTitle = composeRule.onNodeWithTag("selected_destination_title")
+            selectedTitle.assertIsDisplayed()
+            assertTrue(
+                "The selected destination name must remain fully visible in the flexible header",
+                selectedTitle.fetchSemanticsNode().config[SemanticsProperties.Text].any { it.text == expectedLabel },
+            )
+            val titleBounds = selectedTitle.fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "The selected destination name must fit inside the available header width",
+                titleBounds.left >= viewport.left - 1f && titleBounds.right <= viewport.right + 1f,
+            )
 
             if (index == 1) {
                 val gardenActions = composeRule.onNodeWithTag("garden_view_mode_row")
