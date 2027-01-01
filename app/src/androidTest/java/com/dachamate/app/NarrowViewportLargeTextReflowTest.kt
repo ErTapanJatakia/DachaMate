@@ -220,6 +220,27 @@ class NarrowViewportLargeTextReflowTest {
                     "The Settings heading must be visibly rendered within the viewport",
                     visibleSettingsTitle,
                 )
+                val themeModeRow = composeRule.onNodeWithTag("settings_theme_mode_row")
+                themeModeRow.performScrollTo()
+                composeRule.waitForIdle()
+                themeModeRow.assertIsDisplayed()
+                val themeModeBounds = themeModeRow.fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "Theme mode choices must remain within the narrow viewport",
+                    themeModeBounds.left >= viewport.left - 1f && themeModeBounds.right <= viewport.right + 1f,
+                )
+                listOf("settings_theme_mode_system", "settings_theme_mode_light", "settings_theme_mode_dark").forEach { tag ->
+                    val choice = composeRule.onNodeWithTag(tag)
+                    choice.assertIsDisplayed()
+                    choice.assertHasClickAction()
+                    val bounds = choice.fetchSemanticsNode().boundsInRoot
+                    assertTrue(
+                        "Theme mode choice $tag must be fully visible without horizontal scrolling",
+                        bounds.width > 0f && bounds.height > 0f &&
+                            bounds.left >= themeModeBounds.left - 1f && bounds.right <= themeModeBounds.right + 1f &&
+                            bounds.top >= themeModeBounds.top - 1f && bounds.bottom <= themeModeBounds.bottom + 1f,
+                    )
+                }
             }
 
             // Reset the shared vertical content scroll before capturing each destination.

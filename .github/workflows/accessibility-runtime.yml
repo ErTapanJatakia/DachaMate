@@ -10,6 +10,7 @@ on:
       - 'app/src/main/**'
       - 'app/src/androidTest/**'
       - '.github/workflows/accessibility-runtime.yml'
+      - '.github/scripts/**'
 
 permissions:
   contents: read
