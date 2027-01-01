@@ -87,11 +87,11 @@ class NavigationAccessibilitySemanticsTest {
 
         navigationLabels.forEachIndexed { index, labelResource ->
             val navigationItem = composeRule.onNodeWithTag("bottom_navigation_$index")
-            navigationItem.performScrollTo().assertIsDisplayed()
+            navigationItem.assertIsDisplayed()
             assertTrue(
-                "Navigation item $index must expose its visible localised label",
-                navigationItem.fetchSemanticsNode().config[SemanticsProperties.Text]
-                    .any { it.text == context.getString(labelResource) },
+                "Navigation item $index must expose its complete localised accessible name",
+                navigationItem.fetchSemanticsNode().config[SemanticsProperties.ContentDescription] ==
+                    listOf(context.getString(labelResource)),
             )
         }
     }
@@ -140,7 +140,7 @@ class NavigationAccessibilitySemanticsTest {
 
     @Test
     fun settingsExposePersistentTextScaleSliderFromFiftyToTwoHundredPercent() {
-        composeRule.onNodeWithTag("bottom_navigation_5").performScrollTo().performClick()
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
         slider.performScrollTo()
         slider.assertIsDisplayed()
@@ -205,7 +205,7 @@ class NavigationAccessibilitySemanticsTest {
         }
 
         repeat(6) { index ->
-            composeRule.onNodeWithTag("bottom_navigation_$index").performScrollTo().performClick()
+            composeRule.onNodeWithTag("bottom_navigation_$index").performClick()
             composeRule.waitForIdle()
             assertVisibleActionsAreNamed(index)
         }
@@ -269,7 +269,7 @@ class NavigationAccessibilitySemanticsTest {
         val density = composeRule.density
         repeat(6) { index ->
             val navigationItem = composeRule.onNodeWithTag("bottom_navigation_$index")
-            navigationItem.performScrollTo()
+            navigationItem.assertIsDisplayed()
             val bounds = navigationItem.fetchSemanticsNode()
                 .boundsInRoot
             val widthDp = with(density) { bounds.width.toDp() }
