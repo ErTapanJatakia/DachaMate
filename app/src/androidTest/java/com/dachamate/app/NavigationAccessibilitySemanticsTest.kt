@@ -213,7 +213,7 @@ class NavigationAccessibilitySemanticsTest {
 
     @Test
     fun accessibilityTextScalePersistsAcrossActivityRecreation() {
-        composeRule.onNodeWithTag("bottom_navigation_5").performScrollTo().performClick()
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         val slider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
         slider.performScrollTo()
         slider.performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
@@ -227,7 +227,7 @@ class NavigationAccessibilitySemanticsTest {
 
         composeRule.activityRule.scenario.recreate()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("bottom_navigation_5").performScrollTo().performClick()
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         val restoredSlider = composeRule.onNodeWithTag("accessibility_text_scale_slider")
         restoredSlider.performScrollTo().assertIsDisplayed()
         assertTrue(
@@ -1422,7 +1422,7 @@ class SettingsNotificationKeyboardAccessibilityTest {
 
     @Test
     fun allNotificationCategoriesCanBeFocusedAndToggledUsingEnter() {
-        composeRule.onNodeWithTag("bottom_navigation_5").performScrollTo().performClick()
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
         val context = composeRule.activity
         val categories = listOf(
@@ -1490,7 +1490,7 @@ class SettingsKeyboardAndLegalDialogAccessibilityTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     private fun openSettings() {
-        composeRule.onNodeWithTag("bottom_navigation_5").performScrollTo().performClick()
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
     }
 
@@ -1630,7 +1630,7 @@ class SettingsLargeTextReflowAccessibilityTest {
     fun settingsSectionsAndPrimaryActionsRemainReachableAtTwoHundredPercentSystemTextScale() {
         // This class applies 200% system text scale only to these focused reflow checks.
         // The rest of the instrumentation suite runs at the device's normal scale.
-        composeRule.onNodeWithTag("bottom_navigation_5").performScrollTo().performClick()
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
 
         val context = composeRule.activity
@@ -1663,7 +1663,7 @@ class SettingsLargeTextReflowAccessibilityTest {
 
     @Test
     fun textScaleSliderAndResetRemainUsableAtTwoHundredPercentSystemTextScale() {
-        composeRule.onNodeWithTag("bottom_navigation_5").performScrollTo().performClick()
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
 
         val context = composeRule.activity
@@ -1693,7 +1693,7 @@ class SettingsLargeTextReflowAccessibilityTest {
 
     @Test
     fun notificationCheckboxesRemainOperableAfterLargeTextScrollNavigation() {
-        composeRule.onNodeWithTag("bottom_navigation_5").performScrollTo().performClick()
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
         val context = composeRule.activity
         val label = context.getString(R.string.notification_category_harvest)
@@ -1823,7 +1823,7 @@ class SettingsNotificationPreferenceAccessibilityTest {
 
     @Test
     fun notificationCategoryPreferencesExposeAccessibleCheckboxesAndToggleReliably() {
-        composeRule.onNodeWithTag("bottom_navigation_5").performScrollTo().performClick()
+        composeRule.onNodeWithTag("bottom_navigation_5").performClick()
         composeRule.waitForIdle()
         val context = composeRule.activity
         val categories = listOf(
