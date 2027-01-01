@@ -167,21 +167,24 @@ class NarrowViewportLargeTextReflowTest {
                 )
                 // App locale can differ from the instrumentation context locale.
                 // Validate all library category controls semantically and geometrically.
-                val categoryOptions = composeRule.onAllNodes(
-                    hasClickAction(),
-                    useUnmergedTree = true,
-                ).fetchSemanticsNodes().filter { node ->
-                    val bounds = node.boundsInRoot
-                    bounds.width > 0f && bounds.height > 0f &&
-                        bounds.left >= libraryBounds.left - 1f &&
-                        bounds.right <= libraryBounds.right + 1f &&
-                        bounds.bottom > libraryBounds.top &&
-                        bounds.top < libraryBounds.bottom
-                }
-                assertTrue(
-                    "All eleven library category options must remain actionable within the filter row (found ${categoryOptions.size})",
-                    categoryOptions.size == 11,
+                val libraryCategoryKeys = listOf(
+                    "GUIDE", "SEEDS", "PROTECTION", "SEASONAL", "SOIL", "HARVEST",
+                    "DACHA", "ROTATION", "GREENHOUSE", "IRRIGATION", "ANALYTICS",
                 )
+                libraryCategoryKeys.forEach { key ->
+                    val option = composeRule.onNodeWithTag("library_category_$key")
+                    option.assertIsDisplayed()
+                    option.assertHasClickAction()
+                    val bounds = option.fetchSemanticsNode().boundsInRoot
+                    assertTrue(
+                        "Library category $key must remain wholly inside the wrapping filter row: $bounds; row=$libraryBounds",
+                        bounds.width > 0f && bounds.height > 0f &&
+                            bounds.left >= libraryBounds.left - 1f &&
+                            bounds.right <= libraryBounds.right + 1f &&
+                            bounds.top >= libraryBounds.top - 1f &&
+                            bounds.bottom <= libraryBounds.bottom + 1f,
+                    )
+                }
                 val regionFilters = composeRule.onNodeWithTag("planting_region_filters")
                 // The region selector follows the guide search field and may be below the
                 // initial viewport at 200% text scale. Bring it into view vertically; the
