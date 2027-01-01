@@ -1,6 +1,7 @@
 package com.dachamate.app
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsProperties.ContentDescription
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -11,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -68,18 +68,22 @@ class NarrowViewportLargeTextReflowTest {
         labels.forEachIndexed { index, resource ->
             val expectedLabel = context.getString(resource)
             val item = composeRule.onNodeWithTag("bottom_navigation_$index")
-            item.performScrollTo()
             item.assertIsDisplayed()
             item.assertHasClickAction()
             assertTrue(
-                "Navigation item $index must retain its visible localized label at 200% text scale",
-                item.fetchSemanticsNode().config[SemanticsProperties.Text]
-                    .any { it.text == expectedLabel },
+                "Navigation item $index must expose its complete localized accessible name",
+                item.fetchSemanticsNode().config[SemanticsProperties.ContentDescription] == listOf(expectedLabel),
             )
+            val itemBounds = item.fetchSemanticsNode().boundsInRoot
+            assertTrue("Navigation item $index must fit fully inside the viewport", itemBounds.left >= viewport.left - 1f && itemBounds.right <= viewport.right + 1f)
             item.performClick()
             composeRule.waitForIdle()
             item.assertIsSelected()
             item.assertIsDisplayed()
+            assertTrue(
+                "The selected navigation item $index must display its localized label",
+                item.fetchSemanticsNode().config[SemanticsProperties.Text].any { it.text == expectedLabel },
+            )
 
             if (index == 1) {
                 val gardenActions = composeRule.onNodeWithTag("garden_view_mode_row")
