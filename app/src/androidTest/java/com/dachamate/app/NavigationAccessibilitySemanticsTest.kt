@@ -1618,6 +1618,9 @@ class SettingsLargeTextReflowAccessibilityTest {
     @After
     fun restoreDefaultSystemTextScale() {
         setSystemFontScale(1.0f)
+        // Wait for Android to finish the font-scale configuration change and Activity
+        // recreation before ActivityScenario performs its own teardown.
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
     }
 
     private fun setSystemFontScale(scale: Float) {

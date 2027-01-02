@@ -3636,7 +3636,7 @@ private fun UpdatePlantLifecycleDialog(currentStage: String, onDismiss: () -> Un
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.plant_stage_dialog_title), modifier = Modifier.semantics { heading() }) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.plant_stage_current, lifecycleStageLabel(canonicalCurrentStage)), color = Muted, style = MaterialTheme.typography.bodySmall)
                 availableStages.forEach { stage ->
                     TextButton(onClick = { selected = stage }, modifier = Modifier.fillMaxWidth()) {
@@ -3689,7 +3689,12 @@ private fun AddPlantDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_add_title), modifier = Modifier.semantics { heading() }) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .testTag("add_plant_dialog_content")
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(name, { name = it; showValidation = false }, label = { Text(stringResource(R.string.field_name)) }, singleLine = true)
                 OutlinedTextField(variety, { variety = it }, label = { Text(stringResource(R.string.field_variety)) }, singleLine = true)
                 OutlinedTextField(bed, { bed = it }, label = { Text(stringResource(R.string.field_bed)) }, singleLine = true)
@@ -3724,7 +3729,7 @@ private fun AddPlantDialog(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(positionX, { positionX = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_x)) }, singleLine = true)
-                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
+                    OutlinedTextField(positionY, { positionY = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f).testTag("add_plant_position_y"), label = { Text(stringResource(R.string.garden_position_y)) }, singleLine = true)
                 }
                 if (showValidation) Text(stringResource(R.string.validation_name), color = MaterialTheme.colorScheme.error)
                 if (showDateValidation) Text(stringResource(R.string.plant_dates_validation), color = MaterialTheme.colorScheme.error)
@@ -3793,7 +3798,7 @@ private fun GardenManagerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.manage_gardens), modifier = Modifier.semantics { heading() }) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 gardens.forEach { garden ->
                     TextButton(onClick = { onSelect(garden.id) }, modifier = Modifier.fillMaxWidth()) {
                         Text(
@@ -5296,7 +5301,7 @@ private fun AddIrrigationRunDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.irrigation_log_title, system.name), modifier = Modifier.semantics { heading() }) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(duration, { duration = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.irrigation_duration)) }, singleLine = true)
                 OutlinedTextField(litres, { litres = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text(stringResource(R.string.irrigation_estimated_litres)) }, singleLine = true)
                 OutlinedTextField(notes, { notes = it.take(500) }, label = { Text(stringResource(R.string.dacha_notes)) })
@@ -5412,7 +5417,7 @@ private fun AddGreenhouseReadingDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.greenhouse_add_reading_title, greenhouse.name), modifier = Modifier.semantics { heading() }) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(temperature, { temperature = it.filter { ch -> ch.isDigit() || ch == '.' || ch == '-' } }, label = { Text(stringResource(R.string.greenhouse_temperature)) }, singleLine = true)
                 OutlinedTextField(humidity, { humidity = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.greenhouse_humidity)) }, singleLine = true)
                 OutlinedTextField(notes, { notes = it.take(500) }, label = { Text(stringResource(R.string.dacha_notes)) })
@@ -6374,7 +6379,7 @@ private fun GardenPurchaseOrderDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.purchase_order_dialog_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.purchase_order_preview, plan.size), fontWeight = FontWeight.SemiBold)
                 plan.take(12).forEach { item ->
                     Text(
