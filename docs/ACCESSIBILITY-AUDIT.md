@@ -333,3 +333,14 @@ Main commit: `f7ffb50f3cf1d8fa3c1b738862fae62332105965`.
 - CodeQL #384, Gitleaks #384 and OpenSSF Scorecard #93 passed.
 
 DM-162 remains open. Remaining work is criterion-by-criterion applicability/evidence reconciliation and representative review of content-heavy screens and rendered states. The user's TalkBack and Switch Access assessments remain accepted evidence and are not being requested again. No WCAG 2.2 AA conformance claim or universal OEM compatibility claim is made.
+
+
+## Main-branch verification addendum — 2 January 2027 (post-Tracer audit merge)
+
+Main commit: `ce2eb057b030f48b7de4d1a1b3f2cec93a0f7be7`.
+
+Accessibility Runtime Tests #598 completed successfully (Actions run `53245712239`; artifact `DachaMate-Accessibility-Runtime-598`, ID `18444003202`). The artifact was downloaded and 25 JUnit XML reports were parsed: **161 test executions, 0 failures, 0 errors and 0 skipped**. Batch totals: asset barcode offline decoding 6; backup/restore rollback 34; export-provider recovery 2; Garden Planner accessibility 30; infrastructure/overlay accessibility 28; narrow/large-text reflow 2; navigation accessibility 16; settings/dialog accessibility 34; and four system-bar profiles (phone portrait, phone landscape, tablet portrait, tablet landscape) with 2 tests each.
+
+The dedicated 320dp / 200% all-destinations reflow test passed. The four configured emulator system-bar profiles passed. These are bounded automated results; they do not establish full-app reflow, universal OEM/physical-device compatibility, or WCAG 2.2 AA conformance. DM-162 remains open for criterion-by-criterion applicability/evidence reconciliation and broader rendered-state/content-heavy workflow review. The owner's TalkBack and Switch Access assessments remain accepted and are not being requested again.
+
+On the same main commit, Build Android APK #1383, Android Security Scanners #276, CodeQL #387, Gitleaks #387 and OpenSSF Scorecard #95 all completed successfully. The build is an intermediate CI artifact, not the final acceptance APK. No WCAG conformance claim is made.
