@@ -70,3 +70,12 @@ We will review feedback and prioritise barriers based on severity, impact and fe
 This statement covers the DachaMate Android application and its repository-maintained documentation. It is updated as implementation and assessment evidence changes. The detailed audit register is the authoritative source for test-level status; this statement is a high-level public summary.
 
 Last reviewed: 1 January 2027.
+
+
+## Verification status update — 2 January 2027
+
+The latest main-branch Accessibility Runtime Tests #598 passed 161 test executions across 25 JUnit reports, with zero failures, errors or skips. Coverage includes Garden Planner accessibility, navigation, settings/dialogs, backup/restore rollback, export recovery, offline barcode decoding, narrow-viewport large-text reflow and four configured phone/tablet system-bar emulator profiles. The detailed test record is maintained in [docs/ACCESSIBILITY-AUDIT.md](docs/ACCESSIBILITY-AUDIT.md).
+
+This passing suite is bounded automated evidence. The app-wide criterion-by-criterion assessment and representative rendered review of content-heavy screens, contrast/focus states and form/error/status messaging remain in progress. The owner's TalkBack and Switch Access assessments are complete. DachaMate does not currently claim WCAG 2.2 AA conformance or universal physical-device compatibility.
+
+Last reviewed: 2 January 2027.
