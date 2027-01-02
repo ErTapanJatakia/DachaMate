@@ -365,7 +365,10 @@ class NarrowViewportLargeTextReflowTest {
         composeRule.waitForIdle()
         finalPositionField.assertIsDisplayed()
 
-        val viewport = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        // A Compose dialog owns a separate semantics root. Measure against the dialog's
+        // constrained scroll viewport rather than the activity root.
+        val viewport = composeRule.onNodeWithTag("add_plant_dialog_content")
+            .fetchSemanticsNode().boundsInRoot
         val fieldBounds = finalPositionField.fetchSemanticsNode().boundsInRoot
         assertTrue(
             "The final Add Plant field must be wholly visible after vertical scrolling: $fieldBounds; viewport=$viewport",
