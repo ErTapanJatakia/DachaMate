@@ -320,3 +320,16 @@ All six exact-head PR workflows passed before merge: Android build, Accessibilit
 ## Evidence addendum — 2 January 2027
 
 PR #326 (merged as `277801297d85730715f272a792f7acc1ee1a9c6d`) replaces the Settings Light / Dark / System horizontally scrolling selector with a wrapping layout. Exact PR-head commit `1461c1e70024128eeb9ff63a38e8ecf12bc19219` passed all six required checks. Accessibility Runtime run #586 (`53126416870`; artifact `18396169429`) passed 80 instrumentation tests with zero failures, errors or skips. The run includes 320dp / 200% narrow-viewport reflow and four phone/tablet portrait/landscape system-bar profiles. Six destination screenshots were visually inspected; no Quickstep ANR dialog or system overlay obscured the app. This is focused emulator evidence only. Garden/content-heavy screen reflow, complete criterion dispositions and full WCAG 2.2 A/AA assessment remain open. No WCAG conformance claim is made.
+
+
+## Main-branch evidence addendum — 2 January 2027 (post-Tracer audit change)
+
+Main commit: `f7ffb50f3cf1d8fa3c1b738862fae62332105965`.
+
+- Accessibility Runtime Tests #596 passed. Artifact `DachaMate-Accessibility-Runtime-596` (ID `18442874469`) contains 12 JUnit XML reports and 80 test executions: 0 failures, 0 errors, 0 skipped. The focused `NarrowViewportLargeTextReflowTest` passed at 320dp / 200% system font scale.
+- All six destination screenshots from the same run were visually inspected. Compact bottom navigation remains visible; Garden/Dacha filter controls wrap vertically; destination content continues vertically. No obvious horizontal clipping was visible in these six captures. This is a bounded screen review, not proof of full-app reflow or formal WCAG 2.2 AA conformance.
+- Build Android APK #1381 passed, including the signed-release APK attestation job. This is an intermediate CI build, not the final acceptance APK.
+- Android Security Scanners #274 passed. The generated SBOM contains 114 components; OSV results are empty; Grype matches are zero. MobSF reported 0 high code findings, 3 warnings, 1 informational finding and 2 secure findings; tracker detections were 0/432. The MobSF input is the intentionally unsigned analysis APK, so the missing-certificate warning is expected. The three manifest warnings and Tracer-specific indicators require contextual interpretation and are not silently treated as application vulnerabilities or as cleared findings.
+- CodeQL #384, Gitleaks #384 and OpenSSF Scorecard #93 passed.
+
+DM-162 remains open. Remaining work is criterion-by-criterion applicability/evidence reconciliation and representative review of content-heavy screens and rendered states. The user's TalkBack and Switch Access assessments remain accepted evidence and are not being requested again. No WCAG 2.2 AA conformance claim or universal OEM compatibility claim is made.
