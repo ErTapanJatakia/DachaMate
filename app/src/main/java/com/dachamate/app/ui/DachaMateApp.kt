@@ -4689,7 +4689,7 @@ private fun AddZoneDialog(onDismiss: () -> Unit, onSave: (String, String) -> Uni
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.garden_add_zone), modifier = Modifier.semantics { heading() }) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it.take(40) }, label = { Text(stringResource(R.string.garden_zone_name)) }, singleLine = true)
                 Text(stringResource(R.string.garden_zone_type_label), fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -6175,7 +6175,7 @@ private fun ConsumeGardenPurchaseDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.purchase_consume_stock), modifier = Modifier.semantics { heading() }) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.purchase_consume_available, purchaseRecord.remainingQuantity, purchaseRecord.unit), color = Muted)
                 OutlinedTextField(
                     value = quantity,
