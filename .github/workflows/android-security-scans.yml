@@ -58,6 +58,51 @@ jobs:
           gradle-version: "9.9.4"
       - name: Assemble release APK without production credentials
         run: gradle --no-daemon :app:assembleRelease
+      - name: Inspect resolved Tracer 1.7.0 bytecode without exporting SDK code
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, os, subprocess, tempfile, zipfile
+          roots = glob.glob(os.path.expanduser("~/.gradle/caches/modules-2/files-2.1/ru.ok.tracer/**/1.7.0/**/*.aar"), recursive=True)
+          if not roots:
+              raise SystemExit("Tracer 1.7.0 AARs were not present in the resolved Gradle cache")
+          targets = {
+              "ru.ok.tracer.base.drop.DropManager": "drop-manager",
+              "ru.ok.tracer.utils.TracerFiles": "tracer-files",
+              "ru.ok.tracer.base.commands.CommandsHandler": "commands-handler",
+              "ru.ok.tracer.base.upload.CrashUploader": "crash-uploader",
+              "ru.ok.tracer.base.upload.SessionStateUploader": "session-state-uploader",
+              "ru.ok.tracer.base.InitializationProvider": "initialization-provider",
+          }
+          found, reports = set(), {}
+          with tempfile.TemporaryDirectory() as td:
+              for index, aar in enumerate(roots):
+                  try:
+                      with zipfile.ZipFile(aar) as z: raw = z.read("classes.jar")
+                  except (KeyError, zipfile.BadZipFile): continue
+                  jar = os.path.join(td, f"tracer-{index}.jar")
+                  with open(jar, "wb") as out: out.write(raw)
+                  listing = subprocess.run(["jar", "tf", jar], check=True, capture_output=True, text=True).stdout
+                  for cls, label in targets.items():
+                      if cls.replace(".", "/") + ".class" not in listing: continue
+                      found.add(label)
+                      result = subprocess.run(["javap", "-p", "-c", "-classpath", jar, cls], check=True, capture_output=True, text=True).stdout
+                      reports.setdefault(label, "")
+                      reports[label] += result
+              if "drop-manager" not in found:
+                  raise SystemExit("DropManager bytecode was not found in resolved Tracer 1.7.0 artifacts")
+              for label in sorted(found):
+                  code = reports[label]
+                  print("TRACER_AUDIT", label,
+                        "secure_rng_ref=" + str("java/security/SecureRandom" in code).lower(),
+                        "java_random_ref=" + str("java/util/Random" in code).lower(),
+                        "kotlin_random_ref=" + str("kotlin/random/Random" in code).lower(),
+                        "temp_file_api_ref=" + str("createTempFile" in code).lower(),
+                        "file_delete_ref=" + str("delete" in code).lower(),
+                        "logger_api_ref=" + str("Logger" in code or "Log." in code).lower())
+              print("TRACER_AUDIT_SCOPE exact resolved 1.7.0 bytecode; coarse API-reference indicators only; no AAR, bytecode, decompiled source, or string constants exported")
+              print("TRACER_AUDIT_CLASSES", ",".join(sorted(found)))
+          PY
       - name: Generate and validate app SBOM from Gradle-resolved dependencies
         run: |
           set -euo pipefail
