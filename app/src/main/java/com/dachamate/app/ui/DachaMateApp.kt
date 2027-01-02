@@ -827,7 +827,9 @@ fun DachaMateApp(onLanguageSelected: (String) -> Unit) {
                                     )
                                 }
                             },
-                            modifier = Modifier.verticalScroll(rememberScrollState()),
+                            modifier = Modifier
+                                .verticalScroll(rememberScrollState())
+                                .testTag("navigation_rail"),
                         ) {
                             labels.forEachIndexed { index, label ->
                                 val isSelected = selectedTab == index
