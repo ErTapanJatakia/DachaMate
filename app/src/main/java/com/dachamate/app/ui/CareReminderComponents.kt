@@ -131,7 +131,9 @@ fun CareReminderDialog(
         title = { Text(stringResource(R.string.care_add_reminder), style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .testTag("care_reminder_dialog_content"),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OutlinedTextField(
