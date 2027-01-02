@@ -341,6 +341,46 @@ class NarrowViewportLargeTextReflowTest {
         assertActionableControlsFitWithinRow("garden_selector_row", minimumCount = 2)
     }
 
+
+    @Test
+    fun addPlantDialogLowerFieldsRemainReachableAtNarrowViewportAndLargeText() {
+        val configuration = composeRule.activity.resources.configuration
+        assertTrue(
+            "The dialog reflow test must run at a compact viewport no wider than 320dp (was ${configuration.screenWidthDp}dp)",
+            configuration.screenWidthDp <= 320,
+        )
+        assertTrue(
+            "The dialog reflow test must run at 200% system font scale (was ${configuration.fontScale})",
+            configuration.fontScale >= 1.95f,
+        )
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText(context.getString(R.string.add_plant))
+            .performScrollTo()
+            .performClick()
+        composeRule.waitForIdle()
+
+        val finalPositionField = composeRule.onNodeWithTag("add_plant_position_y")
+        finalPositionField.performScrollTo()
+        composeRule.waitForIdle()
+        finalPositionField.assertIsDisplayed()
+
+        val viewport = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        val fieldBounds = finalPositionField.fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "The final Add Plant field must be wholly visible after vertical scrolling: $fieldBounds; viewport=$viewport",
+            fieldBounds.width > 0f &&
+                fieldBounds.height > 0f &&
+                fieldBounds.left >= viewport.left - 1f &&
+                fieldBounds.right <= viewport.right + 1f &&
+                fieldBounds.top >= viewport.top - 1f &&
+                fieldBounds.bottom <= viewport.bottom + 1f,
+        )
+
+        composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
+        composeRule.waitForIdle()
+    }
+
     /**
      * Checks the geometry of every clickable semantic node intersecting a tagged wrapping row.
      * Intersecting nodes are included deliberately so a partially clipped control fails rather
