@@ -124,6 +124,8 @@ class NarrowViewportLargeTextReflowTest {
                         actionBounds.right <= rowBounds.right + 1f &&
                         actionBounds.width > 0f,
                 )
+                // Verify every action in the Garden mode row, not only its trailing button.
+                assertActionableControlsFitWithinRow("garden_view_mode_row", minimumCount = 3)
             }
 
             if (index == 2) {
@@ -216,6 +218,14 @@ class NarrowViewportLargeTextReflowTest {
                     regionBounds.left >= viewport.left - 1f &&
                         regionBounds.right <= viewport.right + 1f,
                 )
+
+                // Open the Dacha knowledge section and verify all eight section filters wrap
+                // within the available width instead of requiring horizontal scrolling.
+                val dachaCategory = composeRule.onNodeWithTag("library_category_DACHA")
+                dachaCategory.performScrollTo()
+                dachaCategory.performClick()
+                composeRule.waitForIdle()
+                assertActionableControlsFitWithinRow("dacha_section_filters", minimumCount = 8)
             }
 
             if (index == 5) {
@@ -328,5 +338,43 @@ class NarrowViewportLargeTextReflowTest {
                 manageBounds.right <= selectorBounds.right + 1f &&
                 manageBounds.width > 0f,
         )
+        assertActionableControlsFitWithinRow("garden_selector_row", minimumCount = 2)
+    }
+
+    /**
+     * Checks the geometry of every clickable semantic node intersecting a tagged wrapping row.
+     * Intersecting nodes are included deliberately so a partially clipped control fails rather
+     * than disappearing from the candidate set. This is focused 320dp / 200% runtime evidence.
+     */
+    private fun assertActionableControlsFitWithinRow(tag: String, minimumCount: Int) {
+        val row = composeRule.onNodeWithTag(tag)
+        row.performScrollTo()
+        composeRule.waitForIdle()
+        row.assertIsDisplayed()
+        val rowBounds = row.fetchSemanticsNode().boundsInRoot
+        val intersectingActions = composeRule.onAllNodes(
+            hasClickAction(),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().filter { node ->
+            val bounds = node.boundsInRoot
+            bounds.width > 0f && bounds.height > 0f &&
+                bounds.right > rowBounds.left && bounds.left < rowBounds.right &&
+                bounds.bottom > rowBounds.top && bounds.top < rowBounds.bottom
+        }
+        assertTrue(
+            "Expected at least $minimumCount actionable controls in $tag; found ${intersectingActions.size}",
+            intersectingActions.size >= minimumCount,
+        )
+        intersectingActions.forEach { node ->
+            val bounds = node.boundsInRoot
+            assertTrue(
+                "Clickable control is clipped horizontally in $tag: $bounds; row=$rowBounds",
+                bounds.left >= rowBounds.left - 1f && bounds.right <= rowBounds.right + 1f,
+            )
+            assertTrue(
+                "Clickable control is clipped vertically in $tag: $bounds; row=$rowBounds",
+                bounds.top >= rowBounds.top - 1f && bounds.bottom <= rowBounds.bottom + 1f,
+            )
+        }
     }
 }
