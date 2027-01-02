@@ -70,9 +70,9 @@ jobs:
               "ru.ok.tracer.base.drop.DropManager": "drop-manager",
               "ru.ok.tracer.utils.TracerFiles": "tracer-files",
               "ru.ok.tracer.base.commands.CommandsHandler": "commands-handler",
-              "ru.ok.tracer.base.upload.CrashUploader": "crash-uploader",
-              "ru.ok.tracer.base.upload.SessionStateUploader": "session-state-uploader",
-              "ru.ok.tracer.base.InitializationProvider": "initialization-provider",
+              "ru.ok.tracer.crash.report.CrashUploader": "crash-uploader",
+              "ru.ok.tracer.crash.report.SessionStateUploader": "session-state-uploader",
+              "ru.ok.tracer.startup.InitializationProvider": "initialization-provider",
           }
           found, reports = set(), {}
           with tempfile.TemporaryDirectory() as td:
