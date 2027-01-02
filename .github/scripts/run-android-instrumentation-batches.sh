@@ -70,7 +70,7 @@ if adb shell wm size 320x720 \
   echo "Effective emulator size: $(adb shell wm size)"
   echo "Effective emulator density: $(adb shell wm density)"
   echo "Effective Android font scale: $(adb shell settings get system font_scale)"
-  run_batch "narrow-large-text-reflow" "com.dachamate.app.NarrowViewportLargeTextReflowTest"
+  run_batch "narrow-large-text-reflow" "com.dachamate.app.NarrowViewportLargeTextReflowTest,com.dachamate.app.CareReminderOptionsReflowAccessibilityTest"
   mkdir -p "$batch_root/narrow-large-text-reflow/reports/diagnostics"
   adb logcat -b all -d -v threadtime > "$batch_root/narrow-large-text-reflow/reports/diagnostics/logcat-after-test.txt" 2>&1 || true
   screenshot_dir="$batch_root/narrow-large-text-reflow/screenshots"
