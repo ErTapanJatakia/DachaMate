@@ -3,6 +3,7 @@ package com.dachamate.app
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onRoot
@@ -65,6 +66,17 @@ class NarrowViewportLargeTextReflowTest {
 
         val viewport = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
         assertTrue("The compact viewport should be approximately 320dp wide", viewport.width in 318f..322f)
+
+        // A compact 320dp viewport must never retain a width-consuming navigation rail.
+        // Assert both the navigation pattern and the content width, not just item reachability.
+        composeRule.onNodeWithTag("navigation_rail").assertDoesNotExist()
+        composeRule.onNodeWithTag("bottom_navigation_bar").assertIsDisplayed()
+        val mainContentBounds = composeRule.onNodeWithTag("app_main_content")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Main content must receive the full compact viewport width without a persistent rail: $mainContentBounds; viewport=$viewport",
+            mainContentBounds.width >= viewport.width - 2f,
+        )
         labels.forEachIndexed { index, resource ->
             val expectedLabel = context.getString(resource)
             val item = composeRule.onNodeWithTag("bottom_navigation_$index")
