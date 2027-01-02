@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,8 +30,12 @@ class CareReminderOptionsReflowAccessibilityTest {
         }
         composeRule.waitForIdle()
 
+        val dialogContent = composeRule.onNodeWithTag("care_reminder_dialog_content")
         listOf("FERTILIZE", "PRUNE", "PEST_CHECK", "HARVEST_CHECK", "CUSTOM").forEach { key ->
-            val option = composeRule.onNodeWithTag("care_reminder_type_$key")
+            val tag = "care_reminder_type_$key"
+            dialogContent.performScrollToNode(hasTestTag(tag))
+            composeRule.waitForIdle()
+            val option = composeRule.onNodeWithTag(tag)
             option.assertIsDisplayed()
             assertEquals(
                 "Care reminder option $key must retain its radio-button semantic role",
