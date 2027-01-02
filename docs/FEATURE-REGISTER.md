@@ -162,3 +162,8 @@ PR #330's corrected Tracer bytecode audit is merged. Issue #320 records the six 
 DM-162 / Issue #316 remains open. The 161 passing runtime executions do not close the complete WCAG 2.2 A/AA criterion matrix, full-app reflow or rendered contrast/focus/form/error/status review. The owner's TalkBack and Switch Access assessments remain accepted. DM-165 remains deferred and non-blocking. PR #274 remains held because Kotlin 2.5.0 is not supported by the evidenced CodeQL Kotlin extractor; current main does not depend on that unmerged update.
 
 **Release status:** final engineering closure and final regression/release-candidate verification remain pending. Do not deliver any intermediate CI APK as final. Generate the final production-signed APK only after material engineering gates close, then verify the production certificate, SHA-256 and provenance before requesting the user's physical-device acceptance.
+
+
+### Runtime #598 visual sample — 2 January 2027
+
+The six narrow/large-text screenshots in artifact `18444003202` were visually inspected. Primary navigation remains visible; garden selector/action controls wrap; Library chips wrap; Journal's add-entry action expands to full width; and content continues vertically. No system overlay or obvious horizontal clipping was seen. This is limited to six top-of-scroll destination captures; lower-page content, forms, error states and all horizontal-scroll interactions remain outside this review. DM-162 stays open. The passing runtime suite and screenshot sample must not be presented as WCAG 2.2 AA conformance.
